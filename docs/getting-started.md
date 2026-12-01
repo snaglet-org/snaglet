@@ -25,6 +25,11 @@ Install Snaglet, connect a model, and say hello to your first agent.
    connected provider, and **Use for Patty and Clio** saves it on both. To give one its own
    model, open the agent's **Overview** tab, under **Model**.
 4. **Say hello to Patty.** This opens her Onboarding thread with the Welcome guide beside it.
+   Tell her what you want to build. If you’re unsure, she can ask a follow-up or offer the optional
+   **Getting Started Worksheet**. In a new workspace, Patty can fill in its five optional answers
+   as you talk. She leaves existing answers alone unless you correct them. Ask her to skip the
+   worksheet if you prefer. She stops updating it after onboarding; it stays available as a doc.
+   Patty drafts a plan in **Recommended setup** and builds only what you approve.
 5. **Create a thread** from the Workspace **+** menu and add an agent to it.
 6. Optionally create a project and link a folder on your computer.
 

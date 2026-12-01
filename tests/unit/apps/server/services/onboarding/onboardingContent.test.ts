@@ -127,8 +127,6 @@ const TEXTS: Array<{ where: string; text: string; isDoc?: boolean }> = [
 /** Names that must not appear in seeded content, including other products. */
 const BANNED =
   /\b(?:HQ|Venus|Ind[i]go|DuckDuckGo|1Password|Bitwarden|LastPass|FileVault|BitLocker|LUKS|Slack|Notion|Obsidian|Dropbox|iCloud|OneDrive|Google Drive|Trello|Asana|Jira|Zapier)\b/;
-/** The worksheet's examples of tools a person may already use: the only other products named. */
-const TOOL_EXAMPLES = '*e.g. Miro, Google Calendar, VS Code, Figma, Spotify, Blender*';
 /** Provider names belong in the providers guide only. */
 const PROVIDER_NAMES =
   /\b(?:Anthropic|OpenAI|Gemini|Mistral|DeepSeek|xAI|Grok|Together AI|Copilot|Ollama|LM Studio|Apple On-Device|Claude|Codex|ChatGPT)\b/;
@@ -207,6 +205,8 @@ describe('starter docs', () => {
   it('ends every guide with a question to ask Patty or Clio', () => {
     expect(GUIDES.length).toBe(ONBOARDING_DOCS.length - 2);
     for (const doc of GUIDES) {
+      // These are editable forms, not feature guides.
+      if (['getting-started-worksheet', 'recommended-setup'].includes(doc.slug)) continue;
       let body = doc.body.trimEnd();
       // A responsible-use note then leads back to its overview.
       if (doc.folder === 'responsible-ai' && doc.slug !== RESPONSIBLE_AI_INDEX) {
@@ -273,7 +273,7 @@ describe('starter docs', () => {
     const named = TEXTS.flatMap(({ where, text }) =>
       [...text.matchAll(/`([a-z_]+)` tool/g)].map(([, id]) => ({ where, id: id! }))
     );
-    expect(named.length).toBeGreaterThan(3);
+    expect(named).toContainEqual({ where: 'patty-onboarding-guide', id: 'ask' });
     for (const { where, id } of named) {
       if (!ids.has(id)) throw new Error(`${where}: names a tool "${id}" that does not exist`);
     }
@@ -307,33 +307,31 @@ describe('starter docs', () => {
     }
   });
 
-  it('opens the worksheet with an index that links every section, in order', () => {
-    const worksheet = ONBOARDING_DOCS.find((doc) => doc.slug === 'getting-started-worksheet');
-    const body = worksheet?.body ?? '';
-    const sections = docHeadings(body).filter((heading) => heading.level === 2);
-    expect(sections.length).toBeGreaterThanOrEqual(9);
-    // One list item per section: a chip to that heading of this doc, labeled
-    // with the heading, above the first section.
-    const self = 'onboarding:getting-started-worksheet';
-    const items = body
-      .split('\n')
-      .filter((line) => line.startsWith(`- [`) && line.includes(`](${self}#h=`));
-    expect(items).toEqual(
-      sections.map((heading) => `- [${heading.text}](${self}#h=${heading.slug})`)
-    );
-    expect(body.indexOf(items[items.length - 1]!)).toBeLessThan(body.indexOf('\n## '));
+  it('keeps worksheet autofill in the onboarding guide, not the ongoing agent instructions', () => {
+    const rule = 'fill only the matching blanks';
+    const guide = AGENT_INSTRUCTION_DOCS.find((doc) => doc.slug === 'patty-onboarding-guide')!;
+    expect(guide.body).toContain(rule);
+    expect(guide.body).toContain('Outside onboarding, leave the worksheet alone');
+    expect(indexDoc('patty').body).not.toContain(rule);
+    expect(designDoc('patty').body).not.toContain(rule);
+    expect(designDoc('patty').body).toContain('In any thread, use memory');
+    expect(guide.body).toContain('Your usual memory guidance still applies');
+  });
+
+  it('offers five freeform worksheet questions without a required questionnaire', () => {
+    const body = ONBOARDING_DOCS.find((doc) => doc.slug === 'getting-started-worksheet')!.body;
+    expect(docHeadings(body).filter((heading) => heading.level === 2)).toHaveLength(5);
+    expect(body.match(/\*\*My answer:\*\*/g)).toHaveLength(5);
+    expect(body).not.toContain('[ ]');
   });
 
   it('carries no personal data, banned names or other products', () => {
-    const worksheet = ONBOARDING_DOCS.find((doc) => doc.slug === 'getting-started-worksheet');
-    expect(worksheet?.body.split(TOOL_EXAMPLES)).toHaveLength(2);
     for (const { where, text } of TEXTS) {
       for (const pattern of PERSONAL) {
         const hit = text.match(pattern);
         if (hit) throw new Error(`${where}: personal-looking text "${hit[0]}"`);
       }
-      const named = where === 'getting-started-worksheet' ? text.replace(TOOL_EXAMPLES, '') : text;
-      const banned = named.match(BANNED);
+      const banned = text.match(BANNED);
       if (banned) throw new Error(`${where}: banned name "${banned[0]}"`);
       if (where !== 'providers-and-credentials') {
         const provider = text.match(PROVIDER_NAMES);
@@ -402,6 +400,7 @@ describe('starter agents', () => {
     expect(patty.systemPrompt).not.toContain('Onboarding Guide');
     expect(patty.systemPrompt).toContain('Read it when you start work in a thread');
     const index = AGENT_INSTRUCTION_DOCS.find((doc) => doc.slug === 'patty-context-index')!;
+    expect(index.body).toContain('first user message');
     expect(index.body).toContain(
       'read [Patty: Onboarding Guide](onboarding:patty-onboarding-guide) first and follow its steps'
     );

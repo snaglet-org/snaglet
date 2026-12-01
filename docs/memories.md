@@ -6,7 +6,9 @@ which teammates can't read. Knowledge to share belongs in a doc.
 ## Using it
 
 - On every wake, Snaglet hands the agent up to five memories that match the incoming message.
-- Facts about you that an agent picks up are proposals until you keep them.
+- Facts about you that an agent picks up are proposals until you keep them. Patty looks for useful
+  facts about how you work in any conversation, not just onboarding. If she spots a connection you
+  haven’t confirmed, she should check with you before treating it as fact.
 - Agent page → **Memories** lists every memory the agent holds, newest first, with its thread.
 - Thread settings → **Agents** → **Memories** lists what that agent remembered in this thread,
   proposals about you first: ✓ keeps one (marked **About you**, recallable in the thread), ✕
