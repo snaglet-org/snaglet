@@ -47,6 +47,8 @@ Ask Patty in the [Onboarding](onboarding-thread:patty) thread. She can look thin
 
 Answer in your own words or talk to Patty. During onboarding she can fill in blanks from what you share. Skip any question, or tell her to leave the worksheet alone.
 
+Patty reads your answers using her configured model. If it is hosted, they go to that provider. See [Data Security](onboarding:data-security).
+
 ## 1. Tell me a bit about your goals and interests.
 
 **My answer:**

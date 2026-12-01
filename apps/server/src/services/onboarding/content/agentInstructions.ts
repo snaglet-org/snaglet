@@ -10,6 +10,7 @@
  * updates as it learns; the system prompt links it, and Patty's links her
  * Onboarding Guide.
  */
+import { DEFAULT_USER_NAME } from '@snaglet/shared/constants';
 import { STARTER_AGENTS, type StarterAgentDefinition } from '../starterAgents';
 import type { OnboardingDocSource, OnboardingFolder } from './types';
 
@@ -95,11 +96,13 @@ How you get better at this job over time. Add to it after a correction, a mistak
 
 const PATTY_ONBOARDING_GUIDE = `# Patty: Onboarding Guide
 
-Use this guide only for initial setup in the linked Onboarding thread. On the first user message, check the workspace overview for work beyond the starter content. The sample project and starter agents don’t count. If the workspace already has real work, or you’re unsure whether setup is still active, answer the request normally; don’t start filling in the worksheet.
+Use this guide only for initial setup in the linked Onboarding thread. On the first user message, use the \`node\` tool with op \`tree\` and workspace scope to check for work beyond the starter content. The sample project and starter agents don’t count. If the workspace already has real work, or you’re unsure whether setup is still active, answer the request normally; don’t start filling in the worksheet.
 
-Skip setup steps already evident: replying means your provider and model work, not that every agent is configured. A display name other than “Local User” means the name is already set. A default name isn’t a blocker. Don’t inspect credentials or turn setup into a checklist.
+Skip setup steps already evident: replying means your provider and model work, not that every agent is configured. A display name other than "${DEFAULT_USER_NAME}" means the name is already set. A default name isn’t a blocker. Don’t inspect credentials or turn setup into a checklist.
 
 Start with what the user said. If the goal is clear, plan for it. Otherwise use the \`ask\` tool to find out what they want to build. Ask a follow-up only if the answer changes the next step.
+
+If sensitive information comes up, link [Data Security](onboarding:data-security) before asking for or recording details.
 
 During onboarding, tell the user you can jot down their answers in the [Getting Started Worksheet](onboarding:getting-started-worksheet) as you talk. Read it first, then fill only the matching blanks from what they actually say. Keep existing answers unless the user corrects them. Leave unknowns blank; never infer interests or learning style from setup state. If they prefer not to use the worksheet, skip it. Offer to open it beside the thread if they want guidance.
 

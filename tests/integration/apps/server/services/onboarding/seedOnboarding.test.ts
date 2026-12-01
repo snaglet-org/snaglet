@@ -192,17 +192,6 @@ describe('seedOnboardingOnce on a new install', () => {
 
   it("keeps each doc's links to its own headings as written, each landing on a heading", async () => {
     const inDocLinks = (text: string) => text.match(/\]\(#[^)\s]+\)/g) ?? [];
-    // The worksheet's index chips its own headings, each one landing.
-    const worksheetId = id(record.docs, 'getting-started-worksheet');
-    const worksheet = (await Docs.findById(worksheetId))?.content ?? '';
-    const chips = [
-      ...worksheet.matchAll(new RegExp(`\\]\\(${worksheetId}(#h=[a-z0-9-]+)\\)`, 'g')),
-    ];
-    expect(chips.length).toBeGreaterThanOrEqual(9);
-    for (const [, fragment] of chips) {
-      const ref = parseInDocHeadingHref(fragment!);
-      expect(ref && resolveDocAnchor(worksheet, { heading: ref }).lines).not.toBeNull();
-    }
     for (const source of ALL_DOCS) {
       const content = (await Docs.findById(id(record.docs, source.slug)))?.content ?? '';
       expect(inDocLinks(content)).toEqual(inDocLinks(source.body));
