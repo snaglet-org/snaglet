@@ -49,7 +49,8 @@ jest.mock('@server/services/ActiveRunTracker', () => ({
     finishSession: jest.fn().mockReturnValue([]),
     takeSkippedSeeds: jest.fn().mockReturnValue([]),
     snapshot: jest.fn().mockReturnValue({ activeThreadCount: 0, activeRunCount: 0 }),
-    sessionRunToken: jest.fn().mockReturnValue(undefined),
+    sessionRunToken: jest.fn().mockReturnValue(1),
+    isSessionRun: jest.fn().mockReturnValue(true),
     reserveHandoff: jest.fn(),
   },
 }));
@@ -113,6 +114,7 @@ import {
 } from '@server/services/SocketService/dispatch/rosterVersion';
 import { routeReplyMentions } from '@server/services/SocketService/handlers/chatPhases/routeReplyMentions';
 import { createRunAgentTurn } from '@server/services/SocketService/handlers/chatPhases/runAgentTurn';
+import { wakeLiveAgent } from '@server/services/SocketService/dispatch/liveAgentWake';
 import type {
   RunAgentTurnDeps,
   RunAgentTurnSharedState,
@@ -207,6 +209,45 @@ beforeEach(() => {
   turns.clear();
   ran.length = 0;
   threadId = `thread-${randomUUID()}`;
+});
+
+describe('dispatch — a completed helper wakes an idle parent', () => {
+  it('starts its parent while a peer is still running and releases the live wake afterwards', async () => {
+    let releasePeer: (() => void) | undefined;
+    let peerStarted: (() => void) | undefined;
+    const started = new Promise<void>((resolve) => {
+      peerStarted = resolve;
+    });
+    const peer = new Promise<void>((resolve) => {
+      releasePeer = resolve;
+    });
+    turns.set(ORION, async (_deps, shared) => {
+      peerStarted?.();
+      await peer;
+      shared.currentWaveResults.push({ agentId: ORION, passed: true, replyLength: 0 });
+      shared.passedAgents.add(ORION);
+    });
+    turns.set(LEAD, async (_deps, shared) => {
+      shared.currentWaveResults.push({ agentId: LEAD, passed: true, replyLength: 0 });
+      shared.passedAgents.add(LEAD);
+    });
+    const dispatch = dispatchToThreadInternal(
+      makeDeps({ ids: [LEAD, ORION], routing: 'mentioned', dispatch: [ORION] })
+    );
+    await started;
+    try {
+      expect(ran).toEqual([ORION]);
+      expect(wakeLiveAgent(threadId, 'agent-absent')).toBe(false);
+      expect(wakeLiveAgent(threadId, ORION)).toBe(false);
+      expect(wakeLiveAgent(threadId, LEAD)).toBe(true);
+      expect(ran).toEqual([ORION, LEAD]);
+      expect(wakeLiveAgent(threadId, LEAD)).toBe(false);
+    } finally {
+      releasePeer?.();
+      await dispatch;
+    }
+    expect(wakeLiveAgent(threadId, LEAD)).toBe(false);
+  });
 });
 
 describe('dispatch — an agent added during the run', () => {

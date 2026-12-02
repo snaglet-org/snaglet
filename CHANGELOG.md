@@ -15,6 +15,8 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Error fallback screens now render with their intended card, typography, and button styling (#74).
 - A repeating calendar event that spans a daylight saving change ended an hour early or late.
+- A helper's result wakes an idle orchestrator in a group thread while other agents are still
+  running.
 
 ## [1.0.2] - 2026-12-06
 
