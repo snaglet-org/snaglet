@@ -87,14 +87,9 @@ export function routeMentions(input: RouteMentionsInput): MentionRoutingOutcome 
     agentNameMap,
     resolveParticipantId,
     isParticipantMention,
-    startAgent,
     HARD_DISPATCH_CEILING,
-    softDispatchThreshold,
-    dispatchSet,
-    wokenByMention,
-    effectiveParallelDispatch,
   } = deps;
-  const { runningAgents, agentDispatchCount, passedAgents, agentSoftThresholdNotified } = shared;
+  const { runningAgents, agentDispatchCount } = shared;
 
   const outcome: MentionRoutingOutcome = {
     woke: [],
@@ -168,24 +163,31 @@ export function routeMentions(input: RouteMentionsInput): MentionRoutingOutcome 
 
     // Wake: same state transitions as the wave-loop candidate filter,
     // including the soft-threshold discernment marking it applies.
-    dispatchSet.add(mentionedId);
-    passedAgents.delete(mentionedId);
-    wokenByMention.add(mentionedId);
-    if (dispatches >= softDispatchThreshold) {
-      agentSoftThresholdNotified.add(mentionedId);
-    }
+    wakeIdleAgent(deps, shared, mentionedId);
     outcome.woke.push(mentionedId);
     LogsService.socket.event(`${logContext} mention woke agent`, {
       ...logMeta,
       mentionedName,
     });
-    activeRunTracker.reserveHandoff(session.threadId, 'mention-handoff');
-    if (effectiveParallelDispatch) {
-      startAgent(mentionedId);
-    }
   }
 
   return outcome;
+}
+
+/** Shared by mentions and completed helpers waking an idle participant. */
+export function wakeIdleAgent(
+  deps: RunAgentTurnDeps,
+  shared: RunAgentTurnSharedState,
+  agentId: string
+): void {
+  deps.dispatchSet.add(agentId);
+  shared.passedAgents.delete(agentId);
+  deps.wokenByMention.add(agentId);
+  if ((shared.agentDispatchCount.get(agentId) ?? 0) >= deps.softDispatchThreshold) {
+    shared.agentSoftThresholdNotified.add(agentId);
+  }
+  activeRunTracker.reserveHandoff(deps.session.threadId, 'mention-handoff');
+  if (deps.effectiveParallelDispatch) deps.startAgent(agentId);
 }
 
 /**

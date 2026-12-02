@@ -70,6 +70,8 @@ import { holdWakeForSummaryHalt, liftSummaryHaltAndReplayWakes } from './summary
 import { finalizeDispatchRun } from './dispatchRunTeardown';
 import { createLiveRoster } from './liveRoster';
 import type { DispatchResult, InternalDispatchDeps } from './dispatchTypes';
+import { registerLiveAgentWake } from './liveAgentWake';
+import { wakeIdleAgent } from '../handlers/chatPhases/mentionRouter';
 
 // `createPausableAgentTimeout`, `DispatchResult` and `InternalDispatchDeps` live
 // in focused modules and are re-exported here for importers of this file.
@@ -242,6 +244,7 @@ export async function dispatchToThreadInternal(
     dispatchMode: isDm ? null : dispatchRouting,
   });
 
+  let unregisterLiveWake: (() => void) | undefined;
   try {
     // The client creates pending bubbles for all participants when a
     // message is sent. If @mentions narrowed the dispatch set, send
@@ -655,6 +658,19 @@ export async function dispatchToThreadInternal(
       // Bind the forward holder so the runAgentTurn factory's lazy thunk
       // resolves to this wave's startAgent closure.
       startAgentHolder.current = startAgent;
+      unregisterLiveWake?.();
+      unregisterLiveWake = registerLiveAgentWake(session.threadId, (agentId, beforeWake) => {
+        if (runToken === undefined || !activeRunTracker.isSessionRun(sessionId, runToken))
+          return false;
+        if (!effectiveParallelDispatch || !isGroup) return false;
+        if (abortController.signal.aborted || parallelWaveFailure.failed) return false;
+        if (convBudget.exhaustedNonWave() || !roster.ids.includes(agentId)) return false;
+        if (runningAgents.has(agentId) || inflight.has(agentId)) return false;
+        if ((agentDispatchCount.get(agentId) ?? 0) >= HARD_DISPATCH_CEILING) return false;
+        beforeWake();
+        wakeIdleAgent(turnDeps, sharedState, agentId);
+        return true;
+      });
 
       // Dispatch: parallel or sequential
       if (effectiveParallelDispatch && isGroup) {
@@ -704,6 +720,8 @@ export async function dispatchToThreadInternal(
         }
       }
 
+      unregisterLiveWake();
+      unregisterLiveWake = undefined;
       // If the run was aborted, stop the conversation loop. A watchdog/reaper
       // abort carries an attributed system actor on the signal reason; a plain
       // Stop (or an unattributed abort) is the user's.
@@ -795,6 +813,7 @@ export async function dispatchToThreadInternal(
       });
     }
   } finally {
+    unregisterLiveWake?.();
     // End-of-run teardown (abort-controller cleanup, run flush, budget-summary
     // log, stop-reason emission, straggler persistence, lock release, and the
     // undelivered re-dispatch) lives in finalizeDispatchRun. Awaited here so it
