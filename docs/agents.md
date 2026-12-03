@@ -157,8 +157,10 @@ tool (on demand, named in `## More built-in tools`) has ops `start`, `send`, `wa
   `packages/shared/constants/toolCatalog.ts`), and use the orchestrator's MCP connections,
   confirmation settings and credential.
 - **Results** arrive as one orchestrator-only event row in the parent thread. A running
-  orchestrator reads it at its next tool call; an idle one is woken. `wait` returns results inside
-  the turn.
+  orchestrator reads it at its next tool call; an idle one is woken. In a parallel
+  group thread it joins the live dispatch even while a peer is running. If the
+  dispatch cannot admit it, the wake waits for the thread to go idle; a deferral
+  that reaches 30 minutes is logged. `wait` returns results inside the turn.
 - **Cleanup**: a finished helper goes once its result is seen; a failed or paused one stays for
   `send`. Helpers idle for a day are swept.
 - **The rule**: no permission comes from the helper's own row or thread. Enforced by
