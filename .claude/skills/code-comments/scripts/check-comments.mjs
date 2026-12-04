@@ -2,9 +2,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
-const USAGE = `Usage: check-comments.mjs [--base <ref>] [--strict] [files...]
-With no files, checks files changed against --base (default origin/staging),
-including uncommitted changes. --strict exits 1 when anything is flagged.`;
+const USAGE = `Usage: check-comments.mjs [--base <ref>] [--all] [--strict] [files...]
+With no files, checks the lines changed against --base (default origin/staging),
+including uncommitted changes. --all reports every comment in those files.
+With files, checks each file in full. --strict exits 1 when anything is flagged.`;
 
 const SLASH = /\.(ts|tsx|js|jsx|mjs|cjs|rs|scss|css)$/;
 const HASH = /\.(sh|ya?ml|toml)$/;
@@ -43,13 +44,14 @@ const RULES = [
 ];
 
 function parseArgs(argv) {
-  const out = { base: 'origin/staging', strict: false, files: [] };
+  const out = { base: 'origin/staging', strict: false, all: false, files: [] };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       console.log(USAGE);
       process.exit(0);
     } else if (arg === '--strict') out.strict = true;
+    else if (arg === '--all') out.all = true;
     else if (arg === '--base') out.base = argv[(i += 1)];
     else out.files.push(arg);
   }
@@ -69,6 +71,20 @@ function changedFiles(base) {
   const working = git(['diff', '--name-only', '--diff-filter=AM', 'HEAD']);
   const untracked = git(['ls-files', '--others', '--exclude-standard']);
   return [...new Set([...committed, ...working, ...untracked])];
+}
+
+function changedLines(base, file) {
+  const changed = new Set();
+  for (const range of [`${base}...HEAD`, 'HEAD']) {
+    for (const line of git(['diff', '-U0', range, '--', file])) {
+      const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))?/.exec(line);
+      if (!hunk) continue;
+      const start = Number(hunk[1]);
+      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
+      for (let i = 0; i < count; i += 1) changed.add(start + i);
+    }
+  }
+  return changed;
 }
 
 function readComments(lines, file) {
@@ -135,12 +151,13 @@ function groupBlocks(comments) {
   return blocks;
 }
 
-function checkFile(file) {
+function checkFile(file, onlyLines) {
   const lines = readFileSync(file, 'utf8').split('\n');
   const comments = readComments(lines, file);
   const findings = [];
 
   for (const block of groupBlocks(comments)) {
+    if (onlyLines && !block.entries.some((entry) => onlyLines.has(entry.line))) continue;
     const text = block.entries.filter((entry) => entry.text.length > 0);
     if (text.length === 0) continue;
     if (BANNER_BLOCK.test(text[0].text)) continue;
@@ -153,8 +170,9 @@ function checkFile(file) {
       if (entry.width > MAX_WIDTH) {
         findings.push([entry.line, 'wide', `${entry.width} characters; the limit is ${MAX_WIDTH}`]);
       }
+      const unquoted = entry.text.replace(/"[^"]*"?|`[^`]*`?/g, '""');
       for (const [kind, pattern] of RULES) {
-        if (pattern.test(entry.text)) findings.push([entry.line, kind, entry.text.slice(0, 100)]);
+        if (pattern.test(unquoted)) findings.push([entry.line, kind, entry.text.slice(0, 100)]);
       }
     }
   }
@@ -164,13 +182,16 @@ function checkFile(file) {
 }
 
 const options = parseArgs(process.argv.slice(2));
-const files = (options.files.length > 0 ? options.files : changedFiles(options.base)).filter(
+const explicit = options.files.length > 0;
+const files = (explicit ? options.files : changedFiles(options.base)).filter(
   (file) => (SLASH.test(file) || HASH.test(file) || DASH.test(file)) && existsSync(file)
 );
 
 let flagged = 0;
 for (const file of files) {
-  const { findings, commentLines, totalLines } = checkFile(file);
+  const untracked = git(['ls-files', '--error-unmatch', file]).length === 0;
+  const scope = explicit || options.all || untracked ? null : changedLines(options.base, file);
+  const { findings, commentLines, totalLines } = checkFile(file, scope);
   const density = totalLines > 0 ? Math.round((commentLines / totalLines) * 100) : 0;
   console.log(`${file}: ${commentLines} comment lines of ${totalLines} (${density}%)`);
   for (const [line, kind, detail] of findings) console.log(`  ${file}:${line} ${kind}: ${detail}`);
