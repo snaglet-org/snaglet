@@ -69,7 +69,8 @@ tests/e2e/__screenshots__/*
 .idea/
 
 # Local tool state and AI-assistant files
-.claude
+.claude/*
+!.claude/skills/
 .codex
 /.cursor
 .playwright-mcp/

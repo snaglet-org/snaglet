@@ -86,6 +86,12 @@ Follow [Conventions](docs/conventions.md). In short: strict TypeScript, no
 `any`, `getErrorMessage(err)` in catch blocks, `safeJsonParse` for untrusted
 JSON, and tests in proportion to the behavior you change.
 
+Keep comments few and short: a one-line doc where a name is not enough, and a
+one-line reason where the code would otherwise look wrong. The full rules, and
+a checker for your change, are in
+[`.claude/skills/code-comments`](.claude/skills/code-comments/SKILL.md). Claude
+Code loads that skill by itself.
+
 ## Documentation
 
 Docs describe what the code does now, in present tense. Proposals, plans and
