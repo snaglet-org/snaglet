@@ -142,8 +142,9 @@ commented; new and changed code follows this skill regardless.
    change stands, run the checker on it:
 
    ```bash
-   node .claude/skills/code-comments/scripts/check-comments.mjs            # files changed vs origin/staging
-   node .claude/skills/code-comments/scripts/check-comments.mjs path/a.ts  # specific files
+   node .claude/skills/code-comments/scripts/check-comments.mjs            # lines changed vs origin/staging
+   node .claude/skills/code-comments/scripts/check-comments.mjs --all      # every comment in the changed files
+   node .claude/skills/code-comments/scripts/check-comments.mjs path/a.ts  # whole files
    ```
 
    It flags comments over the line and width limits, banned phrasing, inside sources, markers,
