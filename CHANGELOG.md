@@ -7,6 +7,10 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Rendered Markdown code blocks have a Copy button, including the source of Mermaid diagrams.
+
 ### Changed
 
 - The Google model provider is now named **Gemini** in Providers, the model picker and first-run
