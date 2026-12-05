@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm';
 
 import { WikiLinkPreviewModal } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
 import { Chip } from './Chip';
+import { CodeCopyButton } from './CodeCopyButton';
 import { ExpandableCell } from './ExpandableCell';
 import { MarkdownTable } from './MarkdownTable';
 import { MermaidDiagram } from './MermaidDiagram';
@@ -283,9 +284,20 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
           if (isMermaidBlock(language, source))
             return (
               <div className={rest.className}>
-                <MermaidDiagram source={source} />
+                <MermaidDiagram source={source} showCopy />
               </div>
             );
+          return (
+            <div className={styles.codeBlock}>
+              <div className={styles.codeHeader}>
+                <span className={styles.codeLanguage}>{language || 'Plain text'}</span>
+                <CodeCopyButton source={source} />
+              </div>
+              <pre {...rest} {...WHEEL_SCROLL_X_PROPS}>
+                {children}
+              </pre>
+            </div>
+          );
         }
         return (
           <pre {...rest} {...WHEEL_SCROLL_X_PROPS}>
