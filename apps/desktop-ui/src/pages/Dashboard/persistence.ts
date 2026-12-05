@@ -7,143 +7,32 @@ import {
   reportPaneLayoutRepairs,
   type LayoutNode,
 } from './layout/paneTree';
-import type { LibraryTreeChild } from '@desktop/utils/api';
-import { selectionFromWorkspaceNode, type DetailSelection } from './selection/types';
+import type { DetailSelection } from './selection/types';
 
-// Local mirror of paneTree.ts's NonNullableSelection — kept private to
-// avoid widening paneTree's public surface for a single migration helper.
+// Local mirror of paneTree.ts's NonNullableSelection.
 type NonNullableSelection = Exclude<DetailSelection, null>;
 
 /**
- * Selection kinds that have no view. A stored snapshot can still point a pane
- * or a history entry at one; load scrubs them so the pane opens empty instead
- * of crashing selectionDescriptor / DetailRouter. Projects render as
- * containers (`category === 'project'`), so `{ kind: 'project' }` is one of
- * them. Checked as strings because these kinds are not in the
- * `DetailSelection` union.
+ * Whether every leaf has a history list and every split a child list. A stored
+ * tree that fails this is discarded; `repairPaneLayout` fixes the rest.
  */
-const REMOVED_SELECTION_KINDS = new Set<string>([
-  'automation',
-  'project',
-  'logs',
-  'workspace-settings',
-  'mcp',
-  'mcp-server',
-  'board',
-  'prototypes',
-]);
-
-function isRemovedSelection(selection: DetailSelection): boolean {
-  if (!selection) return false;
-  if (REMOVED_SELECTION_KINDS.has(selection.kind)) return true;
-  // Workspace wrapper (`kind: 'library'`): scrub when the wrapped kind has no view.
-  const stored = selection as { kind?: string; node?: { kind?: string } };
-  if (stored.kind === 'library') {
-    return !!stored.node?.kind && REMOVED_SELECTION_KINDS.has(stored.node.kind);
-  }
-  return false;
-}
-
-/**
- * Upgrade one stored selection to the current `DetailSelection` shape:
- * - a workspace wrapper becomes its kind-specific selection;
- * - an Embeddings subtab selection becomes the Embeddings overview.
- * Anything else is returned untouched; the caller scrubs kinds with no view.
- *
- * The overloads keep nullability: `null` in gives `null` out, and a non-null
- * selection (a history entry) always gives a non-null one.
- */
-function migrateSelection(selection: null): null;
-function migrateSelection(selection: NonNullableSelection): NonNullableSelection;
-function migrateSelection(selection: DetailSelection): DetailSelection;
-function migrateSelection(selection: DetailSelection): DetailSelection {
-  if (!selection) return selection;
-  const stored = selection as { kind?: string; node?: { kind?: string } };
-  if (stored.kind === 'library' && stored.node) {
-    if (['container', 'doc', 'thread', 'image'].includes(stored.node.kind ?? '')) {
-      return selectionFromWorkspaceNode(stored.node as LibraryTreeChild);
-    }
-    return selection;
-  }
-  const maybeEmbeddings = selection as { kind?: string; tab?: string };
-  if (maybeEmbeddings.kind === 'embeddings' && maybeEmbeddings.tab !== 'embeddings') {
-    return { kind: 'embeddings', tab: 'embeddings' };
-  }
-  return selection;
-}
-
-/**
- * Walk a deserialized LayoutNode tree and upgrade every leaf selection and
- * history entry to the current shape. Selections whose kind has no view are
- * scrubbed before they reach the pane router.
- */
-function migrateLayoutSelections(layout: LayoutNode): LayoutNode {
-  if (layout.kind === 'leaf') {
-    // 1. Upgrade stored selection shapes.
-    const migratedSelection = migrateSelection(layout.selection);
-    const migratedEntries = layout.history.entries.map((entry) => migrateSelection(entry));
-
-    const removedPresent =
-      isRemovedSelection(migratedSelection) || migratedEntries.some(isRemovedSelection);
-    const migrated =
-      migratedSelection !== layout.selection ||
-      migratedEntries.some((entry, i) => entry !== layout.history.entries[i]);
-
-    if (!removedPresent && !migrated) return layout;
-
-    if (!removedPresent) {
-      // Pure shape migration — nothing to scrub.
-      return {
-        ...layout,
-        selection: migratedSelection,
-        history: { ...layout.history, entries: migratedEntries as NonNullableSelection[] },
-      };
-    }
-
-    // 2. Scrub selections whose kind has no view. Re-point the history
-    //    cursor at the surviving current entry, else the newest survivor, else
-    //    an empty pane.
-    const currentEntry =
-      layout.history.index >= 0 && layout.history.index < migratedEntries.length
-        ? migratedEntries[layout.history.index]
-        : null;
-    const survivingEntries = migratedEntries.filter(
-      (entry): entry is NonNullableSelection => !isRemovedSelection(entry)
-    );
-    let nextIndex =
-      currentEntry && !isRemovedSelection(currentEntry)
-        ? survivingEntries.indexOf(currentEntry)
-        : -1;
-    if (nextIndex < 0) nextIndex = survivingEntries.length - 1;
-    const nextSelection: DetailSelection = nextIndex >= 0 ? survivingEntries[nextIndex] : null;
-
-    return {
-      ...layout,
-      selection: nextSelection,
-      history: { entries: survivingEntries, index: nextIndex },
-    };
-  }
-  // split: recurse into children
-  const nextChildren = layout.children.map((child) => migrateLayoutSelections(child));
-  const childrenChanged = nextChildren.some((child, i) => child !== layout.children[i]);
-  if (!childrenChanged) return layout;
-  return { ...layout, children: nextChildren };
+function hasPaneLists(node: unknown): boolean {
+  if (!node || typeof node !== 'object') return false;
+  const { kind, history, children } = node as {
+    kind?: unknown;
+    history?: { entries?: unknown } | null;
+    children?: unknown;
+  };
+  if (kind === 'leaf') return Array.isArray(history?.entries);
+  return Array.isArray(children) && children.every(hasPaneLists);
 }
 
 export const LAYOUT_STORAGE_KEY = 'snaglet.dashboard.layoutSnapshot';
 /**
- * Bump when the persisted shape changes incompatibly. A snapshot at a version
- * in MIGRATABLE_STORAGE_VERSIONS is upgraded on load; any other version is
- * discarded and the dashboard boots to an empty leaf. Upgrading a v2 or v3
- * snapshot turns
- * workspace wrappers into kind-specific selections (every workspace kind,
- * images included, has its own), sends Embeddings subtabs to the overview,
- * and scrubs kinds with no view. Wrappers never enter live pane state.
+ * Bump when the persisted shape changes incompatibly. A snapshot at any other
+ * version is discarded and the dashboard boots to an empty leaf.
  */
 export const LAYOUT_STORAGE_VERSION = 4;
-/** Snapshot versions that `loadPersistedDashboard` upgrades instead of
- *  discarding. */
-const MIGRATABLE_STORAGE_VERSIONS = new Set<number>([2, 3]);
 /** Trailing-edge save delay. Resize drags fire many setLayouts per second;
  * we coalesce them into one localStorage write after the user pauses.
  */
@@ -241,29 +130,18 @@ export function loadPersistedDashboard(): PersistedDashboard | null {
     if (!raw) return null;
     const parsed = safeJsonParse<PersistedDashboard | null>(raw, null);
     if (!parsed || typeof parsed !== 'object') return null;
-    // Accept the current version and any migratable older version; anything
-    // else is discarded (boot fresh instead of crashing on a stale tree).
-    if (
-      parsed.version !== LAYOUT_STORAGE_VERSION &&
-      !MIGRATABLE_STORAGE_VERSIONS.has(parsed.version)
-    ) {
-      return null;
-    }
+    if (parsed.version !== LAYOUT_STORAGE_VERSION) return null;
     if (!parsed.layout || (parsed.layout.kind !== 'leaf' && parsed.layout.kind !== 'split')) {
       return null;
     }
-    // Upgrade every selection (workspace wrappers → kind-specific
-    // shapes) and scrub kinds with no view. Stamping the current version means
-    // the next save writes the cleaned shape back to localStorage.
-    const migratedLayout = migrateLayoutSelections(parsed.layout);
+    if (!hasPaneLists(parsed.layout)) return null;
     const oversized = raw.length > MAX_LAYOUT_SNAPSHOT_CHARS;
     const repaired = repairPaneLayout(
-      oversized ? withoutWorkspaceNodes(migratedLayout) : migratedLayout
+      oversized ? withoutWorkspaceNodes(parsed.layout) : parsed.layout
     );
     const { workspaceId, ...rest } = parsed;
     const restored: PersistedDashboard = {
       ...rest,
-      version: LAYOUT_STORAGE_VERSION,
       layout: repaired.layout,
       ...(typeof workspaceId === 'string' && workspaceId ? { workspaceId } : {}),
     };
