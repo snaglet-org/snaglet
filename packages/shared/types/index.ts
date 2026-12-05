@@ -91,11 +91,10 @@ export type {
   ToolsConfig,
   ToolOverride,
   McpServerEnablementOverride,
-  AgentConfig,
   ThreadAgentOverride,
   ThreadConfig,
 } from './config';
-export { normalizeToolAccessConfig, resolveEnabledMcpServers } from './config';
+export { resolveEnabledMcpServers } from './config';
 
 // Conversation lifecycle (dispatch stop reasons)
 export type { ConversationStopReason, ConversationPassKind } from './conversation';

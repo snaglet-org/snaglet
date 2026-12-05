@@ -60,8 +60,7 @@ function getEditorRoot(container: HTMLElement): HTMLElement {
   return el as HTMLElement;
 }
 
-/** Minimal DataTransfer stand-in — jsdom has no native DataTransfer; same
- *  pattern ArchiveDropZone.test.tsx and ChipPalette.test.tsx use. */
+/** jsdom has no native DataTransfer. */
 function fakeDataTransfer(entries: Record<string, string>) {
   const store = new Map(Object.entries(entries));
   return {
