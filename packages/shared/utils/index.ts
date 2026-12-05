@@ -222,11 +222,9 @@ export type {
 } from './tableRecurrence';
 export {
   MONTHS_SHORT,
-  anchorNth,
   fmtClock,
   fmtDay,
   fmtDayIn,
-  fmtRange,
   fmtShort,
   normalizeRepeatDraft,
   ordinal,

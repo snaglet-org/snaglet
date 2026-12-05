@@ -4,7 +4,6 @@ import {
   quoteIdentifier,
   assertAllowedTable,
   assertNoImmutableTables,
-  normalizeColumnList,
   buildFilterClause,
   ensureReadonlySelectSql,
   formatQueryRows,
@@ -92,24 +91,6 @@ describe('assertNoImmutableTables', () => {
     for (const table of IMMUTABLE_DATABASE_TABLES) {
       expect(() => assertNoImmutableTables(`SELECT * FROM ${table}`)).toThrow();
     }
-  });
-});
-
-describe('normalizeColumnList', () => {
-  test('quotes and joins a column array', () => {
-    expect(normalizeColumnList(['id', 'name'])).toBe('"id", "name"');
-  });
-
-  test('returns the fallback for non-array or empty input', () => {
-    expect(normalizeColumnList(undefined)).toBe('*');
-    expect(normalizeColumnList([])).toBe('*');
-    expect(normalizeColumnList('id')).toBe('*');
-    expect(normalizeColumnList([], 'id')).toBe('id');
-  });
-
-  test('rejects invalid column identifiers', () => {
-    expect(() => normalizeColumnList(['a-b'])).toThrow('Invalid identifier: a-b');
-    expect(() => normalizeColumnList([1])).toThrow('Invalid identifier: 1');
   });
 });
 

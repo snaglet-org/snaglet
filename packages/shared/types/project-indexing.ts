@@ -74,12 +74,6 @@ export interface ProjectHeldRemovals {
   since: string;
 }
 
-/** POST /api/projects/:id/indexing/apply-held-removals body. */
-export interface ProjectApplyHeldRemovalsRequest {
-  /** The held count the person saw and confirmed (`heldRemovals.count`). */
-  expected: number;
-}
-
 /** POST /api/projects/:id/indexing/apply-held-removals result. */
 export interface ProjectApplyHeldRemovalsResult {
   removed: number;

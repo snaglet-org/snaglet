@@ -105,16 +105,6 @@ export interface HealthResponse {
 }
 
 /**
- * Standard API error response format
- */
-export interface ApiError {
-  error: string;
-  message: string;
-  timestamp: string;
-  status: number;
-}
-
-/**
  * Successful API response envelope. `success: true` is the discriminant —
  * narrowing on it guarantees `data` is present and typed as T.
  */
@@ -150,25 +140,6 @@ export interface ApiFailure {
  * re-declaring a `success: boolean` copy (which defeats union narrowing).
  */
 export type ApiResponse<T = unknown> = ApiSuccess<T> | ApiFailure;
-
-/**
- * Gateway status response
- */
-export interface GatewayStatus {
-  running: boolean;
-  pid: string | null;
-  port: number;
-  logFile: string | null;
-}
-
-/**
- * Gateway action response (start/stop)
- */
-export interface GatewayActionResponse {
-  success: boolean;
-  message: string;
-  pid?: string | null;
-}
 
 /**
  * Combined server status — GET /api/server/status

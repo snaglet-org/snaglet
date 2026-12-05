@@ -1,4 +1,3 @@
-import { View } from '@snaglet/db/View';
 import { vectorLiteral } from '@snaglet/shared/utils';
 import { Tools } from './ToolModel';
 import { tokenizeQuery } from './tokenize';
@@ -38,11 +37,7 @@ export interface ToolDetailResult {
   source: string | null;
 }
 
-export class ToolView extends View<typeof Tools> {
-  constructor() {
-    super({ model: Tools });
-  }
-
+export class ToolView {
   /**
    * Full detail for a single tool — schema, docs, error codes.
    */

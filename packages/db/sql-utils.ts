@@ -74,11 +74,6 @@ export function assertNoImmutableTables(sql: string): void {
   }
 }
 
-export function normalizeColumnList(columns: unknown, fallback = '*'): string {
-  if (!Array.isArray(columns) || columns.length === 0) return fallback;
-  return columns.map((column) => quoteIdentifier(String(column))).join(', ');
-}
-
 export function buildFilterClause(
   filters: Record<string, FilterValue> | undefined,
   startingIndex = 1

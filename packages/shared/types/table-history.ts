@@ -135,11 +135,6 @@ export interface TableLinkedField {
   state: Exclude<TableLifecycleState, 'deleted'>;
 }
 
-/** POST /api/tables/:id/delete — `clearReferences` confirms deleting linked relation fields. */
-export interface DeleteTableRequest {
-  clearReferences?: boolean;
-}
-
 /** POST /api/tables/:id/restore and /fields/:fieldId/restore; `name` when the old one is taken. */
 export interface RestoreTableItemRequest {
   name?: string;
@@ -168,11 +163,6 @@ export interface TableFieldLifecycleResponse {
 /** GET /api/tables/:id/fields/archived — the table's archived fields, newest first. */
 export interface ArchivedTableFieldsResponse {
   fields: TableField[];
-}
-
-/** PUT /api/tables/:id/title — make a text field the table's Name field. */
-export interface SetTableTitleFieldRequest {
-  fieldId: string;
 }
 
 /**

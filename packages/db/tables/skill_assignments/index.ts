@@ -1,2 +1,2 @@
-export { SkillAssignments, SKILL_MODES } from './SkillAssignmentModel';
+export { SkillAssignments } from './SkillAssignmentModel';
 export type { SkillAssignmentRow, SkillMode } from './SkillAssignmentModel';

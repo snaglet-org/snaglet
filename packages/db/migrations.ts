@@ -1,5 +1,5 @@
 import type { DbClient } from './adapters/types';
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import { join } from 'path';
 import { isCliEntry } from './db-dirname';
 import { guardScriptTarget } from './runtime/script-target';
@@ -355,21 +355,6 @@ export async function applyPendingMigrations(
     await applyPendingMigrationsUnlocked(session, options);
     await options.afterApply?.();
   });
-}
-
-/** Create the next numbered migration file and return its path. */
-export async function createMigration(name: string): Promise<string> {
-  const files = migrationFiles();
-  const lastNumber = files.length ? parseInt(files[files.length - 1].slice(0, 4), 10) : 0;
-  const prefix = String(lastNumber + 1).padStart(4, '0');
-  const slug = name
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_|_$/g, '');
-  const filepath = join(migrationsDir(), `${prefix}_${slug}.sql`);
-  writeFileSync(filepath, `-- ${name}\n`);
-  return filepath;
 }
 
 // `pnpm db:migrate` runs this file directly to apply pending migrations. The

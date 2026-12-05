@@ -25,7 +25,6 @@ import {
 import {
   REPEAT_WEEKDAYS,
   dayOf,
-  daysInMonthOf,
   weekdayOfDay,
   type TableRepeatUnit,
   type TableRepeatWeekday,
@@ -136,11 +135,6 @@ export const fmtDay = (wall: string) => `${weekdayShort(weekdayOf(wall))} ${fmtS
 /** `fmtDay`, plus the year when it isn't `year`. */
 export const fmtDayIn = (wall: string, year: number) =>
   yearOf(wall) === year ? fmtDay(wall) : `${fmtDay(wall)}, ${yearOf(wall)}`;
-export function fmtRange(start: string, end: string): string {
-  if (start.slice(0, 10) === end.slice(0, 10)) return fmtShort(start);
-  if (start.slice(0, 7) === end.slice(0, 7)) return `${fmtShort(start)}–${dayOfMonth(end)}`;
-  return `${fmtShort(start)} – ${fmtShort(end)}`;
-}
 /** "9:00 AM" ("9:01:30 AM" off the minute), for a datetime occurrence; null for a date. */
 export function fmtClock(wall: string): string | null {
   const m = /T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(wall);
@@ -158,12 +152,6 @@ export function ordinal(n: number): string {
   return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 }
 const dateLabel = (n: number) => (n === -1 ? 'last day' : ordinal(n));
-
-/** Which of its weekday in the month `wall` is: 1–4, or -1 when it's the last. */
-export function anchorNth(wall: string): number {
-  const date = dayOfMonth(wall);
-  return date + 7 > daysInMonthOf(day(wall)) ? -1 : Math.ceil(date / 7);
-}
 
 // the draft
 

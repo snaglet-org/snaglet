@@ -52,11 +52,6 @@ export interface SettingsValueRecord {
   isOverridden: boolean;
 }
 
-/** PUT / PATCH body. */
-export interface SettingsWriteBody {
-  value: unknown;
-}
-
 /**
  * Realtime: after any setting is written or reverted, by any path (the
  * settings routes, an agent tool, a server job), the server sends

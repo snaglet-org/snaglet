@@ -789,20 +789,3 @@ export type UiClientEvent =
 
 /** All events on the `ui` channel, either direction. */
 export type UiEvent = UiServerEvent | UiClientEvent;
-
-export type UiEventType = UiEvent['type'];
-
-/** Runtime guard: is this an event on the UI navigation surface? */
-export function isUiEvent(value: unknown): value is UiEvent {
-  if (typeof value !== 'object' || value === null) return false;
-  const v = value as { type?: unknown };
-  return (
-    v.type === 'ui.sidebar_request' ||
-    v.type === 'ui.sidebar_response' ||
-    v.type === 'ui.navigate_pane' ||
-    v.type === 'ui.request_pane_layout' ||
-    v.type === 'ui.pane_layout_response' ||
-    v.type === 'ui.register_client' ||
-    v.type === 'ui.pane_layout_changed'
-  );
-}

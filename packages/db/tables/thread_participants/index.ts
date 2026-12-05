@@ -5,4 +5,3 @@ export type {
   AddThreadUserParticipantInput,
   UpdateThreadParticipantModelInput,
 } from './ThreadParticipantModel';
-export { ThreadParticipantView, threadParticipantView } from './ThreadParticipantView';

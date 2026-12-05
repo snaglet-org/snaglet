@@ -185,9 +185,7 @@ jest.mock('@server/services/LogsService', () => ({
   LogsService: makeLogsProxy(),
 }));
 
-jest.mock('@snaglet/shared/types', () => ({
-  normalizeToolAccessConfig: jest.fn().mockReturnValue({ mode: 'all' as const, tools: [] }),
-}));
+jest.mock('@snaglet/shared/types', () => ({}));
 
 jest.mock('@server/services/ConfigResolverService', () => ({
   resolveThreadRuntimeConfig: jest.fn().mockResolvedValue(null),

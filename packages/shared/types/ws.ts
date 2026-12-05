@@ -17,39 +17,6 @@ export interface WsMessage<T = unknown> {
   id?: string;
 }
 
-/**
- * Client → server subscription message.
- * Subscribe to or unsubscribe from a named channel.
- */
-export interface WsSubscribeMessage {
-  type: 'subscribe' | 'unsubscribe';
-  channel: string;
-}
-
-/**
- * Server → client: acknowledge a subscription.
- */
-export interface WsSubscribeAck {
-  type: 'subscribed' | 'unsubscribed';
-  channel: string;
-}
-
-/**
- * Server → client: connection established.
- */
-export interface WsConnectedMessage {
-  type: 'connected';
-  payload: { clientId: string };
-}
-
-/**
- * Server → client: error.
- */
-export interface WsErrorMessage {
-  type: 'error';
-  payload: { message: string; code?: string };
-}
-
 /** Capture sources supported by a thread-scoped vision session. */
 export type VisionSessionSource = 'screen' | 'camera' | 'both';
 
@@ -139,31 +106,6 @@ export interface VisionPreviewClearPayload {
   source: Exclude<VisionSessionSource, 'both'>;
   updatedAt: string;
 }
-
-/**
- * Server → client: the panel execution token, pushed once right after
- * `connected`. Gates POST /api/tools/execute + /execute/test — see the
- * server's middleware/panelAuth.ts and the client's utils/panelToken.ts for
- * the full picture (this is the Vite-dev-mode delivery channel; the packaged
- * desktop app gets the same value synchronously via Tauri's
- * initialization_script instead).
- */
-export interface WsPanelTokenMessage {
-  type: 'panel-token';
-  payload: { token: string };
-}
-
-/** Well-known system message types */
-export type WsSystemType =
-  | 'connected'
-  | 'subscribe'
-  | 'unsubscribe'
-  | 'subscribed'
-  | 'unsubscribed'
-  | 'ping'
-  | 'pong'
-  | 'error'
-  | 'panel-token';
 
 /** Handler function for a specific message type on the server */
 export type WsMessageHandler<T = unknown> = (

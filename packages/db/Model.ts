@@ -21,7 +21,6 @@ import { getDb, type DbQueryable } from './db';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type QueryResultRow = { [column: string]: any };
 import { quoteIdentifier, buildFilterClause, type FilterValue } from './sql-utils';
-import { clamp } from '@snaglet/shared/utils/math';
 import { snakeToCamel } from '@snaglet/shared/utils/strings';
 
 /** Column mapping: camelCase property name → snake_case DB column. */
@@ -41,52 +40,6 @@ export interface ListOptions {
 export interface CountOptions {
   where?: Record<string, FilterValue>;
   schemaName?: string;
-}
-
-/** Options for schema introspection helpers. */
-export interface IntrospectionOptions {
-  schemaName?: string;
-}
-
-export type DbObjectKind = 'table' | 'view' | 'materialized_view' | 'unknown';
-
-export type ConstraintType =
-  | 'primary_key'
-  | 'unique'
-  | 'foreign_key'
-  | 'check'
-  | 'exclude'
-  | 'unknown';
-
-export interface ColumnInfo {
-  name: string;
-  type: string;
-  nullable: boolean;
-  hasDefault: boolean;
-  defaultValue: string | null;
-}
-
-export interface ConstraintInfo {
-  name: string;
-  type: ConstraintType;
-  definition: string;
-}
-
-export interface IndexInfo {
-  name: string;
-  definition: string;
-}
-
-export interface ViewDataSource<Row extends object = Record<string, unknown>> {
-  readonly table: string;
-  objectKind(opts?: IntrospectionOptions): Promise<DbObjectKind>;
-  columns(opts?: IntrospectionOptions): Promise<ColumnInfo[]>;
-  constraints(opts?: IntrospectionOptions): Promise<ConstraintInfo[]>;
-  indexes(opts?: IntrospectionOptions): Promise<IndexInfo[]>;
-  relationDescription(opts?: IntrospectionOptions): Promise<string | null>;
-  relationSize(opts?: IntrospectionOptions): Promise<string | null>;
-  count(opts?: CountOptions): Promise<number>;
-  sample(limit?: number, opts?: IntrospectionOptions): Promise<Row[]>;
 }
 
 /** Definition passed to the Model constructor. */
@@ -134,7 +87,7 @@ export class Model<
   Row extends object = Record<string, unknown>,
   CreateInput extends object = Record<string, unknown>,
   UpdateInput extends object = Record<string, unknown>,
-> implements ViewDataSource<Row> {
+> {
   readonly table: string;
   readonly schema: string;
   readonly primaryKey: string;
@@ -286,30 +239,6 @@ export class Model<
   /** Transform an array of raw DB rows into the consumer-facing shape. */
   protected transformRows<T>(rows: Record<string, unknown>[]): T[] {
     return rows.map((r) => this.transformRow<T>(r) as T);
-  }
-
-  protected mapConstraintType(raw: string): ConstraintType {
-    switch (raw) {
-      case 'p':
-        return 'primary_key';
-      case 'u':
-        return 'unique';
-      case 'f':
-        return 'foreign_key';
-      case 'c':
-        return 'check';
-      case 'x':
-        return 'exclude';
-      default:
-        return 'unknown';
-    }
-  }
-
-  protected mapObjectKind(raw: string | null | undefined): DbObjectKind {
-    if (raw === 'r') return 'table';
-    if (raw === 'v') return 'view';
-    if (raw === 'm') return 'materialized_view';
-    return 'unknown';
   }
 
   /**
@@ -532,145 +461,6 @@ export class Model<
     const sql = `SELECT DISTINCT ${quoteIdentifier(column)} FROM ${this.qualifiedTable} t${filter.sql} ORDER BY ${quoteIdentifier(column)} ASC`;
     const { rows } = await this.pool.query(sql, filter.params);
     return rows.map((r) => r[column]);
-  }
-
-  /** Resolve if this relation is a table, view, materialized view, or unknown. */
-  async objectKind(opts?: IntrospectionOptions): Promise<DbObjectKind> {
-    const schemaName = opts?.schemaName ?? this.schema;
-    const row = await this.queryOne<{ relkind: string }>(
-      `SELECT c.relkind
-       FROM pg_class c
-       JOIN pg_namespace n ON n.oid = c.relnamespace
-       WHERE n.nspname = $1 AND c.relname = $2
-       LIMIT 1`,
-      [schemaName, this.table]
-    );
-    return this.mapObjectKind(row?.relkind);
-  }
-
-  /** Get column names and types for this table from information_schema. */
-  async columns(opts?: IntrospectionOptions): Promise<ColumnInfo[]> {
-    const schemaName = opts?.schemaName ?? this.schema;
-    const { rows } = await this.pool.query<{
-      column_name: string;
-      data_type: string;
-      is_nullable: string;
-      column_default: string | null;
-    }>(
-      `SELECT column_name, data_type, is_nullable, column_default
-       FROM information_schema.columns
-       WHERE table_name = $1 AND table_schema = $2
-       ORDER BY ordinal_position`,
-      [this.table, schemaName]
-    );
-    return rows.map((r) => ({
-      name: r.column_name,
-      type: r.data_type,
-      nullable: r.is_nullable === 'YES',
-      hasDefault: r.column_default !== null,
-      defaultValue: r.column_default,
-    }));
-  }
-
-  /** Get relation constraints with normalized type labels. */
-  async constraints(opts?: IntrospectionOptions): Promise<ConstraintInfo[]> {
-    const schemaName = opts?.schemaName ?? this.schema;
-    const rows = await this.query<{
-      name: string;
-      contype: string;
-      definition: string;
-    }>(
-      `SELECT
-         c.conname AS name,
-         c.contype::text AS contype,
-         pg_get_constraintdef(c.oid, true) AS definition
-       FROM pg_constraint c
-       JOIN pg_class t ON t.oid = c.conrelid
-       JOIN pg_namespace n ON n.oid = t.relnamespace
-       WHERE n.nspname = $1 AND t.relname = $2
-       ORDER BY
-         CASE c.contype
-           WHEN 'p' THEN 1
-           WHEN 'u' THEN 2
-           WHEN 'f' THEN 3
-           WHEN 'c' THEN 4
-           ELSE 5
-         END,
-         c.conname`,
-      [schemaName, this.table]
-    );
-
-    return rows.map((r) => ({
-      name: r.name,
-      type: this.mapConstraintType(r.contype),
-      definition: r.definition,
-    }));
-  }
-
-  /** Get relation indexes from pg_indexes. */
-  async indexes(opts?: IntrospectionOptions): Promise<IndexInfo[]> {
-    const schemaName = opts?.schemaName ?? this.schema;
-    return this.query<IndexInfo>(
-      `SELECT
-         indexname AS name,
-         indexdef AS definition
-       FROM pg_indexes
-       WHERE schemaname = $1 AND tablename = $2
-       ORDER BY indexname`,
-      [schemaName, this.table]
-    );
-  }
-
-  /** Get optional relation comment/description. */
-  async relationDescription(opts?: IntrospectionOptions): Promise<string | null> {
-    const schemaName = opts?.schemaName ?? this.schema;
-    const row = await this.queryOne<{ description: string | null }>(
-      `SELECT obj_description(c.oid, 'pg_class') AS description
-       FROM pg_class c
-       JOIN pg_namespace n ON n.oid = c.relnamespace
-       WHERE n.nspname = $1 AND c.relname = $2
-       LIMIT 1`,
-      [schemaName, this.table]
-    );
-    return row?.description ?? null;
-  }
-
-  /** Get human-readable total relation size, including indexes/toast. */
-  async relationSize(opts?: IntrospectionOptions): Promise<string | null> {
-    const schemaName = opts?.schemaName ?? this.schema;
-    const row = await this.queryOne<{ total_size: string | null }>(
-      `SELECT pg_size_pretty(pg_total_relation_size(c.oid)) AS total_size
-       FROM pg_class c
-       JOIN pg_namespace n ON n.oid = c.relnamespace
-       WHERE n.nspname = $1 AND c.relname = $2
-       LIMIT 1`,
-      [schemaName, this.table]
-    );
-    return row?.total_size ?? null;
-  }
-
-  /** Get just the column names as a string array. */
-  async columnNames(opts?: IntrospectionOptions): Promise<string[]> {
-    const cols = await this.columns(opts);
-    return cols.map((c) => c.name);
-  }
-
-  /** Get a map of column name → SQL data type. */
-  async columnTypes(opts?: IntrospectionOptions): Promise<Record<string, string>> {
-    const cols = await this.columns(opts);
-    return Object.fromEntries(cols.map((c) => [c.name, c.type]));
-  }
-
-  /** Get raw sample rows directly from this table. */
-  async sample(limit = 5, opts?: IntrospectionOptions): Promise<Row[]> {
-    const normalizedLimit = clamp(Math.floor(limit), 1, 200);
-    const schemaName = opts?.schemaName ?? this.schema;
-    const tableRef = `${quoteIdentifier(schemaName)}.${quoteIdentifier(this.table)}`;
-    const { rows } = await this.pool.query<QueryResultRow>(`SELECT * FROM ${tableRef} LIMIT $1`, [
-      normalizedLimit,
-    ]);
-    await this.ensureColumnMap();
-    return this.transformRows<Row>(rows);
   }
 
   /**

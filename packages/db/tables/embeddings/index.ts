@@ -5,4 +5,3 @@ export type {
   EmbeddingChunkInput,
   SearchSimilarHit,
 } from './EmbeddingModel';
-export { EmbeddingView, embeddingView } from './EmbeddingView';
