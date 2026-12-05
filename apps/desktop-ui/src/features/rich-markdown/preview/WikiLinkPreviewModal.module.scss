@@ -150,8 +150,7 @@ $frame-height: min(window-vh(80), calc(#{window-dvh(100)} - 2 * var(--overlay-pa
 }
 
 // Kind tints — mirrored from LibraryTree / DetailPanel / chip vocabulary.
-.iconKind-page,
-.iconKind-block {
+.iconKind-page {
   color: var(--color-node-doc);
 }
 .iconKind-thread,
@@ -164,10 +163,6 @@ $frame-height: min(window-vh(80), calc(#{window-dvh(100)} - 2 * var(--overlay-pa
   color: var(--color-primary);
 }
 .iconKind-project {
-  color: var(--color-primary);
-}
-.iconKind-post,
-.iconKind-comment {
   color: var(--color-primary);
 }
 .iconKind-tool {

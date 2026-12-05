@@ -1,24 +1,10 @@
 import { sleep } from '@snaglet/shared/utils';
 import { isTauriEnv } from '@desktop/utils/tauriEnv';
 
-interface SocketStatus {
-  status: string;
-  version: string;
-  capabilities: string[];
-}
-
-interface SocketError {
-  error: string;
-}
-
-type SocketResponse<T> = T | SocketError;
-
 async function invoke<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke: tauriInvoke } = await import('@tauri-apps/api/core');
   return tauriInvoke<T>(cmd, args);
 }
-
-const webStub = { error: 'not available in web mode' };
 
 async function restartDevServerAndReload(): Promise<void> {
   const { databaseSetupApi } = await import('@desktop/utils/api/database-setup');
@@ -45,23 +31,6 @@ async function restartDevServerAndReload(): Promise<void> {
 }
 
 export const socketClient = {
-  async getStatus(): Promise<SocketResponse<SocketStatus>> {
-    if (!isTauriEnv()) return webStub;
-    return invoke<SocketStatus>('socket_status');
-  },
-
-  async readFile(path: string): Promise<SocketResponse<string>> {
-    if (!isTauriEnv()) return webStub;
-    const { readTextFile } = await import('@tauri-apps/plugin-fs');
-    return readTextFile(path);
-  },
-
-  async writeFile(path: string, content: string): Promise<SocketResponse<void>> {
-    if (!isTauriEnv()) return webStub;
-    const { writeTextFile } = await import('@tauri-apps/plugin-fs');
-    return writeTextFile(path, content);
-  },
-
   async restartApp(): Promise<void> {
     // Tauri shell: relaunch the desktop app so a changed SNAGLET_HOME takes effect
     // (the path is resolved once at startup). In a plain browser, ask the local

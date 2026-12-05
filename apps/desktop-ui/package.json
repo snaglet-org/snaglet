@@ -24,7 +24,6 @@
     "@snaglet/theme": "workspace:*",
     "@snaglet/ui": "workspace:*",
     "@tauri-apps/api": "^2.0.0",
-    "@tauri-apps/plugin-fs": "^2.0.0",
     "@tiptap/core": "3.26.1",
     "@tiptap/extension-code-block": "3.26.1",
     "@tiptap/extension-list": "3.26.1",

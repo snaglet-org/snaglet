@@ -642,63 +642,9 @@
   // Drawn at its new time like upcoming (the planned-slot outline is optional).
 }
 
-// A set day's time to do it: a dashed tail after its chip, up to its due day.
-.dueTail {
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: calc(var(--cal-chip-h) - 2px);
-  margin: 1px 2px 1px -2px; // touches the chip's right edge
-  padding: 0 6px;
-  overflow: hidden;
-  border: 1px dashed var(--cal-accent);
-  border-left: 0;
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-2xs);
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover {
-    background: color-mix(in srgb, var(--cal-accent) 8%, var(--color-background));
-  }
-
-  &.continuesAfter {
-    border-radius: 0;
-  }
-
-  // Its chip is in the week before (or before the visible days): it starts
-  // at its own column, left edge open.
-  &.continuesBefore {
-    margin-left: 2px;
-  }
-
-  &[data-overdue] {
-    border-color: var(--color-warning);
-  }
-}
-
-.dueTailText {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.skipped .dueTailText {
-  text-decoration: line-through;
-}
-
 // ◂ / ▸ on a bar cut by a week row.
 .continues {
   color: var(--color-text-muted);
-}
-
-.allowedDot {
-  flex: none;
-  width: 5px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--cal-accent);
 }
 
 // Items without canMove: not-allowed on press; a click still opens them.
@@ -1389,16 +1335,7 @@
     display: none;
   }
 
-  .dueTail {
-    padding: 0 3px;
-  }
-
   .cellHead {
     gap: 2px;
-  }
-
-  .allowedDot {
-    width: 4px;
-    height: 4px;
   }
 }

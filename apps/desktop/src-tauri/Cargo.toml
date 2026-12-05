@@ -11,7 +11,6 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-fs = "2"
 tauri-plugin-single-instance = "2"
 # In-place app updates (src/app_update.rs). Releases carry latest.json and a
 # signed archive that scripts/ship-desktop.mjs makes from the notarized app.

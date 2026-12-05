@@ -6,7 +6,6 @@
  * `NODE_CHIP_MIME`: usePaneDropZone only reacts to drags that carry
  * `PANE_ITEM_MIME`, so a chip drag never triggers a pane split.
  */
-import type { DragEvent as ReactDragEvent } from 'react';
 import { safeJsonParse } from '@snaglet/shared/utils';
 
 /** MIME used on the DataTransfer for chip-palette drags. */
@@ -92,23 +91,4 @@ export const clearActiveEditorChipDrag = (): void => {
  */
 export function quoteStringLiteral(value: string): string {
   return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
-}
-
-export interface StartEditorChipDragOptions {
-  text: string;
-  label?: string;
-}
-
-/**
- * Drag-start wiring for a chip pill. `stopPropagation` is extra safety (the
- * pane already ignores this MIME), matching `setChipDragPayload` in
- * utils/nodeChip/chipDragSource.ts.
- */
-export function startEditorChipDrag(
-  e: ReactDragEvent<HTMLElement>,
-  { text, label }: StartEditorChipDragOptions
-): void {
-  e.stopPropagation();
-  writeEditorChipDragData(e.dataTransfer, { text, label });
-  e.dataTransfer.effectAllowed = 'copy';
 }

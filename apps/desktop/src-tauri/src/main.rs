@@ -16,27 +16,10 @@ mod windows_acl;
 
 use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 
-use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 
-// Status and links
-
-#[derive(Serialize)]
-struct SocketStatus {
-    status: String,
-    version: String,
-    capabilities: Vec<String>,
-}
-
-#[tauri::command]
-fn socket_status() -> SocketStatus {
-    SocketStatus {
-        status: "running".into(),
-        version: env!("CARGO_PKG_VERSION").into(),
-        capabilities: vec!["shell".into(), "fs".into()],
-    }
-}
+// Links
 
 /// Open a web or mail link in the system default browser / mail client.
 /// Other schemes (file:, custom app schemes) are refused: the page must not be
@@ -765,7 +748,6 @@ fn main() {
         "Snaglet"
     };
     tauri::Builder::default()
-        .plugin(tauri_plugin_fs::init())
         // Used only by install_app_update, which refuses dev and preview builds.
         .plugin(tauri_plugin_updater::Builder::new().build())
         // One desktop app per Snaglet home is a product choice even though external
@@ -787,7 +769,6 @@ fn main() {
                 .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
         })
         .invoke_handler(tauri::generate_handler![
-            socket_status,
             open_url,
             pick_folder,
             pick_save_file,
