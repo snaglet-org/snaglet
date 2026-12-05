@@ -143,7 +143,6 @@ export function registerSummaryRoutes(router: Router): void {
           threadId,
           agentId,
           agentNameMap,
-          force: true,
         });
         // Compaction-time memory extraction, same as the socket compact
         // path: the shared helper fires only for a summary that was actually
@@ -165,10 +164,9 @@ export function registerSummaryRoutes(router: Router): void {
         });
 
         // A user-triggered compact is the most explicit "summarize now" there
-        // is — a broken summarizer halts the thread here exactly as it does on
-        // the run-end pass, and this route must not answer compact:complete
-        // for a pass that wrote nothing. Benign cadence outcomes (not-due,
-        // no-new-messages, …) fall through and still complete.
+        // is — a broken summarizer halts the thread here, and this route must
+        // not answer compact:complete for a pass that wrote nothing. Benign
+        // outcomes (no-new-messages, folded, …) fall through and still complete.
         const halt = await haltOnSummaryFailure(outcome, {
           threadId,
           agentId,

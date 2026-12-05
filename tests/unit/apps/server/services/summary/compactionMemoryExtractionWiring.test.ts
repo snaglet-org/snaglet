@@ -26,12 +26,10 @@ const WIRED_PATHS = {
 } as const;
 
 /**
- * The automatic run-end pass writes the thread digest (search, embeddings, the thread list). It is
- * not a compaction, so it neither extracts memories nor halts the thread: both belong to the
- * compaction that folds history (the turn loop's history compactor).
+ * The end of a run writes no summary, so it neither extracts memories nor halts the thread: both
+ * belong to the compaction that folds history (the turn loop's history compactor).
  */
-const RUN_END_DIGEST_PATH =
-  'apps/server/src/services/SocketService/handlers/chatPhases/finalReply.ts';
+const RUN_END_PATH = 'apps/server/src/services/SocketService/handlers/chatPhases/finalReply.ts';
 const HISTORY_COMPACTION_PATH =
   'apps/server/src/services/SocketService/handlers/chatPhases/turnLoop.ts';
 
@@ -66,10 +64,10 @@ describe('compaction memory extraction wiring', () => {
     });
   });
 
-  describe('automatic run-end digest', () => {
-    const source = read(RUN_END_DIGEST_PATH);
+  describe('run end', () => {
+    const source = read(RUN_END_PATH);
 
-    it('neither extracts memories nor halts the thread: a digest is not a compaction', () => {
+    it('neither extracts memories nor halts the thread', () => {
       expect(source).not.toContain(`${HELPER}(`);
       expect(source).not.toContain(HELPER_MODULE);
       expect(source).not.toContain('haltOnSummaryFailure');

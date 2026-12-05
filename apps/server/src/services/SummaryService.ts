@@ -10,12 +10,10 @@ import { Embeddings } from '@snaglet/db/tables/embeddings';
 import type { ThreadSummaryRow } from '@snaglet/db/tables/thread_summaries';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
 import { Messages } from '@snaglet/db/tables/messages';
-import { Threads } from '@snaglet/db/tables/threads';
 import { Links } from '@snaglet/db/tables/links';
 import { embedNode } from './embedding/EmbeddingOrchestrator';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { wsService } from './WebSocketService';
-import { resolveModelMetadata } from './metadataResolver';
 import { logger } from '@server/config/logger';
 import { isHiddenThread } from '@server/services/subagents/helperVisibility';
 import { isConversationCompactionEnabled } from '@server/config/conversationCompactionPolicy';
@@ -24,7 +22,6 @@ import { resolveUtilityModel, type UtilitySkipReason } from './summary/UtilityMo
 import { generateUtilityText } from './summary/generateUtilityText';
 import { applySummaryQualityFloor } from './summary/summaryQualityFloor';
 import { THREAD_SUMMARY_ACTIVITY_TOOL } from './summary/threadSummaryActivity';
-import { checkMemoryGuardrails, recordSummaryGeneration } from './summary/memoryGuardrails';
 import { setThreadMemoryStatus } from './summary/MemoryStatusRegistry';
 import {
   SIMPLE_THREAD_SUMMARY_INSTRUCTIONS,
@@ -33,10 +30,6 @@ import {
   buildFreshThreadSummaryPrompt,
 } from './summary/threadSummaryPrompts';
 import { appendDigestSection } from './summary/digestSections';
-import {
-  estimateNewConversationTokens,
-  resolveDigestTokenThreshold,
-} from './summary/digestTrigger';
 import { withSingleFlight } from './summary/utilityConcurrency';
 
 /**
@@ -66,19 +59,12 @@ interface SummarizationInput {
   /** Short description of the agent's role, used to focus the summary. */
   agentRole?: string;
   runId?: string;
-  /** Skip the `shouldSummarize` threshold gate (e.g. user-triggered manual compaction). */
-  force?: boolean;
-  /**
-   * Skip only the due-ness check (the token threshold), keeping the daily cap and debounce.
-   * For a caller that already decided this pair is owed a first digest, as the backfill sweep does
-   * by selecting threads that have messages and no summary.
-   */
 }
 
 /**
  * Outcome of a `generateSummary` pass — skip reasons propagate to the
- * caller instead of a silent void return. `not-due` / `no-new-messages`
- * are normal cadence outcomes, not failures.
+ * caller instead of a silent void return. `no-new-messages` is a no-op
+ * compact, not a failure.
  */
 export type GenerateSummaryOutcome =
   | { status: 'generated'; providerId: string; modelId: string; summaryId: string }
@@ -86,10 +72,8 @@ export type GenerateSummaryOutcome =
       status: 'skipped';
       reason:
         | UtilitySkipReason
-        | 'not-due'
         | 'no-new-messages'
         | 'in-flight'
-        | 'debounced'
         | 'quality-floor'
         | 'generation-failed'
         | 'compact-conversations-disabled'
@@ -325,47 +309,6 @@ export async function syncThreadSummaryEmbedding(
 }
 
 export const summaryService = {
-  /**
-   * Decides whether enough new conversation has piled up since the last digest to write another:
-   * an estimated TOKEN amount (default 20,000; `metadata.summary.tokenThreshold` per model), not a
-   * message count. New message text counts, and so does the tool work logged since the boundary,
-   * so one tool-heavy run can be due while thirty one-line replies are not.
-   */
-  async shouldSummarize(args: {
-    threadId: string;
-    agentId?: string;
-    /** The messages after the last digest's boundary. */
-    newMessages: readonly MessageRow[];
-    /** `createdAt` of the last message the last digest covered; null before the first digest. */
-    boundaryCreatedAt: string | null;
-  }): Promise<boolean> {
-    const effective = args.agentId
-      ? await Threads.getEffectiveModel(args.threadId, args.agentId)
-      : null;
-    const meta = effective
-      ? await resolveModelMetadata(effective.providerId, effective.modelId)
-      : null;
-    const threshold = resolveDigestTokenThreshold(meta?.summary);
-    const estimate = (toolChars: number): number =>
-      estimateNewConversationTokens({
-        messageTexts: args.newMessages
-          .filter((m) => m.messageType !== 'thread_event')
-          .map((m) => m.content),
-        toolChars,
-        provider: effective?.providerId ?? 'default',
-        modelId: effective?.modelId,
-      });
-    // The messages alone often settle it; the tool aggregate is one query, asked only if not.
-    if (estimate(0) >= threshold) return true;
-    if (!args.agentId) return false;
-    const toolChars = await AgentActivityLog.sumToolChars(
-      args.threadId,
-      args.agentId,
-      args.boundaryCreatedAt
-    );
-    return estimate(toolChars) >= threshold;
-  },
-
   async getThreadSummary(threadId: string, agentId?: string): Promise<ThreadSummaryRow | null> {
     // Try agent-scoped summary first, fall back to shared
     let row: ThreadSummaryRow | null = null;
@@ -388,14 +331,13 @@ export const summaryService = {
 
   async generateSummary(input: SummarizationInput): Promise<GenerateSummaryOutcome> {
     // Hard process-level override. Keep this before single-flight, model
-    // resolution, and every database read so all callers (automatic, backfill,
-    // and force/manual) share the same no-generation guarantee.
+    // resolution, and every database read so every caller shares the same
+    // no-generation guarantee.
     if (!isConversationCompactionEnabled()) {
       return { status: 'skipped', reason: 'compact-conversations-disabled' };
     }
     // Single-flight per thread+agent: a slow local model must
-    // not accumulate racing generations — the loser reports itself skipped
-    // and the next turn re-triggers naturally.
+    // not accumulate racing generations — the loser reports itself skipped.
     const flightKey = `${input.threadId}:${input.agentId ?? 'shared'}`;
     const outcome = await withSingleFlight(flightKey, () => this._generateSummaryInner(input));
     return outcome ?? { status: 'skipped', reason: 'in-flight' };
@@ -403,34 +345,11 @@ export const summaryService = {
 
   /** Internal: the un-serialized generation pass — call `generateSummary`. */
   async _generateSummaryInner(input: SummarizationInput): Promise<GenerateSummaryOutcome> {
-    // Cost guardrails (automatic passes only): global daily cap + per-thread
-    // debounce. Checked before any model resolution or DB reads.
-    if (!input.force) {
-      const blocked = await checkMemoryGuardrails(input.threadId, input.agentId);
-      if (blocked) {
-        if (blocked.reason === 'daily-cap-reached') {
-          setThreadMemoryStatus(input.threadId, input.agentId ?? null, {
-            state: 'inactive',
-            reason: blocked.reason,
-            detail: blocked.detail,
-          });
-        }
-        return { status: 'skipped', reason: blocked.reason, detail: blocked.detail };
-      }
-    }
-
-    // Due-ness before resolution, deliberately. A resolution skip is what
+    // Coverage before resolution, deliberately. A resolution skip is what
     // stops the run and blocks the thread (see summaryHalt), so it must only
-    // be reported for a pass that was genuinely owed: a two-message thread
-    // that has not reached its threshold has nothing to compact yet, and
-    // halting it would brick every young thread the moment a summarizer is
-    // misconfigured. Cadence outcomes ('not-due' / 'no-new-messages') win over
-    // an unavailable model.
+    // be reported for a pass with something to write: 'folded' and
+    // 'no-new-messages' win over an unavailable model.
     const allMessages = await Messages.listByThreadId(input.threadId);
-    // thread_event rows (author-less roster/mode/started narration) must not
-    // inflate the summarization trigger, nor the stored messagesCovered that
-    // the next trigger compares against — count only real conversational turns.
-    const conversationalCount = allMessages.filter((m) => m.messageType !== 'thread_event').length;
     const existing = input.agentId
       ? ((await ThreadSummaries.getByThreadAndAgent(input.threadId, input.agentId)) ??
         (await ThreadSummaries.getByThread(input.threadId)))
@@ -457,29 +376,14 @@ export const summaryService = {
       );
 
       if (messagesToSummarize.length === 0) {
-        // Nothing new to summarize — skip even when forced (no-op compact).
+        // Nothing new to summarize (no-op compact).
         return { status: 'skipped', reason: 'no-new-messages' };
       }
     } else {
       messagesToSummarize = allMessages.filter((m) => !isAgentRunEndedRow(m));
     }
 
-    if (!input.force) {
-      const shouldRun =
-        messagesToSummarize.length > 0 &&
-        (await this.shouldSummarize({
-          threadId: input.threadId,
-          agentId: input.agentId,
-          newMessages: messagesToSummarize,
-          boundaryCreatedAt: previousMessageBoundary?.createdAt ?? null,
-        }));
-      if (!shouldRun) {
-        return { status: 'skipped', reason: 'not-due' };
-      }
-    }
-
-    // Nothing new to summarize — skip even when forced (no-op compact), and never write a
-    // digest of an empty thread.
+    // Never write a digest of an empty thread.
     if (messagesToSummarize.length === 0) {
       return { status: 'skipped', reason: 'no-new-messages' };
     }
@@ -635,8 +539,7 @@ export const summaryService = {
       threadId: input.threadId,
       agentId: input.agentId ?? null,
       summaryText,
-      // Store the conversational count (events excluded) so it compares on the
-      // same scale as the next shouldSummarize trigger, above.
+      // The conversational count: thread_event rows are excluded.
       messagesCovered,
       lastMessageId: lastMessage?.id,
       // Provenance: provider-qualified so quality complaints and selective
@@ -647,7 +550,7 @@ export const summaryService = {
     try {
       await syncThreadSummaryEmbedding(summaryRow, {
         forceUpsert: true,
-        explicit: input.force === true,
+        explicit: true,
       });
     } catch (err) {
       logger.warn(
@@ -730,14 +633,8 @@ export const summaryService = {
         `model: ${resolved.providerId}/${resolved.modelId}, source: ${resolved.source})`
     );
 
-    // Guardrail bookkeeping + visible memory status.
-    recordSummaryGeneration(input.threadId, input.agentId);
-    setThreadMemoryStatus(input.threadId, input.agentId ?? null, {
-      state: 'active',
-      providerId: resolved.providerId,
-      modelId: resolved.modelId,
-      source: resolved.source,
-    });
+    // An active outcome re-arms the inactive log.
+    setThreadMemoryStatus(input.threadId, input.agentId ?? null, { state: 'active' });
 
     return {
       status: 'generated',

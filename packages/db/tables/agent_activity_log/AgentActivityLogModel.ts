@@ -181,34 +181,6 @@ class AgentActivityLogModelClass extends Model<
     return rows.reverse();
   }
 
-  /**
-   * Characters of tool input and output an agent logged in a thread after `afterCreatedAt` (null:
-   * from the start), each row counted up to `perRowCapChars` the way replay would trim it.
-   * Summary bookkeeping rows are not conversation and are left out. One aggregate query, so the
-   * digest trigger can size tool-heavy work without loading the rows.
-   */
-  async sumToolChars(
-    threadId: string,
-    agentId: string,
-    afterCreatedAt: string | null,
-    perRowCapChars = 12_000
-  ): Promise<number> {
-    const rows = await this.query<{ chars: string | number | null }>(
-      `SELECT COALESCE(SUM(LEAST(
-                length(COALESCE(a.tool_input::text, '')) + length(COALESCE(a.tool_output::text, '')),
-                $4::int)), 0) AS chars
-         FROM agent_activity_log a
-         JOIN runs r ON r.id = a.run_id
-        WHERE r.thread_id = $1
-          AND a.agent_id = $2
-          AND a.action_type = 'tool_call'
-          AND COALESCE(a.tool, '') NOT IN ('thread_summary', 'compaction_summary')
-          AND ($3::timestamptz IS NULL OR a.created_at > $3::timestamptz)`,
-      [threadId, agentId, afterCreatedAt, perRowCapChars]
-    );
-    return Number(rows[0]?.chars ?? 0);
-  }
-
   /** The newest row of one tool that an agent logged in a thread, or null. */
   async getLatestByTool(
     threadId: string,

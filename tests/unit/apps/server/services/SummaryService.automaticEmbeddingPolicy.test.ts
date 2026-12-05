@@ -59,7 +59,6 @@ jest.mock('@server/services/summary/generateUtilityText', () => ({
 
 import { summaryService, syncThreadSummaryEmbedding } from '@server/services/SummaryService';
 import { resetMemoryStatusRegistryForTests } from '@server/services/summary/MemoryStatusRegistry';
-import { resetMemoryGuardrailsForTests } from '@server/services/summary/memoryGuardrails';
 import { resetUtilityConcurrencyForTests } from '@server/services/summary/utilityConcurrency';
 
 const previousLocalIntelligence = process.env.SNAGLET_LOCAL_INTELLIGENCE;
@@ -133,18 +132,13 @@ describe('automatic generation uses agent-owned model resolution', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     resetMemoryStatusRegistryForTests();
-    resetMemoryGuardrailsForTests();
     resetUtilityConcurrencyForTests();
     delete process.env.SNAGLET_LOCAL_INTELLIGENCE;
     process.env.COMPACT_CONVERSATIONS = 'true';
   });
 
   it('reaches model resolution without a global Memory setting or local-intelligence flag', async () => {
-    // Forced, because due-ness is settled before resolution (an
-    // unavailable summary model stops the run, so a thread that owes no
-    // summary must not report one). This test is about the absence of a global
-    // Memory gate, not about cadence.
-    const outcome = await summaryService.generateSummary({ threadId: 'thread-1', force: true });
+    const outcome = await summaryService.generateSummary({ threadId: 'thread-1' });
 
     // It got past the gate and into resolution (which we made skip) — the
     // old behavior returned before ever consulting a resolver.

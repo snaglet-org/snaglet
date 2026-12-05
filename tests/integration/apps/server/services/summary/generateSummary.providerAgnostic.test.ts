@@ -130,7 +130,6 @@ describe('provider-agnostic thread summaries (real DB)', () => {
     const outcome = await summaryService.generateSummary({
       threadId: THREAD_ID,
       agentId: AGENT_ID,
-      force: true,
     });
 
     expect(outcome).toMatchObject({
@@ -164,7 +163,6 @@ describe('provider-agnostic thread summaries (real DB)', () => {
     const outcome = await summaryService.generateSummary({
       threadId: THREAD_ID,
       agentId: AGENT_ID,
-      force: true,
     });
 
     expect(outcome).toMatchObject({

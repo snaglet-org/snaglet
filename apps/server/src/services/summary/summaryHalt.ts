@@ -56,8 +56,8 @@ export interface RaiseSummaryHaltInput {
 
 /**
  * Skip reasons that mean the compaction path is broken, mapped to the shape
- * the user is shown. Everything absent is a normal cadence or policy outcome
- * (not-due, in-flight, daily-cap-reached, compaction disabled, quality-floor)
+ * the user is shown. Everything absent is a benign or policy outcome
+ * (no-new-messages, folded, in-flight, compaction disabled, quality-floor)
  * and must never halt a thread.
  */
 const HALT_REASONS: Readonly<Record<string, SummaryHaltKind>> = {

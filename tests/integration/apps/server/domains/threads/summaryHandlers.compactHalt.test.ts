@@ -146,7 +146,7 @@ describe('REST compact halts the thread when the summary pass cannot be written'
     expect(isThreadSummaryHalted(THREAD_ID)).toBe(false);
   });
 
-  it('a benign cadence skip still completes — it is not a broken summarizer', async () => {
+  it('a benign skip still completes — it is not a broken summarizer', async () => {
     generateSummary.mockResolvedValueOnce({ status: 'skipped', reason: 'no-new-messages' });
 
     const res = await compact(app);

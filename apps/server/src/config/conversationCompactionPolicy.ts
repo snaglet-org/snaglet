@@ -1,7 +1,7 @@
 /**
  * Thread-summary generation is enabled by default for backward compatibility.
  * Setting COMPACT_CONVERSATIONS=false is a hard process-level override: no
- * automatic, backfill, or manually forced path may generate a thread_summary.
+ * path may generate a thread_summary.
  *
  * Read the environment at call time rather than module load so every entry
  * point shares one policy and tests can restore process.env without resetting

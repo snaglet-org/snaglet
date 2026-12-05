@@ -996,9 +996,8 @@ describe('thread history trimming', () => {
 
       expect((await applyFrom(threadId, p)).status).toBe(200);
       expect(await summaryState(keptId)).toEqual({
-        // Zero, not the stale 7: `shouldSummarize` subtracts this from the live
-        // message count, and a value larger than the thread would freeze
-        // summarization until it grew back past the stale value.
+        // Zero, not the stale 7: the next Compact adds what it covers to this
+        // count, and none of the remaining messages are covered.
         messagesCovered: 0,
         // The anchor pointed at a deleted message. There is no honest
         // replacement for it — the summary is anchored nowhere now.

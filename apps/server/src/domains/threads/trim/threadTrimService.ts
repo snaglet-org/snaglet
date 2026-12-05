@@ -539,11 +539,11 @@ async function executeTrim(
     summariesDeleted = res.rowCount ?? 0;
   }
 
-  // 4. Coverage repair on kept summaries. `messages_covered` is the watermark
-  // SummaryService.shouldSummarize subtracts from the live message count; left
-  // as is it would exceed that count and freeze summarization. Zero plus a NULL
-  // anchor means "covers none of the remaining messages", so the next pass folds
-  // the whole retained transcript into the existing summary. `version` and
+  // 4. Coverage repair on kept summaries. `messages_covered` and
+  // `last_message_id` are where SummaryService.generateSummary resumes; left as
+  // is they would count and point at deleted messages. Zero plus a NULL anchor
+  // means "covers none of the remaining messages", so the next Compact reads
+  // the whole retained transcript and appends to the existing summary. `version` and
   // `is_current` stay: clearing `is_current` would hide the memory from prompts.
   let summariesRepaired = 0;
   if (repairedSummaryIds.length > 0) {

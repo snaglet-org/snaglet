@@ -19,7 +19,6 @@ const insertNewVersion = jest.fn(async (input: Record<string, unknown>) => ({
 }));
 const linksUpsert = jest.fn(async () => undefined);
 const logActivity = jest.fn(async () => undefined);
-const sumToolChars = jest.fn(async (..._args: unknown[]): Promise<number> => 0);
 const broadcastToChannel = jest.fn();
 const generateDocumentEmbedding = jest.fn(async () => ({ embedding: null, modelRowId: null }));
 const getEffectiveModel = jest.fn(async (): Promise<unknown> => null);
@@ -74,7 +73,6 @@ jest.mock('@snaglet/db/tables/links', () => ({
 jest.mock('@snaglet/db/tables/agent_activity_log', () => ({
   AgentActivityLog: {
     getByThreadId: (...a: unknown[]) => getActivityByThreadId(...(a as [])),
-    sumToolChars: (...a: unknown[]) => sumToolChars(...a),
     logActivity: (...a: unknown[]) => logActivity(...(a as [])),
   },
 }));
@@ -132,7 +130,6 @@ beforeEach(() => {
   ]);
   listRunsByThreadId.mockImplementation(async () => []);
   getActivityByThreadId.mockImplementation(async () => []);
-  sumToolChars.mockImplementation(async () => 0);
   getEffectiveModel.mockImplementation(async () => null);
   resolveModelMetadata.mockImplementation(async () => ({}));
   getByThreadAndAgent.mockImplementation(async () => null);
@@ -148,7 +145,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toEqual({
@@ -165,7 +161,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toEqual({
@@ -264,7 +259,6 @@ describe('generateSummary outcomes', () => {
           ['agent-1', 'Builder'],
           ['agent-2', 'Reviewer'],
         ]),
-        force: true,
       })
     ).resolves.toMatchObject({ status: 'generated' });
 
@@ -331,7 +325,6 @@ describe('generateSummary outcomes', () => {
       summaryService.generateSummary({
         threadId: 't1',
         agentId: 'agent-1',
-        force: true,
       })
     ).resolves.toMatchObject({ status: 'generated' });
 
@@ -361,7 +354,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toEqual({
@@ -380,7 +372,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toMatchObject({ status: 'generated' });
@@ -412,7 +403,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toMatchObject({ status: 'generated' });
@@ -434,7 +424,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toMatchObject({
@@ -453,7 +442,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toMatchObject({ status: 'skipped', reason: 'quality-floor' });
@@ -466,7 +454,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toMatchObject({ status: 'generated' });
@@ -479,7 +466,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toMatchObject({
@@ -499,7 +485,6 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
 
     expect(outcome).toEqual({
@@ -514,7 +499,7 @@ describe('generateSummary outcomes', () => {
     expect(insertNewVersion).not.toHaveBeenCalled();
   });
 
-  it('leaves a thread whose summary is a fold alone, even when forced', async () => {
+  it('leaves a thread whose summary is a fold alone', async () => {
     // The fold is the thread's summary once one exists and the folds keep it up to date; a digest
     // beside it would summarize the same messages a second time.
     resolveUtilityModel.mockClear();
@@ -528,77 +513,10 @@ describe('generateSummary outcomes', () => {
     const outcome = await summaryService.generateSummary({
       threadId: 't-folded',
       agentId: 'agent-1',
-      force: true,
     });
     expect(outcome).toEqual({ status: 'skipped', reason: 'folded' });
     expect(resolveUtilityModel).not.toHaveBeenCalled();
     expect(insertNewVersion).not.toHaveBeenCalled();
-  });
-
-  it('a pass that is not due reports not-due without consulting the resolver', async () => {
-    // Due-ness is settled before resolution on purpose: an unavailable summary
-    // model stops the run, and a young thread owes no summary yet. The
-    // threshold defaults to 20,000 tokens of new conversation; this thread has two short lines.
-    resolveUtilityModel.mockImplementation(async () => ({
-      ok: false,
-      reason: 'no-credentials',
-      detail: 'no usable credentials for anthropic',
-    }));
-
-    // A thread of its own: the debounce guardrail is keyed by thread+agent and
-    // the generating tests above would otherwise report 'debounced' first.
-    const outcome = await summaryService.generateSummary({
-      threadId: 't-not-due',
-      agentId: 'agent-1',
-    });
-
-    expect(outcome).toEqual({ status: 'skipped', reason: 'not-due' });
-    expect(resolveUtilityModel).not.toHaveBeenCalled();
-  });
-
-  it('thirty short messages do not make a digest due', async () => {
-    listByThreadId.mockImplementation(async () =>
-      Array.from({ length: 30 }, (_, i) => msg(`m${i + 1}`, `ok, step ${i + 1} done`))
-    );
-    const outcome = await summaryService.generateSummary({
-      threadId: 't-thirty-short',
-      agentId: 'agent-1',
-    });
-    expect(outcome).toEqual({ status: 'skipped', reason: 'not-due' });
-    expect(resolveUtilityModel).not.toHaveBeenCalled();
-  });
-
-  it('one tool-heavy run makes it due, counting only tool work after the last digest', async () => {
-    getByThreadAndAgent.mockImplementation(async () => ({
-      summaryText: 'Earlier digest.',
-      messagesCovered: 1,
-      lastMessageId: 'm1',
-    }));
-    sumToolChars.mockImplementation(async () => 100_000);
-    const outcome = await summaryService.generateSummary({
-      threadId: 't-tool-heavy',
-      agentId: 'agent-1',
-    });
-    expect(outcome).toMatchObject({ status: 'generated' });
-    // The aggregate was asked about this thread and agent, from the end of the covered messages.
-    expect(sumToolChars).toHaveBeenCalledWith(
-      't-tool-heavy',
-      'agent-1',
-      '2026-08-11T10:00:01.000Z'
-    );
-  });
-
-  it('takes the threshold from the model metadata (summary.tokenThreshold)', async () => {
-    getEffectiveModel.mockImplementation(async () => ({
-      providerId: 'anthropic',
-      modelId: 'claude-test',
-    }));
-    resolveModelMetadata.mockImplementation(async () => ({ summary: { tokenThreshold: 10 } }));
-    const outcome = await summaryService.generateSummary({
-      threadId: 't-override',
-      agentId: 'agent-1',
-    });
-    expect(outcome).toMatchObject({ status: 'generated' });
   });
 
   it('summarizes only the new messages and appends the section to the stored digest', async () => {
@@ -611,7 +529,7 @@ describe('generateSummary outcomes', () => {
       messagesCovered: 1,
       lastMessageId: 'm1',
     }));
-    await summaryService.generateSummary({ threadId: 't1', agentId: 'agent-1', force: true });
+    await summaryService.generateSummary({ threadId: 't1', agentId: 'agent-1' });
     const prompt = (generateUtilityText.mock.calls[0]?.[1] as { userMessage: string }).userMessage;
     expect(prompt).toContain('A new message.');
     expect(prompt).not.toContain('Section one.');
@@ -624,7 +542,7 @@ describe('generateSummary outcomes', () => {
   it('gives the summarizer each message whole, not cut to a preview', async () => {
     const long = 'A long decision that must reach the summarizer intact. '.repeat(40).trim();
     listByThreadId.mockImplementation(async () => [msg('m1', long), msg('m2', long, 'assistant')]);
-    await summaryService.generateSummary({ threadId: 't1', agentId: 'agent-1', force: true });
+    await summaryService.generateSummary({ threadId: 't1', agentId: 'agent-1' });
     const prompt = (generateUtilityText.mock.calls[0]?.[1] as { userMessage: string }).userMessage;
     expect(prompt.split(long).length - 1).toBe(2);
   });
@@ -638,14 +556,12 @@ describe('generateSummary outcomes', () => {
     const first = summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
     // Give the first call a tick to enter the critical section.
     await new Promise((r) => setTimeout(r, 10));
     const second = await summaryService.generateSummary({
       threadId: 't1',
       agentId: 'agent-1',
-      force: true,
     });
     expect(second).toEqual({ status: 'skipped', reason: 'in-flight' });
 
@@ -712,7 +628,7 @@ describe('packMessagesForSummary budgeting', () => {
     }));
 
     await expect(
-      summaryService.generateSummary({ threadId: 't1', agentId: 'agent-1', force: true })
+      summaryService.generateSummary({ threadId: 't1', agentId: 'agent-1' })
     ).resolves.toMatchObject({ status: 'generated' });
 
     expect(insertNewVersion).toHaveBeenCalledWith(
