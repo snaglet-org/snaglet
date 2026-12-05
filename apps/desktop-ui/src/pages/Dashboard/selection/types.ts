@@ -190,7 +190,6 @@ export type DetailSelection =
    * One automation (a scheduled agent wake) in the Automations pane: its
    * details, actions and Edit form. `name` is a render cache for the pane
    * title; the pane reads the live record from the shared automations store.
-   * (The bare `automation` kind is scrubbed from restored layouts.)
    */
   | { kind: 'automation-detail'; automation_id: string; name?: string }
   /** The Automations pane's New automation form. */

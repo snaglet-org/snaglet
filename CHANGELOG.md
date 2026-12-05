@@ -24,6 +24,8 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A long thread no longer gets stuck when the model rejects a message as too long. Snaglet now
   compacts the thread's history and sends the message again, once. If it still does not fit, the
   error says the thread is too large and what you can do.
+- A Backups pane left open now comes back as Backups when the app reloads. It used to reopen as
+  Embeddings.
 
 ## [1.0.1] - 2026-12-01
 
