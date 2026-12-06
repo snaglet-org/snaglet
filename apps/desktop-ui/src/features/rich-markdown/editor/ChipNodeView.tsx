@@ -282,6 +282,7 @@ export const ChipNodeView: FC<NodeViewProps> = ({
         >
           <AuthenticatedImageContent
             imageId={previewId}
+            thumbnail
             alt={title || 'image'}
             className={styles.imageCardImg}
           />

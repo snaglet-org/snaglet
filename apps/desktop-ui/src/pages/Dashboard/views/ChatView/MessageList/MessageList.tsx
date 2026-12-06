@@ -169,7 +169,7 @@ function focusScrollTopFor(list: HTMLElement, geometry: FocusGeometry): number {
 
 /**
  * Render cap: only the newest MAX_RENDERED rows render, because each row's
- * markdown is costly. Older messages stay in useChatStream's `messages`.
+ * markdown is costly. The history hook independently bounds retained messages.
  */
 export const MAX_RENDERED = 200;
 
@@ -553,6 +553,7 @@ export const MessageList: FC<MessageListProps> = ({
   // Last trim boundary scrubbed to. Seeking is keyed on the boundary
   // changing, so an unrelated re-render never moves the pane under a reader.
   const seekedBoundaryRef = useRef<number | null>(null);
+  const seekDirectionRef = useRef<boolean | null>(null);
   // Message the render window is anchored to, set when a seek targeted a row
   // the tail cap had dropped. Held by id rather than index: prepending an older
   // page shifts every index but never the identity of the boundary.
@@ -601,7 +602,24 @@ export const MessageList: FC<MessageListProps> = ({
     [findMessage]
   );
 
+  const viewportAnchorsRef = useRef<Array<{ id: string; top: number }>>([]);
+  const captureViewport = useCallback(() => {
+    const list = ref.current;
+    if (!list) return;
+    const top = list.getBoundingClientRect().top;
+    viewportAnchorsRef.current = Array.from(list.querySelectorAll<HTMLElement>('[data-message-id]'))
+      .filter((row) => {
+        const rect = row.getBoundingClientRect();
+        return rect.height > 0 && rect.bottom > top && rect.top < top + list.clientHeight;
+      })
+      .map((row) => ({
+        id: row.dataset.messageId ?? '',
+        top: row.getBoundingClientRect().top - top,
+      }));
+  }, []);
+
   const handleScroll = useCallback(() => {
+    captureViewport();
     const el = ref.current;
     if (!el) return;
     const pinned = focusPinRef.current ? findMessage(focusPinRef.current) : null;
@@ -679,6 +697,7 @@ export const MessageList: FC<MessageListProps> = ({
     }
   }, [
     isNearBottom,
+    captureViewport,
     hasMoreNewer,
     onLoadNewer,
     findMessage,
@@ -690,12 +709,13 @@ export const MessageList: FC<MessageListProps> = ({
   const handleLoadOlder = useCallback(() => {
     if (!onLoadOlder || paginating) return;
     const el = ref.current;
+    captureViewport();
     restoreScrollRef.current = { prevHeight: el?.scrollHeight ?? 0 };
     // The user is reading older content: don't snap back to the bottom.
     autoFollowRef.current = false;
     releaseFocus();
     onLoadOlder();
-  }, [onLoadOlder, paginating, releaseFocus]);
+  }, [onLoadOlder, paginating, releaseFocus, captureViewport]);
 
   const rows = useMemo<Row[]>(() => {
     // The activity attaches to the last message of each run only.
@@ -746,7 +766,14 @@ export const MessageList: FC<MessageListProps> = ({
       });
     }
 
-    return list.sort((x, y) => compareInstants(x.sortKey, y.sortKey));
+    for (let i = 1; i < list.length; i++) {
+      const prevRow = list[i - 1];
+      const currRow = list[i];
+      if (prevRow && currRow && compareInstants(prevRow.sortKey, currRow.sortKey) > 0) {
+        return list.sort((x, y) => compareInstants(x.sortKey, y.sortKey));
+      }
+    }
+    return list;
   }, [messages, activities, memoryExtractions]);
 
   const activeAnchorId = find?.messageId ?? seekAnchorId ?? focusAnchorId;
@@ -920,6 +947,26 @@ export const MessageList: FC<MessageListProps> = ({
     releaseFocus,
   ]);
 
+  const previousFirstMessageRef = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    const firstChanged = previousFirstMessageRef.current !== messages[0]?.id;
+    previousFirstMessageRef.current = messages[0]?.id;
+    const list = ref.current;
+    if (!list) return;
+    if (firstChanged && !following() && !focusPinRef.current) {
+      const listTop = list.getBoundingClientRect().top;
+      for (const anchor of viewportAnchorsRef.current) {
+        const target = findMessage(anchor.id);
+        if (!target) continue;
+        // Preserve a surviving row, independent of rows removed at either edge.
+        list.scrollTop += target.getBoundingClientRect().top - listTop - anchor.top;
+        restoreScrollRef.current = null;
+        break;
+      }
+    }
+    captureViewport();
+  }, [scrollSignature, messages, captureViewport, findMessage]);
+
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -1016,6 +1063,7 @@ export const MessageList: FC<MessageListProps> = ({
     if (seekAttemptNonceRef.current !== seek.nonce) {
       seekAttemptNonceRef.current = seek.nonce;
       seekPageLoadsRef.current = 0;
+      seekDirectionRef.current = null;
       seekHoldRef.current?.();
       setUnreachableSeekId((prev) => (prev === null ? prev : null));
     }
@@ -1051,7 +1099,13 @@ export const MessageList: FC<MessageListProps> = ({
     const otherBoundaryId = targetIsFirst ? lastRetainedId : firstRetainedId;
     const otherLoaded =
       otherBoundaryId != null && rows.some((row) => row.message?.id === otherBoundaryId);
-    const older = otherLoaded ? targetIsFirst : hasMoreOlder;
+    // Keep the chosen direction even when the opposite boundary is evicted.
+    // A bounded window cannot hold both ends of a long retained range.
+    if (seekDirectionRef.current === null) {
+      if (otherLoaded) seekDirectionRef.current = targetIsFirst;
+      else if (!hasMoreOlder) seekDirectionRef.current = false;
+    }
+    const older = seekDirectionRef.current ?? true;
 
     const canPage = older ? hasMoreOlder && !!onLoadOlder : hasMoreNewer && !!onLoadNewer;
     if (!canPage || seekPageLoadsRef.current >= MAX_SEEK_PAGE_LOADS) {

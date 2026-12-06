@@ -69,9 +69,14 @@ jest.mock('@snaglet/db/tables/thread_participants', () => ({
   },
 }));
 
+const mockListThreadActivity = jest.fn();
+const mockGetActivityByRunId = jest.fn();
+
 jest.mock('@snaglet/db/tables/agent_activity_log', () => ({
   AgentActivityLog: {
     logActivity: jest.fn(async () => undefined),
+    listThreadActivity: (...args: unknown[]) => mockListThreadActivity(...args),
+    getByRunId: (...args: unknown[]) => mockGetActivityByRunId(...args),
   },
 }));
 
@@ -898,6 +903,162 @@ describe('Threads Routes (additional coverage)', () => {
 
       expect(res.status).toBe(404);
       expect(mockDeleteThread).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /api/threads/:id/activity-log & /runs/:runId/activity', () => {
+    const sampleLogs = [
+      {
+        id: 'act-1',
+        agentId: 'a1',
+        runId: 'run-1',
+        actionType: 'thinking',
+        triggerType: 'message_received',
+        reason: null,
+        content: 'Long private thinking text',
+        tokenEstimate: 12,
+        tool: null,
+        toolInput: null,
+        toolOutput: null,
+        durationMs: null,
+        createdAt: '2026-01-01T00:00:01.000Z',
+        threadId: 'thread-1',
+        runStatus: 'completed',
+        runStartedAt: '2026-01-01T00:00:00.000Z',
+        runFinishedAt: '2026-01-01T00:00:05.000Z',
+        runProviderId: 'openai',
+        runModel: 'gpt-5',
+        runInputTokens: 100,
+        runOutputTokens: 20,
+        runCacheReadTokens: 0,
+        runCacheCreationTokens: 0,
+        runProviderCalls: 1,
+      },
+      {
+        id: 'act-2',
+        agentId: 'a1',
+        runId: 'run-1',
+        actionType: 'tool_call',
+        triggerType: 'message_received',
+        reason: null,
+        content: null,
+        tokenEstimate: 0,
+        tool: 'shell',
+        toolInput: { op: 'run', cmd: 'cat huge.log' },
+        toolOutput: { output: 'huge stdout', error: 'exit 1' },
+        durationMs: 42,
+        createdAt: '2026-01-01T00:00:02.000Z',
+        threadId: 'thread-1',
+        runStatus: 'completed',
+        runStartedAt: '2026-01-01T00:00:00.000Z',
+        runFinishedAt: '2026-01-01T00:00:05.000Z',
+        runProviderId: 'openai',
+        runModel: 'gpt-5',
+        runInputTokens: 100,
+        runOutputTokens: 20,
+        runCacheReadTokens: 0,
+        runCacheCreationTokens: 0,
+        runProviderCalls: 1,
+      },
+    ];
+
+    it('strips heavy payloads when summary=true on activity-log', async () => {
+      mockFindThreadById.mockResolvedValue(makeThread());
+      mockListThreadParticipants.mockResolvedValue([{ agentId: 'a1', kind: 'agent' }]);
+      mockListThreadActivity.mockResolvedValue(sampleLogs);
+
+      const res = await request(app).get('/api/threads/thread-1/activity-log?summary=true');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toHaveLength(2);
+      expect(res.body.data[0]).toMatchObject({
+        id: 'act-1',
+        runId: 'run-1',
+        actionType: 'thinking',
+        hasContent: true,
+        summary: true,
+      });
+      expect(res.body.data[0]).not.toHaveProperty('content');
+      expect(res.body.data[1]).toMatchObject({
+        id: 'act-2',
+        runId: 'run-1',
+        actionType: 'tool_call',
+        tool: 'shell',
+        toolError: true,
+        durationMs: 42,
+        summary: true,
+      });
+      expect(res.body.data[1]).not.toHaveProperty('toolInput');
+      expect(res.body.data[1]).not.toHaveProperty('toolOutput');
+    });
+
+    it('passes requested window runs and summary projection through to the database', async () => {
+      mockFindThreadById.mockResolvedValue(makeThread());
+      mockListThreadParticipants.mockResolvedValue([{ agentId: 'a1', kind: 'agent' }]);
+      mockListThreadActivity.mockResolvedValue(sampleLogs);
+      const res = await request(app).get(
+        '/api/threads/thread-1/activity-log?summary=true&runIds=run-1,run-2'
+      );
+      expect(res.status).toBe(200);
+      expect(mockListThreadActivity).toHaveBeenCalledWith({
+        threadId: 'thread-1',
+        agentIds: ['a1'],
+        limit: 300,
+        summary: true,
+        runIds: ['run-1', 'run-2'],
+      });
+    });
+
+    it('supports summary projection on the per-run endpoint', async () => {
+      mockFindThreadById.mockResolvedValue(makeThread());
+      mockGetActivityByRunId.mockResolvedValue(sampleLogs);
+      const res = await request(app).get('/api/threads/thread-1/runs/run-1/activity?summary=true');
+      expect(res.status).toBe(200);
+      expect(mockGetActivityByRunId).toHaveBeenCalledWith('run-1', 300, {
+        threadId: 'thread-1',
+        summary: true,
+      });
+      expect(res.body.data[0]).toMatchObject({
+        summary: true,
+        hasContent: true,
+        runStatus: 'completed',
+      });
+      expect(res.body.data[0]).not.toHaveProperty('content');
+    });
+
+    it('returns full rows when summary is omitted on activity-log', async () => {
+      mockFindThreadById.mockResolvedValue(makeThread());
+      mockListThreadParticipants.mockResolvedValue([{ agentId: 'a1', kind: 'agent' }]);
+      mockListThreadActivity.mockResolvedValue(sampleLogs);
+
+      const res = await request(app).get('/api/threads/thread-1/activity-log?limit=300');
+
+      expect(res.status).toBe(200);
+      expect(res.body.data[0].content).toBe('Long private thinking text');
+      expect(res.body.data[1].toolInput).toEqual({ op: 'run', cmd: 'cat huge.log' });
+      expect(res.body.data[1].toolOutput).toEqual({ output: 'huge stdout', error: 'exit 1' });
+    });
+
+    it('fetches full activity steps for a specific run', async () => {
+      mockFindThreadById.mockResolvedValue(makeThread());
+      mockGetActivityByRunId.mockResolvedValue([sampleLogs[1]]);
+
+      const res = await request(app).get('/api/threads/thread-1/runs/run-1/activity');
+
+      expect(res.status).toBe(200);
+      expect(mockGetActivityByRunId).toHaveBeenCalledWith('run-1', 300, { threadId: 'thread-1' });
+      expect(res.body.data).toHaveLength(1);
+      expect(res.body.data[0].toolOutput).toEqual({ output: 'huge stdout', error: 'exit 1' });
+      expect(res.body.data[0].threadId).toBe('thread-1');
+    });
+
+    it('returns 404 when fetching run activity for a missing thread', async () => {
+      mockFindThreadById.mockResolvedValue(null);
+
+      const res = await request(app).get('/api/threads/missing/runs/run-1/activity');
+
+      expect(res.status).toBe(404);
+      expect(mockGetActivityByRunId).not.toHaveBeenCalled();
     });
   });
 });

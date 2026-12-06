@@ -109,6 +109,7 @@ const result = await esbuild.build({
   ],
   plugins: [staticRegistryPlugin, googleapisSlimPlugin],
   define: {
+    __SNAGLET_BUNDLED_TOKENIZER__: 'true',
     // Disarms isMainModule()-style CLI guards in inlined modules (db.ts,
     // migrations.ts) — inside the bundle their module URL IS argv[1].
     'process.env.SNAGLET_BUNDLED': "'1'",

@@ -28,6 +28,11 @@ pricing" can find a doc that never uses those words.
   is close.
 - **Settings → Embeddings** shows how much is indexed, and lists each table with its
   [**Search by meaning**](./tables.md#search-by-meaning) switch.
+- Workspace backfill progress appears in the Embeddings view and status bar across open tabs.
+  Use **Cancel backfill** in Embeddings or **Cancel** in the Workers popover to stop it.
+- Project-folder backfills can also be stopped from the embedding status popover. Canceling skips
+  remaining chunks and files and keeps finished file embeddings. An in-progress calculation can
+  finish in the background; its canceled partial file is not saved.
 - Keyword search uses English word stemming.
 
 ## How it's built

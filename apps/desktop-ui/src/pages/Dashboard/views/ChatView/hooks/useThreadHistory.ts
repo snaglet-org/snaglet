@@ -12,6 +12,11 @@ import {
 import type { RunActivity } from './types';
 
 const MESSAGE_PAGE_SIZE = 50;
+const ACTIVITY_LOG_LIMIT = 300;
+/** Maximum persisted/provisional messages retained in memory per open thread. */
+export const MAX_LOADED_MESSAGES = 200;
+/** Safety cap for completed activities with no matching message in the window. */
+const MAX_UNREFERENCED_ACTIVITIES = 50;
 
 type MessagePage = Awaited<ReturnType<typeof threadsApi.getMessages>>;
 
@@ -35,6 +40,101 @@ function resolveCursor(
   if (preferred && loaded.some((m) => m.id === preferred)) return preferred;
   const ordered = edge === 'oldest' ? loaded : [...loaded].reverse();
   return ordered.find((m) => !isProvisionalId(m.id))?.id ?? null;
+}
+
+function firstNonProvisionalId(loaded: ThreadMessage[]): string | null {
+  return loaded.find((m) => !isProvisionalId(m.id))?.id ?? null;
+}
+
+function lastNonProvisionalId(loaded: ThreadMessage[]): string | null {
+  for (let i = loaded.length - 1; i >= 0; i--) {
+    const msg = loaded[i];
+    if (msg && !isProvisionalId(msg.id)) return msg.id;
+  }
+  return null;
+}
+
+function boundMessageWindow(
+  list: ThreadMessage[],
+  keepEdge: 'head' | 'tail',
+  max = MAX_LOADED_MESSAGES
+): {
+  retained: ThreadMessage[];
+  droppedHead: ThreadMessage[];
+  droppedTail: ThreadMessage[];
+} {
+  if (list.length <= max) {
+    return { retained: list, droppedHead: [], droppedTail: [] };
+  }
+  if (keepEdge === 'head') {
+    return {
+      retained: list.slice(0, max),
+      droppedHead: [],
+      droppedTail: list.slice(max),
+    };
+  }
+  const cut = list.length - max;
+  return {
+    retained: list.slice(cut),
+    droppedHead: list.slice(0, cut),
+    droppedTail: [],
+  };
+}
+
+function pruneActivitiesForWindow(
+  prev: Map<string, RunActivity>,
+  retainedMessages: ThreadMessage[],
+  opts: {
+    hasMoreOlder: boolean;
+    hasMoreNewer: boolean;
+    droppedRunIds?: ReadonlySet<string>;
+  }
+): Map<string, RunActivity> {
+  if (prev.size === 0) return prev;
+  const retainedRunIds = new Set<string>();
+  for (const m of retainedMessages) {
+    if (m.runId) retainedRunIds.add(m.runId);
+  }
+  const oldest = retainedMessages[0];
+  const newest = retainedMessages[retainedMessages.length - 1];
+
+  const keep = new Map<string, RunActivity>();
+  const unreferenced: RunActivity[] = [];
+  let mutated = false;
+
+  for (const [runId, run] of prev) {
+    if (run.status === 'live' || retainedRunIds.has(runId)) {
+      keep.set(runId, run);
+      continue;
+    }
+    if (opts.droppedRunIds?.has(runId)) {
+      mutated = true;
+      continue;
+    }
+    if (opts.hasMoreOlder && oldest && compareInstants(run.startedAt, oldest.createdAt) < 0) {
+      mutated = true;
+      continue;
+    }
+    if (opts.hasMoreNewer && newest && compareInstants(run.startedAt, newest.createdAt) > 0) {
+      mutated = true;
+      continue;
+    }
+    unreferenced.push(run);
+  }
+
+  if (unreferenced.length > MAX_UNREFERENCED_ACTIVITIES) {
+    mutated = true;
+    unreferenced.sort((a, b) => compareInstants(a.startedAt, b.startedAt));
+    for (const run of unreferenced.slice(-MAX_UNREFERENCED_ACTIVITIES)) {
+      keep.set(run.runId, run);
+    }
+  } else {
+    for (const run of unreferenced) {
+      keep.set(run.runId, run);
+    }
+  }
+
+  return mutated ? keep : prev;
 }
 
 /**
@@ -176,18 +276,49 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
    * evaluated eagerly and could not supply the cursor.
    */
   const messagesRef = useRef<ThreadMessage[]>([]);
-  const setMessages = useCallback<React.Dispatch<React.SetStateAction<ThreadMessage[]>>>(
-    (action) => {
+  const loadingRef = useRef(true);
+  const errorRef = useRef<string | null>(null);
+  const hasMoreOlderRef = useRef(false);
+  const hasMoreNewerRef = useRef(false);
+  const olderCursorRef = useRef<string | null>(null);
+  const newerCursorRef = useRef<string | null>(null);
+  const droppedRunIdsRef = useRef<Set<string>>(new Set());
+  const trimmedHeadRef = useRef(false);
+  const trimmedTailRef = useRef(false);
+
+  const applyBoundedMessages = useCallback(
+    (action: React.SetStateAction<ThreadMessage[]>, keepEdge?: 'head' | 'tail') => {
       setMessagesState((prev) => {
-        const next =
+        const raw =
           typeof action === 'function'
             ? (action as (p: ThreadMessage[]) => ThreadMessage[])(prev)
             : action;
-        messagesRef.current = next;
-        return next;
+        const edge = keepEdge ?? (hasMoreNewerRef.current ? 'head' : 'tail');
+        const { retained, droppedHead, droppedTail } = boundMessageWindow(raw, edge);
+        if (droppedHead.length > 0) {
+          olderCursorRef.current = firstNonProvisionalId(retained);
+          trimmedHeadRef.current = true;
+          for (const m of droppedHead) {
+            if (m.runId) droppedRunIdsRef.current.add(m.runId);
+          }
+        }
+        if (droppedTail.length > 0) {
+          newerCursorRef.current = lastNonProvisionalId(retained);
+          trimmedTailRef.current = true;
+          for (const m of droppedTail) {
+            if (m.runId) droppedRunIdsRef.current.add(m.runId);
+          }
+        }
+        messagesRef.current = retained;
+        return retained;
       });
     },
     []
+  );
+
+  const setMessages = useCallback<React.Dispatch<React.SetStateAction<ThreadMessage[]>>>(
+    (action) => applyBoundedMessages(action),
+    [applyBoundedMessages]
   );
   const [activities, setActivities] = useState<Map<string, RunActivity>>(new Map());
   const [participantAgentIds, setParticipantAgentIds] = useState<string[]>([]);
@@ -203,22 +334,75 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
   // Track whether a paginate fetch is in flight so a fast double-click on
   // Load More doesn't fire two overlapping requests.
   const paginatingRef = useRef(false);
-  /**
-   * The edges of what REST has returned, tracked apart from the message list.
-   * Live frames append at the tail, so in an `around` window the list's last
-   * row can be a live message far past the loaded chunk; paging newer from it
-   * would skip everything between the chunk and the live tail.
-   */
-  const olderCursorRef = useRef<string | null>(null);
-  const newerCursorRef = useRef<string | null>(null);
   /** Bumped by every full load, so a late page or refresh from an earlier one is dropped. */
   const loadGenRef = useRef(0);
-  const loadingRef = useRef(true);
-  const errorRef = useRef<string | null>(null);
-  const hasMoreNewerRef = useRef(false);
+  useEffect(() => {
+    hasMoreOlderRef.current = hasMoreOlder;
+  }, [hasMoreOlder]);
   useEffect(() => {
     hasMoreNewerRef.current = hasMoreNewer;
   }, [hasMoreNewer]);
+
+  useEffect(() => {
+    const trimmedHead = trimmedHeadRef.current;
+    const trimmedTail = trimmedTailRef.current;
+    trimmedHeadRef.current = false;
+    trimmedTailRef.current = false;
+    if (trimmedHead && !hasMoreOlderRef.current) {
+      hasMoreOlderRef.current = true;
+      setHasMoreOlder(true);
+    }
+    if (trimmedTail && !hasMoreNewerRef.current) {
+      hasMoreNewerRef.current = true;
+      setHasMoreNewer(true);
+    }
+    if (loading) return;
+    const dropped = new Set(droppedRunIdsRef.current);
+    droppedRunIdsRef.current.clear();
+    setActivities((prev) =>
+      pruneActivitiesForWindow(prev, messages, {
+        hasMoreOlder: hasMoreOlderRef.current || trimmedHead,
+        hasMoreNewer: hasMoreNewerRef.current || trimmedTail,
+        droppedRunIds: dropped,
+      })
+    );
+  }, [messages, activities, loading]);
+
+  const windowRunIds = [...new Set(messages.map((m) => m.runId).filter(Boolean))].sort().join(',');
+  // A paged-in run may be older than the thread's newest activity snapshot.
+  // Fetch summaries for this window and discard any response from an older load.
+  useEffect(() => {
+    if (loading || !windowRunIds) return;
+    const runIds = windowRunIds.split(',').filter(Boolean);
+    if (runIds.length === 0) return;
+    let canceled = false;
+    const gen = loadGenRef.current;
+    void threadsApi
+      .getActivityLog(threadId, {
+        limit: ACTIVITY_LOG_LIMIT,
+        summary: true,
+        runIds,
+      })
+      .then((rows) => {
+        if (canceled || gen !== loadGenRef.current) return;
+        setActivities((prev) =>
+          pruneActivitiesForWindow(
+            mergeActivitySnapshot(prev, groupActivityRows(rows)),
+            messagesRef.current,
+            {
+              hasMoreOlder: hasMoreOlderRef.current,
+              hasMoreNewer: hasMoreNewerRef.current,
+            }
+          )
+        );
+      })
+      .catch((err: unknown) => {
+        console.error('useThreadHistory: failed to load window activity', err);
+      });
+    return () => {
+      canceled = true;
+    };
+  }, [threadId, windowRunIds, loading]);
 
   // Capture focusMessageId once per threadId: it's a one-shot scroll hint and
   // stays out of the effect deps, or a parent passing it on every render would
@@ -259,6 +443,11 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
     errorRef.current = null;
     olderCursorRef.current = null;
     newerCursorRef.current = null;
+    droppedRunIdsRef.current.clear();
+    trimmedHeadRef.current = false;
+    trimmedTailRef.current = false;
+    hasMoreOlderRef.current = false;
+    hasMoreNewerRef.current = false;
     setMessages([]);
     setActivities(new Map());
     setParticipantAgentIds([]);
@@ -283,25 +472,30 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
     };
 
     const applyPage = (page: MessagePage) => {
-      setMessages((prev) => {
+      olderCursorRef.current = page.messages[0]?.id ?? null;
+      newerCursorRef.current = page.messages[page.messages.length - 1]?.id ?? null;
+      hasMoreOlderRef.current = page.hasMoreOlder;
+      hasMoreNewerRef.current = page.hasMoreNewer;
+      setHasMoreOlder(page.hasMoreOlder);
+      setHasMoreNewer(page.hasMoreNewer);
+      applyBoundedMessages((prev) => {
         // Merge: keep any WS frames that arrived before REST resolved.
         const seen = new Set(page.messages.map((m) => m.id));
         const extras = prev.filter((m) => !seen.has(m.id));
         // Sort the union by createdAt to be safe — WS extras might be
         // newer than the loaded window.
         return [...page.messages, ...extras].sort(byCreatedAt);
-      });
-      olderCursorRef.current = page.messages[0]?.id ?? null;
-      newerCursorRef.current = page.messages[page.messages.length - 1]?.id ?? null;
-      setHasMoreOlder(page.hasMoreOlder);
-      setHasMoreNewer(page.hasMoreNewer);
+      }, 'tail');
     };
 
     threadsApi
-      .getActivityLog(threadId, { limit: 300 })
+      .getActivityLog(threadId, { limit: ACTIVITY_LOG_LIMIT, summary: true })
       .then((rows) => {
         if (canceled) return;
-        setActivities(groupActivityRows(rows));
+        const grouped = groupActivityRows(rows);
+        // Prune after both states commit; React can eagerly evaluate either
+        // setter while the message update is still queued.
+        setActivities((prev) => mergeActivitySnapshot(prev, grouped));
       })
       .catch((err: unknown) => {
         // Best-effort — the activity rail just stays empty.
@@ -387,7 +581,7 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
     }
     const gen = loadGenRef.current;
     const activityPromise = threadsApi
-      .getActivityLog(threadId, { limit: 300 })
+      .getActivityLog(threadId, { limit: ACTIVITY_LOG_LIMIT, summary: true })
       .catch((err: unknown) => {
         console.error('useThreadHistory: failed to refresh activity log', err);
         return null;
@@ -423,18 +617,24 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
         heldBefore.size === 0 ||
         page.messages.some((m) => heldBefore.has(m.id));
       const keepFrom = reachesLoaded || !pageOldest ? null : pageOldest.createdAt;
-      setMessages((prev) => mergeLatestPage(prev, page.messages, keepFrom));
       if (pageOldest && (!reachesLoaded || olderCursorRef.current === null)) {
         olderCursorRef.current = pageOldest.id;
+        hasMoreOlderRef.current = page.hasMoreOlder;
         setHasMoreOlder(page.hasMoreOlder);
       }
       const pageNewest = page.messages[page.messages.length - 1];
       if (pageNewest) newerCursorRef.current = pageNewest.id;
+      applyBoundedMessages((prev) => mergeLatestPage(prev, page.messages, keepFrom), 'tail');
     }
     const rows = await activityPromise;
     if (rows && gen === loadGenRef.current) {
       const snapshot = groupActivityRows(rows);
-      setActivities((prev) => mergeActivitySnapshot(prev, snapshot));
+      setActivities((prev) =>
+        pruneActivitiesForWindow(mergeActivitySnapshot(prev, snapshot), messagesRef.current, {
+          hasMoreOlder: hasMoreOlderRef.current,
+          hasMoreNewer: hasMoreNewerRef.current,
+        })
+      );
     }
     return added;
   }, [threadId, retry, setMessages]);
@@ -467,13 +667,14 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
         limit: MESSAGE_PAGE_SIZE,
       });
       if (gen !== loadGenRef.current) return;
-      setMessages((prev) => {
+      olderCursorRef.current = page.messages[0]?.id ?? cursorId;
+      hasMoreOlderRef.current = page.hasMoreOlder;
+      setHasMoreOlder(page.hasMoreOlder);
+      applyBoundedMessages((prev) => {
         const seen = new Set(prev.map((m) => m.id));
         const additions = page.messages.filter((m) => !seen.has(m.id));
         return [...additions, ...prev];
-      });
-      olderCursorRef.current = page.messages[0]?.id ?? cursorId;
-      setHasMoreOlder(page.hasMoreOlder);
+      }, 'head');
       setPageError(null);
     } catch (err: unknown) {
       // The button stays, so the user can retry.
@@ -484,7 +685,7 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
       paginatingRef.current = false;
       setPaginating(false);
     }
-  }, [threadId, setMessages]);
+  }, [threadId, applyBoundedMessages]);
 
   const loadNewer = useCallback(async () => {
     if (paginatingRef.current) return;
@@ -499,14 +700,15 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
         limit: MESSAGE_PAGE_SIZE,
       });
       if (gen !== loadGenRef.current) return;
-      setMessages((prev) => {
+      newerCursorRef.current = page.messages[page.messages.length - 1]?.id ?? cursorId;
+      hasMoreNewerRef.current = page.hasMoreNewer;
+      setHasMoreNewer(page.hasMoreNewer);
+      applyBoundedMessages((prev) => {
         const seen = new Set(prev.map((m) => m.id));
         const additions = page.messages.filter((m) => !seen.has(m.id));
         // Live rows may already sit past this page; keep the union in order.
         return [...prev, ...additions].sort(byCreatedAt);
-      });
-      newerCursorRef.current = page.messages[page.messages.length - 1]?.id ?? cursorId;
-      setHasMoreNewer(page.hasMoreNewer);
+      }, 'tail');
       setPageError(null);
     } catch (err: unknown) {
       // Scrolling to the end again retries.
@@ -517,7 +719,7 @@ export function useThreadHistory(threadId: string, opts: UseThreadHistoryOpts = 
       paginatingRef.current = false;
       setPaginating(false);
     }
-  }, [threadId, setMessages]);
+  }, [threadId, applyBoundedMessages]);
 
   return {
     messages,

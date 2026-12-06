@@ -19,11 +19,11 @@
  */
 
 import { createHash } from 'node:crypto';
-import { access, readFile, stat } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { access, stat } from 'node:fs/promises';
 import * as ort from 'onnxruntime-node';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
-import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { WordPieceTokenizer, type PairEncoding } from '../reranking/WordPieceTokenizer';
 import { IdleUnloader } from '../localModels/idleUnload';
 import {
@@ -166,10 +166,18 @@ async function fileFingerprint(file: string): Promise<string | null> {
   }
 }
 
-async function sha256OfFile(file: string): Promise<string> {
-  return createHash('sha256')
-    .update(await readFile(file))
-    .digest('hex');
+function sha256OfFile(file: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const hash = createHash('sha256');
+    const stream = createReadStream(file);
+    stream.on('data', (chunk: Buffer | string) => {
+      hash.update(chunk);
+    });
+    stream.on('end', () => {
+      resolve(hash.digest('hex'));
+    });
+    stream.on('error', reject);
+  });
 }
 
 /** Hash the model once per fingerprint, whether or not the digest matched. */
@@ -201,17 +209,6 @@ function recentLoadFailure(
   }
   return null;
 }
-
-// Idle unload
-//
-// The ONNX session alone is ~137MB resident (int8 nomic-embed-text-v1.5 +
-// ORT's inference arena) — a fixed floor a server pays for as long as the
-// singleton stays warm, whether or not embedding work is still happening.
-// Boot-time warm is policy-gated (see `shouldWarmEmbedderAtBoot`), but
-// even a server that does run background embedding work eventually goes
-// quiet (corpus fully indexed, no searches for a while); the idle timer
-// releases the session then and the next call reloads from scratch — the
-// same cold path as first boot.
 
 /**
  * Idle-unload threshold (env `SNAGLET_EMBEDDER_IDLE_UNLOAD_MS`, default 10 min):
@@ -251,16 +248,6 @@ async function unloadEmbedder(): Promise<void> {
 }
 
 const idleUnloader = new IdleUnloader(embedderIdleUnloadMs, unloadEmbedder);
-
-/**
- * Whether boot-time eager warm should run at all: only when this process
- * actually opts into automatic local intelligence and owns background workers.
- * The lazy singletons still load on the first explicit embed/search call, so
- * disabling automatic work does not disable on-demand inference.
- */
-export function shouldWarmEmbedderAtBoot(env: NodeJS.ProcessEnv = process.env): boolean {
-  return isAutomaticLocalIntelligenceEnabled(env) && env.RUN_BACKGROUND_WORKERS !== 'false';
-}
 
 async function loadTokenizer(files: EmbedderFiles): Promise<WordPieceTokenizer> {
   await idleUnloader.awaitInFlightDispose();
@@ -375,58 +362,66 @@ function makeBatchTensors(
 
 // Embedding
 
-async function embedBatch(kind: EmbedderTaskKind, texts: string[]): Promise<number[][]> {
+async function embedBatch(
+  kind: EmbedderTaskKind,
+  texts: string[],
+  signal?: AbortSignal
+): Promise<number[][]> {
+  signal?.throwIfAborted();
   if (texts.length === 0) return [];
   for (const [index, text] of texts.entries()) {
     if (!text.trim()) throw new Error(`Embedder input ${index} is empty`);
   }
 
-  // Every real embed call is "activity" — push the idle-unload deadline back
-  // out before we even resolve files, so a long-running batch never races
-  // its own idle timer mid-flight.
-  idleUnloader.touch();
-  const files = resolveFiles();
-  const [tokenizer, session] = await Promise.all([loadTokenizer(files), loadSession(files)]);
+  const release = idleUnloader.acquire();
+  try {
+    const files = resolveFiles();
+    const [tokenizer, session] = await Promise.all([loadTokenizer(files), loadSession(files)]);
 
-  const vectors: number[][] = [];
-  for (let offset = 0; offset < texts.length; offset += DEFAULT_BATCH_SIZE) {
-    const slice = texts.slice(offset, offset + DEFAULT_BATCH_SIZE);
-    const encodings = slice.map((text) =>
-      tokenizer.encodeSingle(applyTaskPrefix(kind, text), LOCAL_EMBEDDER_MAX_SEQUENCE_TOKENS)
-    );
-    const { feeds, width, masks } = makeBatchTensors(
-      tokenizer.padTokenId,
-      encodings,
-      session.inputNames
-    );
-    const outputs = await session.run(feeds);
-    const output = outputs.last_hidden_state ?? outputs[session.outputNames[0]!];
-    if (!output) {
-      throw new Error(
-        `Embedder ONNX output missing. Available: ${Object.keys(outputs).join(', ')}`
+    const vectors: number[][] = [];
+    for (let offset = 0; offset < texts.length; offset += DEFAULT_BATCH_SIZE) {
+      signal?.throwIfAborted();
+      const slice = texts.slice(offset, offset + DEFAULT_BATCH_SIZE);
+      const encodings = slice.map((text) =>
+        tokenizer.encodeSingle(applyTaskPrefix(kind, text), LOCAL_EMBEDDER_MAX_SEQUENCE_TOKENS)
       );
-    }
+      const { feeds, width, masks } = makeBatchTensors(
+        tokenizer.padTokenId,
+        encodings,
+        session.inputNames
+      );
+      const outputs = await session.run(feeds);
+      signal?.throwIfAborted();
+      const output = outputs.last_hidden_state ?? outputs[session.outputNames[0]!];
+      if (!output) {
+        throw new Error(
+          `Embedder ONNX output missing. Available: ${Object.keys(outputs).join(', ')}`
+        );
+      }
 
-    const dims = output.dims.map(Number);
-    const hiddenSize = dims[2] ?? LOCAL_EMBEDDER_DIMENSIONS;
-    if (hiddenSize !== LOCAL_EMBEDDER_DIMENSIONS) {
-      throw new Error(
-        `Embedder produced hidden size ${hiddenSize}, expected ${LOCAL_EMBEDDER_DIMENSIONS}`
-      );
+      const dims = output.dims.map(Number);
+      const hiddenSize = dims[2] ?? LOCAL_EMBEDDER_DIMENSIONS;
+      if (hiddenSize !== LOCAL_EMBEDDER_DIMENSIONS) {
+        throw new Error(
+          `Embedder produced hidden size ${hiddenSize}, expected ${LOCAL_EMBEDDER_DIMENSIONS}`
+        );
+      }
+      const data = output.data as Float32Array;
+      for (let i = 0; i < slice.length; i += 1) {
+        const slab = data.subarray(i * width * hiddenSize, (i + 1) * width * hiddenSize);
+        const pooled = meanPool(slab as Float32Array, width, hiddenSize, masks[i]!);
+        vectors.push(l2Normalize(layerNorm(pooled)));
+      }
     }
-    const data = output.data as Float32Array;
-    for (let i = 0; i < slice.length; i += 1) {
-      const slab = data.subarray(i * width * hiddenSize, (i + 1) * width * hiddenSize);
-      const pooled = meanPool(slab as Float32Array, width, hiddenSize, masks[i]!);
-      vectors.push(l2Normalize(layerNorm(pooled)));
-    }
+    return vectors;
+  } finally {
+    release();
   }
-  return vectors;
 }
 
 /** Embed content for ingest/indexing. Applies the `search_document: ` prefix. */
-export async function embedDocument(text: string): Promise<number[]> {
-  const [vector] = await embedBatch('document', [text]);
+export async function embedDocument(text: string, signal?: AbortSignal): Promise<number[]> {
+  const [vector] = await embedBatch('document', [text], signal);
   return vector!;
 }
 
@@ -488,36 +483,4 @@ export function resetLocalEmbedderForTests(): void {
 export async function forceIdleUnloadForTests(): Promise<void> {
   idleUnloader.cancel();
   await unloadEmbedder();
-}
-
-/**
- * Warm the embedder in the background (called at boot, when
- * `shouldWarmEmbedderAtBoot()` says to). Missing files log an actionable
- * one-liner instead of throwing — the server must start offline.
- */
-export function warmLocalEmbedder(): void {
-  void (async () => {
-    const status = await getLocalEmbedderStatus();
-    if (!status.ready) {
-      logger.warn(
-        `[embedder] local model not ready — embedding + vector search unavailable. ` +
-          `${status.error ? `${status.error} ` : ''}`
-      );
-      return;
-    }
-    try {
-      const files = resolveFiles();
-      await Promise.all([loadTokenizer(files), loadSession(files)]);
-      // A warmed-but-never-used model still starts its idle clock here —
-      // otherwise a server that warms at boot and then serves nothing for
-      // hours would hold the ~137MB session forever (touch() is otherwise
-      // only called from an actual embed call).
-      idleUnloader.touch();
-      logger.info(
-        `[embedder] ${LOCAL_EMBEDDER_PROVIDER_ID}/${LOCAL_EMBEDDER_MODEL_ID} ready (${LOCAL_EMBEDDER_DIMENSIONS}d, ONNX)`
-      );
-    } catch (err) {
-      logger.warn(`[embedder] warm-up failed: ${getErrorMessage(err)}`);
-    }
-  })();
 }

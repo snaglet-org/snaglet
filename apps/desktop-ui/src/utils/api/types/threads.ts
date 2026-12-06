@@ -211,6 +211,12 @@ export interface ThreadActivityLogRecord {
   runCacheReadTokens: number | null;
   runCacheCreationTokens: number | null;
   runProviderCalls: number | null;
+  /** True when loaded via `?summary=true` (heavy payloads omitted until expanded). */
+  summary?: boolean;
+  /** In summary mode, whether a `thinking` row had non-empty prose. */
+  hasContent?: boolean;
+  /** In summary mode, whether a `tool_call` row recorded an error. */
+  toolError?: boolean;
 }
 
 export interface ThreadEffectiveModel {

@@ -208,11 +208,13 @@ async function executeBackfill(
     await waitForBackfillMemory(signal, options.readLowMemory);
     try {
       const target = await buildEmbeddingTarget('file', fileId);
+      signal.throwIfAborted();
       if (target) {
         const embedResult = await embedFileContent({
           contentHash: target.contentHash,
           content: target.content,
           providerOverride: provider,
+          signal,
         });
         if (!embedResult.ok) progress.failed += 1;
         else if (embedResult.skipped === 'unchanged') progress.reused += 1;
@@ -221,6 +223,7 @@ async function executeBackfill(
       // A null target (file vanished / oversized / binary since the scan) is
       // not a failure — it simply isn't embeddable; count it processed only.
     } catch (err) {
+      signal.throwIfAborted();
       progress.failed += 1;
       logger.error(
         `[fileIndexing] backfill embed failed for ${project.id}:${fileId}: ${getErrorMessage(err)}`
@@ -244,7 +247,7 @@ const activeBackfills = new Map<
   { pass: Promise<ProjectBackfillResult>; controller: AbortController }
 >();
 
-/** Cooperatively stop after the current candidate, preserving finished work. */
+/** Stop the pass promptly while preserving already persisted files. */
 export function cancelProjectBackfill(projectId: string): void {
   const active = activeBackfills.get(projectId);
   if (!active)

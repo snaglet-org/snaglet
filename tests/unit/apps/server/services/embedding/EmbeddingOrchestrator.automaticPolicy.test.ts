@@ -34,7 +34,11 @@ jest.mock('@snaglet/db/tables/models', () => ({
   },
 }));
 
-import { embedNode, embedNodeNow } from '@server/services/embedding/EmbeddingOrchestrator';
+import {
+  embedNode,
+  embedNodeNow,
+  generateEmbeddingChunks,
+} from '@server/services/embedding/EmbeddingOrchestrator';
 
 const previousLocalIntelligence = process.env.SNAGLET_LOCAL_INTELLIGENCE;
 
@@ -124,5 +128,33 @@ describe('injected message guard', () => {
     expect((await embedNode({ nodeId: 'message-event', content: 'event' })).skipped).toBe(
       'ineligible'
     );
+  });
+});
+
+describe('chunk generation cancellation', () => {
+  it('stops between chunks and propagates cancellation instead of treating it as a provider error', async () => {
+    const gate = Promise.withResolvers<number[]>();
+    const controller = new AbortController();
+    const embedDocument = jest
+      .fn<(...args: unknown[]) => Promise<number[]>>()
+      .mockReturnValueOnce(gate.promise);
+    const generating = generateEmbeddingChunks(
+      'chunk content '.repeat(1000),
+      {
+        info: { provider: 'test', model: 'test', dimensions: 3 },
+        embedDocument,
+        embedQuery: async () => [1, 2, 3],
+      },
+      { id: 'test-model', contextWindowTokens: 64 },
+      {},
+      controller.signal
+    );
+    expect(embedDocument).toHaveBeenCalledTimes(1);
+    controller.abort();
+    const rejected = expect(generating).rejects.toBe(controller.signal.reason);
+    gate.resolve([1, 2, 3]);
+    await rejected;
+    expect(embedDocument).toHaveBeenCalledTimes(1);
+    expect(embedDocument.mock.calls[0][1]).toBe(controller.signal);
   });
 });

@@ -97,7 +97,12 @@ vi.mock('@desktop/utils/toast.js', () => ({
 }));
 
 import { markThreadRunFinished, markThreadRunStarted } from '@desktop/utils/threadRunState';
-import { useChatStream } from './useChatStream';
+import { STREAM_THROTTLE_MS, useChatStream } from './useChatStream';
+
+const flushStream = () =>
+  act(async () => {
+    await new Promise((r) => setTimeout(r, STREAM_THROTTLE_MS + 15));
+  });
 
 const THREAD_ID = 'thread-1';
 
@@ -142,7 +147,7 @@ describe('useChatStream — bubble per utterance', () => {
     });
   });
 
-  it('finalizes a streaming bubble on message_created and starts a fresh bubble for the next utterance', () => {
+  it('finalizes a streaming bubble on message_created and starts a fresh bubble for the next utterance', async () => {
     const { result } = renderHook(() => useChatStream(THREAD_ID));
 
     // Utterance 1 streams.
@@ -150,6 +155,7 @@ describe('useChatStream — bubble per utterance', () => {
       type: 'socket:delta',
       payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'let me check' },
     });
+    await flushStream();
     let streamingBubble = result.current.messages.find((m) => m.id === 'streaming:agent-1:R1');
     expect(streamingBubble?.content).toBe('let me check');
 
@@ -175,6 +181,7 @@ describe('useChatStream — bubble per utterance', () => {
       type: 'socket:delta',
       payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'all done!' },
     });
+    await flushStream();
     streamingBubble = result.current.messages.find((m) => m.id === 'streaming:agent-1:R1');
     expect(streamingBubble?.content).toBe('all done!');
 
@@ -182,7 +189,7 @@ describe('useChatStream — bubble per utterance', () => {
     expect(result.current.messages.some((m) => m.id === 'srv-1')).toBe(true);
   });
 
-  it('discards failed text and thinking before retry while preserving prior activity', () => {
+  it('discards failed text and thinking before retry while preserving prior activity', async () => {
     const { result } = renderHook(() => useChatStream(THREAD_ID));
 
     // An unrelated run and completed steps from an earlier iteration on R1
@@ -227,6 +234,7 @@ describe('useChatStream — bubble per utterance', () => {
       type: 'socket:thinking:chunk',
       payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'failed thought' },
     });
+    await flushStream();
     expect(result.current.messages.find((m) => m.id === 'streaming:agent-1:R1')?.content).toBe(
       'partial attempt'
     );
@@ -257,6 +265,7 @@ describe('useChatStream — bubble per utterance', () => {
       type: 'socket:thinking:chunk',
       payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'clean thought' },
     });
+    await flushStream();
     expect(result.current.messages.find((m) => m.id === 'streaming:agent-1:R1')?.content).toBe(
       'clean retry'
     );
@@ -359,7 +368,7 @@ describe('useChatStream — bubble per utterance', () => {
     expect(result.current.messages.some((m) => m.id === 'done:agent-1:R1')).toBe(false);
   });
 
-  it('keeps two concurrent agents keyed independently — finalizing one does not touch the other', () => {
+  it('keeps two concurrent agents keyed independently — finalizing one does not touch the other', async () => {
     const { result } = renderHook(() => useChatStream(THREAD_ID));
 
     push({
@@ -370,6 +379,7 @@ describe('useChatStream — bubble per utterance', () => {
       type: 'socket:delta',
       payload: { sessionId: 's2', agentId: 'agent-2', runId: 'R2', text: 'from two' },
     });
+    await flushStream();
 
     expect(result.current.messages.find((m) => m.id === 'streaming:agent-1:R1')?.content).toBe(
       'from one'
@@ -465,7 +475,7 @@ describe('useChatStream — live wave indicator', () => {
 });
 
 describe('useChatStream — run-error surfacing', () => {
-  it('socket:error paints a live, run-scoped error bubble and clears streaming indicators', () => {
+  it('socket:error paints a live, run-scoped error bubble and clears streaming indicators', async () => {
     const { result } = renderHook(() => useChatStream(THREAD_ID));
 
     // Agent is mid-stream and marked active.
@@ -477,6 +487,7 @@ describe('useChatStream — run-error surfacing', () => {
       type: 'socket:agent:status',
       payload: { sessionId: 's1', agentId: 'agent-1', status: 'thinking' },
     });
+    await flushStream();
     expect(result.current.working).toBe(true);
     expect(result.current.messages.some((m) => m.id === 'streaming:agent-1:R1')).toBe(true);
 
@@ -1264,6 +1275,7 @@ describe('useChatStream — re-session reconciliation', () => {
     session('s1');
     startRun('agent-1', 'R1');
     startRun('agent-2', 'R2');
+    await flushStream();
     expect(result.current.activities.get('R1')?.status).toBe('live');
 
     // Socket dropped; agent-1 finished meanwhile (its socket:done was lost).
@@ -1809,5 +1821,181 @@ describe('useChatStream — message edits (socket:chat:message_updated)', () => 
     });
 
     expect(result.current.messages).toBe(before);
+  });
+});
+
+describe('useChatStream — streaming throttling & summary stripping', () => {
+  it('batches rapid delta and thinking chunks into one render after the throttle window', () => {
+    vi.useFakeTimers();
+    try {
+      let renders = 0;
+      const { result } = renderHook(() => {
+        renders += 1;
+        return useChatStream(THREAD_ID);
+      });
+      const initialRenders = renders;
+
+      act(() => {
+        for (let i = 0; i < 20; i++) {
+          dispatch({
+            type: 'socket:thinking:chunk',
+            channel: THREAD_ID,
+            payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: `t${i} ` },
+          } as WsMessage);
+          dispatch({
+            type: 'socket:delta',
+            channel: THREAD_ID,
+            payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: `d${i} ` },
+          } as WsMessage);
+        }
+      });
+
+      // Buffered — zero React re-renders during the burst.
+      expect(renders).toBe(initialRenders);
+      expect(result.current.messages).toHaveLength(0);
+      expect(result.current.activities.size).toBe(0);
+
+      act(() => {
+        vi.advanceTimersByTime(STREAM_THROTTLE_MS);
+      });
+
+      // Flushed in a single render with all 20 chunks combined.
+      expect(renders).toBe(initialRenders + 1);
+      expect(result.current.messages.find((m) => m.id === 'streaming:agent-1:R1')?.content).toBe(
+        Array.from({ length: 20 }, (_, i) => `d${i} `).join('')
+      );
+      expect(result.current.activities.get('R1')?.steps[0]).toMatchObject({
+        kind: 'thinking',
+        text: Array.from({ length: 20 }, (_, i) => `t${i} `).join(''),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('flushes buffered chunks immediately on tool_call and message_created', () => {
+    vi.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useChatStream(THREAD_ID));
+
+      push({
+        type: 'socket:thinking:chunk',
+        payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'buffered thought' },
+      });
+      expect(result.current.activities.size).toBe(0);
+
+      push({
+        type: 'socket:tool:call',
+        payload: {
+          sessionId: 's1',
+          agentId: 'agent-1',
+          runId: 'R1',
+          callId: 'c1',
+          toolName: 'shell',
+          toolInput: { cmd: 'ls' },
+        },
+      });
+      expect(result.current.activities.get('R1')?.steps).toMatchObject([
+        { kind: 'thinking', text: 'buffered thought', live: false },
+        { kind: 'tool_call', id: 'c1', status: 'running' },
+      ]);
+
+      push({
+        type: 'socket:delta',
+        payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'buffered reply' },
+      });
+      push({
+        type: 'socket:done',
+        payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1' },
+      });
+      // Buffered delta was flushed synchronously before handleDone promoted it.
+      expect(result.current.messages.find((m) => m.id === 'done:agent-1:R1')?.content).toBe(
+        'buffered reply'
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('discards pending chunks on threadId change and strips heavy payloads on run completion', () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = renderHook(({ tid }) => useChatStream(tid), {
+        initialProps: { tid: THREAD_ID },
+      });
+
+      push({
+        type: 'socket:thinking:chunk',
+        payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1', text: 'huge thought' },
+      });
+      push({
+        type: 'socket:tool:call',
+        payload: {
+          sessionId: 's1',
+          agentId: 'agent-1',
+          runId: 'R1',
+          callId: 'c1',
+          toolName: 'shell',
+          toolInput: { cmd: 'cat big.log' },
+        },
+      });
+      push({
+        type: 'socket:tool:result',
+        payload: {
+          sessionId: 's1',
+          agentId: 'agent-1',
+          runId: 'R1',
+          callId: 'c1',
+          success: true,
+          output: 'very large tool output',
+          durationMs: 10,
+        },
+      });
+      push({
+        type: 'socket:done',
+        payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R1' },
+      });
+
+      const completed = result.current.activities.get('R1');
+      expect(completed?.status).toBe('complete');
+      expect(completed?.detailsLoaded).toBe(false);
+      expect(completed?.steps).toMatchObject([
+        { kind: 'thinking', text: '' },
+        { kind: 'tool_call', id: 'c1', input: {} },
+      ]);
+      expect(completed?.steps[1]).not.toHaveProperty('output');
+
+      // Buffer chunks on thread-1 then switch to thread-2 before flush timer fires.
+      push({
+        type: 'socket:delta',
+        payload: { sessionId: 's1', agentId: 'agent-1', runId: 'R2', text: 'stale delta' },
+      });
+      rerender({ tid: 'thread-2' });
+      act(() => {
+        vi.advanceTimersByTime(STREAM_THROTTLE_MS * 2);
+      });
+      expect(result.current.messages).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+it('preserves unpersisted thinking when a buffered run is aborted', () => {
+  const { result } = renderHook(() => useChatStream(THREAD_ID));
+  push({
+    type: 'socket:thinking:chunk',
+    payload: {
+      sessionId: 's1',
+      agentId: 'agent-1',
+      runId: 'R1',
+      text: 'Unpersisted final thought',
+    },
+  });
+  push({ type: 'socket:chat:aborted', payload: { sessionId: 's1', agentId: 'agent-1' } });
+  expect(result.current.activities.get('R1')).toMatchObject({
+    status: 'complete',
+    detailsLoaded: true,
+    steps: [{ kind: 'thinking', text: 'Unpersisted final thought' }],
   });
 });

@@ -606,3 +606,32 @@ describe('MessageList — seeking to an unloaded boundary', () => {
     expect(onLoadOlder).not.toHaveBeenCalled();
   });
 });
+
+it('keeps seeking newer after a bounded window evicts the opposite trim boundary', () => {
+  const older = vi.fn();
+  const newer = vi.fn();
+  const props = {
+    activities: new Map(),
+    agentNameById: new Map(),
+    loading: false,
+    renderMode: 'raw' as const,
+    hasMoreOlder: true,
+    hasMoreNewer: true,
+    onLoadOlder: older,
+    onLoadNewer: newer,
+    trim: overlay({
+      firstRetainedId: 'm0',
+      lastRetainedId: 'm500',
+      seek: { messageId: 'm500', nonce: 1 },
+    }),
+  };
+  const messages = (start: number) =>
+    Array.from({ length: 200 }, (_, i) => msg(`m${start + i}`, start + i));
+  const view = render(<MessageList {...props} messages={messages(0)} />);
+  expect(newer).toHaveBeenCalledTimes(1);
+  view.rerender(<MessageList {...props} messages={messages(50)} />);
+  expect(newer).toHaveBeenCalledTimes(2);
+  view.rerender(<MessageList {...props} messages={messages(100)} />);
+  expect(newer).toHaveBeenCalledTimes(3);
+  expect(older).not.toHaveBeenCalled();
+});

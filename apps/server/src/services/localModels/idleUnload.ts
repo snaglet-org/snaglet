@@ -1,27 +1,9 @@
-/**
- * idleUnload — a small timer-based helper that disposes a lazily-loaded local
- * model resource (ONNX session, tokenizer) after a period of inactivity, and
- * reloads it transparently on the next use. Shared by LocalEmbedderService
- * (~137MB nomic-embed session) and LocalRerankerService (ms-marco session)
- * so both engines release native memory the same way instead of drifting
- * apart — same "shared by the reranker and embedder" precedent as
- * `fetchModelFiles.ts` in this directory.
- *
- * Usage contract for a caller wrapping a lazy singleton:
- *   - call `touch()` at the START of every call that USES the resource (each
- *     use pushes the idle deadline back out — an active server never
- *     unloads mid-traffic);
- *   - have the lazy loader `await awaitInFlightDispose()` before checking or
- *     creating its cached promise, so a load racing an in-flight dispose
- *     WAITS for it to finish instead of reading a half-cleared cache (the
- *     race-safety requirement: a call arriving mid-dispose reloads cleanly
- *     rather than grabbing a session that's about to be released out from
- *     under it).
- */
+/** Disposes a lazy resource after inactivity; active leases suspend its idle timer. */
 
 export class IdleUnloader {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private disposing: Promise<void> | null = null;
+  private activeUses = 0;
 
   /**
    * @param idleMs Reads the current idle threshold (ms) — a FUNCTION, not a
@@ -37,11 +19,26 @@ export class IdleUnloader {
     private readonly onIdle: () => Promise<void>
   ) {}
 
-  /** Call at the start of every resource use — (re)schedules the idle timer. */
+  /** Hold through loading and inference; release in finally to start the idle deadline. */
+  acquire(): () => void {
+    this.activeUses += 1;
+    this.cancel();
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.activeUses -= 1;
+      if (this.activeUses === 0) this.touch();
+    };
+  }
+
+  /** Reschedules the idle deadline when no async use holds a lease. */
   touch(): void {
-    if (this.timer) clearTimeout(this.timer);
+    this.cancel();
+    if (this.activeUses > 0) return;
     const ms = this.idleMs();
     this.timer = setTimeout(() => {
+      this.timer = null;
       this.disposing = this.onIdle().finally(() => {
         this.disposing = null;
       });

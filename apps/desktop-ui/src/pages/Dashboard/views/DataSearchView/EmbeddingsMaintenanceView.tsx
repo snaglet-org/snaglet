@@ -15,10 +15,15 @@ import {
   workersApi,
   type EmbeddingMaintenanceModel,
   type EmbeddingMaintenanceNodeType,
-  type EmbeddingMaintenanceStatus,
   type WorkerStatusResponse,
 } from '@desktop/utils/api';
 import { getErrorMessage } from '@snaglet/shared/utils';
+import {
+  embeddingWorkState,
+  useCancelMaintenance,
+  useEmbeddingWork,
+} from '@desktop/utils/embeddingWorkState';
+import { onLibraryEvent } from '@desktop/utils/workspaceEvents';
 import styles from './EmbeddingsMaintenanceView.module.scss';
 
 /** How often the table list is re-read while a table's index is building. */
@@ -36,19 +41,19 @@ const labels: Record<EmbeddingMaintenanceNodeType, string> = {
 };
 export const EmbeddingsMaintenanceView: FC = () => {
   const [model, setModel] = useState<EmbeddingMaintenanceModel | null>(null);
-  const [status, setStatus] = useState<EmbeddingMaintenanceStatus | null>(null);
+  const { maintenance: status } = useEmbeddingWork();
+  const { canceling, stopping, cancelError, cancel } = useCancelMaintenance(status);
   const [workers, setWorkers] = useState<WorkerStatusResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const refresh = useCallback(async () => {
     try {
-      const [models, job, policy] = await Promise.all([
+      const [models, , policy] = await Promise.all([
         embeddingsApi.listMaintenanceModels(),
-        embeddingsApi.getMaintenanceStatus(),
+        embeddingWorkState.refreshMaintenance(),
         workersApi.status(),
       ]);
       setModel(models[0] ?? null);
-      setStatus(job);
       setWorkers(policy);
       setError(null);
     } catch (e) {
@@ -58,7 +63,14 @@ export const EmbeddingsMaintenanceView: FC = () => {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  useGuardedInterval(refresh, { intervalMs: 1500, enabled: true });
+  useEffect(
+    () =>
+      onLibraryEvent((event) => {
+        if (event.type === 'file-embedding-coverage-changed') void refresh();
+      }),
+    [refresh]
+  );
+  useGuardedInterval(refresh, { intervalMs: 1500, enabled: status?.running === true });
   const [tables, setTables] = useState<SemanticTableRow[] | null>(null);
   const [tablesError, setTablesError] = useState<string | null>(null);
   const refreshTables = useCallback(async (signal?: { canceled: boolean }) => {
@@ -102,14 +114,14 @@ export const EmbeddingsMaintenanceView: FC = () => {
   const backfill = async (nodeType?: EmbeddingMaintenanceNodeType) => {
     if (!model || busy) return;
     setStarting(true);
+    setError(null);
     try {
-      setStatus(
-        await embeddingsApi.startMaintenanceJob({
-          operation: 'backfill',
-          modelId: model.id,
-          nodeType,
-        })
-      );
+      const next = await embeddingsApi.startMaintenanceJob({
+        operation: 'backfill',
+        modelId: model.id,
+        nodeType,
+      });
+      embeddingWorkState.setMaintenance(next);
       await refresh();
     } catch (e) {
       setError(getErrorMessage(e, 'Backfill failed'));
@@ -133,6 +145,7 @@ export const EmbeddingsMaintenanceView: FC = () => {
           </Button>
         </div>
         {error && <p role="alert">{error}</p>}
+        {status?.running && cancelError && <p role="alert">{cancelError}</p>}
         <div className={styles.heading}>
           <div>
             <h2>Search index</h2>
@@ -140,24 +153,44 @@ export const EmbeddingsMaintenanceView: FC = () => {
               {fresh.toLocaleString()} of {total.toLocaleString()} indexed
             </p>
           </div>
-          <span
-            title={
-              !pending
-                ? 'Everything is indexed and up to date'
-                : busy
-                  ? 'Backfill is already running'
-                  : undefined
-            }
-          >
-            <Button size="sm" disabled={!model || !pending || busy} onClick={() => void backfill()}>
-              Backfill all
-            </Button>
-          </span>
+          <div className={styles.headingActions}>
+            {status?.running && (
+              <Button
+                variant="neutral"
+                size="sm"
+                loading={canceling}
+                loadingText="Canceling…"
+                disabled={canceling || stopping}
+                onClick={() => void cancel()}
+              >
+                {stopping ? 'Canceling…' : 'Cancel backfill'}
+              </Button>
+            )}
+            <span
+              title={
+                !pending
+                  ? 'Everything is indexed and up to date'
+                  : busy
+                    ? 'Backfill is already running'
+                    : undefined
+              }
+            >
+              <Button
+                size="sm"
+                disabled={!model || !pending || busy}
+                onClick={() => void backfill()}
+              >
+                Backfill all
+              </Button>
+            </span>
+          </div>
         </div>
         <progress aria-label="Overall indexing progress" max={Math.max(total, 1)} value={fresh} />
         <p className={styles.detail} aria-live="polite">
           {status?.running
-            ? `Backfilling ${status.processed} of ${status.total}${status.failed ? ` · ${status.failed} failed` : ''}`
+            ? status.cancelRequested
+              ? `Canceling backfill (${status.processed} of ${status.total} processed)…`
+              : `Backfilling ${status.processed} of ${status.total}${status.failed ? ` · ${status.failed} failed` : ''}`
             : pending
               ? `${pending.toLocaleString()} missing or stale. Backfill also works while workers are off.`
               : 'Everything is indexed and up to date.'}

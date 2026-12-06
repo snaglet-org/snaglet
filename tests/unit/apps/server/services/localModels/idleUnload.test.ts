@@ -112,4 +112,23 @@ describe('IdleUnloader', () => {
     await waiter;
     expect(waiterResolved).toBe(true);
   });
+  it('starts the idle deadline after all overlapping leases finish', async () => {
+    const onIdle = jest.fn(async () => undefined);
+    const unloader = new IdleUnloader(() => 1000, onIdle);
+    unloader.touch();
+    const releaseFirst = unloader.acquire();
+    const releaseSecond = unloader.acquire();
+    unloader.touch();
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(onIdle).not.toHaveBeenCalled();
+    releaseFirst();
+    releaseFirst();
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(onIdle).not.toHaveBeenCalled();
+    releaseSecond();
+    await jest.advanceTimersByTimeAsync(999);
+    expect(onIdle).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(onIdle).toHaveBeenCalledTimes(1);
+  });
 });

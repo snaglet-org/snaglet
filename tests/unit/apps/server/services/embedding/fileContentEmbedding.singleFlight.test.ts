@@ -99,6 +99,85 @@ describe('embedFileContent single-flight', () => {
     expect(inFlightFileEmbedCount()).toBe(0);
   });
 
+  it('cancels the only consumer promptly and discards its eventual file chunks', async () => {
+    const gate = deferred<unknown>();
+    generateEmbeddingChunks.mockReturnValueOnce(gate.promise);
+    const controller = new AbortController();
+    const work = embedFileContent({
+      contentHash: 'cancel-only',
+      content: 'body',
+      providerOverride: provider,
+      signal: controller.signal,
+    });
+    await flush();
+    const flightSignal = generateEmbeddingChunks.mock.calls[0][4] as AbortSignal;
+    controller.abort();
+    const rejected = expect(work).rejects.toBe(controller.signal.reason);
+    await rejected;
+    expect(flightSignal.aborted).toBe(true);
+    expect(inFlightFileEmbedCount()).toBe(1);
+    gate.resolve({ ok: true, chunks: CHUNKS });
+    await flush();
+    expect(replaceChunks).not.toHaveBeenCalled();
+    expect(inFlightFileEmbedCount()).toBe(0);
+  });
+
+  it('keeps shared file work running when another consumer still needs it', async () => {
+    const gate = deferred<unknown>();
+    generateEmbeddingChunks.mockReturnValueOnce(gate.promise);
+    const controller = new AbortController();
+    const a = embedFileContent({
+      contentHash: 'cancel-shared',
+      content: 'body',
+      providerOverride: provider,
+      signal: controller.signal,
+    });
+    await flush();
+    const b = embedFileContent({
+      contentHash: 'cancel-shared',
+      content: 'body',
+      providerOverride: provider,
+    });
+    await flush();
+    const flightSignal = generateEmbeddingChunks.mock.calls[0][4] as AbortSignal;
+    controller.abort();
+    const rejected = expect(a).rejects.toBe(controller.signal.reason);
+    await rejected;
+    expect(flightSignal.aborted).toBe(false);
+    gate.resolve({ ok: true, chunks: CHUNKS });
+    await expect(b).resolves.toMatchObject({ ok: true, skipped: 'unchanged' });
+    expect(generateEmbeddingChunks).toHaveBeenCalledTimes(1);
+    expect(replaceChunks).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for canceled native work to settle before retrying the same content', async () => {
+    const gate = deferred<unknown>();
+    generateEmbeddingChunks.mockReturnValueOnce(gate.promise);
+    const controller = new AbortController();
+    const a = embedFileContent({
+      contentHash: 'cancel-retry',
+      content: 'body',
+      providerOverride: provider,
+      signal: controller.signal,
+    });
+    await flush();
+    controller.abort();
+    const rejected = expect(a).rejects.toBe(controller.signal.reason);
+    await rejected;
+    const b = embedFileContent({
+      contentHash: 'cancel-retry',
+      content: 'body',
+      providerOverride: provider,
+    });
+    await flush();
+    expect(generateEmbeddingChunks).toHaveBeenCalledTimes(1);
+    generateEmbeddingChunks.mockResolvedValueOnce({ ok: true, chunks: CHUNKS });
+    gate.resolve({ ok: true, chunks: CHUNKS });
+    await expect(b).resolves.toMatchObject({ ok: true });
+    expect(generateEmbeddingChunks).toHaveBeenCalledTimes(2);
+    expect(replaceChunks).toHaveBeenCalledTimes(1);
+  });
+
   it('different hashes still embed in parallel', async () => {
     const g1 = deferred<unknown>();
     const g2 = deferred<unknown>();

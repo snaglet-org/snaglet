@@ -1,5 +1,5 @@
 /**
- * LocalEmbedderService — idle-unload + boot-warm-gating behavior.
+ * LocalEmbedderService — lazy loading and idle unloading.
  *
  * Needs a working fake ONNX session (with a spyable `.release()`) instead of
  * the jest-wide stub (tests/support/onnxruntime-stub.cjs), which throws on
@@ -71,8 +71,6 @@ import {
   embedDocument,
   forceIdleUnloadForTests,
   resetLocalEmbedderForTests,
-  shouldWarmEmbedderAtBoot,
-  warmLocalEmbedder,
 } from '@server/services/embedding/LocalEmbedderService';
 
 /** Poll (real wall-clock, not fake timers) until `check()` is true or `timeoutMs` elapses. */
@@ -85,30 +83,6 @@ async function waitFor(check: () => boolean, timeoutMs = 500): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
 }
-
-describe('LocalEmbedderService — shouldWarmEmbedderAtBoot (boot-warm gating)', () => {
-  it('does not warm by default', () => {
-    expect(shouldWarmEmbedderAtBoot({})).toBe(false);
-  });
-
-  it('warms only when local intelligence and background workers are enabled', () => {
-    expect(
-      shouldWarmEmbedderAtBoot({
-        SNAGLET_LOCAL_INTELLIGENCE: 'true',
-        RUN_BACKGROUND_WORKERS: 'true',
-      })
-    ).toBe(true);
-  });
-
-  it('does not warm when background workers are disabled despite local intelligence opt-in', () => {
-    expect(
-      shouldWarmEmbedderAtBoot({
-        SNAGLET_LOCAL_INTELLIGENCE: 'true',
-        RUN_BACKGROUND_WORKERS: 'false',
-      })
-    ).toBe(false);
-  });
-});
 
 describe('LocalEmbedderService — idle unload', () => {
   let modelFile: string;
@@ -137,18 +111,25 @@ describe('LocalEmbedderService — idle unload', () => {
     jest.useRealTimers();
   });
 
-  it('boot-time warm never reads the model when boot-warm is gated off', async () => {
-    // Simulates index.ts's gate: `if (shouldWarmEmbedderAtBoot()) warmLocalEmbedder();`
-    const enabled = shouldWarmEmbedderAtBoot({
-      SNAGLET_LOCAL_INTELLIGENCE: 'true',
-      RUN_BACKGROUND_WORKERS: 'false',
+  it('does not start inference when canceled during a cold session load', async () => {
+    const gate = Promise.withResolvers<unknown>();
+    ort.InferenceSession.create.mockImplementationOnce(() => gate.promise);
+    const controller = new AbortController();
+    const work = embedDocument('hello world', controller.signal);
+    await waitFor(() => ort.InferenceSession.create.mock.calls.length === 1);
+    controller.abort();
+    const rejected = expect(work).rejects.toBe(controller.signal.reason);
+    gate.resolve({
+      inputNames: ['input_ids', 'attention_mask'],
+      outputNames: ['last_hidden_state'],
+      run: ort.__mockRun,
+      release: ort.__mockRelease,
     });
-    expect(enabled).toBe(false);
-    if (enabled) warmLocalEmbedder();
-    // Give any (wrongly) fired async work a beat, then assert nothing loaded.
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(ort.InferenceSession.create).not.toHaveBeenCalled();
+    await rejected;
+    expect(ort.__mockRun).not.toHaveBeenCalled();
+    expect(ort.__mockRelease).not.toHaveBeenCalled();
+    await forceIdleUnloadForTests();
+    expect(ort.__mockRelease).toHaveBeenCalledTimes(1);
   });
 
   it('a cold embed call lazy-loads the session exactly once', async () => {
@@ -249,18 +230,74 @@ describe('LocalEmbedderService — idle unload', () => {
     expect(ort.InferenceSession.create).toHaveBeenCalledTimes(2);
   }, 10_000);
 
-  it('warmLocalEmbedder starts the idle clock so a warmed-but-unused model still unloads', async () => {
-    // Real timers: warmLocalEmbedder is fire-and-forget and does a real (if
-    // mocked-file) fs.access round trip internally, which fake timers don't
-    // advance — poll with real waits instead.
+  it('does not unload while a cold session is still loading', async () => {
     process.env.SNAGLET_EMBEDDER_IDLE_UNLOAD_MS = '30';
+    const create = ort.InferenceSession.create.getMockImplementation();
+    expect(create).toBeDefined();
+    let finishLoad: () => void = () => {};
+    const loading = new Promise<void>((resolve) => {
+      finishLoad = resolve;
+    });
+    ort.InferenceSession.create.mockImplementationOnce(async (...args: unknown[]) => {
+      const session = await create?.(...args);
+      await loading;
+      return session;
+    });
 
-    warmLocalEmbedder();
+    const embedding = embedDocument('cold call');
     await waitFor(() => ort.InferenceSession.create.mock.calls.length === 1);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(ort.__mockRelease).not.toHaveBeenCalled();
+    finishLoad();
+    await expect(embedding).resolves.toHaveLength(768);
+    await waitFor(() => ort.__mockRelease.mock.calls.length === 1, 2000);
+  });
+
+  it('holds the session throughout slow and overlapping inference calls', async () => {
+    jest.useFakeTimers();
+    process.env.SNAGLET_EMBEDDER_IDLE_UNLOAD_MS = '1000';
+    await embedDocument('initial call');
+    const normalOutput = await ort.__mockRun.mock.results[0]!.value;
+    let finishFirst: (value: unknown) => void = () => {};
+    let finishSecond: (value: unknown) => void = () => {};
+    ort.__mockRun.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishFirst = resolve;
+        })
+    );
+    ort.__mockRun.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishSecond = resolve;
+        })
+    );
+
+    const first = embedDocument('slow first call');
+    const second = embedDocument('overlapping second call');
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(ort.__mockRun).toHaveBeenCalledTimes(3);
     expect(ort.__mockRelease).not.toHaveBeenCalled();
 
-    // Past the idle threshold — the touch() inside warmLocalEmbedder's
-    // completion should have started the clock even though nothing embedded.
-    await waitFor(() => ort.__mockRelease.mock.calls.length === 1, 2000);
+    finishFirst(normalOutput);
+    await first;
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(ort.__mockRelease).not.toHaveBeenCalled();
+
+    finishSecond(normalOutput);
+    await second;
+    await jest.advanceTimersByTimeAsync(999);
+    expect(ort.__mockRelease).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(ort.__mockRelease).toHaveBeenCalledTimes(1);
+  });
+
+  it('releases the inference lease when a run fails', async () => {
+    jest.useFakeTimers();
+    process.env.SNAGLET_EMBEDDER_IDLE_UNLOAD_MS = '1000';
+    ort.__mockRun.mockRejectedValueOnce(new Error('inference failed'));
+    await expect(embedDocument('failing call')).rejects.toThrow('inference failed');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(ort.__mockRelease).toHaveBeenCalledTimes(1);
   });
 });

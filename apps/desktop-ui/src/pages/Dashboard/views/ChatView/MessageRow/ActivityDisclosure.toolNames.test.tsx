@@ -3,7 +3,7 @@
  * beside the id (`shell(op:run)`).
  */
 
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
@@ -30,7 +30,9 @@ function toolStep(id: string, toolName: string, input: Record<string, unknown> =
 
 type ToolStep = ReturnType<typeof toolStep>;
 
-function renderRun(...steps: Array<ToolStep | (Omit<ToolStep, 'status'> & { status: 'running' })>) {
+async function renderRun(
+  ...steps: Array<ToolStep | (Omit<ToolStep, 'status'> & { status: 'running' })>
+) {
   const activity: RunActivity = {
     runId: 'run-1',
     agentId: 'test-agent-a',
@@ -40,12 +42,18 @@ function renderRun(...steps: Array<ToolStep | (Omit<ToolStep, 'status'> & { stat
     startedAt: '2026-01-01T00:00:00Z',
     finishedAt: '2026-01-01T00:00:05Z',
   };
-  return render(<ActivityDisclosure activity={activity} agentName="Test Agent" />);
+  const view = render(<ActivityDisclosure activity={activity} agentName="Test Agent" />);
+  const summary = view.container.querySelector('summary');
+  if (summary) fireEvent.click(summary);
+  await waitFor(() => {
+    expect(view.container.querySelector('details > div')).not.toBeNull();
+  });
+  return view;
 }
 
 describe('ActivityDisclosure — tool names', () => {
-  it('shows each name as logged', () => {
-    renderRun(
+  it('shows each name as logged', async () => {
+    await renderRun(
       toolStep('s1', 'shell'),
       toolStep('s2', 'mcp__notion__search'),
       toolStep('s3', 'sandbox_run'),
@@ -64,15 +72,15 @@ describe('ActivityDisclosure — tool ops', () => {
   /** The name cell of the row whose tool id reads `id`. */
   const nameCell = (id: string) => screen.getByText(id).closest('span') as HTMLElement;
 
-  it('shows the op a call ran next to its tool id', () => {
-    renderRun(toolStep('s1', 'shell', { op: 'run', command: 'ls' }));
+  it('shows the op a call ran next to its tool id', async () => {
+    await renderRun(toolStep('s1', 'shell', { op: 'run', command: 'ls' }));
 
     expect(nameCell('shell')).toHaveTextContent(/^shell\(op:run\)$/);
     expect(nameCell('shell')).toHaveAttribute('title', 'shell(op:run)');
   });
 
-  it('leaves a call without an op as the bare id', () => {
-    renderRun(
+  it('leaves a call without an op as the bare id', async () => {
+    await renderRun(
       toolStep('s1', 'web_search', { query: 'test' }),
       toolStep('s2', 'doc', { op: '  ' }),
       toolStep('s3', 'memory', { op: 3 })
@@ -84,8 +92,8 @@ describe('ActivityDisclosure — tool ops', () => {
     expect(screen.queryByText(/\(op:/)).toBeNull();
   });
 
-  it('shows the op on a running call, in a bundle and behind the action gateway', () => {
-    renderRun(
+  it('shows the op on a running call, in a bundle and behind the action gateway', async () => {
+    await renderRun(
       { ...toolStep('s1', 'file', { op: 'read', path: 'a.txt' }), status: 'running' },
       toolStep('s2', 'action__node', { op: 'move' })
     );

@@ -18,6 +18,7 @@ import { getDb } from '@snaglet/db';
 import { Models } from '@snaglet/db/tables/models';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
+import { withAbortSignal } from '@server/utils/withAbortSignal';
 import { generateEmbeddingChunks, type EmbedNodeResult } from './EmbeddingOrchestrator';
 import { resolveEmbeddingProvider, type EmbeddingProvider } from './EmbeddingProvider';
 import { normalizeEmbeddingContent } from './contentHash';
@@ -27,19 +28,14 @@ import { listProjectsWithActiveBackfill } from '@server/services/fileIndexing/pr
 
 type ModelRow = NonNullable<Awaited<ReturnType<typeof Models.findByProviderAndModelId>>>;
 
-/**
- * Single-flight: at most one provider call per (modelId, contentHash) in this
- * process. The project backfill, the worker sweep and embedding maintenance
- * all funnel through `embedFileContent`; without this, two of them seeing the
- * same hash "missing" at once both paid for the provider call and raced in
- * replaceChunks. A waiter whose leader succeeded reports
- * `skipped: 'unchanged'` (zero compute). A waiter whose leader FAILED inherits
- * that failure and does not retry: failures are mostly provider-side (rate
- * limit, quota, outage) and an immediate second call doubles cost and can
- * deepen a 429. The content stays a missing candidate, so the next sweep
- * retries it on the normal schedule. The entry is always cleared on settle.
- */
-const inFlight = new Map<string, Promise<EmbedNodeResult>>();
+interface FileEmbedFlight {
+  controller: AbortController;
+  consumers: number;
+  work: Promise<EmbedNodeResult>;
+}
+
+// Shared contents keep computing while at least one caller still needs them.
+const inFlight = new Map<string, FileEmbedFlight>();
 
 /** Test seam: number of in-flight (modelId, contentHash) embeds. */
 export function inFlightFileEmbedCount(): number {
@@ -53,6 +49,7 @@ export interface EmbedFileContentInput {
   content: string | null | undefined;
   /** Explicit provider for sweep/maintenance jobs; normal writes use the active model. */
   providerOverride?: EmbeddingProvider | null;
+  signal?: AbortSignal;
 }
 
 /**
@@ -61,7 +58,8 @@ export interface EmbedFileContentInput {
  * without calling the provider, which is the content-addressing payoff.
  */
 export async function embedFileContent(input: EmbedFileContentInput): Promise<EmbedNodeResult> {
-  const { contentHash, content, providerOverride } = input;
+  const { contentHash, content, providerOverride, signal } = input;
+  signal?.throwIfAborted();
   if (!contentHash) return { ok: false, skipped: 'empty' };
 
   const prepared = normalizeEmbeddingContent(content);
@@ -98,26 +96,46 @@ export async function embedFileContent(input: EmbedFileContentInput): Promise<Em
   }
 
   const flightKey = `${modelRow.id}:${contentHash}`;
-  const existing = inFlight.get(flightKey);
-  if (existing) {
-    // Inherit the leader's outcome; a rejection propagates as-is (no retry).
-    const leader = await existing;
-    if (!leader.ok) return leader;
-    return {
-      ok: true,
-      skipped: 'unchanged',
-      model: provider.info.model,
-      provider: provider.info.provider,
-      contentHash,
-    };
-  }
-
-  const flight = embedFileContentUnshared(contentHash, prepared, provider, modelRow);
-  inFlight.set(flightKey, flight);
-  try {
-    return await flight;
-  } finally {
-    if (inFlight.get(flightKey) === flight) inFlight.delete(flightKey);
+  for (;;) {
+    signal?.throwIfAborted();
+    const existing = inFlight.get(flightKey);
+    if (existing?.controller.signal.aborted) {
+      // Avoid overlapping the native call abandoned by the previous job.
+      await withAbortSignal(
+        existing.work.then(
+          () => undefined,
+          () => undefined
+        ),
+        signal
+      );
+      continue;
+    }
+    let flight = existing;
+    if (!flight) {
+      const controller = new AbortController();
+      flight = {
+        controller,
+        consumers: 0,
+        work: Promise.resolve().then(() =>
+          embedFileContentUnshared(contentHash, prepared, provider, modelRow, controller.signal)
+        ),
+      };
+      inFlight.set(flightKey, flight);
+      const current = flight;
+      const clear = () => {
+        if (inFlight.get(flightKey) === current) inFlight.delete(flightKey);
+      };
+      void current.work.then(clear, clear);
+    }
+    flight.consumers += 1;
+    try {
+      const result = await withAbortSignal(flight.work, signal);
+      if (!existing || !result.ok) return result;
+      return { ...result, skipped: 'unchanged' };
+    } finally {
+      flight.consumers -= 1;
+      if (flight.consumers === 0) flight.controller.abort();
+    }
   }
 }
 
@@ -125,8 +143,10 @@ async function embedFileContentUnshared(
   contentHash: string,
   prepared: string,
   provider: EmbeddingProvider,
-  modelRow: ModelRow
+  modelRow: ModelRow,
+  signal: AbortSignal
 ): Promise<EmbedNodeResult> {
+  signal.throwIfAborted();
   // Content-addressed dedup: the whole point. Same bytes anywhere in any
   // project → one chunk set per model, zero further compute.
   if (await FileEmbeddings.existsByHashModel(contentHash, modelRow.id)) {
@@ -139,7 +159,15 @@ async function embedFileContentUnshared(
     };
   }
 
-  const generated = await generateEmbeddingChunks(prepared, provider, modelRow, { contentHash });
+  signal.throwIfAborted();
+  const generated = await generateEmbeddingChunks(
+    prepared,
+    provider,
+    modelRow,
+    { contentHash },
+    signal
+  );
+  signal.throwIfAborted();
   if (!generated.ok) {
     return {
       ok: false,

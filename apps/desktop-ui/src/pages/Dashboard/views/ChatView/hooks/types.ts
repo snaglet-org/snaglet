@@ -89,6 +89,12 @@ export interface RunActivity {
   status: 'live' | 'complete';
   startedAt: string;
   finishedAt: string | null;
+  /**
+   * False when hydrated in summary mode (heavy toolInput/toolOutput/thinking
+   * prose omitted until the disclosure is expanded). Omitted or true means
+   * full step payloads are already present in `steps`.
+   */
+  detailsLoaded?: boolean;
 }
 
 export interface UseChatStreamResult {

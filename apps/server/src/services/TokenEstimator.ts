@@ -13,13 +13,18 @@
  *     (resolveContextBudget) shaves the declared window further.
  *
  * Tiktoken instances are built lazily and cached — constructing one parses a
- * multi-MB rank table, so it must happen at most once per encoding.
+ * multi-MB rank table, so each encoding stays cached until its idle deadline.
  */
 
-import { Tiktoken } from 'js-tiktoken/lite';
-import o200k_base from 'js-tiktoken/ranks/o200k_base';
-import cl100k_base from 'js-tiktoken/ranks/cl100k_base';
+import { createRequire } from 'node:module';
+import { Tiktoken, type TiktokenBPE } from 'js-tiktoken/lite';
+import { logger } from '@server/config/logger';
+import { IdleUnloader } from './localModels/idleUnload';
 import type { ProviderMessage } from './ProviderChatService';
+
+// esbuild folds these literal require calls into lazy rank-table module thunks.
+declare const __SNAGLET_BUNDLED_TOKENIZER__: boolean;
+declare const require: (id: string) => TiktokenBPE;
 
 interface TokenStrategy {
   countText(text: string): number;
@@ -33,17 +38,80 @@ class CharRatioStrategy implements TokenStrategy {
   }
 }
 
-type TiktokenEncoding = 'o200k_base' | 'cl100k_base';
+export type TiktokenEncoding = 'o200k_base' | 'cl100k_base';
+
+const TIKTOKEN_RANK_MODULES: Record<TiktokenEncoding, string> = {
+  o200k_base: 'js-tiktoken/ranks/o200k_base',
+  cl100k_base: 'js-tiktoken/ranks/cl100k_base',
+};
 
 const tiktokenCache = new Map<TiktokenEncoding, Tiktoken>();
 
+/**
+ * Idle-unload threshold (env `SNAGLET_TIKTOKEN_IDLE_UNLOAD_MS`, default 10 min):
+ * after this long without an OpenAI-tokenized estimate, `unloadTiktoken` drops
+ * the parsed encoder maps. Bundled raw rank-table exports remain in their
+ * module thunks. Read per-call so tests can override the threshold.
+ */
+const TIKTOKEN_IDLE_UNLOAD_DEFAULT_MS = 10 * 60_000;
+function tiktokenIdleUnloadMs(): number {
+  const raw = Number(process.env.SNAGLET_TIKTOKEN_IDLE_UNLOAD_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : TIKTOKEN_IDLE_UNLOAD_DEFAULT_MS;
+}
+
+async function unloadTiktoken(): Promise<void> {
+  if (tiktokenCache.size === 0) return;
+  tiktokenCache.clear();
+  logger.info('[token-estimator] idle unload: tiktoken cache cleared after inactivity');
+}
+
+const idleUnloader = new IdleUnloader(tiktokenIdleUnloadMs, unloadTiktoken);
+
+function loadRankTable(encoding: TiktokenEncoding): TiktokenBPE {
+  // In the esbuild desktop bundle, `js-tiktoken` is bundled lazily via static
+  // `require(...)` (__commonJS wrappers) because there is no external
+  // node_modules copy of `js-tiktoken`. Outside the bundle, use `createRequire`
+  // so rank tables never load at startup and synchronous calls stay synchronous.
+  if (typeof __SNAGLET_BUNDLED_TOKENIZER__ !== 'undefined' && __SNAGLET_BUNDLED_TOKENIZER__) {
+    return encoding === 'o200k_base'
+      ? require('js-tiktoken/ranks/o200k_base')
+      : require('js-tiktoken/ranks/cl100k_base');
+  }
+  const req = createRequire(import.meta.url);
+  const resolved = req.resolve(TIKTOKEN_RANK_MODULES[encoding]);
+  const ranks = req(resolved) as TiktokenBPE;
+  // Once `new Tiktoken(ranks)` runs, `ranks.bpe_ranks` is no longer needed;
+  // drop the raw CJS entry from Node's require cache immediately.
+  if (req.cache) delete req.cache[resolved];
+  return ranks;
+}
+
 function getTiktoken(encoding: TiktokenEncoding): Tiktoken {
+  idleUnloader.touch();
   let enc = tiktokenCache.get(encoding);
   if (!enc) {
-    enc = new Tiktoken(encoding === 'o200k_base' ? o200k_base : cl100k_base);
+    enc = new Tiktoken(loadRankTable(encoding));
     tiktokenCache.set(encoding, enc);
   }
   return enc;
+}
+
+/** Test hook: inspect which tiktoken encodings are currently resident in cache. */
+export function loadedTiktokenEncodingsForTests(): TiktokenEncoding[] {
+  return [...tiktokenCache.keys()];
+}
+
+/** Test hook: force an immediate idle-unload regardless of the timer. */
+export async function forceTiktokenIdleUnloadForTests(): Promise<void> {
+  idleUnloader.cancel();
+  await unloadTiktoken();
+}
+
+/** Test hook: clear cached encoders/strategies and cancel any pending idle timer. */
+export function resetTokenEstimatorForTests(): void {
+  tiktokenCache.clear();
+  strategyCache.clear();
+  idleUnloader.cancel();
 }
 
 class TiktokenStrategy implements TokenStrategy {

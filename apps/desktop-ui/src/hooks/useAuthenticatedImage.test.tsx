@@ -258,4 +258,56 @@ describe('useAuthenticatedImage', () => {
     expect(result.current.error).toBeInstanceOf(Error);
     expect(result.current.error?.message).toBe('Failed to load image');
   });
+
+  it('fetches /thumbnail when thumbnail option is true', async () => {
+    const mockBlob = new Blob(['thumb'], { type: 'image/webp' });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      blob: async () => mockBlob,
+    });
+
+    const { result } = renderHook(() => useAuthenticatedImage('image-123', { thumbnail: true }));
+
+    expect(mockFetch).toHaveBeenCalledWith(
+      expect.stringContaining('/api/images/image-123/thumbnail'),
+      expect.objectContaining({ method: 'GET' })
+    );
+
+    await waitFor(() => {
+      expect(result.current.blobUrl).toBe('blob:mock-0');
+    });
+  });
+
+  it('fetches /thumbnail when variant is thumbnail and revokes previous blob on variant switch', async () => {
+    const thumbBlob = new Blob(['thumb'], { type: 'image/webp' });
+    const fullBlob = new Blob(['full'], { type: 'image/png' });
+    mockFetch
+      .mockResolvedValueOnce({ ok: true, blob: async () => thumbBlob })
+      .mockResolvedValueOnce({ ok: true, blob: async () => fullBlob });
+
+    const { result, rerender } = renderHook(
+      ({ variant }: { variant: 'content' | 'thumbnail' }) =>
+        useAuthenticatedImage('image-123', { variant }),
+      { initialProps: { variant: 'thumbnail' as 'content' | 'thumbnail' } }
+    );
+
+    await waitFor(() => {
+      expect(result.current.blobUrl).toBe('blob:mock-0');
+    });
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      expect.stringContaining('/api/images/image-123/thumbnail'),
+      expect.objectContaining({ method: 'GET' })
+    );
+
+    rerender({ variant: 'content' });
+
+    await waitFor(() => {
+      expect(result.current.blobUrl).toBe('blob:mock-1');
+    });
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      expect.stringContaining('/api/images/image-123/content'),
+      expect.objectContaining({ method: 'GET' })
+    );
+    expect(revokedBlobUrls).toContain('blob:mock-0');
+  });
 });

@@ -18,8 +18,17 @@
   color: var(--color-text);
   @include layout-truncate;
 }
+.rowHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: space(2);
+}
 .error {
   color: var(--color-warning);
+}
+.alertError {
+  color: var(--color-error);
 }
 .empty {
   padding: space(2);

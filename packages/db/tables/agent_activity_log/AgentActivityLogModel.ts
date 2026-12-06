@@ -54,6 +54,27 @@ export interface ThreadActivityLogRow extends AgentActivityLogRow {
   runProviderCalls: number | null;
 }
 
+/** Heavy payloads stay in PostgreSQL when only disclosure metadata is needed. */
+function activityColumns(summary = false): string {
+  return summary
+    ? `a.id, a.agent_id, a.run_id, a.action_type, a.trigger_type,
+       NULL::text AS reason, CASE WHEN a.content <> '' THEN '1' ELSE NULL END AS content,
+       a.token_estimate, a.tool, NULL::jsonb AS tool_input,
+       CASE WHEN a.tool_output->'error' IS NOT NULL
+         AND a.tool_output->'error' NOT IN ('null'::jsonb, 'false'::jsonb, '0'::jsonb, '""'::jsonb)
+         THEN '{"error":true}'::jsonb ELSE NULL END AS tool_output,
+       a.duration_ms, a.created_at`
+    : 'a.*';
+}
+
+const RUN_COLUMNS = `r.thread_id, r.status AS run_status,
+  r.started_at AS run_started_at, r.finished_at AS run_finished_at,
+  r.provider_id AS run_provider_id, r.model AS run_model,
+  r.input_tokens AS run_input_tokens, r.output_tokens AS run_output_tokens,
+  r.cache_read_tokens AS run_cache_read_tokens,
+  r.cache_creation_tokens AS run_cache_creation_tokens,
+  r.provider_calls AS run_provider_calls`;
+
 /** Row filters applied in SQL, before LIMIT, so a filter never misses rows past the limit. */
 export interface ActivityRowFilter {
   actionType?: string;
@@ -133,8 +154,8 @@ class AgentActivityLogModelClass extends Model<
   async getByRunId(
     runId: string,
     limit = 100,
-    opts?: { threadId?: string; before?: Date } & ActivityRowFilter
-  ): Promise<AgentActivityLogRow[]> {
+    opts?: { threadId?: string; before?: Date; summary?: boolean } & ActivityRowFilter
+  ): Promise<ThreadActivityLogRow[]> {
     const conditions: string[] = ['a.run_id = $1'];
     const values: unknown[] = [runId];
     let paramIdx = 2;
@@ -159,8 +180,9 @@ class AgentActivityLogModelClass extends Model<
     values.push(limit);
     const limitParam = values.length;
 
-    return this.query<AgentActivityLogRow>(
-      `SELECT a.* FROM agent_activity_log a
+    return this.query<ThreadActivityLogRow>(
+      `SELECT ${activityColumns(opts?.summary)}, ${RUN_COLUMNS}
+       FROM agent_activity_log a LEFT JOIN runs r ON r.id = a.run_id
        WHERE ${conditions.join(' AND ')}
        ORDER BY a.created_at ASC
        LIMIT $${limitParam}`,
@@ -332,6 +354,8 @@ class AgentActivityLogModelClass extends Model<
   async listThreadActivity(opts: {
     threadId: string;
     agentIds?: string[];
+    runIds?: string[];
+    summary?: boolean;
     limit?: number;
   }): Promise<ThreadActivityLogRow[]> {
     const conditions: string[] = ['r.thread_id = $1'];
@@ -343,28 +367,27 @@ class AgentActivityLogModelClass extends Model<
       values.push(opts.agentIds);
     }
 
+    if (opts.runIds?.length) {
+      values.push(opts.runIds);
+      conditions.push(`r.id = ANY($${paramIdx++}::text[])`);
+    }
+
     const limit = Math.min(Math.max(opts.limit ?? 300, 1), 300);
     values.push(limit);
 
+    const perRunWindow = opts.summary && Boolean(opts.runIds?.length);
+    const source = perRunWindow
+      ? `runs r JOIN LATERAL (
+           SELECT activity.* FROM agent_activity_log activity
+           WHERE activity.run_id = r.id ORDER BY activity.created_at DESC LIMIT $${paramIdx}
+         ) a ON TRUE`
+      : 'agent_activity_log a JOIN runs r ON r.id = a.run_id';
     return this.query<ThreadActivityLogRow>(
-      `SELECT
-         a.*,
-         r.thread_id,
-         r.status AS run_status,
-         r.started_at AS run_started_at,
-         r.finished_at AS run_finished_at,
-         r.provider_id AS run_provider_id,
-         r.model AS run_model,
-         r.input_tokens AS run_input_tokens,
-         r.output_tokens AS run_output_tokens,
-         r.cache_read_tokens AS run_cache_read_tokens,
-         r.cache_creation_tokens AS run_cache_creation_tokens,
-         r.provider_calls AS run_provider_calls
-       FROM agent_activity_log a
-       JOIN runs r ON r.id = a.run_id
+      `SELECT ${activityColumns(opts.summary)}, ${RUN_COLUMNS}
+       FROM ${source}
        WHERE ${conditions.join(' AND ')}
        ORDER BY a.created_at DESC
-       LIMIT $${paramIdx}`,
+       ${perRunWindow ? '' : `LIMIT $${paramIdx}`}`,
       values
     );
   }

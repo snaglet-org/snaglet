@@ -66,6 +66,7 @@ function StoredImagePreview({ imageId, alt }: { imageId: string; alt?: string | 
           imageId={imageId}
           alt={alt?.trim() || 'Attached image'}
           className="snaglet-stored-image"
+          thumbnail
         />
       </a>
       {showPreview && (

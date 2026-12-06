@@ -1,33 +1,25 @@
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { logger } from '@server/config/logger';
 import { getErrorMessage } from '@snaglet/shared/utils';
-import {
-  EMBEDDER_FETCH_HINT,
-  getLocalEmbedderStatus,
-  shouldWarmEmbedderAtBoot,
-  warmLocalEmbedder,
-} from './LocalEmbedderService';
+import { EMBEDDER_FETCH_HINT, getLocalEmbedderStatus } from './LocalEmbedderService';
 import { fetchEmbedderModel } from './fetchEmbedderModel';
 
 interface EmbeddingBootstrapDependencies {
   getStatus: typeof getLocalEmbedderStatus;
   fetchModel: typeof fetchEmbedderModel;
-  shouldWarm: typeof shouldWarmEmbedderAtBoot;
-  warm: typeof warmLocalEmbedder;
   info: (message: string) => void;
 }
 
 const defaultDependencies: EmbeddingBootstrapDependencies = {
   getStatus: getLocalEmbedderStatus,
   fetchModel: fetchEmbedderModel,
-  shouldWarm: shouldWarmEmbedderAtBoot,
-  warm: warmLocalEmbedder,
   info: (message) => logger.info(message),
 };
 
 /**
- * Run only the automatic embedder bootstrap. Manual fetch and on-demand
- * inference bypass this function and remain available while the policy is off.
+ * Run only the automatic embedder bootstrap. Checks model-file presence and
+ * downloads missing files when local intelligence is opted in, without eagerly
+ * loading the ONNX model into memory (the session lazy-loads on first use).
  */
 export async function bootstrapLocalEmbedder(
   env: NodeJS.ProcessEnv = process.env,
@@ -46,16 +38,15 @@ export async function bootstrapLocalEmbedder(
     await dependencies.fetchModel({
       log: (line) => dependencies.info(`[embedder:fetch] ${line}`),
     });
-  }
-
-  if (dependencies.shouldWarm(env)) {
-    dependencies.warm();
+    dependencies.info(
+      '[embedder] local model installed — ONNX session will lazy-load on first use'
+    );
   } else {
     dependencies.info(
-      '[embedder] RUN_BACKGROUND_WORKERS=false — skipping eager warm at boot; ' +
-        'embeds still lazy-load on the first on-demand call'
+      `[embedder] local model ready (${status.modelFile}) — ONNX session will lazy-load on first use`
     );
   }
+
   return 'ready';
 }
 

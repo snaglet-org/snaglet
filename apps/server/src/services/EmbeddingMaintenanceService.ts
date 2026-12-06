@@ -223,6 +223,12 @@ async function runEmbedJob(
   provider: EmbeddingProvider,
   requestedNodeType: EmbeddingNodeType | 'table_entry' | null
 ): Promise<void> {
+  let lastProgressEvent = 0;
+  const emitProgress = () => {
+    if (Date.now() - lastProgressEvent < 1000) return;
+    lastProgressEvent = Date.now();
+    emitFileEmbeddingCoverageChanged();
+  };
   try {
     const nodeTypes =
       requestedNodeType === 'table_entry'
@@ -241,6 +247,7 @@ async function runEmbedJob(
     if (status.jobId !== jobId) return;
     status.total = selected.length + tableTargets.length;
     status.estimatedTokensTotal = selected.reduce((sum, target) => sum + target.estimatedTokens, 0);
+    emitProgress();
 
     for (const target of selected) {
       if (status.jobId !== jobId) return;
@@ -283,6 +290,7 @@ async function runEmbedJob(
       }
       status.processed += 1;
       status.estimatedTokensProcessed += target.estimatedTokens;
+      emitProgress();
     }
     for (const target of tableTargets) {
       if (status.jobId !== jobId || status.cancelRequested) return;
@@ -296,6 +304,7 @@ async function runEmbedJob(
         status.lastError = getErrorMessage(error);
       }
       status.processed++;
+      emitProgress();
     }
   } catch (err) {
     status.lastError = getErrorMessage(err);
@@ -305,6 +314,8 @@ async function runEmbedJob(
       status.finishedAt = isoNow();
       status.currentNodeType = null;
       status.currentNodeId = null;
+      if (status.cancelRequested) status.cancelledAt = isoNow();
+      emitFileEmbeddingCoverageChanged();
     }
   }
 }
@@ -314,7 +325,10 @@ export function getMaintenanceStatus(): EmbeddingMaintenanceStatus {
 }
 
 export function cancelMaintenanceJob(): EmbeddingMaintenanceStatus {
-  if (status.running) status.cancelRequested = true;
+  if (status.running && !status.cancelRequested) {
+    status.cancelRequested = true;
+    emitFileEmbeddingCoverageChanged();
+  }
   return cloneStatus();
 }
 
@@ -362,6 +376,7 @@ export async function startMaintenanceJob(input: {
     startedAt: isoNow(),
   };
 
+  emitFileEmbeddingCoverageChanged();
   void runEmbedJob(jobId, model, provider, requestedNodeType);
 
   return cloneStatus();

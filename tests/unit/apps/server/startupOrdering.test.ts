@@ -45,7 +45,6 @@ describe('server startup phase boundary', () => {
       /bootstrapLocalEmbedder\(/,
       /Runs\.markAllRunningFailed\(/,
       /startEmbeddingWorker\(\)/,
-      /ensureStartupEmbeddingBackfill\(\)/,
       /toolRegistry\.load\(\)/,
       /startCustomToolScanner\(\)/,
       /startHookScanner\(\)/,
@@ -54,6 +53,8 @@ describe('server startup phase boundary', () => {
       expect(beforeListen).not.toMatch(deferred);
       expect(backgroundInit).toMatch(deferred);
     }
+
+    expect(source).not.toMatch(/ensureStartupEmbeddingBackfill\(/);
 
     expect(listenAndAfter).toMatch(/void runBackgroundInit\(\)\.catch\(/);
   });

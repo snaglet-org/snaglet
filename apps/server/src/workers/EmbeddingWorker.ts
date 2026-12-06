@@ -541,7 +541,7 @@ function runTick(): void {
  * every `workers.*` settings change, which is what makes `off → balanced`
  * resume a stopped loop without a server restart.
  */
-async function reconcilePolicy(): Promise<void> {
+async function reconcilePolicy(kick: boolean): Promise<void> {
   if (!desired) return;
   let policy: ResolvedWorkerPolicy;
   try {
@@ -550,10 +550,11 @@ async function reconcilePolicy(): Promise<void> {
     logger.warn(`[EmbeddingWorker] policy reconcile failed: ${getErrorMessage(err)}`);
     return;
   }
+  if (!desired) return;
   applyPolicyToTimer(policy);
   // Kick a pass right away so a user switching to immediate (or resuming from
   // paused) sees work start now rather than one interval from now.
-  if (policy.active && !running) runTick();
+  if (kick && policy.active && !running) runTick();
 }
 
 export function startEmbeddingWorker(): void {
@@ -563,10 +564,11 @@ export function startEmbeddingWorker(): void {
   logger.info('[EmbeddingWorker] starting (cadence follows the workers.mode setting)');
   if (policyUnsubscribe === null) {
     policyUnsubscribe = onWorkerPolicyChange(() => {
-      void reconcilePolicy();
+      void reconcilePolicy(true);
     });
   }
-  void reconcilePolicy();
+  // Delay automatic inference until the first scheduled tick to keep boot lightweight.
+  void reconcilePolicy(false);
 }
 
 /** Hard cap on waiting for an in-flight tick at shutdown. Ticks can include

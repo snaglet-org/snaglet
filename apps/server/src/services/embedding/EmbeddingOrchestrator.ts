@@ -86,8 +86,10 @@ export async function generateEmbeddingChunks(
   prepared: string,
   provider: EmbeddingProvider,
   modelRow: EmbeddingModelRowInfo,
-  logContext: Record<string, unknown> = {}
+  logContext: Record<string, unknown> = {},
+  signal?: AbortSignal
 ): Promise<GenerateChunksResult> {
+  signal?.throwIfAborted();
   // The built-in model's catalog row records its window; a row without one
   // (test fixtures) gets the local model's own input ceiling.
   const maxInputTokens = modelRow.contextWindowTokens ?? LOCAL_EMBEDDER_MAX_SEQUENCE_TOKENS;
@@ -95,6 +97,7 @@ export async function generateEmbeddingChunks(
 
   let budgetChars = contentBudgetChars(maxInputTokens);
   for (let attempt = 0; attempt < MAX_BUDGET_ATTEMPTS; attempt++) {
+    signal?.throwIfAborted();
     const chunks = chunkContent(prepared, { maxChars: budgetChars });
 
     // Embed sequentially — the local embedder serializes anyway, and a
@@ -105,8 +108,13 @@ export async function generateEmbeddingChunks(
     for (const chunk of chunks) {
       let vector: number[];
       try {
-        vector = await provider.embedDocument(chunk.text);
+        signal?.throwIfAborted();
+        vector = await (signal
+          ? provider.embedDocument(chunk.text, signal)
+          : provider.embedDocument(chunk.text));
+        signal?.throwIfAborted();
       } catch (err) {
+        signal?.throwIfAborted();
         const message = getErrorMessage(err);
         if (isContextOverflowError(message) && attempt < MAX_BUDGET_ATTEMPTS - 1) {
           overflowed = true;

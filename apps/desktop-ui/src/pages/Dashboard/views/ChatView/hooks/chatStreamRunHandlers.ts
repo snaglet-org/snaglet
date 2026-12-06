@@ -133,7 +133,12 @@ function reconcileRunsWithServer(
     for (const [runId, run] of prev) {
       if (run.status !== 'live' || running.has(run.agentId)) continue;
       next ??= new Map(prev);
-      next.set(runId, { ...flushPendingThinking(run), status: 'complete', finishedAt });
+      next.set(runId, {
+        ...flushPendingThinking(run),
+        status: 'complete',
+        finishedAt,
+        detailsLoaded: true,
+      });
     }
     return next ?? prev;
   });
@@ -145,7 +150,16 @@ function sameStatuses(a: Map<string, AgentStatus>, b: Map<string, AgentStatus>):
   return true;
 }
 
-export function handleDelta(raw: WsMessage, ctx: FrameHandlerCtx): void {
+export interface StreamChunkBuffer {
+  enqueueDelta: (threadId: string, agentId: string, runId: string, text: string) => void;
+  enqueueThinking: (threadId: string, agentId: string, runId: string, text: string) => void;
+}
+
+export function handleDelta(
+  raw: WsMessage,
+  ctx: FrameHandlerCtx,
+  buffer?: StreamChunkBuffer
+): void {
   const { threadId, correlation, setStreaming } = ctx;
   const p = raw.payload as {
     sessionId: string;
@@ -158,6 +172,10 @@ export function handleDelta(raw: WsMessage, ctx: FrameHandlerCtx): void {
   const runId = p.runId ?? 'default';
   correlation.sessionAgent.current.set(p.sessionId, agentId);
   correlation.runByAgent.current.set(agentId, runId);
+  if (buffer) {
+    buffer.enqueueDelta(threadId, agentId, runId, p.text);
+    return;
+  }
   const key = `${agentId}:${runId}`;
   setStreaming((prev) => {
     const existing = prev.get(key) ?? makeStreamingMessage(threadId, agentId, runId);
@@ -194,7 +212,11 @@ export function handleStreamRetry(raw: WsMessage, ctx: FrameHandlerCtx): void {
   });
 }
 
-export function handleThinkingChunk(raw: WsMessage, ctx: FrameHandlerCtx): void {
+export function handleThinkingChunk(
+  raw: WsMessage,
+  ctx: FrameHandlerCtx,
+  buffer?: StreamChunkBuffer
+): void {
   const { threadId, correlation, setStreaming, setActivities } = ctx;
   const p = raw.payload as {
     sessionId: string;
@@ -207,6 +229,10 @@ export function handleThinkingChunk(raw: WsMessage, ctx: FrameHandlerCtx): void 
   const runId = p.runId ?? 'default';
   correlation.sessionAgent.current.set(p.sessionId, agentId);
   correlation.runByAgent.current.set(agentId, runId);
+  if (buffer) {
+    buffer.enqueueThinking(threadId, agentId, runId, p.text);
+    return;
+  }
   const key = `${agentId}:${runId}`;
   setStreaming((prev) => {
     const existing = prev.get(key) ?? makeStreamingMessage(threadId, agentId, runId);

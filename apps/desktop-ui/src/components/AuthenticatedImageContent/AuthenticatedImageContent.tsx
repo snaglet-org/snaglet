@@ -5,13 +5,20 @@
  */
 
 import type { ReactNode } from 'react';
-import { useAuthenticatedImage } from '@desktop/hooks/useAuthenticatedImage';
+import {
+  useAuthenticatedImage,
+  type AuthenticatedImageVariant,
+} from '@desktop/hooks/useAuthenticatedImage';
 import styles from './AuthenticatedImageContent.module.scss';
 
 interface AuthenticatedImageContentProps {
   imageId: string;
   alt?: string;
   className?: string;
+  /** Fetch the server-resized thumbnail variant instead of full-resolution `/content`. */
+  thumbnail?: boolean;
+  /** Explicit endpoint variant (`'content'` or `'thumbnail'`); overrides `thumbnail`. */
+  variant?: AuthenticatedImageVariant;
   /** Render the loaded blob URL yourself (e.g. in a viewer) instead of a plain <img>. */
   children?: (blobUrl: string) => ReactNode;
 }
@@ -20,9 +27,11 @@ export function AuthenticatedImageContent({
   imageId,
   alt = '',
   className = '',
+  thumbnail = false,
+  variant,
   children,
 }: AuthenticatedImageContentProps) {
-  const { blobUrl, loading, error } = useAuthenticatedImage(imageId);
+  const { blobUrl, loading, error } = useAuthenticatedImage(imageId, { thumbnail, variant });
 
   if (loading) {
     return (

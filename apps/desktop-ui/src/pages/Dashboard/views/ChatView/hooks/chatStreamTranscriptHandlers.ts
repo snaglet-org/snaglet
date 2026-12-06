@@ -10,7 +10,12 @@ import type { ThreadMessage } from '@desktop/utils/api';
 import type { SocketChatMessageUpdatedMsg, SocketErrorMsg, WsMessage } from '@snaglet/shared/types';
 import { isoNow } from '@snaglet/shared/utils';
 import { showToast } from '@desktop/utils/toast';
-import { doneBubbleId, errorBubbleId, flushPendingThinking } from './chatStreamHelpers';
+import {
+  doneBubbleId,
+  errorBubbleId,
+  flushPendingThinking,
+  toSummaryActivity,
+} from './chatStreamHelpers';
 import type { FrameHandlerCtx } from './chatStreamFrameContext';
 
 export function handleMessageCreated(raw: WsMessage, ctx: FrameHandlerCtx): void {
@@ -207,18 +212,14 @@ export function handleDone(raw: WsMessage, ctx: FrameHandlerCtx): void {
     next.delete(key);
     return next;
   });
-  // Mark this run's activity complete in place; on reload it is re-hydrated
-  // from agent_activity_log.
+  // Mark this run's activity complete and strip heavy payloads; on
+  // re-expand it is fetched from agent_activity_log.
   setActivities((prev) => {
     const existing = prev.get(runId);
     if (!existing) return prev;
     const flushed = flushPendingThinking(existing);
     const next = new Map(prev);
-    next.set(runId, {
-      ...flushed,
-      status: 'complete',
-      finishedAt: isoNow(),
-    });
+    next.set(runId, toSummaryActivity(flushed, isoNow()));
     return next;
   });
 
@@ -418,7 +419,7 @@ export function handleAbortedOrError(raw: WsMessage, ctx: FrameHandlerCtx): void
       if (run.status !== 'live') continue;
       if (targetAgentId && run.agentId !== targetAgentId) continue;
       const flushed = flushPendingThinking(run);
-      next.set(runId, { ...flushed, status: 'complete', finishedAt });
+      next.set(runId, { ...flushed, status: 'complete', finishedAt, detailsLoaded: true });
       mutated = true;
     }
     return mutated ? next : prev;

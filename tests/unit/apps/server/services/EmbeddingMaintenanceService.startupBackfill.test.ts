@@ -21,6 +21,10 @@ const embedNode = jest.fn();
 const embedFileContent = jest.fn();
 const dbQuery = jest.fn();
 const countFileEmbeddingRows = jest.fn();
+const emitFileEmbeddingCoverageChanged = jest.fn();
+jest.mock('@server/realtime/surfaces/fileEmbeddings', () => ({
+  emitFileEmbeddingCoverageChanged: () => emitFileEmbeddingCoverageChanged(),
+}));
 
 const EMBEDDING_NODE_TYPES = [
   'container',
@@ -94,6 +98,7 @@ jest.mock('@server/services/embedding/LocalEmbedderService.js', () => ({
 }));
 
 import {
+  cancelMaintenanceJob,
   cleanupStartupMessageEmbeddings,
   ensureStartupEmbeddingBackfill,
   getMaintenanceStatus,
@@ -420,4 +425,34 @@ describe('unified scope boundaries', () => {
     await waitForJobToFinish();
     expect(getMaintenanceStatus()).toMatchObject({ total: 0, processed: 0, running: false });
   });
+});
+
+it('broadcasts job start, progress, cancellation and finish across clients', async () => {
+  const target = {
+    nodeId: 'doc-1',
+    nodeType: 'doc',
+    content: 'body',
+    estimatedTokens: 1,
+    state: 'missing',
+  };
+  listEmbeddingTargets.mockResolvedValue([target]);
+  classifyEmbeddingTargets.mockResolvedValue([target]);
+  let finishEmbed: (value: { ok: boolean }) => void = () => {};
+  embedNode.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finishEmbed = resolve;
+      })
+  );
+  const snapshots: Array<ReturnType<typeof getMaintenanceStatus>> = [];
+  emitFileEmbeddingCoverageChanged.mockImplementation(() => snapshots.push(getMaintenanceStatus()));
+  await startMaintenanceJob({ operation: 'backfill', modelId: MODEL_ROW.id, nodeType: 'doc' });
+  for (let i = 0; i < 10 && !embedNode.mock.calls.length; i++) await Promise.resolve();
+  expect(snapshots[0]).toMatchObject({ running: true, total: 0 });
+  expect(snapshots.some((snapshot) => snapshot.running && snapshot.total === 1)).toBe(true);
+  cancelMaintenanceJob();
+  expect(snapshots.at(-1)).toMatchObject({ running: true, cancelRequested: true });
+  finishEmbed({ ok: true });
+  await waitForJobToFinish();
+  expect(snapshots.at(-1)).toMatchObject({ running: false, processed: 1, cancelRequested: true });
 });

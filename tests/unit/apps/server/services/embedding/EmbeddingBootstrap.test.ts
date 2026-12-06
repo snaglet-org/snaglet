@@ -7,10 +7,14 @@ import {
 
 function dependencies(ready: boolean) {
   return {
-    getStatus: jest.fn(async () => ({ ready })),
+    getStatus: jest.fn(async () => ({
+      providerId: 'local-onnx',
+      modelId: 'nomic-embed-text-v1.5',
+      dimensions: 768,
+      ready,
+      modelFile: '/tmp/model_quantized.onnx',
+    })),
     fetchModel: jest.fn(async () => ({ downloaded: [], skipped: [] })),
-    shouldWarm: jest.fn(() => true),
-    warm: jest.fn(),
     info: jest.fn(),
   };
 }
@@ -22,31 +26,28 @@ describe('automatic embedder bootstrap', () => {
 
     expect(deps.getStatus).not.toHaveBeenCalled();
     expect(deps.fetchModel).not.toHaveBeenCalled();
-    expect(deps.shouldWarm).not.toHaveBeenCalled();
-    expect(deps.warm).not.toHaveBeenCalled();
   });
 
-  it('downloads a missing model and warms after explicit opt-in', async () => {
+  it('downloads a missing model after explicit opt-in without eagerly loading ONNX', async () => {
     const deps = dependencies(false);
     await expect(
       bootstrapLocalEmbedder({ SNAGLET_LOCAL_INTELLIGENCE: 'true' }, deps)
     ).resolves.toBe('ready');
 
+    expect(deps.getStatus).toHaveBeenCalledTimes(1);
     expect(deps.fetchModel).toHaveBeenCalledTimes(1);
-    expect(deps.shouldWarm).toHaveBeenCalledTimes(1);
-    expect(deps.warm).toHaveBeenCalledTimes(1);
+    expect(deps.info).toHaveBeenCalledWith(expect.stringContaining('lazy-load on first use'));
   });
 
-  it('skips download for a ready model and respects the background-worker warm gate', async () => {
+  it('skips download for a ready model and leaves ONNX lazy-loaded until first use', async () => {
     const deps = dependencies(true);
-    deps.shouldWarm.mockReturnValue(false);
-    await bootstrapLocalEmbedder(
-      { SNAGLET_LOCAL_INTELLIGENCE: 'true', RUN_BACKGROUND_WORKERS: 'false' },
-      deps
-    );
+    await expect(
+      bootstrapLocalEmbedder({ SNAGLET_LOCAL_INTELLIGENCE: 'true' }, deps)
+    ).resolves.toBe('ready');
 
+    expect(deps.getStatus).toHaveBeenCalledTimes(1);
     expect(deps.fetchModel).not.toHaveBeenCalled();
-    expect(deps.warm).not.toHaveBeenCalled();
+    expect(deps.info).toHaveBeenCalledWith(expect.stringContaining('lazy-load on first use'));
   });
 });
 

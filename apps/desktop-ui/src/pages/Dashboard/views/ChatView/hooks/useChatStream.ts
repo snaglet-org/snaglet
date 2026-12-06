@@ -12,7 +12,12 @@ import { showToast } from '@desktop/utils/toast';
 import { registerViewedThread } from '@desktop/components/AgentPopups/viewedThreads';
 import { publishClarification } from '@desktop/components/AgentCursorOverlay/clarificationStore';
 import type { ThreadMessage } from '@desktop/utils/api';
-import { streamingToThreadMessage } from './chatStreamHelpers';
+import {
+  applyStreamingBatch,
+  applyThinkingBatch,
+  streamingToThreadMessage,
+  type PendingStreamChunk,
+} from './chatStreamHelpers';
 import { useChatSocketSession } from './useChatSocketSession';
 import { useThreadHistory } from './useThreadHistory';
 import { useToolCallCorrelation } from './useToolCallCorrelation';
@@ -43,6 +48,7 @@ import {
   handleToolConfirmationRequest,
   handleToolConfirmationTimeout,
   handleToolResult,
+  type StreamChunkBuffer,
 } from './chatStreamRunHandlers';
 import type {
   AgentStatus,
@@ -62,6 +68,9 @@ import { byCreatedAt } from '@desktop/utils/chronology';
  * A frame that arrives before the REST fetch resolves is kept, because
  * `useThreadHistory` merges by id.
  */
+
+/** Batch window (ms) for high-frequency delta and thinking-chunk frames. */
+export const STREAM_THROTTLE_MS = 60;
 
 interface UseChatStreamOpts {
   /**
@@ -137,15 +146,22 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
     null
   );
 
-  // Mirror streaming state in a ref so the socket:done handler can read
-  // the current entry synchronously when promoting it to a persisted
-  // message. setStreaming's updater callback doesn't run inline, so
-  // closing over `let stream = prev.get(key)` inside the updater would
-  // race with the setMessages() call below.
+  // Mirror streaming state in a ref synchronously on every write so
+  // flushPendingStreamChunks() + handleDone() in the same tick never read a
+  // stale Map before React commits.
   const streamingRef = useRef<Map<string, StreamingMessage>>(streaming);
-  useEffect(() => {
-    streamingRef.current = streaming;
-  }, [streaming]);
+  const setStreamingSynced = useCallback<
+    React.Dispatch<React.SetStateAction<Map<string, StreamingMessage>>>
+  >((action) => {
+    const next =
+      typeof action === 'function'
+        ? (action as (p: Map<string, StreamingMessage>) => Map<string, StreamingMessage>)(
+            streamingRef.current
+          )
+        : action;
+    streamingRef.current = next;
+    setStreaming(next);
+  }, []);
 
   // The last unconfirmed send, kept so a send-stage rejection (socket:error
   // with no agentId) can restore the typed text and fire one silent retry
@@ -165,10 +181,83 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
     []
   );
 
-  // Reset transient state on threadId change. The REST + correlation
-  // resets are owned by their respective hooks.
+  // Throttle buffer for high-frequency delta and thinking-chunk frames. Held in
+  // refs scoped to `threadId` + unmount so listener re-subscriptions (e.g.
+  // participant updates) never discard buffered chunks.
+  const pendingChunksRef = useRef<Map<string, PendingStreamChunk>>(new Map());
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flushPendingChunks = useCallback(() => {
+    if (flushTimerRef.current !== null) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+    const pending = pendingChunksRef.current;
+    if (pending.size === 0) return;
+    const batch = Array.from(pending.values());
+    pending.clear();
+    setStreamingSynced((prev) => applyStreamingBatch(prev, batch));
+    if (batch.some((chunk) => chunk.thinkingText.length > 0)) {
+      setActivities((prev) => applyThinkingBatch(prev, batch));
+    }
+  }, [setStreamingSynced, setActivities]);
+
+  const discardPendingChunks = useCallback(() => {
+    if (flushTimerRef.current !== null) {
+      clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+    }
+    pendingChunksRef.current.clear();
+  }, []);
+
+  const streamBuffer = useMemo<StreamChunkBuffer>(
+    () => ({
+      enqueueDelta: (tid, agentId, runId, text) => {
+        const key = `${agentId}:${runId}`;
+        const existing = pendingChunksRef.current.get(key);
+        if (existing) {
+          existing.deltaText += text;
+        } else {
+          pendingChunksRef.current.set(key, {
+            threadId: tid,
+            agentId,
+            runId,
+            deltaText: text,
+            thinkingText: '',
+          });
+        }
+        if (flushTimerRef.current === null) {
+          flushTimerRef.current = setTimeout(flushPendingChunks, STREAM_THROTTLE_MS);
+        }
+      },
+      enqueueThinking: (tid, agentId, runId, text) => {
+        const key = `${agentId}:${runId}`;
+        const existing = pendingChunksRef.current.get(key);
+        if (existing) {
+          existing.thinkingText += text;
+        } else {
+          pendingChunksRef.current.set(key, {
+            threadId: tid,
+            agentId,
+            runId,
+            deltaText: '',
+            thinkingText: text,
+          });
+        }
+        if (flushTimerRef.current === null) {
+          flushTimerRef.current = setTimeout(flushPendingChunks, STREAM_THROTTLE_MS);
+        }
+      },
+    }),
+    [flushPendingChunks]
+  );
+
+  // Reset transient state on threadId change and clear any pending flush timer
+  // on thread switch or unmount. The REST + correlation resets are owned by
+  // their respective hooks.
   useEffect(() => {
-    setStreaming(new Map());
+    discardPendingChunks();
+    setStreamingSynced(new Map());
     setAgentStatuses(new Map());
     setOptimistic([]);
     setPendingClarification(null);
@@ -183,7 +272,10 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
       retryTimerRef.current = null;
     }
     setLastSendError(null);
-  }, [threadId]);
+    return () => {
+      discardPendingChunks();
+    };
+  }, [threadId, setStreamingSynced, discardPendingChunks]);
 
   // Catch up on history missed while the socket was down. The re-fetched
   // page can hold user rows whose `message_created` never arrived; each
@@ -250,7 +342,7 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
       setMessages,
       setActivities,
       setSessionId,
-      setStreaming,
+      setStreaming: setStreamingSynced,
       setAgentStatuses,
       setOptimistic,
       setPendingClarification,
@@ -263,36 +355,45 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
     };
     const handle = (raw: WsMessage) => {
       if (raw.channel != null && raw.channel !== threadId) return;
+      const payload = raw.payload as { threadId?: string } | undefined;
+      if (payload?.threadId && payload.threadId !== threadId) return;
       switch (raw.type) {
         case 'socket:session:created':
+          flushPendingChunks();
           handleSessionCreated(raw, ctx);
           break;
         case 'socket:chat:message_created':
+          flushPendingChunks();
           handleMessageCreated(raw, ctx);
           break;
         case 'socket:chat:message_updated':
           handleMessageUpdated(raw, ctx);
           break;
         case 'socket:delta':
-          handleDelta(raw, ctx);
+          handleDelta(raw, ctx, streamBuffer);
           break;
         case 'socket:agent:stream:retry':
+          flushPendingChunks();
           handleStreamRetry(raw, ctx);
           break;
         case 'socket:thinking:chunk':
-          handleThinkingChunk(raw, ctx);
+          handleThinkingChunk(raw, ctx, streamBuffer);
           break;
         case 'socket:tool:call':
+          flushPendingChunks();
           handleToolCall(raw, ctx);
           break;
         case 'socket:tool:result':
+          flushPendingChunks();
           handleToolResult(raw, ctx);
           break;
         case 'socket:done':
+          flushPendingChunks();
           handleDone(raw, ctx);
           break;
         case 'socket:chat:aborted':
         case 'socket:error':
+          flushPendingChunks();
           handleAbortedOrError(raw, ctx);
           break;
         // Mid-run queue ack: the server parked the send for the active run.
@@ -304,6 +405,7 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
           handleDispatchHint(raw, ctx);
           break;
         case 'socket:agent:model:fallback':
+          flushPendingChunks();
           handleModelFallback(raw, ctx);
           break;
         case 'socket:agent:status':
@@ -333,9 +435,11 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
           handleMemoryExtraction(raw, ctx);
           break;
         case 'socket:thread:cleared':
+          discardPendingChunks();
           handleThreadCleared(ctx);
           break;
         case 'socket:thread:trimmed':
+          discardPendingChunks();
           handleThreadTrimmed(raw, ctx);
           break;
         case 'socket:clarification:request':
@@ -360,6 +464,10 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
     setActivities,
     setMessages,
     setSessionId,
+    setStreamingSynced,
+    streamBuffer,
+    flushPendingChunks,
+    discardPendingChunks,
     participantAgentIds,
     failSend,
     send,
@@ -461,6 +569,20 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
     [send, sessionIdRef]
   );
 
+  // Keep persisted + optimistic messages sorted independently of streaming
+  // chunks so deltas only merge into the tail without re-sorting the whole list.
+  const sortedBase = useMemo(() => {
+    const base = optimistic.length === 0 ? messages : [...messages, ...optimistic];
+    for (let i = 1; i < base.length; i++) {
+      const prevMsg = base[i - 1];
+      const currMsg = base[i];
+      if (prevMsg && currMsg && byCreatedAt(prevMsg, currMsg) > 0) {
+        return [...base].sort(byCreatedAt);
+      }
+    }
+    return base;
+  }, [messages, optimistic]);
+
   // Combined display list. Sorting by ISO created_at keeps user/agent
   // bubbles interleaved correctly when multiple agents run in parallel.
   // Streaming projections with empty content (an accumulator that was
@@ -468,13 +590,30 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
   // boundary) are filtered out — the gray transient preview should
   // disappear until the next iteration starts producing deltas.
   const combined = useMemo(() => {
-    const arr: ThreadMessage[] = [...messages, ...optimistic];
+    const streamingRows: ThreadMessage[] = [];
     for (const s of streaming.values()) {
       if (s.content.length === 0) continue;
-      arr.push(streamingToThreadMessage(s));
+      streamingRows.push(streamingToThreadMessage(s));
     }
-    return arr.sort(byCreatedAt);
-  }, [messages, optimistic, streaming]);
+    if (streamingRows.length === 0) return sortedBase;
+    if (streamingRows.length > 1) streamingRows.sort(byCreatedAt);
+    const firstStream = streamingRows[0];
+    const lastBase = sortedBase[sortedBase.length - 1];
+    if (!firstStream || !lastBase) return streamingRows;
+    if (byCreatedAt(lastBase, firstStream) <= 0) {
+      return [...sortedBase, ...streamingRows];
+    }
+    // Streaming entry precedes the tail of sortedBase (e.g. parallel agents):
+    // merge only from the first base row newer than firstStream.
+    let split = sortedBase.length - 1;
+    while (split > 0) {
+      const candidate = sortedBase[split - 1];
+      if (!candidate || byCreatedAt(candidate, firstStream) <= 0) break;
+      split -= 1;
+    }
+    const tail = [...sortedBase.slice(split), ...streamingRows].sort(byCreatedAt);
+    return [...sortedBase.slice(0, split), ...tail];
+  }, [sortedBase, streaming]);
 
   // Working = any agent has a non-idle status OR we're holding any
   // streaming entries. The status map alone misses the window between

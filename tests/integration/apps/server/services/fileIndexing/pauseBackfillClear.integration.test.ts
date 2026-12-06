@@ -30,7 +30,10 @@ import {
   resetEmbeddingProvider,
   type EmbeddingProvider,
 } from '@server/services/embedding/EmbeddingProvider';
-import { sweepMissingFileEmbeddings } from '@server/services/embedding/fileContentEmbedding';
+import {
+  sweepMissingFileEmbeddings,
+  inFlightFileEmbedCount,
+} from '@server/services/embedding/fileContentEmbedding';
 import { reindexAll, writeIndexConfig } from '@server/services/fileIndexing';
 import { readWatchConfig, watchConfigPath } from '@server/services/fileIndexing/watchConfig';
 import {
@@ -321,6 +324,62 @@ describe('pause / backfill / clear lifecycle (real DB + FS)', () => {
     expect(resumed).toMatchObject({ total: 1, embedded: 1, failed: 0 });
     expect(resumed.canceled).toBeUndefined();
     expect(getProjectIndexingRuntime(project.id).op).toBe('idle');
+  });
+
+  it('cancels an in-flight file promptly without embedding more chunks or saving partial work', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'snaglet-pbc-cancel-inference-'));
+    tmpDirs.push(dir);
+    await writeIndexConfig(dir, { enabled: false });
+    await writeFile(
+      path.join(dir, 'a-first.txt'),
+      `first-${RUN} ` + 'large file content '.repeat(4000)
+    );
+    await writeFile(
+      path.join(dir, 'b-second.txt'),
+      `second-${RUN} ` + 'large file content '.repeat(4000)
+    );
+    const project = await makeProject(`pbc-cancel-inference-${RUN}`, dir);
+    const entered = Promise.withResolvers<void>();
+    const inference = Promise.withResolvers<number[]>();
+    let calls = 0;
+    const blockedProvider: EmbeddingProvider = {
+      ...provider,
+      embedDocument: async () => {
+        calls += 1;
+        entered.resolve();
+        return inference.promise;
+      },
+    };
+    const pass = runProjectBackfill(project.id, {
+      providerOverride: blockedProvider,
+      readLowMemory: normalMemory,
+    });
+    await entered.promise;
+    const canceled = await request(makeApp()).post(
+      `/projects/${project.id}/embeddings/backfill/cancel`
+    );
+    expect(canceled.status).toBe(200);
+    expect(await pass).toMatchObject({
+      canceled: true,
+      total: 2,
+      processed: 0,
+      embedded: 0,
+      failed: 0,
+    });
+    expect(getProjectIndexingRuntime(project.id)).toMatchObject({
+      op: 'cancelled',
+      activeExclusiveOp: null,
+      lastError: null,
+    });
+    expect(inFlightFileEmbedCount()).toBe(1);
+    inference.resolve(Array.from({ length: 768 }, () => 0.1));
+    for (let i = 0; i < 10 && inFlightFileEmbedCount() > 0; i += 1)
+      await new Promise((resolve) => setImmediate(resolve));
+    expect(inFlightFileEmbedCount()).toBe(0);
+    expect(calls).toBe(1);
+    for (const file of await Files.listByProject(project.id)) {
+      expect(await FileEmbeddings.existsByHashModel(file.contentHash, MODEL_ID)).toBe(false);
+    }
   });
 
   it('cancels during scanning without entering the embedding phase', async () => {

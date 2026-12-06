@@ -46,6 +46,11 @@ jest.mock('@server/services/embedding/embedderModelManifest', () => {
   };
 });
 
+jest.mock('node:fs', () => {
+  const actual = jest.requireActual<typeof import('node:fs')>('node:fs');
+  return { ...actual, createReadStream: jest.fn(actual.createReadStream) };
+});
+
 jest.mock('node:fs/promises', () => {
   const actual = jest.requireActual<typeof import('node:fs/promises')>('node:fs/promises');
   return { ...actual, readFile: jest.fn(actual.readFile) };
@@ -83,6 +88,7 @@ jest.mock('@server/services/reranking/WordPieceTokenizer', () => ({
   },
 }));
 
+import * as fs from 'node:fs';
 import * as fsPromises from 'node:fs/promises';
 import * as ort from 'onnxruntime-node';
 import {
@@ -92,6 +98,7 @@ import {
 } from '@server/services/embedding/LocalEmbedderService';
 
 const create = ort.InferenceSession.create as unknown as jest.Mock<() => Promise<unknown>>;
+const createReadStreamMock = fs.createReadStream as unknown as jest.Mock;
 const readFileMock = fsPromises.readFile as unknown as jest.Mock;
 
 const FULL_MODEL = 'complete-model-bytes';
@@ -102,7 +109,7 @@ function sha256(text: string): string {
 }
 
 function modelReads(): number {
-  return readFileMock.mock.calls.filter(([file]) => file === mockModel.file).length;
+  return createReadStreamMock.mock.calls.filter(([file]) => file === mockModel.file).length;
 }
 
 let dir: string;
@@ -194,6 +201,20 @@ describe('LocalEmbedderService — verified checksum on reload', () => {
 
     expect(create).toHaveBeenCalledTimes(2);
     expect(modelReads()).toBe(1);
+  });
+
+  it('streams sha256 across multiple chunks without calling readFile on the model', async () => {
+    const multiChunk = 'x'.repeat(200_000);
+    const savedHash = mockModel.sha256;
+    mockModel.sha256 = sha256(multiChunk);
+    try {
+      writeFileSync(mockModel.file, multiChunk);
+      await expect(embedDocument('streamed')).resolves.toHaveLength(768);
+      expect(modelReads()).toBe(1);
+      expect(readFileMock.mock.calls.filter(([file]) => file === mockModel.file)).toHaveLength(0);
+    } finally {
+      mockModel.sha256 = savedHash;
+    }
   });
 
   it('still rejects bytes that changed after a successful load', async () => {

@@ -4,7 +4,7 @@ import { Messages } from '@snaglet/db/tables/messages';
 import { Threads } from '@snaglet/db/tables/threads';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
-import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
+import { AgentActivityLog, type ThreadActivityLogRow } from '@snaglet/db/tables/agent_activity_log';
 import { asyncHandler } from '@server/middleware';
 import { emitThreadMessageUpdated } from '@server/realtime/surfaces/threads';
 import { sendOk } from '@server/utils/http';
@@ -14,6 +14,65 @@ import { clampLimit } from '@server/utils/pagination';
 
 const DEFAULT_MESSAGE_PAGE = 50;
 const MAX_MESSAGE_PAGE = 200;
+
+interface ThreadActivitySummaryRow {
+  id: string;
+  agentId: string;
+  runId: string | null;
+  actionType: ThreadActivityLogRow['actionType'];
+  triggerType: ThreadActivityLogRow['triggerType'];
+  hasContent: boolean;
+  tokenEstimate: number;
+  tool: string | null;
+  toolError: boolean;
+  durationMs: number | null;
+  createdAt: string;
+  threadId: string;
+  runStatus: string;
+  runStartedAt: string;
+  runFinishedAt: string | null;
+  runProviderId: string | null;
+  runModel: string | null;
+  runInputTokens: number | null;
+  runOutputTokens: number | null;
+  runCacheReadTokens: number | null;
+  runCacheCreationTokens: number | null;
+  runProviderCalls: number | null;
+  summary: true;
+}
+
+/**
+ * Strip heavy payloads (thinking prose, toolInput, toolOutput) for initial
+ * thread hydration so collapsed disclosures keep memory usage bounded.
+ */
+function toActivitySummary(row: ThreadActivityLogRow): ThreadActivitySummaryRow {
+  const output = row.toolOutput as { error?: unknown } | null;
+  return {
+    id: row.id,
+    agentId: row.agentId,
+    runId: row.runId,
+    actionType: row.actionType,
+    triggerType: row.triggerType,
+    hasContent: Boolean(row.content),
+    tokenEstimate: row.tokenEstimate,
+    tool: row.tool,
+    toolError: Boolean(output?.error),
+    durationMs: row.durationMs,
+    createdAt: row.createdAt,
+    threadId: row.threadId,
+    runStatus: row.runStatus,
+    runStartedAt: row.runStartedAt,
+    runFinishedAt: row.runFinishedAt,
+    runProviderId: row.runProviderId,
+    runModel: row.runModel,
+    runInputTokens: row.runInputTokens,
+    runOutputTokens: row.runOutputTokens,
+    runCacheReadTokens: row.runCacheReadTokens,
+    runCacheCreationTokens: row.runCacheCreationTokens,
+    runProviderCalls: row.runProviderCalls,
+    summary: true,
+  };
+}
 
 export function registerMessageRoutes(router: Router): void {
   router.get(
@@ -192,6 +251,7 @@ export function registerMessageRoutes(router: Router): void {
 
       const rawLimit = Number.parseInt(String(req.query.limit ?? ''), 10);
       const limit = Number.isFinite(rawLimit) ? clamp(rawLimit, 1, 300) : 300;
+      const summary = req.query.summary === 'true';
 
       const participants = await ThreadParticipants.listByThread(req.params.id);
       const activeAgentIds = participants
@@ -202,9 +262,38 @@ export function registerMessageRoutes(router: Router): void {
         threadId: req.params.id,
         agentIds: activeAgentIds,
         limit,
+        summary,
+        runIds:
+          typeof req.query.runIds === 'string'
+            ? req.query.runIds.split(',').filter(Boolean).slice(0, 200)
+            : undefined,
       });
 
-      sendOk(res, logs);
+      sendOk(res, summary ? logs.map(toActivitySummary) : logs);
+    })
+  );
+
+  router.get(
+    '/:id/runs/:runId/activity',
+    asyncHandler(async (req, res) => {
+      const { id: threadId, runId } = req.params;
+      const thread = await Threads.findById(threadId);
+      if (!thread) {
+        throw new AppError('Thread not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+      }
+
+      const rawLimit = Number.parseInt(String(req.query.limit ?? ''), 10);
+      const limit = Number.isFinite(rawLimit) ? clamp(rawLimit, 1, 300) : 300;
+
+      const summary = req.query.summary === 'true';
+      const logs = await AgentActivityLog.getByRunId(runId, limit, {
+        threadId,
+        ...(summary ? { summary: true } : {}),
+      });
+      sendOk(
+        res,
+        summary ? logs.map(toActivitySummary) : logs.map((row) => ({ ...row, threadId }))
+      );
     })
   );
 }

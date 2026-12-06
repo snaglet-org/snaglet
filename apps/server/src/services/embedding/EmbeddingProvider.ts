@@ -44,7 +44,7 @@ export interface EmbeddingProvider {
    * site can forget. Index-side text goes through `embedDocument`, search
    * queries through `embedQuery` — mixing them silently degrades retrieval.
    */
-  embedDocument(text: string): Promise<number[]>;
+  embedDocument(text: string, signal?: AbortSignal): Promise<number[]>;
   /** Embed a search query (see `embedDocument` for the doc/query contract). */
   embedQuery(text: string): Promise<number[]>;
 }
@@ -60,8 +60,8 @@ class LocalEmbeddingProvider implements EmbeddingProvider {
 
   // Task prefixes are applied inside LocalEmbedderService — the method is the
   // prefix choice (see the EmbeddingProvider interface contract).
-  embedDocument(text: string): Promise<number[]> {
-    return localEmbedDocument(text);
+  embedDocument(text: string, signal?: AbortSignal): Promise<number[]> {
+    return localEmbedDocument(text, signal);
   }
 
   embedQuery(text: string): Promise<number[]> {

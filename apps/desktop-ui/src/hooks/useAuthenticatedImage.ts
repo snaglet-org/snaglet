@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { getApiUrl } from '../utils/api';
 
+export type AuthenticatedImageVariant = 'content' | 'thumbnail';
+
+interface UseAuthenticatedImageOptions {
+  /** Fetch the server-resized thumbnail variant instead of full-resolution `/content`. */
+  thumbnail?: boolean;
+  /** Explicit endpoint variant (`'content'` or `'thumbnail'`); overrides `thumbnail`. */
+  variant?: AuthenticatedImageVariant;
+}
+
 /**
  * Load an image from Snaglet's authenticated endpoint as a temporary blob URL, with
  * loading/error state and cleanup. The global wrapped fetch() attaches the
@@ -9,9 +18,15 @@ import { getApiUrl } from '../utils/api';
  * its own URL. Aborts are silent.
  *
  * @param imageId - The Snaglet image node ID to load
+ * @param options - Optional variant/thumbnail selection (defaults to full-resolution `/content`)
  * @returns { blobUrl, loading, error }
  */
-export function useAuthenticatedImage(imageId: string | null | undefined) {
+export function useAuthenticatedImage(
+  imageId: string | null | undefined,
+  options?: UseAuthenticatedImageOptions
+) {
+  const variant: AuthenticatedImageVariant =
+    options?.variant ?? (options?.thumbnail ? 'thumbnail' : 'content');
   const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -39,7 +54,7 @@ export function useAuthenticatedImage(imageId: string | null | undefined) {
         // getApiUrl() already prepends the API base (`/api` in dev,
         // `origin/api` in prod). Pass the path without a leading `/api` or the
         // base is doubled (`/api/api/images/...` → 404).
-        const res = await fetch(getApiUrl(`/images/${imageId}/content`), {
+        const res = await fetch(getApiUrl(`/images/${imageId}/${variant}`), {
           method: 'GET',
           signal: controller.signal,
         });
@@ -74,7 +89,7 @@ export function useAuthenticatedImage(imageId: string | null | undefined) {
         createdUrl = null;
       }
     };
-  }, [imageId]);
+  }, [imageId, variant]);
 
   return { blobUrl, loading, error };
 }

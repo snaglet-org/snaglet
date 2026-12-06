@@ -112,18 +112,23 @@ export function groupActivityRows(rows: ThreadActivityLogRecord[]): Map<string, 
         status: row.runFinishedAt ? 'complete' : 'live',
         startedAt: row.runStartedAt || row.createdAt,
         finishedAt: row.runFinishedAt,
+        detailsLoaded: !row.summary,
       };
+    } else if (row.summary) {
+      activity.detailsLoaded = false;
     }
-    if (row.actionType === 'thinking' && row.content) {
+    const hasThinking = Boolean(row.content) || (Boolean(row.summary) && row.hasContent !== false);
+    if (row.actionType === 'thinking' && hasThinking) {
       activity.steps.push({
         kind: 'thinking',
         id: row.id,
-        text: row.content,
+        text: row.content ?? '',
         live: false,
         createdAt: row.createdAt,
       });
     } else if (row.actionType === 'tool_call' && row.tool) {
       const output = row.toolOutput as { output?: string; error?: string } | null;
+      const success = row.summary ? !row.toolError : !output?.error;
       activity.steps.push({
         kind: 'tool_call',
         id: row.id,
@@ -131,7 +136,7 @@ export function groupActivityRows(rows: ThreadActivityLogRecord[]): Map<string, 
         input: row.toolInput ?? {},
         output: output?.output,
         error: output?.error,
-        success: !output?.error,
+        success,
         durationMs: row.durationMs ?? undefined,
         status: 'done',
         createdAt: row.createdAt,
@@ -140,6 +145,92 @@ export function groupActivityRows(rows: ThreadActivityLogRecord[]): Map<string, 
     result.set(row.runId, activity);
   }
   return result;
+}
+
+/**
+ * Strip heavy payloads (thinking prose, toolInput, toolOutput, tool error)
+ * from a completed run so closed disclosures keep only summary metadata in
+ * memory; full steps are fetched on demand if the user re-expands the row.
+ */
+export function toSummaryActivity(activity: RunActivity, finishedAt?: string): RunActivity {
+  const summarySteps: ActivityStep[] = activity.steps.map((step) => {
+    if (step.kind === 'thinking') {
+      return {
+        kind: 'thinking',
+        id: step.id,
+        text: '',
+        live: false,
+        createdAt: step.createdAt,
+      };
+    }
+    if (step.kind === 'tool_call') {
+      return {
+        kind: 'tool_call',
+        id: step.id,
+        toolName: step.toolName,
+        input: {},
+        success: step.success,
+        durationMs: step.durationMs,
+        status: step.status,
+        createdAt: step.createdAt,
+      };
+    }
+    return step;
+  });
+  return {
+    ...activity,
+    steps: summarySteps,
+    status: 'complete',
+    finishedAt: finishedAt ?? activity.finishedAt ?? isoNow(),
+    detailsLoaded: false,
+  };
+}
+
+export interface PendingStreamChunk {
+  threadId: string;
+  agentId: string;
+  runId: string;
+  deltaText: string;
+  thinkingText: string;
+}
+
+/** Apply a batch of buffered delta/thinking chunks into the streaming map in one copy. */
+export function applyStreamingBatch(
+  prev: Map<string, StreamingMessage>,
+  batch: ReadonlyArray<PendingStreamChunk>
+): Map<string, StreamingMessage> {
+  let next: Map<string, StreamingMessage> | null = null;
+  for (const chunk of batch) {
+    if (chunk.deltaText.length === 0 && chunk.thinkingText.length === 0) continue;
+    const key = `${chunk.agentId}:${chunk.runId}`;
+    const map = next ?? prev;
+    const existing =
+      map.get(key) ?? makeStreamingMessage(chunk.threadId, chunk.agentId, chunk.runId);
+    next ??= new Map(prev);
+    next.set(key, {
+      ...existing,
+      content: existing.content + chunk.deltaText,
+      thinkingContent: existing.thinkingContent + chunk.thinkingText,
+    });
+  }
+  return next ?? prev;
+}
+
+/** Apply a batch of buffered thinking chunks into the activities map in one copy. */
+export function applyThinkingBatch(
+  prev: Map<string, RunActivity>,
+  batch: ReadonlyArray<PendingStreamChunk>
+): Map<string, RunActivity> {
+  let next: Map<string, RunActivity> | null = null;
+  for (const chunk of batch) {
+    if (chunk.thinkingText.length === 0) continue;
+    const map = next ?? prev;
+    const existing =
+      map.get(chunk.runId) ?? makeRunActivity(chunk.threadId, chunk.agentId, chunk.runId);
+    next ??= new Map(prev);
+    next.set(chunk.runId, appendThinkingChunk(existing, chunk.thinkingText));
+  }
+  return next ?? prev;
 }
 
 /**

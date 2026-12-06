@@ -123,10 +123,7 @@ import { killAllShellSessions } from '@server/services/ToolService/tools/shell/c
 import { startRunReaper, stopRunReaper } from '@server/services/RunReaperService';
 import { subagentService } from '@server/services/subagents/SubagentService';
 import { shellJobService } from '@server/services/shellJobs/ShellJobService';
-import {
-  cleanupStartupMessageEmbeddings,
-  ensureStartupEmbeddingBackfill,
-} from '@server/services/EmbeddingMaintenanceService';
+import { cleanupStartupMessageEmbeddings } from '@server/services/EmbeddingMaintenanceService';
 import { startFileIndexing, stopFileIndexing } from './services/fileIndexing';
 import { scheduleService } from './services/ScheduleService';
 import { registerActorMemberResolver } from '@server/realtime/actorMember';
@@ -429,13 +426,6 @@ async function runBackgroundInit(): Promise<void> {
     // agent-summary backfill run only after local-intelligence opt-in.
     startEmbeddingWorker();
     registerNotificationHooks();
-    // One-shot opt-in background re-embed. Backfills only missing nodes, so it
-    // is restart-resumable and a no-op once the corpus is embedded.
-    if (automaticLocalIntelligence) {
-      void ensureStartupEmbeddingBackfill().catch((err) =>
-        logger.warn(`[embedding] startup backfill failed: ${getErrorMessage(err)}`)
-      );
-    }
     // Watches opted-in project folders and indexes their files for RAG.
     startFileIndexing();
   }

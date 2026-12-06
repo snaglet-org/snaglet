@@ -22,17 +22,38 @@ const AVATAR_SIZE = 28;
 const NO_THREADS: ReadonlySet<string> = new Set();
 const ASK_WINDOW_POLL_MS = 4000;
 
-/** True while the native ask window (a separate OS window) is running. */
-function useAskWindowActive(poll: boolean): boolean {
-  const [active, setActive] = useState(false);
+/**
+ * True while the native ask window (a separate OS window) is running.
+ * Returns `null` while the initial check for an active ask batch is in flight
+ * so in-app popups do not flash before standing down.
+ */
+function useAskWindowActive(poll: boolean): boolean | null {
+  const [active, setActive] = useState<boolean | null>(null);
   useEffect(() => {
-    if (!poll) return undefined;
+    if (!poll) {
+      setActive(null);
+      return undefined;
+    }
     let live = true;
+    let inflight = false;
+    setActive(null);
     const check = (): void => {
+      if (inflight) return;
+      inflight = true;
       fetch(getApiUrl('/computer/ask-overlay-status'))
         .then((r) => (r.ok ? r.json() : null))
-        .then((body: { active?: boolean } | null) => live && setActive(body?.active === true))
-        .catch(() => live && setActive(false));
+        .then((body: { active?: boolean } | null) => {
+          if (!live) return;
+          const next = body?.active === true;
+          setActive((prev) => (prev === next ? prev : next));
+        })
+        .catch((err) => {
+          console.debug('[ask] overlay status check failed', err);
+          if (live) setActive((prev) => (prev === false ? prev : false));
+        })
+        .finally(() => {
+          inflight = false;
+        });
     };
     check();
     const timer = window.setInterval(check, ASK_WINDOW_POLL_MS);
@@ -41,7 +62,7 @@ function useAskWindowActive(poll: boolean): boolean {
       window.clearInterval(timer);
     };
   }, [poll]);
-  return active;
+  return poll ? active : false;
 }
 
 /** Keep the global ask feed in sync while popups are enabled. */
@@ -89,25 +110,28 @@ function useAgentNames(): (agentId: string | undefined) => string {
  */
 export const AgentPopups: FC<{ standalone?: boolean }> = ({ standalone = false }) => {
   const prefEnabled = useShowAgentPopups();
-  const systemWindowActive = useAskWindowActive(!standalone && prefEnabled);
-  // The native ask window shows every ask itself, so the in-app stack stands down
-  // while it runs; the window ignores the in-app preference (it is only launched
-  // on purpose) and has no chat panes of its own.
-  const enabled = standalone || (prefEnabled && !systemWindowActive);
-  useAskFeedSync(enabled);
+  const feedEnabled = standalone || prefEnabled;
+  useAskFeedSync(feedEnabled);
   const feed = useAskFeed();
   const viewedInApp = useViewedThreads();
   const viewed: ReadonlySet<string> = standalone ? NO_THREADS : viewedInApp;
   const cursorAsks = usePendingClarifications();
+  const clarifications = feed.clarifications.filter(
+    (c) => !viewed.has(c.threadId) && !cursorAsks.some((p) => p.request.callId === c.callId)
+  );
+  const confirmations = feed.confirmations.filter((c) => !viewed.has(c.threadId));
+  const hasPendingAsks = clarifications.length > 0 || confirmations.length > 0;
+  // Only poll the native ask window status while displayable asks are pending.
+  const systemWindowState = useAskWindowActive(!standalone && prefEnabled && hasPendingAsks);
+  // The native ask window shows every ask itself, so the in-app stack stands down
+  // while it runs (or while its check is still resolving); the window ignores
+  // the in-app preference (it is only launched on purpose) and has no chat panes of its own.
+  const enabled = standalone || (prefEnabled && systemWindowState === false);
   const { send } = useWs();
   const { specFor } = useAgentSpecs();
   const nameOf = useAgentNames();
 
-  if (!enabled) return null;
-
-  const clarifications = feed.clarifications.filter((c) => !viewed.has(c.threadId));
-  const confirmations = feed.confirmations.filter((c) => !viewed.has(c.threadId));
-  if (clarifications.length === 0 && confirmations.length === 0) return null;
+  if (!enabled || !hasPendingAsks) return null;
 
   const answer = (
     req: ClarificationRequestPayload,
@@ -140,22 +164,20 @@ export const AgentPopups: FC<{ standalone?: boolean }> = ({ standalone = false }
 
   return (
     <div className="snaglet-agent-popups" data-testid="agent-popups">
-      {clarifications
-        .filter((c) => !cursorAsks.some((p) => p.request.callId === c.callId))
-        .map((req) => (
-          <div className="snaglet-agent-popup" key={req.callId}>
-            {avatar(req.agentId)}
-            <div className="snaglet-agent-popup__body">
-              <ClarificationCard
-                inline
-                request={req}
-                respond={(_callId, status, answers) => answer(req, status, answers)}
-                anchor={{ x: 0, y: 0 }}
-                agentName={nameOf(req.agentId)}
-              />
-            </div>
+      {clarifications.map((req) => (
+        <div className="snaglet-agent-popup" key={req.callId}>
+          {avatar(req.agentId)}
+          <div className="snaglet-agent-popup__body">
+            <ClarificationCard
+              inline
+              request={req}
+              respond={(_callId, status, answers) => answer(req, status, answers)}
+              anchor={{ x: 0, y: 0 }}
+              agentName={nameOf(req.agentId)}
+            />
           </div>
-        ))}
+        </div>
+      ))}
       {confirmations.map((req) => (
         <div className="snaglet-agent-popup" key={req.callId}>
           {avatar(req.agentId)}

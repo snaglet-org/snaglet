@@ -161,3 +161,50 @@ describe('MessageList — following the tail while rows grow', () => {
     fireEvent.click(screen.getByTestId('auto-scroll-toggle')); // back to auto for other tests
   });
 });
+
+it.each(['older', 'newer'] as const)(
+  'preserves a visible row while the %s page trims the opposite edge',
+  (direction) => {
+    contentHeight = 4000;
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+    const geometry = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        const list = document.querySelector<HTMLElement>('[data-testid="message-list"]');
+        const id = this.dataset.messageId;
+        const firstId = list?.querySelector<HTMLElement>('[data-message-id]')?.dataset.messageId;
+        const index = id && firstId ? Number(id.slice(1)) - Number(firstId.slice(1)) : -1;
+        const top = index >= 0 ? index * 20 - (list?.scrollTop ?? 0) : 0;
+        return {
+          top,
+          bottom: top + 20,
+          left: 0,
+          right: 100,
+          width: 100,
+          height: 20,
+          x: 0,
+          y: top,
+          toJSON: () => ({}),
+        };
+      });
+    const rows = (start: number) =>
+      Array.from({ length: 200 }, (_, i) => message(`m${start + i}`, start + i));
+    const props = {
+      activities: new Map(),
+      agentNameById: new Map(),
+      loading: false,
+      renderMode: 'raw' as const,
+    };
+    const view = render(<MessageList {...props} messages={rows(100)} />);
+    const list = screen.getByTestId('message-list');
+    fireEvent.wheel(list, { deltaY: -200 });
+    list.scrollTop = 1200;
+    fireEvent.scroll(list);
+    const anchor = document.querySelector<HTMLElement>('[data-message-id="m160"]')!;
+    const before = anchor.getBoundingClientRect().top;
+    view.rerender(<MessageList {...props} messages={rows(direction === 'older' ? 50 : 150)} />);
+    expect(anchor.getBoundingClientRect().top).toBe(before);
+    expect(list.scrollTop).toBe(direction === 'older' ? 2200 : 200);
+    geometry.mockRestore();
+  }
+);

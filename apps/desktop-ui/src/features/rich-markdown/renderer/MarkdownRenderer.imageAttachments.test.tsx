@@ -51,30 +51,36 @@ describe('MarkdownRenderer image attachments', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders an image-node attachment link via the authenticated blob path', async () => {
+  it('renders an image-node attachment link via the authenticated thumbnail blob path', async () => {
     render(<MarkdownRenderer content={`[preview.png](${IMAGE_ID})`} showIncludeToggle={false} />);
 
     // The image resolves to a blob: URL (produced by the wrapped fetch),
-    // never a raw /api/.../content element load.
+    // never a raw /api/.../content or /thumbnail element load.
     const img = await screen.findByRole('img', { name: 'preview.png' });
     expect(img.getAttribute('src')).toMatch(/^blob:/);
 
     // Regression guard: the fix is defined by the fetch being made through the
-    // wrapped window.fetch (which attaches auth). A raw <img src> would make
-    // zero fetch calls — that is exactly the packaged-app 401 bug.
+    // wrapped window.fetch (which attaches auth), requesting the thumbnail
+    // variant for inline chat/markdown previews.
     await waitFor(() =>
       expect(mockFetch).toHaveBeenCalledWith(
-        `/api/images/${IMAGE_ID}/content`,
+        `/api/images/${IMAGE_ID}/thumbnail`,
         expect.objectContaining({ method: 'GET' })
       )
     );
   });
 
-  it('renders an image marker as an accessible inline image preview via blob', async () => {
+  it('renders an image marker as an accessible inline thumbnail preview via blob', async () => {
     render(<MarkdownRenderer content={`<image id="${IMAGE_ID}"/>`} showIncludeToggle={false} />);
 
     const img = await screen.findByRole('img', { name: 'Attached image' });
     expect(img.getAttribute('src')).toMatch(/^blob:/);
+    await waitFor(() =>
+      expect(mockFetch).toHaveBeenCalledWith(
+        `/api/images/${IMAGE_ID}/thumbnail`,
+        expect.objectContaining({ method: 'GET' })
+      )
+    );
   });
 
   it('never emits a raw token-less <img src="/api/…/content"> element', async () => {

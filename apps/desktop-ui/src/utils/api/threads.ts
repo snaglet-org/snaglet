@@ -408,6 +408,13 @@ function normalizeActivityLogRecord(raw: unknown): ThreadActivityLogRecord {
       record.runCacheCreationTokens ?? record.run_cache_creation_tokens
     ),
     runProviderCalls: finiteOrNull(record.runProviderCalls ?? record.run_provider_calls),
+    ...(record.summary === true ? { summary: true } : {}),
+    ...(typeof record.hasContent === 'boolean' || typeof record.has_content === 'boolean'
+      ? { hasContent: Boolean(record.hasContent ?? record.has_content) }
+      : {}),
+    ...(typeof record.toolError === 'boolean' || typeof record.tool_error === 'boolean'
+      ? { toolError: Boolean(record.toolError ?? record.tool_error) }
+      : {}),
   };
 }
 
@@ -683,12 +690,27 @@ export const threadsApi = {
       ...(r.data.anchorId ? { anchorId: r.data.anchorId } : {}),
     };
   },
-  getActivityLog: (threadId: string, params?: { limit?: number }) => {
+  getActivityLog: (
+    threadId: string,
+    params?: { limit?: number; summary?: boolean; runIds?: string[] }
+  ) => {
+    const qs = new URLSearchParams();
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.summary) qs.set('summary', 'true');
+    if (params?.runIds?.length) qs.set('runIds', params.runIds.join(','));
+    const query = qs.toString();
+    return fetchData<ThreadActivityLogRecord[]>(
+      getApiUrl(`/threads/${threadId}/activity-log${query ? `?${query}` : ''}`)
+    ).then((data) => data.map(normalizeActivityLogRecord));
+  },
+  getRunActivity: (threadId: string, runId: string, params?: { limit?: number }) => {
     const qs = new URLSearchParams();
     if (params?.limit) qs.set('limit', String(params.limit));
     const query = qs.toString();
     return fetchData<ThreadActivityLogRecord[]>(
-      getApiUrl(`/threads/${threadId}/activity-log${query ? `?${query}` : ''}`)
+      getApiUrl(
+        `/threads/${encodeURIComponent(threadId)}/runs/${encodeURIComponent(runId)}/activity${query ? `?${query}` : ''}`
+      )
     ).then((data) => data.map(normalizeActivityLogRecord));
   },
   getEffectiveModel: (threadId: string, agentId?: string) => {

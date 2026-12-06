@@ -41,6 +41,10 @@ Every agent in a thread adds to the cost of each message, so agents keep the roo
   copy and your original is kept. One that can't shrink enough (over 100 megapixels) is left out,
   and the model is told so.
 
+- Inline image cards load thumbnails up to 800 pixels per side, including animated GIF and WebP
+  images. Open the preview to see the original. An image that cannot be decoded safely shows an
+  error in its inline card.
+
 ### When agents stop
 
 Bracketed lines in the chat say why agents stopped:

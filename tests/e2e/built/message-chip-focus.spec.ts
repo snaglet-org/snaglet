@@ -199,11 +199,13 @@ async function openChipPreview(page: Page, index: number): Promise<Locator> {
   return modal.getByTestId('message-list');
 }
 
-/** Waits until every run's tool calls have rendered in the list. */
+/** Waits until the loaded window's runs have rendered their tool-call disclosures. */
 async function waitForActivity(list: Locator): Promise<void> {
+  // The `around` query loads one 50-message page of alternating user/agent
+  // messages (25 runs); runs outside the loaded window are pruned.
   await expect
     .poll(() => list.getByText(`${TOOL_CALLS_PER_RUN} tool calls`).count(), { timeout: 10_000 })
-    .toBeGreaterThanOrEqual(MESSAGE_COUNT / 2);
+    .toBeGreaterThanOrEqual(25);
 }
 
 /** The target's box relative to the list's visible area. */

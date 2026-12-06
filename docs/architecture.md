@@ -95,8 +95,8 @@ WebSocket services, connects the database and starts background work.
 | Hook, skill and custom-tool folder scanners | Build and register what is saved under the Snaglet home |
 
 Only one server should run background work against a database; set
-`RUN_BACKGROUND_WORKERS=false` on any second one. Automatic local model work (loading the local
-embedder at boot, embedding as content changes) is a separate opt-in, `SNAGLET_LOCAL_INTELLIGENCE=true`
+`RUN_BACKGROUND_WORKERS=false` on any second one. Automatic local model work (periodic sweeps and
+embedding as content changes) is a separate opt-in, `SNAGLET_LOCAL_INTELLIGENCE=true`
 (`apps/server/src/config/localIntelligencePolicy.ts`). The packaged app turns it on.
 
 ### The UI
@@ -477,7 +477,10 @@ Ranking is deterministic, so a ranking change needs a regression case in
 nodes. Snaglet embeds with one engine, a built-in local ONNX model
 (`apps/server/src/services/embedding/LocalEmbedderService.ts`) downloaded into
 `<SNAGLET_HOME>/models`; it needs no credential. With `SNAGLET_LOCAL_INTELLIGENCE=true`, content embeds as
-it is written and `workers/EmbeddingWorker.ts` sweeps every minute for anything missing or stale.
+it is written and `workers/EmbeddingWorker.ts` sweeps on the background worker policy cadence for
+anything missing or stale. At startup, the worker waits for its first scheduled tick; changing
+the policy to an active mode starts work immediately. The model loads on its first embedding
+request and unloads after inactivity, once all in-flight requests finish.
 
 ## Feature flags
 

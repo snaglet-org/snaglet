@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@desktop/utils/api', () => ({ threadsApi: api }));
 
-import { useThreadHistory } from './useThreadHistory';
+import { MAX_LOADED_MESSAGES, useThreadHistory } from './useThreadHistory';
 
 const msg = (i: number) => ({
   id: `m${i}`,
@@ -538,4 +538,287 @@ describe('useThreadHistory — a page that fails to load', () => {
     expect(result.current.pageError).toBeNull();
     expect(result.current.messages).toHaveLength(20);
   });
+});
+
+describe('useThreadHistory — bounded window & activity pruning', () => {
+  const at = (i: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, i)).toISOString();
+  const runMsg = (i: number, runId?: string) => ({
+    id: `m${i}`,
+    threadId: 't1',
+    role: 'assistant' as const,
+    agentId: 'a1',
+    runId: runId ?? null,
+    content: `msg ${i}`,
+    createdAt: at(i),
+  });
+  const activityRow = (runId: string, sec: number, extra: Record<string, unknown> = {}) => ({
+    id: `act-${runId}`,
+    threadId: 't1',
+    agentId: 'a1',
+    runId,
+    actionType: 'tool_call',
+    triggerType: 'message_received',
+    reason: null,
+    content: null,
+    tokenEstimate: 0,
+    tool: 'shell',
+    toolInput: null,
+    toolOutput: null,
+    durationMs: 10,
+    createdAt: at(sec),
+    runStatus: 'completed',
+    runStartedAt: at(sec),
+    runFinishedAt: at(sec + 1),
+    runProviderId: null,
+    runModel: null,
+    runInputTokens: null,
+    runOutputTokens: null,
+    runCacheReadTokens: null,
+    runCacheCreationTokens: null,
+    runProviderCalls: null,
+    summary: true,
+    hasContent: false,
+    toolError: false,
+    ...extra,
+  });
+
+  it('requests summary mode for getActivityLog and prunes activities older than the loaded window', async () => {
+    api.getMessages.mockResolvedValueOnce({
+      messages: Array.from({ length: 50 }, (_, k) => runMsg(100 + k, `r-${100 + k}`)),
+      hasMoreOlder: true,
+      hasMoreNewer: false,
+    });
+    api.getActivityLog.mockResolvedValueOnce([
+      activityRow('r-old-1', 10),
+      activityRow('r-old-2', 50),
+      activityRow('r-100', 100),
+      activityRow('r-149', 149),
+    ]);
+
+    const { result } = renderHook(() => useThreadHistory('t1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(api.getActivityLog).toHaveBeenCalledWith('t1', { limit: 300, summary: true });
+    expect(result.current.activities.has('r-old-1')).toBe(false);
+    expect(result.current.activities.has('r-old-2')).toBe(false);
+    expect(result.current.activities.get('r-100')?.detailsLoaded).toBe(false);
+    expect(result.current.activities.get('r-149')?.detailsLoaded).toBe(false);
+  });
+
+  it('caps live tail appends at MAX_LOADED_MESSAGES, updates older cursor, and prunes dropped runs', async () => {
+    const start = 100;
+    const count = MAX_LOADED_MESSAGES;
+    api.getMessages.mockResolvedValueOnce({
+      messages: Array.from({ length: count }, (_, k) => runMsg(start + k, `r-${start + k}`)),
+      hasMoreOlder: false,
+      hasMoreNewer: false,
+    });
+    api.getActivityLog.mockResolvedValueOnce([
+      activityRow('r-100', 100),
+      activityRow('r-101', 101),
+      activityRow(`r-${start + count - 1}`, start + count - 1),
+    ]);
+
+    const { result } = renderHook(() => useThreadHistory('t1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.messages).toHaveLength(MAX_LOADED_MESSAGES);
+
+    // Add a live activity + 2 new live messages pushing m100 and m101 out of the window.
+    act(() => {
+      result.current.setActivities((prev) => {
+        const next = new Map(prev);
+        next.set('r-live', {
+          runId: 'r-live',
+          agentId: 'a1',
+          threadId: 't1',
+          steps: [],
+          status: 'live',
+          startedAt: at(50),
+          finishedAt: null,
+        });
+        return next;
+      });
+      result.current.setMessages((prev) => [
+        ...prev,
+        runMsg(start + count, 'r-new-1'),
+        runMsg(start + count + 1, 'r-new-2'),
+      ]);
+    });
+
+    await waitFor(() => {
+      expect(result.current.messages).toHaveLength(MAX_LOADED_MESSAGES);
+      expect(result.current.hasMoreOlder).toBe(true);
+    });
+    expect(result.current.messages[0]?.id).toBe('m102');
+    expect(result.current.activities.has('r-100')).toBe(false);
+    expect(result.current.activities.has('r-101')).toBe(false);
+    // Live unreferenced run is never pruned.
+    expect(result.current.activities.has('r-live')).toBe(true);
+
+    // Paging older uses the updated oldest retained id (m102).
+    api.getMessages.mockResolvedValueOnce(page(52, 102, { hasMoreOlder: true }));
+    await act(async () => {
+      await result.current.loadOlder();
+    });
+    expect(api.getMessages).toHaveBeenLastCalledWith('t1', { before: 'm102', limit: 50 });
+  });
+
+  it('trims the tail on loadOlder past MAX_LOADED_MESSAGES so loadNewer seamlessly scrolls back', async () => {
+    api.getMessages.mockResolvedValueOnce({
+      messages: Array.from({ length: MAX_LOADED_MESSAGES }, (_, k) =>
+        runMsg(100 + k, `r-${100 + k}`)
+      ),
+      hasMoreOlder: true,
+      hasMoreNewer: false,
+    });
+    api.getActivityLog.mockResolvedValueOnce([
+      activityRow('r-100', 100),
+      activityRow(`r-${100 + MAX_LOADED_MESSAGES - 1}`, 100 + MAX_LOADED_MESSAGES - 1),
+    ]);
+
+    const { result } = renderHook(() => useThreadHistory('t1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    api.getActivityLog.mockImplementation((_id, opts) =>
+      Promise.resolve((opts.runIds ?? []).map((id: string) => activityRow(id, Number(id.slice(2)))))
+    );
+    api.getMessages.mockResolvedValueOnce({
+      messages: Array.from({ length: 50 }, (_, k) => runMsg(50 + k, `r-${50 + k}`)),
+      hasMoreOlder: true,
+      hasMoreNewer: true,
+    });
+    await act(async () => {
+      await result.current.loadOlder();
+    });
+
+    expect(result.current.messages).toHaveLength(MAX_LOADED_MESSAGES);
+    expect(result.current.messages[0]?.id).toBe('m50');
+    expect(result.current.messages[MAX_LOADED_MESSAGES - 1]?.id).toBe(
+      `m${50 + MAX_LOADED_MESSAGES - 1}`
+    );
+    expect(result.current.hasMoreNewer).toBe(true);
+    expect(result.current.activities.has(`r-${100 + MAX_LOADED_MESSAGES - 1}`)).toBe(false);
+
+    // Scrolling back down fetches from the new tail edge (m249).
+    api.getMessages.mockResolvedValueOnce({
+      messages: Array.from({ length: 50 }, (_, k) =>
+        runMsg(50 + MAX_LOADED_MESSAGES + k, `r-${50 + MAX_LOADED_MESSAGES + k}`)
+      ),
+      hasMoreOlder: true,
+      hasMoreNewer: false,
+    });
+    await act(async () => {
+      await result.current.loadNewer();
+    });
+    expect(api.getMessages).toHaveBeenLastCalledWith('t1', {
+      after: `m${50 + MAX_LOADED_MESSAGES - 1}`,
+      limit: 50,
+    });
+    expect(result.current.messages).toHaveLength(MAX_LOADED_MESSAGES);
+    expect(result.current.messages[0]?.id).toBe('m100');
+    expect(result.current.hasMoreOlder).toBe(true);
+    expect(result.current.hasMoreNewer).toBe(false);
+    await waitFor(() =>
+      expect(result.current.activities.has(`r-${100 + MAX_LOADED_MESSAGES - 1}`)).toBe(true)
+    );
+  });
+});
+
+it('rehydrates summaries for an older run when its messages enter the window', async () => {
+  api.getMessages.mockResolvedValueOnce(page(100, 150, { hasMoreOlder: true }));
+  api.getActivityLog.mockImplementation((_id, opts) =>
+    Promise.resolve(
+      opts.runIds?.includes('old-run')
+        ? [
+            {
+              id: 'act-old',
+              threadId: 't1',
+              agentId: 'test-agent-a',
+              runId: 'old-run',
+              actionType: 'thinking',
+              content: null,
+              hasContent: true,
+              summary: true,
+              createdAt: msg(90).createdAt,
+              runStartedAt: msg(90).createdAt,
+              runFinishedAt: msg(91).createdAt,
+              runStatus: 'completed',
+            },
+          ]
+        : []
+    )
+  );
+  const { result } = renderHook(() => useThreadHistory('t1'));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const older = page(50, 100);
+  api.getMessages.mockResolvedValueOnce({
+    ...older,
+    messages: older.messages.map((m) => ({ ...m, runId: 'old-run' })),
+  });
+  await act(async () => {
+    await result.current.loadOlder();
+  });
+  await waitFor(() => expect(result.current.activities.get('old-run')?.steps).toHaveLength(1));
+  expect(api.getActivityLog).toHaveBeenLastCalledWith('t1', {
+    limit: 300,
+    summary: true,
+    runIds: ['old-run'],
+  });
+});
+
+it('does not refetch window summaries when streaming only changes message content', async () => {
+  api.getMessages.mockResolvedValueOnce({
+    ...page(100, 101),
+    messages: [{ ...msg(100), runId: 'R1' }],
+  });
+  const { result } = renderHook(() => useThreadHistory('t1'));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const calls = api.getActivityLog.mock.calls.length;
+  await act(async () => {
+    result.current.setMessages((prev) =>
+      prev.map((m) => ({ ...m, content: 'more streamed content' }))
+    );
+  });
+  expect(api.getActivityLog).toHaveBeenCalledTimes(calls);
+});
+
+it('prunes initial activities against the committed messages when their state update is queued', async () => {
+  let resolveMessages!: (value: ReturnType<typeof page>) => void;
+  let resolveActivities!: (rows: unknown[]) => void;
+  api.getMessages.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveMessages = resolve;
+    })
+  );
+  api.getActivityLog.mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolveActivities = resolve;
+    })
+  );
+  const { result } = renderHook(() => useThreadHistory('t1'));
+  const messages = Array.from({ length: 100 }, (_, i) => ({ ...msg(i), runId: `R${i}` }));
+  await act(async () => {
+    result.current.setMessages((prev) => [...prev]);
+    resolveMessages({ ...page(0, 100), messages });
+    await Promise.resolve();
+    resolveActivities(
+      messages.map((m, i) => ({
+        id: `activity-${i}`,
+        threadId: 't1',
+        agentId: 'test-agent-a',
+        runId: m.runId,
+        actionType: 'thinking',
+        content: '1',
+        createdAt: m.createdAt,
+        runStartedAt: m.createdAt,
+        runFinishedAt: m.createdAt,
+        runStatus: 'completed',
+        summary: true,
+        hasContent: true,
+      }))
+    );
+  });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.activities.has('R0')).toBe(true);
+  expect(result.current.activities.size).toBe(100);
 });
