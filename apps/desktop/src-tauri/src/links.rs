@@ -70,6 +70,51 @@ pub(crate) fn open_external(url: &Url) -> Result<(), String> {
     open::that_detached(url.as_str()).map_err(|error| format!("Failed to open URL: {error}"))
 }
 
+// Separate user-click command: do not widen navigation, popup, or open_external policy.
+fn browser_file_url(raw: &str) -> Result<Url, String> {
+    let invalid = || "Expected a local file:/// URL".to_string();
+    let lower = raw.to_ascii_lowercase();
+    if !raw.starts_with("file:///")
+        || raw[7..]
+            .split(['?', '#'])
+            .next()
+            .unwrap_or("")
+            .contains("//")
+        || raw.chars().any(|c| c.is_control() || c == '\\')
+        || ["%2f", "%5c", "%00"].iter().any(|s| lower.contains(s))
+    {
+        return Err(invalid());
+    }
+    let url = Url::parse(raw).map_err(|_| invalid())?;
+    if url.host().is_some() || url.path().starts_with("//") {
+        return Err(invalid());
+    }
+    Ok(url)
+}
+
+#[tauri::command]
+pub(crate) async fn open_browser_file_url(url: String) -> Result<(), String> {
+    let url = browser_file_url(&url)?;
+    // Force both the application AND URL interpretation. Never fall back to the
+    // default file handler (which could execute the file).
+    #[cfg(target_os = "macos")]
+    {
+        let status = std::process::Command::new("/usr/bin/open")
+            .args(["-a", "/Applications/Safari.app", "-u", url.as_str()])
+            .status()
+            .map_err(|e| e.to_string())?;
+        if status.success() {
+            return Ok(());
+        }
+        Err("Safari could not open this file URL".into())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = url;
+        Err("No browser-only file URL opener on this platform".into())
+    }
+}
+
 fn apply(decision: LinkDecision, target: &Url) -> bool {
     match decision {
         LinkDecision::Stay => true,
@@ -102,6 +147,25 @@ mod tests {
 
     fn url(raw: &str) -> Url {
         Url::parse(raw).expect("test url")
+    }
+
+    #[test]
+    fn only_literal_local_browser_file_urls_are_dispatchable() {
+        for raw in ["file:///a/b%20c.md#here", "file:///C:/samples/a.txt"] {
+            assert_eq!(browser_file_url(raw).unwrap().as_str(), raw);
+        }
+        for raw in [
+            "file:/a",
+            "file://host/a",
+            "file:////host/a",
+            "file:///%2fhost/a",
+            "file:///a/..//host/a",
+            "file:///a%5cb",
+            "file:///a%00",
+            "https://example.org",
+        ] {
+            assert!(browser_file_url(raw).is_err(), "{raw}");
+        }
     }
 
     #[test]

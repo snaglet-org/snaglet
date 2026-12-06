@@ -274,6 +274,7 @@ const MessageRowImpl: FC<MessageRowProps> = ({
     const body =
       renderMode === 'md' ? (
         <MarkdownRenderer
+          messageKey={JSON.stringify([message.threadId, message.id])}
           content={markdownForChatMessageRender(localContent ?? message.content)}
           className={`${styles.markdownBody} snaglet-message-find-text`}
           showIncludeToggle={false}
@@ -396,6 +397,7 @@ const MessageRowImpl: FC<MessageRowProps> = ({
     </div>
   ) : renderMode === 'md' ? (
     <MarkdownRenderer
+      messageKey={JSON.stringify([message.threadId, message.id])}
       content={localContent ?? message.content}
       className={`${styles.markdownBody} snaglet-message-find-text`}
       showIncludeToggle={false}

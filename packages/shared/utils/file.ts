@@ -82,6 +82,32 @@ export function imageNameProblem(value: string): string | null {
   return null;
 }
 
+/** Inert media types supported as same-origin blob previews. Both the raw route
+ * and renderer use this list; SVG is handled separately via an opaque-origin data URL. */
+const PREVIEW_MEDIA_TYPES: Readonly<Record<string, string>> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  bmp: 'image/bmp',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  ogv: 'video/ogg',
+};
+export function previewMediaType(extension: string): string | undefined {
+  return Object.prototype.hasOwnProperty.call(PREVIEW_MEDIA_TYPES, extension)
+    ? PREVIEW_MEDIA_TYPES[extension]
+    : undefined;
+}
+
 /** Image file extensions, lowercase with no dot. */
 const IMAGE_FILE_EXTENSIONS: ReadonlySet<string> = new Set([
   'png',

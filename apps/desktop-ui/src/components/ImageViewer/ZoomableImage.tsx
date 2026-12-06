@@ -10,6 +10,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { Button } from '@desktop/components/controls/Button/Button';
 import { MinusIcon, PlusIcon } from '@desktop/components/Icons';
@@ -38,6 +39,7 @@ import styles from './ImageViewer.module.scss';
 export interface ZoomableImageProps {
   src: string;
   alt: string;
+  onError?: () => void;
   /** The viewer box. The host sizes it; the image never resizes it. */
   className?: string;
   /** Extra styling for the image itself (edge ring, shadow, backdrop). */
@@ -137,9 +139,16 @@ const fromOutside = (event: { currentTarget: Element; target: EventTarget }) =>
  * (useZoomHotkeys) — and Ctrl/⌘+wheel is preventDefault-ed so the webview's
  * page zoom never fires over the image.
  */
-export const ZoomableImage: FC<ZoomableImageProps> = ({
+export const ZoomableImage: FC<ZoomableImageProps> = (props) => <ZoomableMedia {...props} />;
+
+/** A video host keeps its playback controls outside the clipped pan/zoom surface. */
+export const ZoomableMedia: FC<
+  ZoomableImageProps & { videoRef?: RefObject<HTMLVideoElement | null> }
+> = ({
+  videoRef,
   src,
   alt,
+  onError,
   className,
   imageClassName,
   fitPadding = 0,
@@ -151,6 +160,7 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
 }) => {
   const rootRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
+  const kind = videoRef ? 'video' : 'image';
   const hintId = useId();
 
   // Refs are the source of truth so back-to-back wheel / pointer events never
@@ -212,13 +222,16 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
 
   const readNatural = useCallback(() => {
     const img = imgRef.current;
-    if (!img || !img.naturalWidth || !img.naturalHeight) return;
-    const size = { width: img.naturalWidth, height: img.naturalHeight };
+    const video = videoRef?.current;
+    const size = video
+      ? { width: video.videoWidth, height: video.videoHeight }
+      : { width: img?.naturalWidth ?? 0, height: img?.naturalHeight ?? 0 };
+    if (!isPositive(size)) return;
     naturalRef.current = size;
     setNatural(size);
     viewRef.current = null;
     reconcile(null);
-  }, [reconcile]);
+  }, [reconcile, videoRef]);
 
   // A new image starts over at fit.
   useLayoutEffect(() => {
@@ -228,8 +241,8 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
     pinchRef.current = null;
     pressRef.current = null;
     setDragging(false);
-    if (imgRef.current?.complete) readNatural();
-  }, [src, applyView, readNatural]);
+    if (videoRef?.current || imgRef.current?.complete) readNatural();
+  }, [src, applyView, readNatural, videoRef]);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -466,12 +479,26 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
     action();
   };
 
+  const surfaceProps = {
+    draggable: false,
+    className: cn(styles.image, imageClassName),
+    'data-ready': ready ? 'true' : 'false',
+    'data-animate': animate ? 'true' : undefined,
+    style: ready
+      ? {
+          width: natural.width * view.scale,
+          height: natural.height * view.scale,
+          transform: `translate(${view.x}px, ${view.y}px)`,
+        }
+      : undefined,
+    onError,
+  };
   return (
     <div
       ref={rootRef}
       className={cn(styles.viewer, className)}
       role="group"
-      aria-label="Image viewer"
+      aria-label={videoRef ? 'Video viewer' : 'Image viewer'}
       aria-describedby={hintId}
       tabIndex={0}
       data-pannable={pannable || undefined}
@@ -486,26 +513,27 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
       onDoubleClick={onDoubleClick}
       onClick={onClick}
     >
-      <img
-        {...imageDataAttributes}
-        ref={imgRef}
-        src={src}
-        alt={alt}
-        draggable={false}
-        className={cn(styles.image, imageClassName)}
-        data-ready={ready ? 'true' : 'false'}
-        data-animate={animate ? 'true' : undefined}
-        style={
-          ready
-            ? {
-                width: natural.width * view.scale,
-                height: natural.height * view.scale,
-                transform: `translate(${view.x}px, ${view.y}px)`,
-              }
-            : undefined
-        }
-        onLoad={readNatural}
-      />
+      {videoRef ? (
+        <video
+          {...surfaceProps}
+          ref={videoRef}
+          src={src}
+          aria-label={`Play ${alt}`}
+          playsInline
+          preload="metadata"
+          onLoadedMetadata={readNatural}
+          onResize={readNatural}
+        />
+      ) : (
+        <img
+          {...imageDataAttributes}
+          {...surfaceProps}
+          ref={imgRef}
+          src={src}
+          alt={alt}
+          onLoad={readNatural}
+        />
+      )}
       {ready && overlay && (
         <div
           className={styles.overlay}
@@ -521,7 +549,7 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
       )}
       <span id={hintId} className={styles.srOnly}>
         Plus and minus zoom, 0 fits, 1 shows actual size; drag or use the arrow keys to move a
-        zoomed image.
+        zoomed {kind}.
       </span>
       {ready && (
         <div
@@ -563,7 +591,7 @@ export const ZoomableImage: FC<ZoomableImageProps> = ({
               variant="ghost"
               size="xs"
               className={styles.fitButton}
-              aria-label="Fit image to view"
+              aria-label={`Fit ${kind} to view`}
               disabled={atFit}
               onClick={toolbarAction(fit)}
             >

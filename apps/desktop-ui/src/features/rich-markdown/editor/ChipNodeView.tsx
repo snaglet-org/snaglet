@@ -1,3 +1,4 @@
+import { fileChipPath } from '@desktop/utils/oneOffFile';
 import {
   useEffect,
   useState,
@@ -475,14 +476,17 @@ export const ChipNodeView: FC<NodeViewProps> = ({
               // copy silently does nothing.
               e.preventDefault();
               e.stopPropagation();
+              if (kind === 'file' && !chipPath) return;
               void copy(
-                entry
-                  ? nodeToChipMarkdown({ kind: 'entry', id: previewId, title: entryName })
-                  : href
+                kind === 'file' && chipPath
+                  ? fileChipPath(chipPath)
+                  : entry
+                    ? nodeToChipMarkdown({ kind: 'entry', id: previewId, title: entryName })
+                    : href
               );
             }}
-            aria-label={copied ? 'Copied' : 'Copy link'}
-            title={copied ? 'Copied!' : 'Copy reference'}
+            aria-label={copied ? 'Copied' : kind === 'file' ? 'Copy path' : 'Copy link'}
+            title={copied ? 'Copied!' : kind === 'file' ? 'Copy path' : 'Copy reference'}
             data-copied={copied ? 'true' : undefined}
           >
             {copied ? '✓' : '⧉'}

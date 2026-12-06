@@ -26,7 +26,7 @@ function parsePathChipHref(prefix: string, href: string): string | null {
   } catch {
     return null;
   }
-  return decoded.startsWith('//') ? null : decoded;
+  return /^[\\/]{2}/.test(decoded) || decoded.includes(String.fromCharCode(0)) ? null : decoded;
 }
 
 /** `apps/server/index.ts` → `file:apps/server/index.ts`. */
@@ -37,6 +37,22 @@ export function filePathToChipHref(path: string): string {
 /** Inverse of {@link filePathToChipHref}; null when `href` isn't a file chip. */
 export function parseFilePathChipHref(href: string): string | null {
   return parsePathChipHref(FILE_PATH_HREF_PREFIX, href);
+}
+
+/** Preserve the authored slash count: URL() alone normalizes file:/ to file:///. */
+export function isBrowserFileHref(href: string): boolean {
+  if (!href.startsWith('file:///') || /[\\\u0000-\u001f\u007f]|%(?:2f|5c|00)/i.test(href))
+    return false;
+  try {
+    const url = new URL(href);
+    return (
+      !url.host &&
+      !href.slice(7).split(/[?#]/, 1)[0].includes('//') &&
+      !url.pathname.startsWith('//')
+    );
+  } catch {
+    return false;
+  }
 }
 
 /** `apps/server` → `folder:apps/server`. */

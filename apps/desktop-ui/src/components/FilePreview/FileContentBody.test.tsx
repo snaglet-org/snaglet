@@ -51,7 +51,9 @@ describe('FileContentBody audio branch', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('Loading audio');
     const [calledUrl] = mockFetch.mock.calls[0] as [string];
-    expect(calledUrl).toContain(`/api/files/raw?${new URLSearchParams({ path }).toString()}`);
+    expect(calledUrl).toContain(
+      '/api/files/raw?path=%2Fprojects%2Fexample%2Fepisodes%2F2026-01-01%2Fshow.mp3'
+    );
   });
 
   it('labels the player with the base name of a nested relative path', () => {
@@ -93,4 +95,54 @@ describe('FileContentBody audio branch', () => {
     );
     expect(screen.getByTestId('pdf-viewer')).toBeInTheDocument();
   });
+});
+
+const selected = { kind: 'selected' as const, readRaw: vi.fn() };
+it.each(['image.PNG', 'photo.JPEG', 'diagram.svg', 'clip.mp4', 'clip.WEBM'])(
+  'routes %s through the selected-file reader',
+  (fileName) => {
+    selected.readRaw.mockReturnValue(new Promise(() => {}));
+    render(<FileContentBody data={binary(fileName)} fileName={fileName} rawSource={selected} />);
+    expect(selected.readRaw).toHaveBeenCalledWith(expect.any(AbortSignal));
+    expect(mockFetch).not.toHaveBeenCalled();
+  }
+);
+it('routes linked SVG files to the visual image preview via the raw route', () => {
+  render(
+    <FileContentBody
+      data={{ ...binary('diagram.svg'), previewable: true, content: '<svg/>' }}
+      fileName="diagram.svg"
+      rawSource={{ kind: 'id', fileId: 'file-svg' }}
+    />
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('Loading image');
+  expect(mockFetch).toHaveBeenCalledWith(
+    expect.stringContaining('/api/files/file-svg/raw'),
+    expect.objectContaining({ method: 'GET' })
+  );
+});
+it('renders selected Markdown without loading links or resources', () => {
+  const { container } = render(
+    <FileContentBody
+      data={{
+        ...binary('a.md'),
+        reason: undefined,
+        previewable: true,
+        content: '# Hello\n\n![secret](../secret.png) [sibling](b.md) <iframe src="evil" />',
+      }}
+      fileName="a.md"
+      rawSource={selected}
+    />
+  );
+  expect(screen.getByRole('heading', { name: 'Hello' })).toBeInTheDocument();
+  expect(container.querySelector('a,img,iframe')).toBeNull();
+  expect(mockFetch).not.toHaveBeenCalled();
+});
+it('displays HTML as inert source', () => {
+  const content = '<img src=x onerror="alert(1)">';
+  const { container } = render(
+    <FileContentBody data={{ ...binary('a.html'), previewable: true, content }} fileName="a.html" />
+  );
+  expect(container.querySelector('pre')).toHaveTextContent(content);
+  expect(container.querySelector('img')).toBeNull();
 });

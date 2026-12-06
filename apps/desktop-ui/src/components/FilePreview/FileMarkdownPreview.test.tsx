@@ -1,15 +1,24 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileMarkdownPreview, isRelativeFileUrl } from './FileMarkdownPreview';
+import {
+  ensureAgents,
+  getAgentsCached,
+} from '@desktop/features/rich-markdown/editor/agentMentionCache';
+import { tableNamesLoaded } from '@desktop/features/database/tableNameCache';
 import { getRelativeFile } from '@desktop/utils/api/files';
 vi.mock('@desktop/utils/api/files', () => ({
   getRelativeFile: vi.fn(),
   relativeFileUrl: () => '/api/files/relative',
 }));
+vi.mock('@desktop/features/database/tableNameCache', () => ({
+  tableNamesLoaded: vi.fn(() => false),
+  ensureTableNames: vi.fn(async () => undefined),
+}));
 vi.mock('./PdfViewer', () => ({ PdfViewer: () => null }));
 vi.mock('@desktop/features/rich-markdown/editor/agentMentionCache', () => ({
   ensureAgents: vi.fn(),
-  getAgentsCached: () => [],
+  getAgentsCached: vi.fn(() => null),
 }));
 const data = {
   id: 'file-source',
@@ -84,6 +93,36 @@ describe('local Markdown images', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
+  it.each([undefined, 'file-source'])(
+    'renders all doc blocks without workspace or remote embeds (source: %s)',
+    (source) => {
+      vi.mocked(getRelativeFile).mockClear();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const content = [
+        '@Moe [row](tasks:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)',
+        '![Workspace](doc-1796430609301-abc) ![Stored](image-1796430609301-abc)',
+        '![Remote](https://example.com/pic.png) ![Absolute](/private/pic.png)',
+        '<iframe src="https://example.com"></iframe>',
+        '```mermaid\ngraph TD; A-->B\n```',
+        '| Tasks |\n|---|\n| [x] done<br>more |',
+        'Full section. '.repeat(100).concat('\n\n').repeat(120),
+        '## Unique final marker',
+      ].join('\n\n');
+      const { container } = render(
+        <FileMarkdownPreview data={{ ...data, content }} source={source} />
+      );
+      expect(screen.getByRole('heading', { name: 'Unique final marker' })).toBeInTheDocument();
+      expect(screen.getByRole('checkbox')).toBeDisabled(); // doc renderer's table-cell task plugin
+      expect(container.querySelector('code.language-mermaid')).toHaveTextContent('A-->B');
+      expect(container.querySelector('img,iframe,[data-node-id],a[href]')).toBeNull();
+      expect(getAgentsCached).not.toHaveBeenCalled();
+      expect(ensureAgents).not.toHaveBeenCalled();
+      expect(tableNamesLoaded).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(getRelativeFile).not.toHaveBeenCalled();
+    }
+  );
   it('uses authenticated fetch, then releases its blob URL on unmount', async () => {
     const revoke = vi.fn();
     vi.stubGlobal(

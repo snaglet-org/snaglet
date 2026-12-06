@@ -20,6 +20,7 @@ tauri-plugin-updater = "2"
 base64 = "0.22"
 plist = "1"
 uuid = { version = "1", features = ["v4"] }
+tempfile = "3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rfd = "0.14"
@@ -37,6 +38,7 @@ dunce = "1"
 # Parses the ISO instants reminders carry (`fireAt`) to schedule and order
 # native notifications.
 time = { version = "0.3", features = ["parsing"] }
+cap-std = "4"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"

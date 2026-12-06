@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
+import remarkMessagePaths from './remarkMessagePaths';
 import remarkGfm from 'remark-gfm';
 
 import { WikiLinkPreviewModal } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
@@ -24,6 +25,9 @@ import {
 import { ensureTableNames, tableNamesLoaded } from '@desktop/features/database/tableNameCache';
 import { useHorizontalWheelScroll } from '@desktop/hooks/useHorizontalWheelScroll';
 import { WHEEL_SCROLL_X_PROPS } from '@desktop/utils/horizontalWheelScroll';
+import { isBrowserFileHref } from '@desktop/utils/nodeChip/filePath';
+import { isTauriEnv } from '@desktop/utils/tauriEnv';
+import { showToast } from '@desktop/utils/toast';
 import styles from './MarkdownRenderer.module.scss';
 
 /**
@@ -31,7 +35,8 @@ import styles from './MarkdownRenderer.module.scss';
  * would include node refs like `doc:`. Node refs pass through (they render
  * as chips, never navigate); everything else gets the default sanitizer.
  */
-function nodeAwareUrlTransform(value: string): string {
+function nodeAwareUrlTransform(value: string, key: string): string {
+  if (key === 'href' && isBrowserFileHref(value)) return value;
   if (parseNodeRef(value)) return value;
   return defaultUrlTransform(value);
 }
@@ -76,7 +81,10 @@ function StoredImagePreview({ imageId, alt }: { imageId: string; alt?: string | 
 }
 
 interface MarkdownRendererProps {
+  /** Stable host identity, supplied only by persisted message rows (never by Markdown). */
+  messageKey?: string;
   content: string;
+  /** File previews resolve only explicitly granted resources, never workspace nodes. */
   renderFileLink?: (href: string, children: ReactNode) => ReactNode;
   renderFileImage?: (src: string, alt: string) => ReactNode;
   className?: string;
@@ -107,6 +115,7 @@ interface MarkdownRendererProps {
  */
 const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
   content,
+  messageKey,
   renderFileLink,
   renderFileImage,
   className,
@@ -129,7 +138,9 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
   // Mentions parsed before the agent roster loaded re-parse once it does.
   // Only that first load bumps the version, because the bump remounts the
   // tree and resets table sorting and expanded cells.
-  const agentsCold = getAgentsCached() === null;
+  // Either file renderer selects restricted mode, even when it returns no link or image.
+  const filePreview = !!(renderFileLink || renderFileImage);
+  const agentsCold = !filePreview && getAgentsCached() === null;
   useEffect(() => {
     if (!agentsCold || !content.includes('@')) return;
     let canceled = false;
@@ -145,7 +156,7 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
   // A row linked by its table's name (`[Title](tasks:<uuid>)`) chips only once
   // the table catalog says which names are tables.
   useEffect(() => {
-    if (tableNamesLoaded() || !hasTableRowLinkByName(content)) return;
+    if (filePreview || tableNamesLoaded() || !hasTableRowLinkByName(content)) return;
     let canceled = false;
     void ensureTableNames().then(() => {
       // A failed load leaves the links as they are; re-parsing would change nothing.
@@ -154,16 +165,18 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
     return () => {
       canceled = true;
     };
-  }, [content]);
+  }, [content, filePreview]);
 
   // Memoized so react-markdown sees a stable components identity.
   const components = useMemo<Components>(
     () => ({
-      a: ({ href, children }) => {
+      a: ({ href, children, node }) => {
         // A link to a heading of the same doc (`#h=…`, `#slug`) has no doc
         // view to scroll here: it opens nothing, never a new window. A file
         // preview handles its own fragments (it scrolls inside the preview).
-        if (href?.startsWith('#') && !renderFileLink) {
+        if (filePreview)
+          return (href && renderFileLink?.(href, children)) || <span>{children}</span>;
+        if (href?.startsWith('#')) {
           return (
             <a href={href} onClick={(event) => event.preventDefault()}>
               {children}
@@ -172,7 +185,28 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
         }
         const ref = href ? parseNodeRef(href) : null;
         if (!ref) {
-          if (href && renderFileLink) return renderFileLink(href, children);
+          if (href && isBrowserFileHref(href) && isTauriEnv()) {
+            const openInBrowser = (event: React.MouseEvent) => {
+              if (event.type === 'auxclick' && event.button !== 1) return;
+              event.preventDefault();
+              void import('@tauri-apps/api/core')
+                .then(({ invoke }) => invoke('open_browser_file_url', { url: href }))
+                .catch(() =>
+                  showToast('Could not open this file link. Copy its address into your browser.')
+                );
+            };
+            return (
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener"
+                onClick={openInBrowser}
+                onAuxClick={openInBrowser}
+              >
+                {children}
+              </a>
+            );
+          }
           return (
             <a href={href} target="_blank" rel="noopener">
               {children}
@@ -192,6 +226,11 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
             kind={ref.kind}
             nodeId={ref.id}
             anchor={ref.anchor}
+            chipKey={
+              ref.kind === 'file' && messageKey && node?.position?.start.offset !== undefined
+                ? JSON.stringify([messageKey, node.position.start.offset])
+                : undefined
+            }
             href={href!}
             title={children as ReactNode}
             showIncludeToggle={showIncludeToggle}
@@ -200,9 +239,14 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
         );
       },
       img: ({ src, alt, node }) => {
+        if (filePreview)
+          return (
+            (typeof src === 'string' && src && renderFileImage?.(src, alt ?? '')) || (
+              <span>{alt || src}</span>
+            )
+          );
         const ref = typeof src === 'string' ? parseNodeRef(src) : null;
         if (!ref) {
-          if (typeof src === 'string' && renderFileImage) return renderFileImage(src, alt ?? '');
           // Not a node reference: a plain image.
           return <img src={src as string | undefined} alt={alt ?? ''} />;
         }
@@ -280,7 +324,7 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
                 ?.toString()
                 .slice(9)
             : undefined;
-          if (isMermaidBlock(language, source))
+          if (!filePreview && isMermaidBlock(language, source))
             return (
               <div className={rest.className}>
                 <MermaidDiagram source={source} />
@@ -341,11 +385,13 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
       }),
     }),
     [
+      messageKey,
       onConvertIncludeToLink,
       showIncludeToggle,
       onChipRemove,
       depth,
       onCheckboxToggle,
+      filePreview,
       renderFileLink,
       renderFileImage,
     ]
@@ -361,14 +407,16 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
         key={lookupVersion}
         remarkPlugins={[
           remarkGfm,
+          ...(messageKey ? [remarkMessagePaths] : []),
           remarkTableCellBreaks,
           remarkTableCellTasks,
-          remarkImageMarkers,
-          remarkBareNodeRefs,
-          remarkLiftImageParagraphs,
+          ...(filePreview
+            ? []
+            : [remarkImageMarkers, remarkBareNodeRefs, remarkLiftImageParagraphs]),
         ]}
         rehypePlugins={[rehypeOffsetMarkers]}
-        urlTransform={nodeAwareUrlTransform}
+        skipHtml={!!filePreview}
+        urlTransform={filePreview ? defaultUrlTransform : nodeAwareUrlTransform}
         components={components}
       >
         {content}

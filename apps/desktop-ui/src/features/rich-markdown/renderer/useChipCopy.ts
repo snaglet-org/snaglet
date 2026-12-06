@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  */
 export function useChipCopy(resetMs = 1500): {
   copied: boolean;
-  copy: (value: string) => Promise<void>;
+  copy: (value: string | Promise<string>) => Promise<void>;
 } {
   const [copied, setCopied] = useState(false);
   const timeoutRef = useRef<number | null>(null);
@@ -20,10 +20,21 @@ export function useChipCopy(resetMs = 1500): {
   }, []);
 
   const copy = useCallback(
-    async (value: string) => {
-      if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
+    async (value: string | Promise<string>) => {
       try {
-        await navigator.clipboard.writeText(value);
+        // WebKit requires the write to start during the user gesture, before
+        // the native grant lookup resolves. Supply its plain text lazily.
+        if (
+          typeof value !== 'string' &&
+          typeof ClipboardItem !== 'undefined' &&
+          navigator.clipboard?.write
+        ) {
+          const text = value.then((path) => new Blob([path], { type: 'text/plain' }));
+          await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })]);
+        } else {
+          const text = typeof value === 'string' ? value : await value;
+          await navigator.clipboard.writeText(text);
+        }
         setCopied(true);
         if (timeoutRef.current !== null) window.clearTimeout(timeoutRef.current);
         timeoutRef.current = window.setTimeout(() => setCopied(false), resetMs);

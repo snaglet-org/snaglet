@@ -65,6 +65,41 @@
   @include layout-truncate;
 }
 
+// The unstyled Modal still provides a dialog wrapper. Size it explicitly so
+// neither a short filename nor a long unbroken path sets the panel width.
+.fileOverlay > [role='dialog'] {
+  width: 100%;
+  max-width: unzoomed(900px);
+  min-width: 0;
+}
+
+.fileOverlay .panel {
+  box-sizing: border-box;
+}
+.fileOverlay .header {
+  align-items: center;
+}
+.fileOverlay .header > button {
+  flex: none;
+}
+.fileLabels {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-x: auto;
+
+  .title,
+  .path {
+    display: block;
+    width: max-content;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: pre;
+  }
+  .title {
+    font-weight: 700;
+  }
+}
+
 .badge {
   flex: 0 0 auto;
   font-size: 11px;
@@ -100,6 +135,10 @@
   padding: 16px;
 }
 
+.body:has([data-file-markdown]) {
+  padding: 0;
+}
+
 .code {
   margin: 0;
   font-family: var(--font-mono, monospace);
@@ -110,8 +149,9 @@
   color: var(--color-text);
 }
 
-.markdown {
-  max-width: 80ch;
+[data-file-markdown] {
+  @include doc-reading-surface;
+  min-width: 0;
 }
 
 .notice {
@@ -139,27 +179,73 @@
   box-shadow: var(--shadow-sm);
 }
 
-// Audio player: the file name over a full-width native control, in a framed
-// card capped at a comfortable width so it doesn't stretch across a wide pane.
-.audioPlayer {
+// Size the audio dialog to its square instead of leaving wide empty gutters.
+.fileOverlay > [role='dialog']:has(.mediaPlayer) {
+  max-width: min(#{unzoomed(900px)}, calc(#{window-dvh(85)} - 4rem));
+  // On very short screens retain usable controls; the body already scrolls.
+  min-width: min(100%, 16rem);
+}
+
+.mediaPlayer {
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: var(--radius-card);
+  background: var(--color-background-hover);
+  color: var(--color-text);
+  input {
+    accent-color: var(--color-primary);
+  }
+}
+
+.audioArtwork {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: var(--color-primary);
+  svg {
+    width: 28%;
+    height: auto;
+  }
+}
+
+.visualPreview {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-width: 560px;
-  padding: 12px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  background: var(--color-surface-raised);
+  height: window-dvh(62);
 }
 
-.audioName {
+.visualPreview .mediaName {
+  flex: none;
+}
+
+.mediaName {
   font-size: var(--text-sm);
   font-family: var(--font-mono, monospace);
   color: var(--color-text);
   @include layout-truncate;
 }
 
-.audio {
-  display: block;
-  width: 100%;
+.playbackControls {
+  flex: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  input {
+    min-width: 0;
+  }
+}
+.seek {
+  flex: 1 1 8rem;
+}
+.volume {
+  width: 5rem;
 }

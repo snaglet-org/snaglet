@@ -445,7 +445,7 @@ export const ChipEditableInput: FC<ChipEditableInputProps> = ({
       unregister = registerNativeFileDropTarget({
         el: editor.view.dom,
         onDrop: (pathsText, clientPos) => {
-          if (editor.isDestroyed) return;
+          if (editor.isDestroyed || !editor.isEditable) return;
           const coords = editor.view.posAtCoords({ left: clientPos.x, top: clientPos.y });
           const pos = coords?.pos ?? editor.state.selection.from;
           insertDroppedPathsAtPos(editor, pathsText, pos);

@@ -41,6 +41,7 @@ describe.each([
 ] as const)('%s file chip markdown', (_, schema, parse, serialize) => {
   it.each([
     ['a plain path', path],
+    ['a native selection', 'selected/7448e576-c184-46d8-8670-da8157052c21'],
     ['a path with spaces', '/projects/example/episodes/Morning show.mp3'],
   ])('round-trips a file chip to %s', (_label, filePath) => {
     const markdown = nodeToChipMarkdown({ kind: 'file', id: filePath, title: 'show.mp3' });

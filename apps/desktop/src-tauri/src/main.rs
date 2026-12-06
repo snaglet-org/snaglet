@@ -9,6 +9,8 @@ mod home_move;
 mod install_location;
 mod links;
 mod notifications;
+mod one_off;
+
 mod sidecar;
 mod splash;
 mod theme;
@@ -770,7 +772,13 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             open_url,
+            links::open_browser_file_url,
             pick_folder,
+            one_off::approve_one_off_file,
+            one_off::pick_one_off_file,
+            one_off::one_off_file_path,
+            one_off::read_one_off_file,
+            one_off::read_one_off_raw,
             pick_save_file,
             restart_app,
             install_app_update,

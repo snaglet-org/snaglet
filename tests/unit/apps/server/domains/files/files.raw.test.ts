@@ -83,7 +83,10 @@ describe('GET /api/files/:id/raw', () => {
     ['show.m4a', 'audio/mp4'],
     ['show.ogg', 'audio/ogg'],
     ['SHOW.MP3', 'audio/mpeg'],
-  ])('labels %s as %s for the audio player', async (name, type) => {
+    ['photo.JPG', 'image/jpeg'],
+    ['clip.MP4', 'video/mp4'],
+    ['clip.webm', 'video/webm'],
+  ])('labels %s as %s for inline media', async (name, type) => {
     writeFileSync(path.join(tmpDir, name), AUDIO_BYTES);
     mockFindFileById.mockResolvedValue({ id: 'file-a', projectId: 'proj-1', relativePath: name });
     mockFindProjectById.mockResolvedValue({ id: 'proj-1', folderPath: tmpDir });
@@ -268,6 +271,25 @@ describe('GET /api/files/raw?path=', () => {
       rmSync(outside, { recursive: true, force: true });
     }
   });
+
+  test.each(['txt', 'md'])(
+    '/preview with an unlinked .%s returns missing even when it exists',
+    async (ext) => {
+      const abs = path.join(tmpDir, `notes.${ext}`);
+      writeFileSync(abs, '# Private');
+      mockListAllProjects.mockResolvedValue([]);
+      const res = await request(await buildApp())
+        .get('/api/files/preview')
+        .query({ path: abs });
+      expect(res.status).toBe(200);
+      expect(res.body.data).toMatchObject({
+        reason: 'missing',
+        previewable: false,
+        content: null,
+        sizeBytes: 0,
+      });
+    }
+  );
 
   test('/preview reports a small binary file as binary with its real size', async () => {
     const abs = path.join(tmpDir, 'clip.mp3');
@@ -537,4 +559,21 @@ test('all preview routes reject a symlink to an external file', async () => {
   } finally {
     rmSync(external, { recursive: true, force: true });
   }
+});
+
+test('linked Markdown returns the entire file at the text cap and no prefix above it', async () => {
+  const target = path.join(tmpDir, 'limit.md');
+  const marker = '\n\n## Unique last line';
+  const content = 'x'.repeat(256 * 1024 - marker.length) + marker;
+  mockListAllProjects.mockResolvedValue([{ folderPath: tmpDir }]);
+  const app = await buildApp();
+  const read = () => request(app).get('/api/files/preview').query({ path: target });
+  writeFileSync(target, content);
+  expect((await read()).body.data).toMatchObject({ content, previewable: true });
+  writeFileSync(target, content + '!');
+  expect((await read()).body.data).toMatchObject({
+    content: null,
+    previewable: false,
+    reason: 'too_large',
+  });
 });

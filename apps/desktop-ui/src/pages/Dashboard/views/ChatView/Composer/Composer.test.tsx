@@ -81,6 +81,7 @@ beforeEach(() => {
     revokeObjectURL: { configurable: true, value: vi.fn() },
   });
   uploadMock.mockReset();
+  vi.unstubAllGlobals();
   resolveMock.mockReset();
   localStorage.clear();
 });
@@ -551,5 +552,43 @@ describe('Composer — non-image drop (Spotlight path-recovery)', () => {
     await waitFor(() =>
       expect(screen.getByTestId('mock-rich-value').textContent).toBe('/x/doc.pdf')
     );
+  });
+});
+
+describe('Composer — native one-off file selection', () => {
+  const id = '7448e576-c184-46d8-8670-da8157052c21';
+  it('links the file chosen in the native picker', async () => {
+    const invoke = vi.fn().mockResolvedValue({ id, name: 'Chosen.pdf' });
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke });
+    render(<Composer onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Link file' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('mock-rich-value')).toHaveTextContent(
+        `[Chosen.pdf](file:selected/${id})`
+      )
+    );
+    expect(invoke).toHaveBeenCalledWith('pick_one_off_file', {}, undefined);
+  });
+  it('inserts nothing when the picker is dismissed', async () => {
+    const invoke = vi.fn().mockResolvedValue(null);
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke });
+    render(<Composer onSubmit={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Link file' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalled());
+    expect(screen.getByTestId('mock-rich-value')).toBeEmptyDOMElement();
+  });
+  it('takes any dropped file without opening the picker', async () => {
+    const invoke = vi.fn().mockResolvedValue(null);
+    vi.stubGlobal('__TAURI_INTERNALS__', { invoke });
+    uploadMock.mockResolvedValue({ id: 'img-1' } as Awaited<ReturnType<typeof imagesApi.upload>>);
+    resolveMock.mockResolvedValue({ status: 'unique', path: '/Users/user/report.pdf' });
+    render(<Composer onSubmit={vi.fn()} />);
+    dropFiles([makeFile('screenshot.png', 'image/png'), makeFile('report.pdf', 'application/pdf')]);
+    await waitFor(() => expect(uploadMock).toHaveBeenCalledTimes(1));
+    expect(uploadMock.mock.calls[0]![0]).toMatchObject({ name: 'screenshot.png' });
+    await waitFor(() =>
+      expect(screen.getByTestId('mock-rich-value')).toHaveTextContent('/Users/user/report.pdf')
+    );
+    expect(invoke).not.toHaveBeenCalledWith('pick_one_off_file', {}, undefined);
   });
 });

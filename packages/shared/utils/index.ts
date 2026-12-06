@@ -55,6 +55,7 @@ export {
   imageNameProblem,
   imageSizeProblem,
   isImageFileName,
+  previewMediaType,
   isRenamableProjectFile,
   readFileAsDataUrl,
 } from './file';

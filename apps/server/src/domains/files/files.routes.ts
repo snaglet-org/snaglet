@@ -30,10 +30,17 @@
 
 import { Router, type Response } from 'express';
 import path from 'node:path';
-import { stat, readFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { pipeline } from 'node:stream/promises';
+import { open } from 'node:fs/promises';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
-import { AppError, asNonEmptyString, getErrorMessage } from '@snaglet/shared/utils';
+import {
+  AppError,
+  asNonEmptyString,
+  getErrorMessage,
+  previewMediaType,
+} from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { Files, Projects } from '@snaglet/db';
 import type { FileRow } from '@snaglet/db/tables/files';
@@ -73,23 +80,17 @@ const MAX_RAW_FILE_BYTES = MAX_EXTRACT_PDF_SOURCE_BYTES;
  */
 const RAW_CONTENT_TYPES: Readonly<Record<string, string>> = {
   pdf: 'application/pdf',
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
   svg: 'image/svg+xml',
-  mp3: 'audio/mpeg',
-  wav: 'audio/wav',
-  m4a: 'audio/mp4',
-  ogg: 'audio/ogg',
   txt: 'text/plain; charset=utf-8',
   json: 'application/json; charset=utf-8',
 };
 
 function rawContentType(nameOrPath: string): string {
   const ext = path.extname(nameOrPath).slice(1).toLowerCase();
-  return RAW_CONTENT_TYPES[ext] ?? 'application/octet-stream';
+  return (
+    previewMediaType(ext) ??
+    (Object.hasOwn(RAW_CONTENT_TYPES, ext) ? RAW_CONTENT_TYPES[ext] : 'application/octet-stream')
+  );
 }
 
 /**
@@ -104,33 +105,39 @@ async function sendRawFile(res: Response, abs: string | null, nameForType: strin
   if (!abs) {
     throw new AppError('file not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
   }
-  let info;
+  let file;
   try {
-    info = await stat(abs);
+    file = await open(abs, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   } catch {
     throw new AppError('file not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
   }
-  if (!info.isFile()) {
-    throw new AppError('file not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
-  }
-  if (info.size > MAX_RAW_FILE_BYTES) {
-    throw new AppError(
-      'file is too large to preview',
-      ErrorCode.VALIDATION_ERROR,
-      HTTP_STATUS.PAYLOAD_TOO_LARGE
+  try {
+    const info = await file.stat();
+    if (!info.isFile()) {
+      throw new AppError('file not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
+    }
+    if (info.size > MAX_RAW_FILE_BYTES) {
+      throw new AppError(
+        'file is too large to preview',
+        ErrorCode.VALIDATION_ERROR,
+        HTTP_STATUS.PAYLOAD_TOO_LARGE
+      );
+    }
+    res.setHeader('Content-Type', rawContentType(nameForType));
+    res.setHeader('Content-Length', String(info.size));
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; sandbox"
     );
+    // Local file bodies can change on disk, so never let a stale copy be cached.
+    res.setHeader('Cache-Control', 'private, no-store');
+    // Use the checked descriptor and a fixed end: growth cannot extend the response.
+    if (!info.size) res.end();
+    else await pipeline(file.createReadStream({ end: info.size - 1 }), res);
+  } finally {
+    await file.close();
   }
-  const data = await readFile(abs);
-  res.setHeader('Content-Type', rawContentType(nameForType));
-  res.setHeader('Content-Length', String(data.length));
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader(
-    'Content-Security-Policy',
-    "default-src 'none'; style-src 'unsafe-inline'; sandbox"
-  );
-  // Local file bodies can change on disk, so never let a stale copy be cached.
-  res.setHeader('Cache-Control', 'private, no-store');
-  res.send(data);
 }
 
 interface FileListItem {
@@ -228,20 +235,33 @@ interface PreviewResult {
  */
 async function readPreview(abs: string | null): Promise<PreviewResult> {
   if (!abs) return { content: null, previewable: false, reason: 'missing' };
+  let file;
   try {
-    const info = await stat(abs);
+    file = await open(abs, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const info = await file.stat();
     if (!info.isFile()) return { content: null, previewable: false, reason: 'missing' };
     if (info.size > MAX_PREVIEW_BYTES) {
       return { content: null, previewable: false, reason: 'too_large', sizeBytes: info.size };
     }
-    const text = await readFile(abs, 'utf8');
+    // A concurrent append must neither bypass the cap nor return a clipped success.
+    const chunks: Buffer[] = [];
+    let sizeBytes = 0;
+    for await (const chunk of file.createReadStream({ end: MAX_PREVIEW_BYTES, autoClose: false })) {
+      sizeBytes += chunk.length;
+      if (sizeBytes > MAX_PREVIEW_BYTES)
+        return { content: null, previewable: false, reason: 'too_large', sizeBytes };
+      chunks.push(chunk);
+    }
+    const text = Buffer.concat(chunks, sizeBytes).toString('utf8');
     if (text.includes(NUL_CHAR)) {
       return { content: null, previewable: false, reason: 'binary', sizeBytes: info.size };
     }
-    return { content: text, previewable: true, sizeBytes: info.size };
+    return { content: text, previewable: true, sizeBytes };
   } catch (err) {
     logger.warn(`[files] preview read failed for ${abs}: ${getErrorMessage(err)}`);
     return { content: null, previewable: false, reason: 'missing' };
+  } finally {
+    await file?.close();
   }
 }
 
@@ -254,11 +274,20 @@ async function activeProjectRoots(): Promise<string[]> {
   return (await activeProjectFolders()).map((p) => p.folderPath);
 }
 
-/** The real path of `target` inside some live project's folder, or null. */
-async function realFileInActiveProject(target: string): Promise<string | null> {
+/** Keep the requested path for display; only `resolved` is authorized for reading. */
+async function resolvePreviewPath(queryPath: unknown) {
+  const requested = asNonEmptyString(queryPath);
+  if (!requested) {
+    throw new AppError(
+      'path query param is required',
+      ErrorCode.VALIDATION_ERROR,
+      HTTP_STATUS.BAD_REQUEST
+    );
+  }
+  const target = canonicalFolder(requested);
   const roots = await activeProjectRoots();
   const hits = await Promise.all(roots.map((root) => realFileWithin(root, target)));
-  return hits.find((hit) => hit !== null) ?? null;
+  return { requested, target, resolved: hits.find((hit) => hit !== null) ?? null };
 }
 
 /**
@@ -295,33 +324,13 @@ async function realFileNodePath(
 router.get(
   '/preview',
   asyncHandler(async (req, res) => {
-    const requested = asNonEmptyString(req.query.path);
-    if (!requested) {
-      throw new AppError(
-        'path query param is required',
-        ErrorCode.VALIDATION_ERROR,
-        HTTP_STATUS.BAD_REQUEST
-      );
-    }
-    const target = canonicalFolder(requested);
-    const fileName = path.basename(target);
-    const base = { id: requested, relativePath: fileName };
-
-    const resolved = await realFileInActiveProject(target);
-    if (!resolved) {
-      // Outside every live project folder — treat as not previewable rather
-      // than reading it (security) or leaking which paths exist.
-      sendOk(res, { ...base, sizeBytes: 0, content: null, previewable: false, reason: 'missing' });
-      return;
-    }
-
+    const { requested, target, resolved } = await resolvePreviewPath(req.query.path);
     const result = await readPreview(resolved);
     sendOk(res, {
-      ...base,
+      id: requested,
+      relativePath: path.basename(target),
+      ...result,
       sizeBytes: result.sizeBytes ?? 0,
-      content: result.content,
-      previewable: result.previewable,
-      ...(result.reason ? { reason: result.reason } : {}),
     });
   })
 );
@@ -338,19 +347,7 @@ router.get(
 router.get(
   '/raw',
   asyncHandler(async (req, res) => {
-    const requested = asNonEmptyString(req.query.path);
-    if (!requested) {
-      throw new AppError(
-        'path query param is required',
-        ErrorCode.VALIDATION_ERROR,
-        HTTP_STATUS.BAD_REQUEST
-      );
-    }
-    const target = canonicalFolder(requested);
-    const resolved = await realFileInActiveProject(target);
-    if (!resolved) {
-      throw new AppError('file not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
-    }
+    const { target, resolved } = await resolvePreviewPath(req.query.path);
     await sendRawFile(res, resolved, target);
   })
 );
@@ -450,10 +447,8 @@ router.get(
     sendOk(res, {
       id: file.id,
       relativePath: file.relativePath,
+      ...result,
       sizeBytes: result.sizeBytes ?? file.sizeBytes,
-      content: result.content,
-      previewable: result.previewable,
-      ...(result.reason ? { reason: result.reason } : {}),
     });
   })
 );

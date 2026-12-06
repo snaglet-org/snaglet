@@ -7,6 +7,10 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Preview linked project files and one-off desktop files directly from chat chips: raster and SVG images and videos support zoom and pan, audio and video include playback controls, PDFs open in the built-in viewer, and Markdown renders headings and lists without loading external links or resources. Unlinked desktop message paths prompt once for containing-folder approval without granting agents access, and composer-selected files stay scoped to that single file.
+
 ### Changed
 
 - Simplified the seeded **Onboarding** folder to six flat guides (`Welcome to Snaglet`, `Features`, `Using AI & Privacy`, `Where Your Data Lives`, `Keyboard Shortcuts`, and `Contributing`), consolidating the 20 feature docs into a single `Features` doc and streamlining Patty's setup into a short conversational intro.

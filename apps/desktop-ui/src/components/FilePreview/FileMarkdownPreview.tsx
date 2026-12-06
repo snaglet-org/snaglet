@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MarkdownRenderer } from '@desktop/features/rich-markdown/renderer';
 import { getRelativeFile, relativeFileUrl, type FileContent } from '@desktop/utils/api/files';
+import { NODE_HREF_SOURCE } from '@desktop/features/rich-markdown/renderer/nodeRef';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { FileContentBody } from './FileContentBody';
-import styles from './FilePreview.module.scss';
+import { svgBlobToDataUrl } from './rawFileSource';
+
+const workspaceHref = new RegExp(`^${NODE_HREF_SOURCE}$`, 'i');
 
 export function isRelativeFileUrl(href: string): boolean {
-  return !!href && !/^(?:#|\/|[a-z][a-z\d+.-]*:)/i.test(href);
+  return !!href && !workspaceHref.test(href) && !/^(?:#|[\\/]|[a-z][a-z\d+.-]*:)/i.test(href);
 }
 
 function FileImage({
@@ -33,10 +36,15 @@ function FileImage({
         const response = await fetch(relativeFileUrl(source, href, root, true), {
           signal: controller.signal,
         });
-        if (!response.ok || !response.headers.get('Content-Type')?.startsWith('image/'))
-          throw new Error('Missing image');
+        const contentType = response.headers.get('Content-Type') ?? '';
+        if (!response.ok || !contentType.startsWith('image/')) throw new Error('Missing image');
         const blob = await response.blob();
         if (canceled) return;
+        if (/^image\/svg\+xml\b/i.test(contentType) || /^image\/svg\+xml\b/i.test(blob.type)) {
+          const dataUrl = await svgBlobToDataUrl(blob);
+          if (!canceled) setUrl(dataUrl);
+          return;
+        }
         blobUrl = URL.createObjectURL(blob);
         setUrl(blobUrl);
       } catch {
@@ -59,7 +67,7 @@ function FileImage({
 }
 
 /** Local navigation stays inside this preview, without opening filesystem URLs. */
-export function FileMarkdownPreview({ data, source }: { data: FileContent; source: string }) {
+export function FileMarkdownPreview({ data, source }: { data: FileContent; source?: string }) {
   const [linked, setLinked] = useState<FileContent>();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -73,7 +81,12 @@ export function FileMarkdownPreview({ data, source }: { data: FileContent; sourc
   );
   const fragment = useRef('');
   const scrollAnchor = useCallback((href: string) => {
-    const slug = decodeURIComponent(href.slice(1));
+    let slug: string;
+    try {
+      slug = decodeURIComponent(href.slice(1));
+    } catch {
+      return; // Ignore malformed fragments.
+    }
     const headings = host.current?.querySelectorAll('h1,h2,h3,h4,h5,h6');
     Array.from(headings ?? [])
       .find(
@@ -86,15 +99,10 @@ export function FileMarkdownPreview({ data, source }: { data: FileContent; sourc
       ?.scrollIntoView({ block: 'start' });
   }, []);
   useEffect(() => {
-    if (linked && fragment.current) {
-      try {
-        scrollAnchor(fragment.current);
-      } catch {
-        /* malformed fragment */
-      }
-    }
+    if (linked && fragment.current) scrollAnchor(fragment.current);
   }, [linked, scrollAnchor]);
   const navigate = async (href: string) => {
+    if (!source) return;
     const current = ++request.current;
     setLoading(true);
     setError('');
@@ -131,49 +139,33 @@ export function FileMarkdownPreview({ data, source }: { data: FileContent; sourc
       </div>
     );
   return (
-    <div ref={host}>
+    <div ref={host} data-file-markdown>
       {loading && <div role="status">Loading linked file…</div>}
       {error && <div role="alert">Could not open linked file: {error}</div>}
       <MarkdownRenderer
         content={data.content ?? ''}
-        className={styles.markdown}
         renderFileLink={(href, children) =>
-          href.startsWith('#') ? (
+          !source ? null : href.startsWith('#') || isRelativeFileUrl(href) ? (
             <a
               href={href}
               onClick={(event) => {
                 event.preventDefault();
-                try {
-                  scrollAnchor(href);
-                } catch {
-                  /* malformed fragment */
-                }
+                if (href.startsWith('#')) scrollAnchor(href);
+                else void navigate(href);
               }}
             >
               {children}
             </a>
-          ) : isRelativeFileUrl(href) ? (
-            <a
-              href={href}
-              onClick={(event) => {
-                event.preventDefault();
-                void navigate(href);
-              }}
-            >
+          ) : /^https?:\/\//i.test(href) ? (
+            <a href={href} target="_blank" rel="noopener noreferrer">
               {children}
             </a>
-          ) : (
-            <a href={href} target="_blank" rel="noopener">
-              {children}
-            </a>
-          )
+          ) : null
         }
         renderFileImage={(href, alt) =>
-          isRelativeFileUrl(href) ? (
+          source && isRelativeFileUrl(href) ? (
             <FileImage source={source} href={href} root={data.projectRoot} alt={alt} />
-          ) : (
-            <img src={href} alt={alt} />
-          )
+          ) : null
         }
       />
     </div>

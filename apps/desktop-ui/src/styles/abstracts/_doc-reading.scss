@@ -1,0 +1,8 @@
+@mixin doc-reading-surface {
+  padding: clamp(24px, 5vw, 40px);
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.55;
+}

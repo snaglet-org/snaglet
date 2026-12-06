@@ -41,6 +41,10 @@
   padding: 16px;
 }
 
+.body:has([data-file-markdown]) {
+  padding: 0;
+}
+
 .notice {
   padding: 16px;
   font-size: 13px;

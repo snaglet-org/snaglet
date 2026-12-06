@@ -6,6 +6,7 @@ import styles from './CopyChipButton.module.scss';
 export interface CopyChipButtonProps {
   /** Uppercase chip text, e.g. "id" or "path". */
   label: string;
+  ariaLabel?: string;
   /** The string copied to the clipboard on click. */
   value: string;
   /** Tooltip while idle. Defaults to `Copy <label>`. */
@@ -28,6 +29,7 @@ export interface CopyChipButtonProps {
  */
 export const CopyChipButton: FC<CopyChipButtonProps> = ({
   label,
+  ariaLabel,
   value,
   idleTitle,
   copiedTitle,
@@ -35,6 +37,7 @@ export const CopyChipButton: FC<CopyChipButtonProps> = ({
 }) => (
   <CopyToClipboardButton
     value={value}
+    aria-label={ariaLabel}
     className={styles.copyButton}
     idleTitle={idleTitle ?? `Copy ${label}`}
     copiedTitle={copiedTitle ?? `${label} copied!`}

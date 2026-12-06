@@ -7,7 +7,9 @@
 // drags carry a custom mime type, so the editor handles chips and the wrap
 // handles files. A dropped non-image file is inserted as its absolute path,
 // which the File API never exposes: its bytes are hashed and the Tauri shell
-// finds the matching file on disk (`@desktop/utils/dropPathRecovery`).
+// finds the matching file on disk (`@desktop/utils/dropPathRecovery`). A
+// dropped path is only text: previewing it still asks for consent. "Link
+// file" grants one file through the native picker.
 
 import { ChipEditableInput } from '@desktop/features/rich-markdown/editor';
 import type { EditorPopoverAnchor } from '@desktop/features/rich-markdown/editor/EditorPopover';
@@ -15,6 +17,8 @@ import { Button } from '@desktop/components';
 import { ComposerNotice, ComposerShell, composerInputClassName } from '@desktop/features/composer';
 import { PaperclipIcon } from '@desktop/components/Icons';
 import { imagesApi } from '@desktop/utils/api';
+import { pickFileChip } from '@desktop/utils/oneOffFile';
+import { isTauriEnv } from '@desktop/utils/tauriEnv';
 import { expandTransclusions } from '@desktop/utils/nodeChip';
 import { resolveDroppedFilePath } from '@desktop/utils/dropPathRecovery';
 import { normalizeChatComposerMarkdown } from '../chatMarkdown';
@@ -419,6 +423,15 @@ export const Composer: FC<ComposerProps> = ({
     [setValue]
   );
 
+  const linkSelectedFile = useCallback(async () => {
+    try {
+      const chip = await pickFileChip();
+      if (chip) insertTextIntoComposer(chip);
+    } catch (error) {
+      setFileNotice(getErrorMessage(error));
+    }
+  }, [insertTextIntoComposer]);
+
   // Resolve to the chosen path, or `null` if the user dismissed the picker.
   // Settles from `pendingPathPicker`'s `resolve`, so the caller's loop
   // prompts for one ambiguous file at a time.
@@ -625,6 +638,16 @@ export const Composer: FC<ComposerProps> = ({
         actionsTestId="composer-primary-actions"
         leadingActions={
           <>
+            {isTauriEnv() && (
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={() => void linkSelectedFile()}
+                disabled={disabled}
+              >
+                Link file
+              </Button>
+            )}
             <input
               ref={fileInputRef}
               type="file"
