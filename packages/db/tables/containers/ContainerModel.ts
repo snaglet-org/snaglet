@@ -216,7 +216,7 @@ class ContainerModelClass extends Model<ContainerRow, CreateContainerInput, Upda
           input.category ?? null,
           input.folderPath ?? null,
           input.githubUrl ?? null,
-          input.fileIndexingEnabled ?? true,
+          input.fileIndexingEnabled ?? false,
           createdBy,
         ]
       );

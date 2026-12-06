@@ -12,25 +12,9 @@ const definition: BuiltinToolDefinition = {
   parameters_schema: {
     type: 'object',
     properties: {
-      compat: {
-        type: 'string',
-        enum: ['standard', 'date_time'],
-        default: 'standard',
-        description: 'date_time: the legacy localized JSON shape',
-      },
       timezone: {
         type: 'string',
         description: "IANA name, e.g. 'Europe/London'; default the server's zone",
-      },
-      locale: {
-        type: 'string',
-        default: 'en-US',
-        description: 'date_time mode only',
-      },
-      includeUnix: {
-        type: 'boolean',
-        default: true,
-        description: 'date_time mode only',
       },
     },
   },

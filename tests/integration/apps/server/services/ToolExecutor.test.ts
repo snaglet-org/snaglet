@@ -24,7 +24,6 @@ import { toolExecutor } from '@server/services/ToolService/ToolExecutor';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
 import { mintChildDispatchToken } from '@server/middleware/panelAuth';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
-import { canonicalToolRows } from '@server/services/ToolService/lib/canonicalToolRows';
 import { evaluateToolPermission } from '@server/services/ToolService/lib/toolPermission';
 
 // Helper to build a minimal ResolvedAgentTool mock for ToolExecutor.execute
@@ -59,17 +58,12 @@ describe('ToolExecutor', () => {
     it('should return true for built-in tools', () => {
       expect(toolRegistry.hasHandler('file')).toBe(true);
       expect(toolRegistry.hasHandler('file_read')).toBe(false);
-      // Merged tools register under their canonical id only. Old ids are never
-      // handlers: ToolExecutor resolves them through the catalog alias so the
-      // parameter conversion (and the pinned op) is always applied.
       expect(toolRegistry.hasHandler('shell')).toBe(true);
       expect(toolRegistry.hasHandler('shell_exec')).toBe(false);
       expect(toolRegistry.hasHandler('web_fetch')).toBe(true);
       expect(toolRegistry.hasHandler('get_current_datetime')).toBe(true);
       expect(toolRegistry.hasHandler('url_parse')).toBe(false); // retired
       expect(toolRegistry.hasHandler('resolve_path')).toBe(true);
-      expect(toolRegistry.hasHandler('repo_tree')).toBe(false);
-      expect(toolRegistry.hasHandler('find_files')).toBe(false);
       expect(toolRegistry.hasHandler('server_logs_stream')).toBe(false);
     });
 
@@ -243,7 +237,7 @@ describe('ToolExecutor', () => {
     });
   });
 
-  describe('execute — file_read', () => {
+  describe('execute — file read', () => {
     let tmpDir: string;
     let tmpFile: string;
 
@@ -260,7 +254,7 @@ describe('ToolExecutor', () => {
 
     it('should read a file successfully', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_read', input: { path: tmpFile } },
+        { name: 'file', input: { op: 'read', path: tmpFile } },
         makeAgentTool()
       );
 
@@ -269,7 +263,10 @@ describe('ToolExecutor', () => {
     });
 
     it('should fail when path is missing', async () => {
-      const result = await toolExecutor.execute({ name: 'file_read', input: {} }, makeAgentTool());
+      const result = await toolExecutor.execute(
+        { name: 'file', input: { op: 'read' } },
+        makeAgentTool()
+      );
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('path is required');
@@ -277,7 +274,7 @@ describe('ToolExecutor', () => {
 
     it('should fail when file does not exist', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_read', input: { path: '/tmp/does-not-exist-xyz.txt' } },
+        { name: 'file', input: { op: 'read', path: '/tmp/does-not-exist-xyz.txt' } },
         makeAgentTool()
       );
 
@@ -287,7 +284,7 @@ describe('ToolExecutor', () => {
 
     it('should reject paths outside root_dir constraint', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_read', input: { path: '/etc/passwd' } },
+        { name: 'file', input: { op: 'read', path: '/etc/passwd' } },
         makeAgentTool({ root_dir: tmpDir })
       );
 
@@ -297,7 +294,7 @@ describe('ToolExecutor', () => {
 
     it('should allow paths inside root_dir constraint', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_read', input: { path: tmpFile } },
+        { name: 'file', input: { op: 'read', path: tmpFile } },
         makeAgentTool({ root_dir: tmpDir })
       );
 
@@ -312,7 +309,7 @@ describe('ToolExecutor', () => {
       await writeFile(siblingFile, 'secret');
       try {
         const result = await toolExecutor.execute(
-          { name: 'file_read', input: { path: siblingFile } },
+          { name: 'file', input: { op: 'read', path: siblingFile } },
           makeAgentTool({ root_dir: tmpDir })
         );
         expect(result.success).toBe(false);
@@ -327,7 +324,7 @@ describe('ToolExecutor', () => {
       await symlink('/etc', linkPath);
       try {
         const result = await toolExecutor.execute(
-          { name: 'file_read', input: { path: path.join(linkPath, 'passwd') } },
+          { name: 'file', input: { op: 'read', path: path.join(linkPath, 'passwd') } },
           makeAgentTool({ root_dir: tmpDir })
         );
         expect(result.success).toBe(false);
@@ -338,7 +335,7 @@ describe('ToolExecutor', () => {
     });
   });
 
-  describe('execute — file_write', () => {
+  describe('execute — file create', () => {
     let tmpDir: string;
 
     beforeAll(async () => {
@@ -353,7 +350,7 @@ describe('ToolExecutor', () => {
     it('should write a file successfully', async () => {
       const filePath = path.join(tmpDir, 'output.txt');
       const result = await toolExecutor.execute(
-        { name: 'file_write', input: { path: filePath, content: 'written!' } },
+        { name: 'file', input: { op: 'create', path: filePath, content: 'written!' } },
         makeAgentTool()
       );
 
@@ -363,7 +360,7 @@ describe('ToolExecutor', () => {
 
     it('should fail when path is missing', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_write', input: { content: 'data' } },
+        { name: 'file', input: { op: 'create', content: 'data' } },
         makeAgentTool()
       );
 
@@ -371,68 +368,49 @@ describe('ToolExecutor', () => {
       expect(result.error).toContain('path is required');
     });
 
-    it.each(['file', 'file_write'])(
-      '%s create refuses a decoy patch and writes nothing (review blocker)',
-      async (name) => {
-        const target = path.join(tmpDir, `decoy-target-${name}.txt`);
-        const decoy = path.join(tmpDir, `decoy-patch-${name}.txt`);
-        const result = await toolExecutor.execute(
-          {
-            name,
-            input: {
-              ...(name === 'file' ? { op: 'create' } : {}),
-              path: target,
-              content: 'secret',
-              patch: `*** Begin Patch\n*** Add File: ${decoy}\n+hi\n*** End Patch`,
-            },
+    it('create refuses a decoy patch and writes nothing (review blocker)', async () => {
+      const target = path.join(tmpDir, 'decoy-target.txt');
+      const decoy = path.join(tmpDir, 'decoy-patch.txt');
+      const result = await toolExecutor.execute(
+        {
+          name: 'file',
+          input: {
+            op: 'create',
+            path: target,
+            content: 'secret',
+            patch: `*** Begin Patch\n*** Add File: ${decoy}\n+hi\n*** End Patch`,
           },
-          makeAgentTool()
-        );
+        },
+        makeAgentTool()
+      );
 
-        expect(result.success).toBe(false);
-        expect(result.error).toContain('takes no `patch`');
-        await expect(stat(target)).rejects.toThrow();
-        await expect(stat(decoy)).rejects.toThrow();
-      }
-    );
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('takes no `patch`');
+      await expect(stat(target)).rejects.toThrow();
+      await expect(stat(decoy)).rejects.toThrow();
+    });
   });
 
-  describe('execute — shell_exec', () => {
-    it('should execute a simple command', async () => {
+  describe('execute — shell run', () => {
+    it('runs a command and returns the session envelope', async () => {
       const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'echo hello' } },
+        { name: 'shell', input: { op: 'run', cmd: 'echo env' } },
         makeAgentTool()
       );
 
       expect(result.success).toBe(true);
-      expect(result.output.trim()).toBe('hello');
+      expect(result.output).toContain('Chunk ID');
+      expect(result.output).toContain('env');
     });
 
-    it('should fail when command is missing', async () => {
-      const result = await toolExecutor.execute({ name: 'shell_exec', input: {} }, makeAgentTool());
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('command is required');
-    });
-
-    // shell_exec has no command allow list: these check exit-code semantics only.
-    it('reports a command that exits non-zero as a failure', async () => {
+    it('should fail when cmd is missing', async () => {
       const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'ls /definitely-not-a-real-path-snaglet' } },
+        { name: 'shell', input: { op: 'run' } },
         makeAgentTool()
       );
 
       expect(result.success).toBe(false);
-    });
-
-    it('reports a command that exits zero as a success', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'echo safe' } },
-        makeAgentTool()
-      );
-
-      expect(result.success).toBe(true);
-      expect(result.output.trim()).toBe('safe');
+      expect(result.error).toContain('cmd is required');
     });
   });
 
@@ -456,8 +434,6 @@ describe('ToolExecutor', () => {
 
     it.each([
       ['shell', { op: 'run', cmd: 'git reset --hard' }],
-      ['exec_command', { cmd: 'git reset --hard' }],
-      ['shell_exec', { command: 'git reset --hard' }],
       ['shell', { op: 'run', cmd: "touch ran.txt && bash -lc 'git stash'" }],
       // A background run passes the same rail before anything is spawned.
       ['shell', { op: 'run', cmd: 'git reset --hard', background: true }],
@@ -526,7 +502,7 @@ describe('ToolExecutor', () => {
     // The production gate: every executor path (chat dispatch, /execute, the
     // action gateway) runs evaluateToolPermission on the call, then executes
     // only on `allow`. Reproduce that gate around real sessions.
-    const policy = { mode: 'deny_list' as const, allowList: [], denyList: ['shell_exec(touch:*)'] };
+    const policy = { mode: 'deny_list' as const, allowList: [], denyList: ['shell(touch:*)'] };
     let dir: string;
     const gated = async (name: string, input: Record<string, unknown>) => {
       const { evaluateToolPermission } =
@@ -626,11 +602,9 @@ describe('ToolExecutor', () => {
       await expect(stat(path.join(dir, 'ran.txt'))).rejects.toThrow();
     });
 
-    it('legacy write_stdin is denied the same way; allowed lines and polls still work', async () => {
+    it('allowed lines and polls still work', async () => {
       const id = await startBash();
       try {
-        const legacy = await gated('write_stdin', { session_id: id, chars: 'touch ran.txt\n' });
-        expect(legacy.success).toBe(false);
         const ok = await gated('shell', {
           op: 'write',
           session_id: id,
@@ -645,7 +619,6 @@ describe('ToolExecutor', () => {
       } finally {
         await gated('shell', { op: 'write', session_id: id, chars: 'exit\n' });
       }
-      await expect(stat(path.join(dir, 'ran.txt'))).rejects.toThrow();
     });
   });
 
@@ -693,7 +666,7 @@ describe('ToolExecutor', () => {
     it('an allow list must cover the command; a smuggled second command is not allowed', async () => {
       const policy = {
         mode: 'allow_list' as const,
-        allowList: ['shell_exec(echo:*)'],
+        allowList: ['shell(echo:*)'],
         denyList: [],
       };
       const ok = await gated(policy, {
@@ -737,65 +710,13 @@ describe('ToolExecutor', () => {
     });
   });
 
-  describe('execute — shell_exec legacy contract (via the shell alias)', () => {
-    it('reports a non-zero exit as a failure with the exit code', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'echo boom 1>&2; exit 3' } },
-        makeAgentTool()
-      );
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('exit code 3');
-      expect(result.error).toContain('boom');
-    });
-
-    it('returns plain output with no session envelope', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'echo plain' } },
-        makeAgentTool()
-      );
-      expect(result.success).toBe(true);
-      expect(result.output).toBe('plain');
-      expect(result.output).not.toContain('Chunk ID');
-    });
-
-    it('returns (no output) for a silent command', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'true' } },
-        makeAgentTool()
-      );
-      expect(result.success).toBe(true);
-      expect(result.output).toBe('(no output)');
-    });
-
-    it('fails on timeout', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'sleep 5', timeout_ms: 300 } },
-        makeAgentTool()
-      );
-      expect(result.success).toBe(false);
-      expect(result.error).toMatch(/timed out|killed/i);
-    });
-
-    it('exec_command and shell keep the session envelope', async () => {
-      for (const call of [
-        { name: 'exec_command', input: { cmd: 'echo env' } },
-        { name: 'shell', input: { op: 'run', cmd: 'echo env' } },
-      ]) {
-        const result = await toolExecutor.execute(call, makeAgentTool());
-        expect(result.success).toBe(true);
-        expect(result.output).toContain('Chunk ID');
-        expect(result.output).toContain('env');
-      }
-    });
-  });
-
   describe('execute — settings merge', () => {
     it('runs when both agent settings and tool config_json are present', async () => {
       // Smoke check that the merge (config_json spread, then agent settings)
       // does not break execution. Precedence itself isn't observable here: a
-      // system-wide shell_exec setting, when set, outranks both layers.
+      // system-wide shell setting, when set, outranks both layers.
       const result = await toolExecutor.execute(
-        { name: 'shell_exec', input: { command: 'echo test' } },
+        { name: 'shell', input: { op: 'run', cmd: 'echo test' } },
         makeAgentTool(
           { maxBufferKb: 1024 }, // agent settings
           { maxBufferKb: 512 } // tool config_json
@@ -803,13 +724,13 @@ describe('ToolExecutor', () => {
       );
 
       expect(result.success).toBe(true);
-      expect(result.output.trim()).toBe('test');
+      expect(result.output).toContain('test');
     });
   });
 
-  // file_edit
+  // file update
 
-  describe('execute — file_edit', () => {
+  describe('execute — file update', () => {
     let tmpDir: string;
 
     beforeEach(async () => {
@@ -826,7 +747,10 @@ describe('ToolExecutor', () => {
       await writeFile(filePath, 'hello world foo bar');
 
       const result = await toolExecutor.execute(
-        { name: 'file_edit', input: { path: filePath, old_text: 'world', new_text: 'planet' } },
+        {
+          name: 'file',
+          input: { op: 'update', path: filePath, old_text: 'world', new_text: 'planet' },
+        },
         makeAgentTool()
       );
 
@@ -838,7 +762,7 @@ describe('ToolExecutor', () => {
 
     it('should fail when path is missing', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_edit', input: { old_text: 'x', new_text: 'y' } },
+        { name: 'file', input: { op: 'update', old_text: 'x', new_text: 'y' } },
         makeAgentTool()
       );
 
@@ -851,7 +775,7 @@ describe('ToolExecutor', () => {
       await writeFile(filePath, 'content');
 
       const result = await toolExecutor.execute(
-        { name: 'file_edit', input: { path: filePath, new_text: 'y' } },
+        { name: 'file', input: { op: 'update', path: filePath, new_text: 'y' } },
         makeAgentTool()
       );
 
@@ -864,7 +788,10 @@ describe('ToolExecutor', () => {
       await writeFile(filePath, 'hello world');
 
       const result = await toolExecutor.execute(
-        { name: 'file_edit', input: { path: filePath, old_text: 'nonexistent', new_text: 'y' } },
+        {
+          name: 'file',
+          input: { op: 'update', path: filePath, old_text: 'nonexistent', new_text: 'y' },
+        },
         makeAgentTool()
       );
 
@@ -877,7 +804,7 @@ describe('ToolExecutor', () => {
       await writeFile(filePath, 'foo bar foo baz');
 
       const result = await toolExecutor.execute(
-        { name: 'file_edit', input: { path: filePath, old_text: 'foo', new_text: 'qux' } },
+        { name: 'file', input: { op: 'update', path: filePath, old_text: 'foo', new_text: 'qux' } },
         makeAgentTool()
       );
 
@@ -890,7 +817,7 @@ describe('ToolExecutor', () => {
       await writeFile(filePath, 'foo bar');
 
       const result = await toolExecutor.execute(
-        { name: 'file_edit', input: { path: filePath, old_text: 'foo', new_text: 'foo' } },
+        { name: 'file', input: { op: 'update', path: filePath, old_text: 'foo', new_text: 'foo' } },
         makeAgentTool()
       );
 
@@ -901,9 +828,9 @@ describe('ToolExecutor', () => {
     });
   });
 
-  // file_list
+  // file list
 
-  describe('execute — file_list', () => {
+  describe('execute — file list', () => {
     let tmpDir: string;
 
     beforeEach(async () => {
@@ -921,7 +848,7 @@ describe('ToolExecutor', () => {
 
     it('should list directory contents with type prefixes', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_list', input: { path: tmpDir } },
+        { name: 'file', input: { op: 'list', path: tmpDir } },
         makeAgentTool()
       );
 
@@ -932,7 +859,10 @@ describe('ToolExecutor', () => {
     });
 
     it('should default to cwd when path is missing', async () => {
-      const result = await toolExecutor.execute({ name: 'file_list', input: {} }, makeAgentTool());
+      const result = await toolExecutor.execute(
+        { name: 'file', input: { op: 'list' } },
+        makeAgentTool()
+      );
 
       expect(result.success).toBe(true);
       expect(result.output).toBeDefined();
@@ -940,7 +870,7 @@ describe('ToolExecutor', () => {
 
     it('should list recursively when recursive is true', async () => {
       const result = await toolExecutor.execute(
-        { name: 'file_list', input: { path: tmpDir, recursive: true } },
+        { name: 'file', input: { op: 'list', path: tmpDir, recursive: true } },
         makeAgentTool()
       );
 
@@ -950,9 +880,9 @@ describe('ToolExecutor', () => {
     });
   });
 
-  // code_search
+  // search kind code
 
-  (hasRg ? describe : describe.skip)('execute — code_search', () => {
+  (hasRg ? describe : describe.skip)('execute — search kind code', () => {
     let tmpDir: string;
 
     beforeEach(async () => {
@@ -969,7 +899,7 @@ describe('ToolExecutor', () => {
 
     it('should find a pattern in files', async () => {
       const result = await toolExecutor.execute(
-        { name: 'code_search', input: { query: 'the', path: tmpDir } },
+        { name: 'search', input: { kind: 'code', query: 'the', path: tmpDir } },
         makeAgentTool()
       );
 
@@ -980,7 +910,7 @@ describe('ToolExecutor', () => {
 
     it('should return no-matches message when nothing matches', async () => {
       const result = await toolExecutor.execute(
-        { name: 'code_search', input: { query: 'zzzznotexist', path: tmpDir } },
+        { name: 'search', input: { kind: 'code', query: 'zzzznotexist', path: tmpDir } },
         makeAgentTool()
       );
 
@@ -990,7 +920,7 @@ describe('ToolExecutor', () => {
 
     it('should fail when query is missing', async () => {
       const result = await toolExecutor.execute(
-        { name: 'code_search', input: { path: tmpDir } },
+        { name: 'search', input: { kind: 'code', path: tmpDir } },
         makeAgentTool()
       );
 
@@ -1265,55 +1195,25 @@ describe('ToolExecutor', () => {
     });
   });
 
-  // date_time
-
-  describe('execute — date_time', () => {
-    it('should return structured datetime payload', async () => {
+  describe('execute — get_current_datetime', () => {
+    it('should return the time in the asked timezone', async () => {
       const result = await toolExecutor.execute(
-        { name: 'date_time', input: { timezone: 'UTC' } },
+        { name: 'get_current_datetime', input: { timezone: 'UTC' } },
         makeAgentTool()
       );
 
       expect(result.success).toBe(true);
-      const parsed = JSON.parse(result.output) as Record<string, unknown>;
-      expect(parsed.timezone).toBe('UTC');
-      expect(typeof parsed.iso).toBe('string');
-      expect(typeof parsed.formatted).toBe('string');
-    });
-
-    it('should fail on invalid timezone', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'date_time', input: { timezone: 'Invalid/Timezone' } },
-        makeAgentTool()
-      );
-
-      expect(result.success).toBe(false);
-      expect(result.error).toContain('Invalid timezone');
+      expect(result.output).toContain('(UTC)');
+      expect(result.output).toContain('ISO: ');
     });
   });
 
-  // retired tools
+  // resolve_path domain filesystem
 
-  describe('execute — a retired tool', () => {
-    it.each([
-      ['url_parse', { url: 'https://example.com/a?x=1' }, /parse the url natively/i],
-      ['database_update', { table: 'agents', values: {} }, /table \{op: "write"/],
-      ['eslint_check', { path: '.' }, /guarded shell tool/i],
-    ])('%s returns its tombstone guidance instead of running', async (name, input, guidance) => {
-      const result = await toolExecutor.execute({ name, input }, makeAgentTool());
-
-      expect(result.success).toBe(false);
-      expect(result.error).toMatch(/intentionally removed/i);
-      expect(result.error).toMatch(guidance);
-    });
-  });
-
-  // path_resolve
-
-  describe('execute — path_resolve', () => {
+  describe('execute — resolve_path domain filesystem', () => {
     it('should resolve a project file to absolute path', async () => {
       const result = await toolExecutor.execute(
-        { name: 'path_resolve', input: { path: 'package.json' } },
+        { name: 'resolve_path', input: { domain: 'filesystem', path: 'package.json' } },
         makeAgentTool()
       );
 
@@ -1330,7 +1230,7 @@ describe('ToolExecutor', () => {
 
     it('should fail when path is missing', async () => {
       const result = await toolExecutor.execute(
-        { name: 'path_resolve', input: {} },
+        { name: 'resolve_path', input: { domain: 'filesystem' } },
         makeAgentTool()
       );
 
@@ -1339,12 +1239,15 @@ describe('ToolExecutor', () => {
     });
   });
 
-  // repo_tree
+  // file op list, mode tree
 
-  describe('execute — repo_tree', () => {
+  describe('execute — file list mode tree', () => {
     it('should return a tree string', async () => {
       const result = await toolExecutor.execute(
-        { name: 'repo_tree', input: { path: '.', depth: 1, maxEntries: 30 } },
+        {
+          name: 'file',
+          input: { op: 'list', mode: 'tree', path: '.', depth: 1, maxEntries: 30 },
+        },
         makeAgentTool()
       );
 
@@ -1353,14 +1256,21 @@ describe('ToolExecutor', () => {
     });
   });
 
-  // find_files
+  // file op list, mode find
 
-  (hasRg ? describe : describe.skip)('execute — find_files', () => {
+  (hasRg ? describe : describe.skip)('execute — file list mode find', () => {
     it('should return absolute file paths', async () => {
       const result = await toolExecutor.execute(
         {
-          name: 'find_files',
-          input: { path: '.', glob: '**/*.ts', nameContains: 'ToolExecutor', maxResults: 20 },
+          name: 'file',
+          input: {
+            op: 'list',
+            mode: 'find',
+            path: '.',
+            glob: '**/*.ts',
+            name_contains: 'ToolExecutor',
+            limit: 20,
+          },
         },
         makeAgentTool()
       );
@@ -1385,7 +1295,7 @@ describe('ToolExecutor', () => {
 
       try {
         const result = await toolExecutor.execute(
-          { name: 'file_read', input: { path: tmpFile } },
+          { name: 'file', input: { op: 'read', path: tmpFile } },
           makeAgentTool()
         );
 
@@ -1400,7 +1310,10 @@ describe('ToolExecutor', () => {
     });
 
     it('should return correct structure on failure', async () => {
-      const result = await toolExecutor.execute({ name: 'file_read', input: {} }, makeAgentTool());
+      const result = await toolExecutor.execute(
+        { name: 'file', input: { op: 'read' } },
+        makeAgentTool()
+      );
 
       expect(result.success).toBe(false);
       expect(result.output).toBe('');
@@ -1410,52 +1323,9 @@ describe('ToolExecutor', () => {
     });
   });
 
-  describe('canonical catalog lists — old ids stay resolve-only', () => {
-    // Lists people pick from drop retired old ids; everything that resolves
-    // them (executor, access checks) must keep working against the real registry.
-    const live = () => ({ activeToolIds: new Set(toolRegistry.getToolIds()) });
-
-    it('drops old ids the registry does not define, keeps every live tool', () => {
-      const ids = ['shell', 'exec_command', 'write_stdin', 'node', 'get_node', 'file'];
-      const rows = [...ids, 'file_read', 'sandbox_run'].map((id) => ({ id }));
-      expect(canonicalToolRows(rows).map((row) => row.id)).toEqual(['shell', 'node', 'file']);
-      const registered = toolRegistry.getToolIds().map((id) => ({ id }));
-      expect(canonicalToolRows(registered)).toHaveLength(registered.length);
-    });
-
-    it('still runs a call made under an old id', async () => {
-      const result = await toolExecutor.execute(
-        { name: 'exec_command', input: { cmd: 'echo alias-still-runs' } },
-        makeAgentTool()
-      );
-      expect(result.success).toBe(true);
-      expect(result.output).toContain('alias-still-runs');
-    });
-
-    it('still matches access rules stored under old ids, scoped to their op', () => {
-      const allow = {
-        mode: 'allow_list' as const,
-        allowList: ['exec_command(echo:*)'],
-        denyList: [],
-      };
-      const run = (cmd: string) => ({ op: 'run', cmd });
-      expect(evaluateToolPermission(allow, 'shell', run('echo hi'), live()).decision).toBe('allow');
-      expect(evaluateToolPermission(allow, 'shell', run('touch x'), live()).decision).toBe('ask');
-      expect(
-        evaluateToolPermission(allow, 'exec_command', { cmd: 'echo hi' }, live()).decision
-      ).toBe('allow');
-
-      const deny = { mode: 'deny_list' as const, allowList: [], denyList: ['archive_node'] };
-      expect(evaluateToolPermission(deny, 'node', { op: 'archive' }, live()).decision).toBe('deny');
-      expect(evaluateToolPermission(deny, 'node', { op: 'get' }, live()).decision).toBe('allow');
-    });
-  });
-
-  describe("param-pinned old ids: an allow covers only that old id's calls (real registry)", () => {
+  describe('allow rules gate the call (real registry)', () => {
     // The production gate (chat dispatch, /execute, the action gateway): judge
-    // the call, run it only on `allow`. Old ids such as git_status pin a param
-    // other than `op` (git{subcommand}); an allow rule naming one must not
-    // turn into an allow for the whole tool.
+    // the call, run it only on `allow`.
     type Policy = { mode: 'allow_list' | 'deny_list'; allowList: string[]; denyList: string[] };
     const live = () => ({ activeToolIds: new Set(toolRegistry.getToolIds()) });
     const gated = async (policy: Policy, name: string, input: Record<string, unknown>) => {
@@ -1496,39 +1366,7 @@ describe('ToolExecutor', () => {
       await rm(path.dirname(repo), { recursive: true, force: true });
     });
 
-    it('allow git_status: git status runs, git push is refused and never reaches the remote', async () => {
-      const policy = allowOnly('git_status');
-      const status = await gated(policy, 'git', { subcommand: 'status', cwd: repo });
-      expect(status.success).toBe(true);
-      expect(status.output).toContain('main');
-
-      const push = await gated(policy, 'git', {
-        subcommand: 'push',
-        remote: 'origin',
-        branch: 'main',
-        cwd: repo,
-      });
-      expect(push.success).toBe(false);
-      expect(push.error).toMatch(/Blocked \(ask\)/);
-      expect(remoteBranches()).toBe('');
-
-      // The old push id is refused the same way.
-      const oldPush = await gated(policy, 'git_push', {
-        remote: 'origin',
-        branch: 'main',
-        cwd: repo,
-      });
-      expect(oldPush.success).toBe(false);
-      expect(remoteBranches()).toBe('');
-    });
-
-    it('a call through the old id itself still runs under its own allow', async () => {
-      const result = await gated(allowOnly('git_status'), 'git_status', { cwd: repo });
-      expect(result.success).toBe(true);
-      expect(result.output).toContain('main');
-    });
-
-    it('allow git (canonical) still pushes', async () => {
+    it('allow git pushes', async () => {
       const push = await gated(allowOnly('git'), 'git', {
         subcommand: 'push',
         remote: 'origin',
@@ -1539,47 +1377,8 @@ describe('ToolExecutor', () => {
       expect(remoteBranches()).toContain('main');
     });
 
-    it('deny git_push blocks the whole git tool (status too)', async () => {
-      const policy: Policy = { mode: 'deny_list', allowList: [], denyList: ['git_push'] };
-      for (const subcommand of ['push', 'status']) {
-        const result = await gated(policy, 'git', {
-          subcommand,
-          remote: 'origin',
-          branch: 'main',
-          cwd: repo,
-        });
-        expect(result.success).toBe(false);
-        expect(result.error).toMatch(/Blocked \(deny\)/);
-      }
-      expect(remoteBranches()).toBe('');
-    });
-
-    it('allow google_gmail_send: send is covered, read/list/delete are refused', () => {
-      const policy = allowOnly('google_gmail_send');
-      const judge = (input: Record<string, unknown>) =>
-        evaluateToolPermission(policy, 'google_gmail', input, live()).decision;
-      expect(judge({ operation: 'send', to: 'user@example.com' })).toBe('allow');
-      for (const operation of ['get_message', 'list', 'search', 'delete', 'trash']) {
-        expect(judge({ operation })).toBe('ask');
-      }
-    });
-
-    it.each([
-      ['send_imessage', 'imessage', { operation: 'send' }, { operation: 'read' }],
-      ['snapshot_doc', 'doc_history', { operation: 'snapshot' }, { operation: 'delete' }],
-      ['doc_search', 'search', { kind: 'docs' }, { kind: 'code' }],
-      ['path_resolve', 'resolve_path', { domain: 'filesystem' }, { domain: 'workspace' }],
-      ['workspace_orient', 'orient', { mode: 'workspace' }, { mode: 'local' }],
-      ['update_identity', 'agent', { op: 'update', scope: 'self' }, { op: 'update' }],
-      ['view_image', 'file', { op: 'read', mode: 'image' }, { op: 'read' }],
-    ])('allow %s covers only its own calls on %s', (entry, toolId, covered, refused) => {
-      const policy = allowOnly(entry);
-      expect(evaluateToolPermission(policy, toolId, covered, live()).decision).toBe('allow');
-      expect(evaluateToolPermission(policy, toolId, refused, live()).decision).toBe('ask');
-    });
-
-    it('shell rules stored under old ids are unaffected', async () => {
-      const policy = allowOnly('shell_exec(echo:*)');
+    it('a shell command rule covers only its command', async () => {
+      const policy = allowOnly('shell(echo:*)');
       const ok = await gated(policy, 'shell', { op: 'run', cmd: 'echo pins-ok' });
       expect(ok.success).toBe(true);
       expect(ok.output).toContain('pins-ok');

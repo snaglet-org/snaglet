@@ -788,20 +788,3 @@ export async function ensurePostgresBinaries(
 
   return buildPostgresRuntime({ targetRoot: rootDir, log: options.log });
 }
-
-export async function postgresRuntimeSizeBytes(runtime: BinDir): Promise<number> {
-  const rootDir = runtime.rootDir;
-  const pending = [rootDir];
-  let total = 0;
-  while (pending.length > 0) {
-    const current = pending.pop();
-    if (!current) continue;
-    const entry = await stat(current);
-    if (!entry.isDirectory()) {
-      total += entry.size;
-      continue;
-    }
-    for (const name of await readdir(current)) pending.push(path.join(current, name));
-  }
-  return total;
-}

@@ -1,5 +1,5 @@
 /**
- * workspace_list_recent — list most-recently-updated docs/containers.
+ * search sort:recent — list most-recently-updated docs/containers.
  *
  * Joins docs / containers to nodes for the updated_at timestamp (canonical
  * source of truth). Supports time-window, kind, and container-scope filters.
@@ -33,7 +33,7 @@ const handler: ToolHandler = async (rawInput) => {
   const kinds = Array.isArray(input.kinds) && input.kinds.length > 0 ? input.kinds : ['doc'];
   for (const k of kinds) {
     if (k !== 'doc' && k !== 'container') {
-      throw new Error(`workspace_list_recent: invalid kind "${k}" (must be "doc" or "container")`);
+      throw new Error(`search sort:recent: invalid kind "${k}" (must be "doc" or "container")`);
     }
   }
   const includeDocs = kinds.includes('doc');
@@ -43,15 +43,13 @@ const handler: ToolHandler = async (rawInput) => {
   if (input.since !== undefined) {
     const d = new Date(input.since);
     if (Number.isNaN(d.getTime())) {
-      throw new Error(`workspace_list_recent: invalid \`since\`: ${input.since}`);
+      throw new Error(`search sort:recent: invalid \`since\`: ${input.since}`);
     }
     sinceIso = d.toISOString();
   }
 
   if (input.container_id && input.container_path) {
-    throw new Error(
-      'workspace_list_recent: pass either `container_id` or `container_path`, not both'
-    );
+    throw new Error('search sort:recent: pass either `container_id` or `container_path`, not both');
   }
   let scopeContainerId: string | null | undefined;
   if (input.container_id) {
@@ -63,7 +61,7 @@ const handler: ToolHandler = async (rawInput) => {
     } else {
       const resolved = await resolveContainerByPath(p);
       if (!resolved) {
-        throw new Error(`workspace_list_recent: container not found at path "${p}"`);
+        throw new Error(`search sort:recent: container not found at path "${p}"`);
       }
       scopeContainerId = resolved;
     }
@@ -127,7 +125,7 @@ const handler: ToolHandler = async (rawInput) => {
     const result = {
       success: true,
       items: [],
-      message: 'workspace_list_recent: no kinds selected',
+      message: 'search sort:recent: no kinds selected',
     };
     return { output: JSON.stringify(result, null, 2), rawContent: result };
   }
@@ -155,7 +153,7 @@ const handler: ToolHandler = async (rawInput) => {
     parent_id: r.parent_id,
     updated_at: r.updated_at,
     created_at: r.created_at,
-    link: linkForm(r.kind === 'doc' ? 'page' : 'container', r.id, r.title),
+    link: linkForm(r.kind, r.id, r.title),
   }));
 
   const result = {
@@ -166,7 +164,7 @@ const handler: ToolHandler = async (rawInput) => {
     since: sinceIso,
     container_id: scopeIsSet ? scopeContainerId : undefined,
     items,
-    message: `workspace_list_recent: ${items.length} item(s)`,
+    message: `search sort:recent: ${items.length} item(s)`,
   };
   return { output: JSON.stringify(result, null, 2), rawContent: result };
 };

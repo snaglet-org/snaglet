@@ -4,7 +4,7 @@
  *
  * An agent parks its run on the user in two ways: a tool-permission prompt
  * (SocketService/confirmation.ts, both `approval` and `allow_list` modes) and
- * a Triage question (`get_clarification`, SocketService/clarification.ts).
+ * a Triage question (`ask`, SocketService/clarification.ts).
  * The prompt renders in the thread, which nobody sees unless that thread is
  * open, and a subagent helper's thread is hidden. So each ask also lands in
  * the notification feed (clicking it opens the thread, and session:resume
@@ -179,7 +179,7 @@ function describeQuestions(request: ClarificationRequest): string | null {
   return `${snippet(first, ASK_PREVIEW_CHARS - suffix.length)}${suffix}`;
 }
 
-/** Announce a parked Triage (`get_clarification`) question form. */
+/** Announce a parked Triage (`ask`) question form. */
 export function notifyClarificationAsk(input: ClarificationAskInput): AskNotification {
   return openAsk(`clarify:${input.threadId}:${input.callId}`, async () => ({
     // `mention`: the notification types are mirrored by a DB CHECK

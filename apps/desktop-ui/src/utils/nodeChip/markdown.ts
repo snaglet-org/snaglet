@@ -47,11 +47,7 @@ export const chipHrefForNode = (node: NodeChipData): string => {
   if (node.kind === 'agent') return node.id;
   // Listing message here keeps the `message-<id>` form intact instead of
   // falling through to `message:<…>`.
-  if (
-    /^(?:doc|thread_summary|thread|container|project|post|memory|tool|message|image|sketch)-/.test(
-      node.id
-    )
-  ) {
+  if (/^(?:doc|thread_summary|thread|container|project|memory|tool|message|image)-/.test(node.id)) {
     return node.id;
   }
   return `${KIND_TO_SCHEME[node.kind]}:${node.id}`;

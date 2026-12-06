@@ -4,7 +4,7 @@ import { visit, SKIP } from 'unist-util-visit';
 import { INCLUDABLE_KINDS, parseNodeRef } from './nodeRef';
 
 /**
- * True for images that render as block elements: includes (`doc-…`, `page:…`
+ * True for images that render as block elements: includes (`doc-…`, `doc:…`
  * → `TransclusionBlock`) and stored images (`image-…` → `StoredImagePreview`,
  * whose loading and error states are `<div>`s). Both must leave the `<p>`,
  * since a `<div>` inside a `<p>` is invalid and React flags it.
@@ -33,7 +33,7 @@ function isLiftableChild(node: PhrasingContent): boolean {
 }
 
 /**
- * Lift block-rendering images (`![](doc-…)`, `![](page:…)`, `![](image-…)`)
+ * Lift block-rendering images (`![](doc-…)`, `![](doc:…)`, `![](image-…)`)
  * out of their paragraphs: a lone image replaces the paragraph, otherwise the
  * paragraph is split around it. Also lifts an include out of a setext heading
  * (`![](doc-x)` followed by `---`), which would otherwise swallow it.

@@ -142,8 +142,11 @@ export function createChipEditorProps(config: ChipEditorPropsConfig): EditorProp
         if (!mentionStateRef.current) return false;
         return mentionSearchRef.current?.handleKeyDown?.(event as KeyboardEvent) ?? false;
       },
-      blur: () => {
+      blur: (view) => {
         window.setTimeout(() => {
+          // The editor can be destroyed inside the delay (its pane closed, or
+          // a test ended); there are no menus left to close then.
+          if (view.isDestroyed) return;
           setMentionState(null);
           setSlashState(null);
         }, 120);

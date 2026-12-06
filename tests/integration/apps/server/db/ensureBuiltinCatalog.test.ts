@@ -117,6 +117,36 @@ describe('ensureBuiltinCatalog — boot-invariant catalog healing (real DB)', ()
     expect(after).toEqual(before);
   });
 
+  it('renames the google provider card to Gemini on a database that still says Google, keeping its id', async () => {
+    const providerName = async (client: Pick<DbClient, 'query'>): Promise<string | undefined> => {
+      const { rows } = await client.query<{ name: string }>(
+        `SELECT name FROM public.providers WHERE id = 'google'`
+      );
+      return rows[0]?.name;
+    };
+
+    await expect(
+      transaction(async (client) => {
+        // An install from before the rename: the row exists under the old name.
+        await client.query(`UPDATE public.providers SET name = 'Google' WHERE id = 'google'`);
+        const modelsBefore = await tableCount(client, 'models');
+
+        // No row was missing, so the heal reports nothing restored.
+        expect(await ensureBuiltinCatalog(client)).toBe(false);
+
+        expect(await providerName(client)).toBe('Gemini');
+        expect(await tableCount(client, 'models')).toBe(modelsBefore);
+        // The Workspace integration keeps its own name.
+        const { rows: workspace } = await client.query<{ name: string }>(
+          `SELECT name FROM public.providers WHERE id = 'google-workspace'`
+        );
+        expect(workspace[0]?.name).toBe('Google Workspace');
+
+        throw new RollbackSentinel();
+      })
+    ).rejects.toBeInstanceOf(RollbackSentinel);
+  });
+
   it('skips reseeding (and never touches the DB beyond the pending check) when migrations are pending', async () => {
     const queried: string[] = [];
     // Minimal fake DbClient: `pendingMigrationCount` only ever calls

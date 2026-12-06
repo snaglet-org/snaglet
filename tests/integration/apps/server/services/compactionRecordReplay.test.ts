@@ -15,7 +15,6 @@ jest.mock('@server/services/WebSocketService', () => ({
 import { getDb, Messages, Threads, Users } from '@snaglet/db';
 import { Agents } from '@snaglet/db/tables/agents';
 import { Runs } from '@snaglet/db/tables/runs';
-import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
 import { buildReplayPayload } from '@server/services/SocketService/handlers/chatPhases/replayLoader';
 import { saveCompaction } from '@server/services/summary/compactionRecord';
@@ -162,34 +161,6 @@ describe('compaction record applied by the real replay', () => {
     const first = text(after.messages[0]!);
     expect(first).toContain('Second fold: line three.');
     expect(first).not.toContain('A digest that covers everything.');
-  });
-
-  it('applies a fold saved as an activity row', async () => {
-    const LEGACY_AGENT = `agent-${PREFIX}-legacy`;
-    await Agents.create({ id: LEGACY_AGENT, name: `${PREFIX}-legacy-agent` });
-    try {
-      const before = await buildReplayPayload(THREAD_ID, LEGACY_AGENT);
-      await AgentActivityLog.logActivity({
-        agentId: LEGACY_AGENT,
-        runId: RUN_ID,
-        actionType: 'tool_call',
-        triggerType: 'cron',
-        tool: 'compaction_summary',
-        toolOutput: {
-          through: before.units[0]!.key,
-          summary: 'Legacy fold: line one.',
-          folded_units: 1,
-        },
-      });
-      const after = await buildReplayPayload(THREAD_ID, LEGACY_AGENT);
-      expect(text(after.messages[0]!)).toContain('Legacy fold: line one.');
-      expect(after.messages.slice(1).map(text).join('\n')).not.toContain('plain user line 1');
-    } finally {
-      await getDb().query(`DELETE FROM public.agent_activity_log WHERE agent_id = $1`, [
-        LEGACY_AGENT,
-      ]);
-      await getDb().query(`DELETE FROM public.agents WHERE id = $1`, [LEGACY_AGENT]);
-    }
   });
 
   it('leaves another agent’s replay whole, and never replays the record as a tool call', async () => {

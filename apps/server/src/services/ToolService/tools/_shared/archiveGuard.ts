@@ -33,7 +33,7 @@ class ArchivedNodeError extends Error {
   constructor(nodeId: string) {
     super(
       `Node ${nodeId} is archived and cannot be mutated. ` +
-        `Pass allow_archived: true to override, or restore it first with workspace_restore_node.`
+        `Pass allow_archived: true to override, or restore it first with node op:restore.`
     );
     this.name = 'ArchivedNodeError';
     this.nodeId = nodeId;

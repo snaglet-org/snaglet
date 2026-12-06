@@ -148,7 +148,7 @@ beforeAll(async () => {
   await cleanup();
   await ensureBuiltinCatalog(await getDbClient());
   // `ensureBuiltinCatalog` seeds providers/models/mcp_servers only — the
-  // `tools` table (memory_store included) is populated by the separate
+  // `tools` table (memory included) is populated by the separate
   // registry-sync boot step (index.ts), reproduced here.
   await toolRegistry.load();
   await toolRegistry.syncToDatabase();
@@ -238,15 +238,14 @@ describe('crash-recovery baseline (current behavior — resume does not exist)',
     const memoryTool = await Tools.findById('memory');
     expect(memoryTool).not.toBeNull();
 
-    // Real ToolExecutor.execute → real memory_store handler → real
+    // Real ToolExecutor.execute → real memory handler → real
     // MemoryService.store → real Memories.create, exactly as toolDispatch.ts
     // invokes it (same context/runWithRunContext shape).
     const execResult = await runWithRunContext({ threadId: THREAD_C, runId }, () =>
       toolExecutor.execute(
         {
-          // An old alias, resolved to memory(op:create) by the executor.
-          name: 'memory_store',
-          input: { key: 'crash-c-lesson', content: 'lesson learned mid-turn' },
+          name: 'memory',
+          input: { op: 'create', key: 'crash-c-lesson', content: 'lesson learned mid-turn' },
         },
         { agentId: AGENT_ID, tool: memoryTool!, settings: {}, requiresConfirmation: false },
         { agentId: AGENT_ID, threadId: THREAD_C }
@@ -262,8 +261,8 @@ describe('crash-recovery baseline (current behavior — resume does not exist)',
       runId,
       actionType: 'tool_call',
       triggerType: 'chat_nudge',
-      reason: 'Tool call: memory_store',
-      tool: 'memory_store',
+      reason: 'Tool call: memory',
+      tool: 'memory',
       toolInput: { key: 'crash-c-lesson', content: 'lesson learned mid-turn' },
       toolOutput: { output: execResult.output },
       durationMs: execResult.durationMs,
@@ -279,7 +278,7 @@ describe('crash-recovery baseline (current behavior — resume does not exist)',
     const activity = await AgentActivityLog.getByRunId(runId);
     expect(activity).toHaveLength(1);
     expect(activity[0]!.actionType).toBe('tool_call');
-    expect(activity[0]!.tool).toBe('memory_store');
+    expect(activity[0]!.tool).toBe('memory');
 
     await expectNoResumeAfterRecovery(THREAD_C, runId);
 

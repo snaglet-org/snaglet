@@ -1,12 +1,5 @@
-import { describe, expect, it, jest, beforeEach } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { isEmbeddableMessage } from '@server/services/embedding/messageEligibility';
-
-const query = jest.fn<(...args: unknown[]) => Promise<unknown>>();
-jest.mock('@snaglet/db/db', () => ({ getDb: () => ({ query }) }));
-import {
-  auditInjectedMessageEmbeddings,
-  removeInjectedMessageEmbeddings,
-} from '@server/services/embedding/injectedMessageCleanup';
 
 describe('message eligibility', () => {
   const ordinary = {
@@ -54,25 +47,5 @@ describe('message eligibility', () => {
         metadata: { event_kind: 'agent_run_ended' },
       })
     ).toBe(false);
-  });
-});
-
-describe('reviewed historical cleanup', () => {
-  beforeEach(() => query.mockReset());
-  it('audits without deleting', async () => {
-    query.mockResolvedValue({ rows: [{ node_id: 'message-example', chunks: 2 }] });
-    expect(await auditInjectedMessageEmbeddings()).toHaveLength(1);
-    expect(query.mock.calls[0][0]).not.toContain('DELETE');
-  });
-  it('does nothing without reviewed IDs', async () => {
-    expect(await removeInjectedMessageEmbeddings([])).toBe(0);
-    expect(query).not.toHaveBeenCalled();
-  });
-  it('limits deletion to reviewed IDs and rechecks eligibility', async () => {
-    query.mockResolvedValue({ rowCount: 2 });
-    expect(await removeInjectedMessageEmbeddings(['message-example'])).toBe(2);
-    expect(query.mock.calls[0][0]).toContain('USING public.messages m');
-    expect(query.mock.calls[0][0]).toContain('injected_during_run');
-    expect(query.mock.calls[0][1]).toEqual([['message-example']]);
   });
 });

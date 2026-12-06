@@ -42,14 +42,11 @@ import {
 import { AuthenticatedImageContent } from '@desktop/components/AuthenticatedImageContent';
 import styles from './ChipNodeView.module.scss';
 
-/** Map a chip `kind` to the preview modal's `WikiNodeKind`, where a doc is
- *  `page`. Returns null for kinds the modal can't render. */
+/** Map a chip `kind` to the preview modal's `WikiNodeKind`, returning null for kinds the modal can't render. */
 function toWikiKind(kind: string): WikiNodeKind | null {
-  if (kind === 'doc') return 'page';
   const allowed: WikiNodeKind[] = [
-    'page',
+    'doc',
     'container',
-    'library_node',
     'thread',
     'thread_summary',
     'message',
@@ -142,7 +139,7 @@ export const ChipNodeView: FC<NodeViewProps> = ({
   const { copied, copy } = useChipCopy();
   const nodeSelected = useChipNodeSelected(editor, getPos);
   // The modal takes `parseNodeRef`'s id: `doc-abc-123` stays as-is,
-  // `page:uuid` becomes `uuid`.
+  // `doc:uuid` becomes `uuid`.
   const parsedRef = parseNodeRef(href);
   const previewId = parsedRef?.id ?? href;
   const anchor = parsedRef?.anchor;

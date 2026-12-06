@@ -36,10 +36,9 @@ and `write` refuses `cmd`, so each op only takes its own fields.
 Tool-access rules apply to `write` too: every line it would submit (including text left
 unfinished by earlier writes) is checked like a `run` command, so a denied command stays
 denied when typed into a session, and under an allow list each typed line needs an allow
-rule. A bare `write_stdin` or `shell` allow trusts all typed input; deny rules still apply.
-A deny that names a command (`shell_exec(rm:*)`, `write_stdin(rm:*)`, …) applies to every
-shell op, both `run` and `write`, because it is about the command. Bare denies and every
-allow stay scoped to their own op.
+rule. A bare `shell` allow trusts all typed input; deny rules still apply.
+A deny that names a command (`shell(rm:*)`) applies to every shell op, both `run` and
+`write`, because it is about the command.
 
 A command deny rule is checked against every command a line would run (each part of a chain,
 `$(…)`, `sh -c '…'`, a program given by path or after `sudo`), and a write is read as one
@@ -48,10 +47,6 @@ cannot check, such as one whose program is in a variable, is refused with the re
 command is refused, do not rephrase it to get around the rule; ask the user. One exception: a
 heredoc inside `$(…)`, backticks or `<(…)` is always refused, so give that text to the program
 directly, as in `git commit -F - <<'EOF'` or `gh pr create --body-file - <<'EOF'`.
-
-These ids work as aliases: `exec_command` → `run`, `shell_exec` → `run`
-(`command` → `cmd`, `cwd` → `workdir`, and it still waits for the command to finish),
-`write_stdin` → `write`.
 
 ## Direct commands vs. script orchestration
 

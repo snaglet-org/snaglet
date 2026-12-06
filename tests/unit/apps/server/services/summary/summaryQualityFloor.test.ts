@@ -106,7 +106,7 @@ describe('applySummaryQualityFloor', () => {
       'Commits `abc1234` and `def5678` shipped the routing work, recorded as `row-0001`.',
       'The change set the cap:\n```ts\nconst cap = 2048;\n```\nTests passed.',
       'The migration remains **dev only**',
-      'The id field is named `post_id`',
+      'The id field is named `doc_id`',
     ]) {
       expect(applySummaryQualityFloor(text)).toMatchObject({ ok: true });
     }

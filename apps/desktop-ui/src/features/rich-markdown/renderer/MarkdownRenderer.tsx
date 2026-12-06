@@ -28,7 +28,7 @@ import styles from './MarkdownRenderer.module.scss';
 
 /**
  * react-markdown's default transform empties URLs with unknown schemes, which
- * would include node refs like `page:`. Node refs pass through (they render
+ * would include node refs like `doc:`. Node refs pass through (they render
  * as chips, never navigate); everything else gets the default sanitizer.
  */
 function nodeAwareUrlTransform(value: string): string {

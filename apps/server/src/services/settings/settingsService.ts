@@ -122,18 +122,6 @@ export interface SettingsChangeEvent {
   actor: SettingsWriteActor;
 }
 
-/** Select the canonical override first, including when its value is empty. */
-export function selectSettingOverride<T>(
-  def: SettingDef<unknown>,
-  rows: ReadonlyMap<string, T>
-): T | undefined {
-  return rows.has(def.key)
-    ? rows.get(def.key)
-    : def.legacyKey
-      ? rows.get(def.legacyKey)
-      : undefined;
-}
-
 class SettingsService {
   private emitter = new EventEmitter();
 
@@ -149,9 +137,7 @@ class SettingsService {
     const cached = cache.get<T>(ck);
     if (cached !== undefined) return cached;
 
-    const row =
-      (await Settings.read(def.category, def.key)) ??
-      (def.legacyKey ? await Settings.read(def.category, def.legacyKey) : null);
+    const row = await Settings.read(def.category, def.key);
     if (!row) {
       cache.set(ck, def.default);
       return def.default;
@@ -173,9 +159,7 @@ class SettingsService {
    * "use the default" (e.g. `search.table_semantic_default_on`).
    */
   async readOptional<T>(def: SettingDef<T>): Promise<T | null> {
-    const row =
-      (await Settings.read(def.category, def.key)) ??
-      (def.legacyKey ? await Settings.read(def.category, def.legacyKey) : null);
+    const row = await Settings.read(def.category, def.key);
     if (!row) return null;
 
     const parsed = def.schema.safeParse(row.value);
@@ -205,7 +189,7 @@ class SettingsService {
     const out: Record<string, unknown> = {};
 
     for (const def of defs) {
-      const raw = selectSettingOverride(def, rowByKey);
+      const raw = rowByKey.get(def.key);
       if (raw === undefined) {
         out[def.key] = def.default;
         continue;
@@ -223,7 +207,7 @@ class SettingsService {
     // probably leftovers from a setting that was removed — log + include
     // them raw so they don't silently vanish.
     for (const row of rows) {
-      if (!registry.has(category, row.key) && !defs.some((def) => def.legacyKey === row.key)) {
+      if (!registry.has(category, row.key)) {
         logger.warn(`[settings] orphan row ${category}.${row.key} (no registry entry)`);
         out[row.key] = row.value;
       }
@@ -265,8 +249,6 @@ class SettingsService {
    * read. Returns the default for caller convenience.
    */
   async revert<T>(def: SettingDef<T>, actor: SettingsWriteActor = {}): Promise<T> {
-    // Clear the fallback too, so reverting cannot resurrect an old override.
-    if (def.legacyKey) await Settings.remove(def.category, def.legacyKey);
     await Settings.remove(def.category, def.key);
     cache.invalidate(def.category, def.key);
 
@@ -372,17 +354,16 @@ class SettingsService {
     if (!isRecord(def.default)) {
       throw new SettingsEntryError(`${def.category}.${def.key} is not a map-shaped setting`);
     }
-    const fallback = def.legacyKey ? await this.readOptional(def) : null;
     const params = [def.category, def.key] as const;
     // Inline SQL: the Settings model is not transaction-aware, and the lock
     // is what makes concurrent map writes safe.
     const result = await transaction(async (tx) => {
-      if (create || fallback !== null) {
+      if (create) {
         await tx.query(
           `INSERT INTO public.settings (category, key, value, updated_at)
            VALUES ($1, $2, $3::jsonb, now())
            ON CONFLICT (category, key) DO NOTHING`,
-          [...params, JSON.stringify(fallback ?? def.default)]
+          [...params, JSON.stringify(def.default)]
         );
       }
       const { rows } = await tx.query<{ value: unknown }>(

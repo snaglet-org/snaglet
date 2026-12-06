@@ -9,12 +9,7 @@ import type { PoolConfig } from 'pg';
 import { bootstrapIfFresh, pendingMigrationCount } from './migrations';
 import { upgradeManagedDatabase } from './runtime/postgres/startup-upgrade';
 // Re-exported for tools that manage their own DbClient.
-export {
-  bootstrapIfFresh,
-  applyPendingMigrations,
-  pendingMigrationCount,
-  createMigration,
-} from './migrations';
+export { bootstrapIfFresh, applyPendingMigrations, pendingMigrationCount } from './migrations';
 import { isCliEntry } from './db-dirname';
 import { loadEnvFile } from './runtime/load-env';
 import { guardScriptTarget } from './runtime/script-target';
@@ -881,9 +876,6 @@ async function closeDatabaseAfterOpen(opening: Promise<DbClient> | null): Promis
     _databaseSwapFailure = null;
   }
 }
-
-/** Alias kept for callers that close the DB explicitly. */
-export const closeDbClient = closeDatabase;
 
 // BackupAdapter singleton resolved through the active engine. PostgreSQL
 // restore uses a dedicated quiesce/reconnect seam so the runtime and stable

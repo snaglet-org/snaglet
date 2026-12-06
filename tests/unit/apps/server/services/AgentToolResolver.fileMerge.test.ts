@@ -1,7 +1,6 @@
 /**
- * The real file merge, end to end: no alias mock. file_read/list/info/write/
- * edit, apply_patch, diff_files → file(op). A patch is one way to update,
- * bounded by the same path guard as file_edit.
+ * The real file merge, end to end. A patch is one way to update, bounded by
+ * the same path guard as an edit.
  */
 const listResolvableMock = jest.fn();
 const findAgentByIdMock = jest.fn();
@@ -26,7 +25,6 @@ jest.mock('@server/services/McpService', () => ({
 import { resolveAgentTools } from '@server/services/AgentToolResolver';
 import { evaluateToolPermission } from '@server/services/ToolService/lib/toolPermission';
 import fileDefinition from '@server/services/ToolService/tools/files/file/definition';
-import { resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils/toolAliases';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 
@@ -77,7 +75,7 @@ async function advertised(partial: Partial<ToolAccessConfig>): Promise<boolean> 
 const decide = (partial: Partial<ToolAccessConfig>, name: string, input: Record<string, unknown>) =>
   evaluateToolPermission(access(partial), name, input).decision;
 
-describe('file merge with the shipped aliases', () => {
+describe('file merge', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     listResolvableMock.mockResolvedValue([fileRow()]);
@@ -90,30 +88,9 @@ describe('file merge with the shipped aliases', () => {
     expect(OPS).toEqual(['read', 'list', 'info', 'create', 'update', 'diff']);
   });
 
-  it('pins every retired id to exactly one op of file', () => {
-    expect(resolveToolId('file_read')).toMatchObject({ id: 'file', op: 'read' });
-    expect(resolveToolId('file_list')).toMatchObject({ id: 'file', op: 'list' });
-    expect(resolveToolId('file_info')).toMatchObject({ id: 'file', op: 'info' });
-    expect(resolveToolId('file_write')).toMatchObject({ id: 'file', op: 'create' });
-    expect(resolveToolId('file_edit')).toMatchObject({ id: 'file', op: 'update' });
-    expect(resolveToolId('apply_patch')).toMatchObject({ id: 'file', op: 'update' });
-    expect(resolveToolId('diff_files')).toMatchObject({ id: 'file', op: 'diff' });
-    expect(resolveToolId('view_image')).toMatchObject({ id: 'file', op: 'read' });
-    expect(resolveToolId('repo_tree')).toMatchObject({ id: 'file', op: 'list' });
-  });
-
-  it('apply_patch folds input into patch and cannot be redirected', () => {
-    const out = transformToolAliasParams(resolveToolId('apply_patch'), {
-      input: PATCH_A,
-      op: 'create',
-    });
-    expect(out).toMatchObject({ op: 'update', patch: PATCH_A });
-  });
-
-  it('path guard: file_edit(/a/**) bounds a patch touching /b/x', () => {
-    const partial = { mode: 'allow_list' as const, allowList: ['file_edit(/a/**)'] };
+  it('path guard: file(/a/**) bounds a patch touching /b/x', () => {
+    const partial = { mode: 'allow_list' as const, allowList: ['file(/a/**)'] };
     expect(decide(partial, 'file', { op: 'update', patch: PATCH_B })).not.toBe('allow');
-    expect(decide(partial, 'apply_patch', { input: PATCH_B })).not.toBe('allow');
     expect(decide(partial, 'file', { op: 'update', patch: PATCH_A })).toBe('allow');
     expect(decide(partial, 'file', { op: 'update', path: '/a/y', edits: [] })).toBe('allow');
   });
@@ -125,7 +102,6 @@ describe('file merge with the shipped aliases', () => {
     const cases: Array<[string, string, Record<string, unknown>]> = [
       ['create', 'file', createSecret],
       ['create + decoy patch', 'file', { ...createSecret, patch: DECOY }],
-      ['file_write + decoy patch', 'file_write', { path: SECRET, content: 'x', patch: DECOY }],
       [
         'update edits + decoy patch',
         'file',
@@ -149,38 +125,10 @@ describe('file merge with the shipped aliases', () => {
     });
   });
 
-  it('a scoped deny on file_edit refuses a patch into that path', () => {
-    const partial = { mode: 'deny_list' as const, denyList: ['file_edit(/b/**)'] };
+  it('a scoped deny refuses a patch into that path and keeps file advertised', async () => {
+    const partial = { mode: 'deny_list' as const, denyList: ['file(/b/**)'] };
+    expect(await advertised(partial)).toBe(true);
     expect(decide(partial, 'file', { op: 'update', patch: PATCH_B })).toBe('deny');
     expect(decide(partial, 'file', { op: 'update', patch: PATCH_A })).toBe('allow');
-  });
-
-  it('allow: only file_read → reads only', async () => {
-    const partial = { mode: 'allow_list' as const, allowList: ['file_read'] };
-    expect(await advertised(partial)).toBe(true);
-    expect(decide(partial, 'file', { op: 'read', path: '/x' })).toBe('allow');
-    expect(decide(partial, 'file', { op: 'create', path: '/x', content: '' })).toBe('ask');
-  });
-
-  it('deny: only file_write blocks create and keeps reads and updates', async () => {
-    const partial = { mode: 'deny_list' as const, denyList: ['file_write'] };
-    expect(await advertised(partial)).toBe(true);
-    expect(decide(partial, 'file', { op: 'create', path: '/x', content: '' })).toBe('deny');
-    expect(decide(partial, 'file', { op: 'read', path: '/x' })).toBe('allow');
-    expect(decide(partial, 'file', { op: 'update', path: '/x', edits: [] })).toBe('allow');
-  });
-
-  it('file_edit alone can patch (apply_patch is not gated separately)', () => {
-    const partial = { mode: 'allow_list' as const, allowList: ['file_edit'] };
-    expect(decide(partial, 'file', { op: 'update', patch: PATCH_B })).toBe('allow');
-  });
-
-  it('denying every retired id hides file', async () => {
-    expect(
-      await advertised({
-        mode: 'deny_list',
-        denyList: ['file_read', 'file_list', 'file_info', 'file_write', 'file_edit', 'diff_files'],
-      })
-    ).toBe(false);
   });
 });

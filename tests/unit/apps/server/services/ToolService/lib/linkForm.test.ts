@@ -17,12 +17,9 @@ describe('linkForm', () => {
     );
   });
 
-  it('emits the bare-id form for a sketch- prefixed id, with a sketch fallback title', () => {
-    expect(linkForm('sketch', 'sketch-1111111111111-hoznartwp', 'Login wireframe')).toBe(
-      '[Login wireframe](sketch-1111111111111-hoznartwp)'
-    );
-    expect(linkForm('sketch', 'sketch-1111111111111-hoznartwp', null)).toBe(
-      '[Untitled Sketch](sketch-1111111111111-hoznartwp)'
+  it('emits a prefixed image id with its fallback title', () => {
+    expect(linkForm('image', 'image-1111111111111-hoznartwp', null)).toBe(
+      '[Untitled image](image-1111111111111-hoznartwp)'
     );
   });
 

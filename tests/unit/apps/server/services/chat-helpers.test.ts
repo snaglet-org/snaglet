@@ -41,13 +41,13 @@ describe('condenseProcessedToolResults — low pressure keeps everything whole',
     const b = envFile('B');
     const c = envFile('C');
     const msgs = [
-      toolUse('1', 'file_read', { path: '/a/.env.local' }),
+      toolUse('1', 'file', { op: 'read', path: '/a/.env.local' }),
       toolResult('1', a),
       asst('read a'),
-      toolUse('2', 'file_read', { path: '/b/.env.local' }),
+      toolUse('2', 'file', { op: 'read', path: '/b/.env.local' }),
       toolResult('2', b),
       asst('read b'),
-      toolUse('3', 'file_read', { path: '/c/.env.local' }),
+      toolUse('3', 'file', { op: 'read', path: '/c/.env.local' }),
       toolResult('3', c), // most recent
     ];
 
@@ -69,13 +69,13 @@ describe('condenseProcessedToolResults — Tier 2 supersede dedup (always on, ze
   it('collapses older copies of the same target to a pointer; newest stays whole', () => {
     const big = envFile('X', 60);
     const msgs = [
-      toolUse('1', 'file_read', { path: '/x' }),
+      toolUse('1', 'file', { op: 'read', path: '/x' }),
       toolResult('1', big),
       asst('read'),
-      toolUse('2', 'file_read', { path: '/x' }),
+      toolUse('2', 'file', { op: 'read', path: '/x' }),
       toolResult('2', big),
       asst('read again'),
-      toolUse('3', 'file_read', { path: '/x' }),
+      toolUse('3', 'file', { op: 'read', path: '/x' }),
       toolResult('3', big), // newest — protected
     ];
 
@@ -91,10 +91,10 @@ describe('condenseProcessedToolResults — Tier 2 supersede dedup (always on, ze
     const full = envFile('FULL', 60);
     const range = 'lines 1-5 of /x\nPORT=4001\n';
     const msgs = [
-      toolUse('f', 'file_read', { path: '/x' }),
+      toolUse('f', 'file', { op: 'read', path: '/x' }),
       toolResult('f', full),
       asst('read full'),
-      toolUse('r', 'file_read', { path: '/x', start_line: 1, end_line: 5 }),
+      toolUse('r', 'file', { op: 'read', path: '/x', start_line: 1, end_line: 5 }),
       toolResult('r', range), // newest, but narrower
     ];
 
@@ -109,13 +109,17 @@ describe('condenseProcessedToolResults — Tier 2 supersede dedup (always on, ze
     const before = envFile('BEFORE', 60);
     const after = envFile('AFTER', 60);
     const msgs = [
-      toolUse('r1', 'file_read', { path: '/x' }),
+      toolUse('r1', 'file', { op: 'read', path: '/x' }),
       toolResult('r1', before),
       asst('read'),
-      toolUse('e1', 'file_edit', { path: '/x', edits: [{ old_text: 'a', new_text: 'b' }] }),
+      toolUse('e1', 'file', {
+        op: 'update',
+        path: '/x',
+        edits: [{ old_text: 'a', new_text: 'b' }],
+      }),
       toolResult('e1', 'ok edited'),
       asst('edited'),
-      toolUse('r2', 'file_read', { path: '/x' }),
+      toolUse('r2', 'file', { op: 'read', path: '/x' }),
       toolResult('r2', after), // newest, different generation
     ];
 
@@ -133,13 +137,13 @@ describe('condenseProcessedToolResults — Tier 3 pressure shedding (oldest-firs
   const MID = 'B'.repeat(3000);
   const REC = 'C'.repeat(500);
   const build = () => [
-    toolUse('1', 'file_read', { path: '/a' }),
+    toolUse('1', 'file', { op: 'read', path: '/a' }),
     toolResult('1', OLD),
     asst('read a'),
-    toolUse('2', 'file_read', { path: '/b' }),
+    toolUse('2', 'file', { op: 'read', path: '/b' }),
     toolResult('2', MID),
     asst('read b'),
-    toolUse('3', 'file_read', { path: '/c' }),
+    toolUse('3', 'file', { op: 'read', path: '/c' }),
     toolResult('3', REC), // most recent — protected
   ];
 
@@ -169,16 +173,16 @@ describe('condenseProcessedToolResults — Tier 3 pressure shedding (oldest-firs
     expect(resultAt(out, 7)).toBe(REC); // never condensed
   });
 
-  it('preserves verbatim routing when shedding a file_read (no fake DB table)', () => {
+  it('preserves verbatim routing when shedding a file read (no fake DB table)', () => {
     // Pipe-heavy source code — the content-sniffer would mis-read it as a table.
     const code =
       Array.from({ length: 200 }, (_, i) => `  const v${i} = a${i} || b${i} | c${i};`).join('\n') +
       '\n';
     const msgs = [
-      toolUse('1', 'file_read', { path: '/x.ts' }),
+      toolUse('1', 'file', { op: 'read', path: '/x.ts' }),
       toolResult('1', code),
       asst('read'),
-      toolUse('2', 'file_read', { path: '/y.ts' }),
+      toolUse('2', 'file', { op: 'read', path: '/y.ts' }),
       toolResult('2', 'short'),
     ];
 
@@ -205,7 +209,7 @@ describe('condenseProcessedToolResults — Tier 3 pressure shedding (oldest-firs
       toolUse('1', 'database_query', { sql: 'x' }),
       toolResult('1', table),
       asst('got rows'),
-      toolUse('2', 'date_time', {}),
+      toolUse('2', 'get_current_datetime', {}),
       toolResult('2', 'now'),
     ];
 
@@ -230,7 +234,7 @@ describe('condenseProcessedToolResults — error flag vs content sniffing', () =
     };
   }
   const tail = (tag: string) => [
-    toolUse('9', 'file_read', { path: `/${tag}` }),
+    toolUse('9', 'file', { op: 'read', path: `/${tag}` }),
     toolResult('9', 'ok'),
   ];
 
@@ -242,7 +246,7 @@ describe('condenseProcessedToolResults — error flag vs content sniffing', () =
     expect(code.length).toBeGreaterThan(12_000);
     const out = condenseProcessedToolResults(
       [
-        toolUse('1', 'file_read', { path: '/x.ts' }),
+        toolUse('1', 'file', { op: 'read', path: '/x.ts' }),
         toolResult('1', code),
         asst('read'),
         ...tail('a'),
@@ -261,7 +265,7 @@ describe('condenseProcessedToolResults — error flag vs content sniffing', () =
     const run = JSON.stringify({ output: lines.join('\n') });
     const out = condenseProcessedToolResults(
       [
-        toolUse('1', 'exec_command', { cmd: 'jest' }),
+        toolUse('1', 'shell', { op: 'run', cmd: 'jest' }),
         toolResult('1', run),
         asst('ran'),
         ...tail('b'),
@@ -278,7 +282,7 @@ describe('condenseProcessedToolResults — error flag vs content sniffing', () =
     const err = 'cat: /nope: No such file or directory\n' + 'x'.repeat(5000);
     const out = condenseProcessedToolResults(
       [
-        toolUse('1', 'exec_command', { cmd: 'cat /nope' }),
+        toolUse('1', 'shell', { op: 'run', cmd: 'cat /nope' }),
         errorResult('1', err),
         asst('saw'),
         ...tail('c'),
@@ -319,7 +323,7 @@ describe('condenseProcessedToolResults — skill(op:load) results', () => {
       toolUse('1', 'skill', { op: 'load', slug: 'pr-review' }),
       toolResult('1', body),
       asst('loaded'),
-      toolUse('2', 'date_time', {}),
+      toolUse('2', 'get_current_datetime', {}),
       toolResult('2', 'now'),
     ];
     const out = condenseProcessedToolResults(msgs, {

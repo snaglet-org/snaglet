@@ -1,8 +1,6 @@
 /**
- * doc(op) at the MCP boundary. The external surface is exactly what the
- * get_doc, create_doc and edit_doc aliases expose. delete_doc is not curated,
- * so neither its op nor its alias name reaches it.
- * Uses the real alias registry and curation map.
+ * doc(op) at the MCP boundary: get, create and update are external, delete is
+ * not. Uses the real curation map.
  */
 const getDefinitionMock = jest.fn();
 const executeMock = jest.fn();
@@ -57,41 +55,19 @@ describe('McpGatewayService doc(op)', () => {
     ['snaglet_doc', { op: 'get', id: 'doc-1' }],
     ['snaglet_doc', { op: 'create', title: 'T', parent_id: 'container-1' }],
     ['snaglet_doc', { op: 'update', id: 'doc-1', edits: [{ old_text: 'a', new_text: 'b' }] }],
-    ['snaglet_get_doc', { id: 'doc-1' }],
-    ['snaglet_create_doc', { title: 'T', parent_path: '/Snaglet' }],
-    ['snaglet_edit_doc', { doc_id: 'doc-1', edits: [{ old_text: 'a', new_text: 'b' }] }],
+    ['snaglet_doc', { op: 'create', title: 'T', parent_path: '/Snaglet' }],
   ])('allows %s %j', async (name, args) => {
     const result = await call(name, args);
     expect(result.isError).toBeFalsy();
     expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
-  it('runs the old snaglet_edit_doc name as op update with doc_id carried over', async () => {
-    await call('snaglet_edit_doc', { doc_id: 'doc-1', edits: [] });
-    expect(executeMock.mock.calls[0]?.[0]).toEqual({
-      name: 'edit_doc',
-      input: expect.objectContaining({ op: 'update', id: 'doc-1' }),
-    });
-  });
-
   it.each([
     ['snaglet_doc', { op: 'delete', id: 'doc-1' }],
     ['snaglet_doc', { op: 'delete', id: 'doc-1', force: true }],
     ['snaglet_doc', {}],
-    ['snaglet_delete_doc', { id: 'doc-1' }],
-    ['snaglet_workspace_delete_doc', { id: 'doc-1' }],
-    // an old curated name cannot be redirected to delete
-    ['snaglet_edit_doc', { op: 'delete', id: 'doc-1' }],
   ])('refuses %s %j (delete is not external)', async (name, args) => {
     const result = await call(name, args);
-    if (name === 'snaglet_edit_doc') {
-      // the alias pins op update, so the smuggled op never reaches delete
-      expect(executeMock.mock.calls[0]?.[0]).toEqual({
-        name: 'edit_doc',
-        input: expect.objectContaining({ op: 'update' }),
-      });
-      return;
-    }
     expect(result.isError).toBe(true);
     expect(executeMock).not.toHaveBeenCalled();
   });

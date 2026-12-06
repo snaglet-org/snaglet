@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { setActiveDragChip, writeChipDragData } from '@desktop/utils/nodeChip/payload';
 import { shortRunId } from '@desktop/utils/nodeChip/runChip';
-import { canonicalToolName, readToolOp, resolveToolId } from '@snaglet/shared/utils';
+import { readToolOp } from '@snaglet/shared/utils';
 import type { ActivityStep, RunActivity } from '../hooks/types';
 import { activityStepsSignature } from '../hooks/chatStreamHelpers';
 import styles from './MessageRow.module.scss';
@@ -316,37 +316,13 @@ const ToolBundleView: FC<{ steps: ToolCallStep[] }> = ({ steps }) => {
   );
 };
 
-/** Prefix the chat log puts on calls routed through the `action` gateway. */
-const ACTION_PREFIX = 'action__';
-
-/**
- * A logged tool call as people read it: the canonical id, the op a merged tool
- * ran (`shell(op:run)`), plus the alias id when the call was logged under one
- * (`exec_command` reads as `shell`). An alias id pins its op, so a call logged
- * under one shows that op even though its input carries none.
- */
-function displayToolName(
-  name: string,
-  input: Record<string, unknown>
-): { id: string; op: string | null; aliasedFrom: string | null } {
-  const prefix = name.startsWith(ACTION_PREFIX) ? ACTION_PREFIX : '';
-  const bare = name.slice(prefix.length);
-  const shown = canonicalToolName(bare);
-  const op = resolveToolId(bare).op ?? readToolOp(input);
-  return { id: `${prefix}${shown.id}`, op, aliasedFrom: shown.aliasedFrom };
-}
-
 const ToolNameLabel: FC<{ step: ToolCallStep }> = ({ step }) => {
-  const { id, op, aliasedFrom } = displayToolName(step.toolName, step.input);
+  const op = readToolOp(step.input);
   const opLabel = op ? `(op:${op})` : '';
   return (
-    <span
-      className={styles.toolName}
-      title={`${id}${opLabel}${aliasedFrom ? ` (was ${aliasedFrom})` : ''}`}
-    >
-      {id}
+    <span className={styles.toolName} title={`${step.toolName}${opLabel}`}>
+      {step.toolName}
       {opLabel && <span className={styles.toolOp}>{opLabel}</span>}
-      {aliasedFrom && <span className={styles.toolNameWas}>was {aliasedFrom}</span>}
     </span>
   );
 };

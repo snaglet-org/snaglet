@@ -1,7 +1,7 @@
 /**
  * Unit tests for watchConfig — the per-folder indexing gate.
  *
- * `ensureWatchConfig` auto-writes `snaglet.config.json` with embeddings enabled so a
+ * `ensureWatchConfig` auto-writes `snaglet.config.json` with indexing disabled so a
  * user setting a project folder doesn't have to add the gate by hand, but it
  * never clobbers an existing config (an explicit `enabled: false` opt-out is
  * kept) and fails soft when the folder can't be written to. These run
@@ -31,15 +31,15 @@ describe('ensureWatchConfig', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('creates snaglet.config.json with embeddings enabled when absent', async () => {
+  it('creates snaglet.config.json with indexing disabled when absent', async () => {
     expect(await isWatchEnabled(dir)).toBe(false); // no gate yet
 
     const created = await ensureWatchConfig(dir);
     expect(created).toBe(true);
 
     const raw = await readFile(watchConfigPath(dir), 'utf8');
-    expect(JSON.parse(raw)).toEqual({ embeddings: { enabled: true } });
-    expect(await isWatchEnabled(dir)).toBe(true);
+    expect(JSON.parse(raw)).toEqual({ embeddings: { enabled: false } });
+    expect(await isWatchEnabled(dir)).toBe(false);
   });
 
   it('does not overwrite an existing config (keeps an explicit opt-out)', async () => {
@@ -58,25 +58,28 @@ describe('ensureWatchConfig', () => {
     await ensureWatchConfig(dir, 'container-test');
     expect(JSON.parse(await readFile(watchConfigPath(dir), 'utf8'))).toEqual({
       projectId: 'container-test',
-      embeddings: { enabled: true },
+      embeddings: { enabled: false },
     });
   });
 
-  it('adds identity without changing opt-out or custom fields', async () => {
-    await writeFile(
-      watchConfigPath(dir),
-      JSON.stringify({
-        embeddings: { enabled: false, ignorePaths: ['private'] },
+  it.each([true, false])(
+    'adds identity without changing enabled=%s or custom fields',
+    async (enabled) => {
+      await writeFile(
+        watchConfigPath(dir),
+        JSON.stringify({
+          embeddings: { enabled, ignorePaths: ['private'] },
+          custom: 'keep',
+        })
+      );
+      expect(await ensureWatchConfig(dir, 'container-test')).toBe(false);
+      expect(JSON.parse(await readFile(watchConfigPath(dir), 'utf8'))).toEqual({
+        projectId: 'container-test',
+        embeddings: { enabled, ignorePaths: ['private'] },
         custom: 'keep',
-      })
-    );
-    expect(await ensureWatchConfig(dir, 'container-test')).toBe(false);
-    expect(JSON.parse(await readFile(watchConfigPath(dir), 'utf8'))).toEqual({
-      projectId: 'container-test',
-      embeddings: { enabled: false, ignorePaths: ['private'] },
-      custom: 'keep',
-    });
-  });
+      });
+    }
+  );
 
   it.each(['{broken', '[]', 'null', '{"projectId":"container-other"}'])(
     'leaves malformed and claimed configs unchanged: %s',

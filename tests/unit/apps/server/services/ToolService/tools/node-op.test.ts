@@ -1,9 +1,7 @@
 /**
- * node(op). Each op hands its handler exactly the input that alias validates.
- * move and rename are separate ops (so each alias id pins one op and access
- * rules stay op-level); a field belonging to the other op is refused before
- * anything runs. The permission block uses the real alias registry: allow/deny
- * naming move never covers rename and vice versa.
+ * node(op). Each op hands its handler exactly the input it validates. move
+ * and rename are separate ops; a field belonging to the other op is refused
+ * before anything runs.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -46,7 +44,6 @@ jest.mock('@server/services/ToolService/handlers/workspace/renameNode', () => ({
 
 import nodeTool from '@server/services/ToolService/tools/workspace/node/tool';
 import definition from '@server/services/ToolService/tools/workspace/node/definition';
-import { evaluateOpAccess, resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => nodeTool(input, {}, undefined);
 
@@ -152,100 +149,6 @@ describe('node(op:rename)', () => {
       'docs, containers and images, not a thread'
     );
     expect(log).toEqual([]);
-  });
-});
-
-describe('node access rules stay op-level (real alias registry)', () => {
-  const opOf = (oldId: string, params: Record<string, unknown> = {}) =>
-    transformToolAliasParams(resolveToolId(oldId), params).op as string;
-  const MOVE_CALL = 'move';
-  const RENAME_CALL = 'rename';
-  const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-  const denyOnly = (entry: string) => ({ mode: 'deny_list', allowList: [], denyList: [entry] });
-
-  it('old ids pin the split ops', () => {
-    expect(opOf('move')).toBe(MOVE_CALL);
-    expect(opOf('move_container')).toBe(MOVE_CALL);
-    expect(opOf('rename', { new_title: 'T' })).toBe(RENAME_CALL);
-  });
-
-  it.each(['move', 'workspace_move'])('allow %s → move allowed, rename refused', (entry) => {
-    expect(evaluateOpAccess(allowOnly(entry), 'node', MOVE_CALL).decision).toBe('allow');
-    expect(evaluateOpAccess(allowOnly(entry), 'node', RENAME_CALL).decision).not.toBe('allow');
-  });
-
-  it.each(['move_container', 'container_move'])(
-    'allow %s → container moves only; other kinds and rename refused',
-    (entry) => {
-      const as = (kind: string | null) => ({ callParams: { kind } });
-      expect(evaluateOpAccess(allowOnly(entry), 'node', MOVE_CALL, as('container')).decision).toBe(
-        'allow'
-      );
-      for (const kind of [null, 'doc', 'thread']) {
-        expect(evaluateOpAccess(allowOnly(entry), 'node', MOVE_CALL, as(kind)).decision).toBe(
-          'ask'
-        );
-      }
-      expect(
-        evaluateOpAccess(allowOnly(entry), 'node', RENAME_CALL, as('container')).decision
-      ).not.toBe('allow');
-    }
-  );
-
-  it.each(['archive_container', 'container_archive'])(
-    'allow %s → container archives only',
-    (entry) => {
-      expect(
-        evaluateOpAccess(allowOnly(entry), 'node', 'archive', {
-          callParams: { kind: 'container' },
-        }).decision
-      ).toBe('allow');
-      for (const kind of [null, 'node', 'doc']) {
-        expect(
-          evaluateOpAccess(allowOnly(entry), 'node', 'archive', { callParams: { kind } }).decision
-        ).toBe('ask');
-      }
-    }
-  );
-
-  it('kind-scoped old ids still pin kind on the call itself', () => {
-    for (const id of [
-      'move_container',
-      'container_move',
-      'archive_container',
-      'container_archive',
-    ]) {
-      const out = transformToolAliasParams(resolveToolId(id), { id: 'x', kind: 'doc' });
-      expect(out.kind).toBe('container');
-    }
-  });
-
-  it('a pin-less allow next to a kind-scoped one still covers every kind', () => {
-    const access = { mode: 'allow_list', allowList: ['move_container', 'move'], denyList: [] };
-    expect(
-      evaluateOpAccess(access, 'node', MOVE_CALL, { callParams: { kind: 'doc' } }).decision
-    ).toBe('allow');
-  });
-
-  it('a kind-scoped deny stays op-wide (deny never narrows)', () => {
-    for (const kind of ['container', 'doc', null]) {
-      expect(
-        evaluateOpAccess(denyOnly('move_container'), 'node', MOVE_CALL, { callParams: { kind } })
-          .decision
-      ).toBe('deny');
-    }
-  });
-
-  it.each(['rename', 'workspace_rename'])('allow %s → rename allowed, move refused', (entry) => {
-    expect(evaluateOpAccess(allowOnly(entry), 'node', RENAME_CALL).decision).toBe('allow');
-    expect(evaluateOpAccess(allowOnly(entry), 'node', MOVE_CALL).decision).not.toBe('allow');
-  });
-
-  it('deny rename → moves still work; deny move → renames still work', () => {
-    expect(evaluateOpAccess(denyOnly('rename'), 'node', RENAME_CALL).decision).toBe('deny');
-    expect(evaluateOpAccess(denyOnly('rename'), 'node', MOVE_CALL).decision).toBe('allow');
-    expect(evaluateOpAccess(denyOnly('move'), 'node', MOVE_CALL).decision).toBe('deny');
-    expect(evaluateOpAccess(denyOnly('move'), 'node', RENAME_CALL).decision).toBe('allow');
   });
 });
 

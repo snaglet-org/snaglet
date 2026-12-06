@@ -40,7 +40,11 @@ const tmpDirs: string[] = [];
 const containerIds: string[] = [];
 
 async function makeProject(name: string, folderPath: string): Promise<ProjectRow> {
-  const container = await Containers.create({ name: `${name}-c`, category: 'project' });
+  const container = await Containers.create({
+    name: `${name}-c`,
+    fileIndexingEnabled: true,
+    category: 'project',
+  });
   containerIds.push(container.id);
   return Projects.create({ name, containerId: container.id, folderPath });
 }

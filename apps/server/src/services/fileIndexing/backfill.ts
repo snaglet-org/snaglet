@@ -37,6 +37,7 @@ import {
   resolveEmbeddingProvider,
   type EmbeddingProvider,
 } from '@server/services/embedding/EmbeddingProvider';
+import { waitForBackfillMemory } from './backfillMemory';
 import { forgetProjectHashedStats } from './hashedStatCache';
 import { reconcileProject } from './reconcile';
 import {
@@ -79,6 +80,8 @@ async function listProjectMissingEmbeddingCandidates(
 export interface RunProjectBackfillOptions {
   /** Explicit provider for tests/maintenance; defaults to the active model. */
   providerOverride?: EmbeddingProvider;
+  /** Substitute a deterministic pressure reading in tests. */
+  readLowMemory?: (signal: AbortSignal) => Promise<boolean>;
 }
 
 /** Load + validate the project and acquire its exclusive maintenance slot.
@@ -202,7 +205,7 @@ async function executeBackfill(
   markBackfillEmbedding(project.id, { ...progress });
 
   for (const fileId of candidates) {
-    signal.throwIfAborted();
+    await waitForBackfillMemory(signal, options.readLowMemory);
     try {
       const target = await buildEmbeddingTarget('file', fileId);
       if (target) {

@@ -13,17 +13,17 @@ import {
 /**
  * toolResultFormat lets result condensers route by the originating tool's
  * return type. Mis-resolving the tool behind the `action` gateway caused
- * file_read output to be re-rendered as a bogus DB table, so the
+ * file output to be re-rendered as a bogus DB table, so the
  * name-resolution + verbatim classification are worth pinning down.
  */
 describe('resolveEffectiveToolName', () => {
   test('returns the block name for directly-listed (non-action) tools', () => {
-    expect(resolveEffectiveToolName({ name: 'file_read' })).toBe('file_read');
+    expect(resolveEffectiveToolName({ name: 'web_search' })).toBe('web_search');
   });
 
   test('unwraps the real tool id from the action gateway input', () => {
-    expect(resolveEffectiveToolName({ name: 'action', input: { tool: 'File Read' } })).toBe(
-      'file_read'
+    expect(resolveEffectiveToolName({ name: 'action', input: { tool: 'Web Search' } })).toBe(
+      'web_search'
     );
     expect(
       resolveEffectiveToolName({ name: 'action', input: { tool_name: 'Read Multiple Files' } })
@@ -54,14 +54,13 @@ describe('resolveEffectiveToolName', () => {
 
 describe('isVerbatimTextTool', () => {
   test('is true only for verbatim text tools', () => {
-    expect(isVerbatimTextTool('file_read')).toBe(true);
-    expect(isVerbatimTextTool('read_multiple_files')).toBe(true);
+    expect(isVerbatimTextTool('file')).toBe(true);
   });
 
   test('is false for other tools and undefined', () => {
     expect(isVerbatimTextTool('memory')).toBe(false);
     expect(isVerbatimTextTool('database_query')).toBe(false);
-    expect(isVerbatimTextTool('FILE_READ')).toBe(false);
+    expect(isVerbatimTextTool('FILE')).toBe(false);
     expect(isVerbatimTextTool(undefined)).toBe(false);
   });
 
@@ -128,15 +127,11 @@ describe('condenseVerbatimText', () => {
  * must not become a table, and `{"output": "…"}` must not collapse to
  * "[JSON object with 1 key]".
  */
-describe('isVerbatimTextTool keys by canonical id', () => {
-  test('legacy ids follow their canonical tool', () => {
-    for (const id of ['exec_command', 'shell_exec', 'write_stdin', 'file_read', 'shell', 'file']) {
+describe('isVerbatimTextTool keys by tool id', () => {
+  test('covers the text tools', () => {
+    for (const id of ['shell', 'file', 'table', 'search']) {
       expect(isVerbatimTextTool(id)).toBe(true);
     }
-    expect(isVerbatimTextTool('table_read')).toBe(true);
-    expect(isVerbatimTextTool('table_list')).toBe(true); // pins table op read
-    expect(isVerbatimTextTool('table')).toBe(true); // table(op)
-    expect(isVerbatimTextTool('search')).toBe(true);
   });
 });
 
@@ -201,7 +196,7 @@ describe('summarizeToolResultContent', () => {
 
   test('a wrapped shell result is unwrapped and keeps its end generously', () => {
     const body = Array.from({ length: 400 }, (_, i) => `line ${i}`).join('\n') + '\nexit code 1';
-    const out = live(JSON.stringify({ output: body }), 'exec_command');
+    const out = live(JSON.stringify({ output: body }), 'shell');
     expect(out).not.toContain('JSON object');
     expect(out.startsWith('line 0')).toBe(true);
     expect(out.endsWith('exit code 1')).toBe(true);
@@ -209,12 +204,12 @@ describe('summarizeToolResultContent', () => {
     expect(tail.length).toBeGreaterThanOrEqual(head.length);
   });
 
-  test('table_read TSV stays text (it is the agent-facing row data)', () => {
+  test('table TSV stays text (it is the agent-facing row data)', () => {
     const tsv = [
       'id\tname\tstatus',
       ...Array.from({ length: 200 }, (_, i) => `${i}\trow ${i}\tDone`),
     ].join('\n');
-    const out = live(tsv, 'table_read');
+    const out = live(tsv, 'table');
     expect(out).not.toContain('rows returned');
     expect(out.startsWith('id\tname\tstatus')).toBe(true);
   });
@@ -243,21 +238,21 @@ describe('isToolResultError', () => {
     expect(isToolResultError('all good', { toolName: 'shell', isError: true })).toBe(true);
   });
 
-  test('text tools are never judged by content (legacy ids included)', () => {
+  test('text tools are never judged by content', () => {
     const code = "import { getErrorMessage } from '@snaglet/shared/utils';\n";
-    expect(isToolResultError(code, { toolName: 'file_read' })).toBe(false);
+    expect(isToolResultError(code, { toolName: 'file' })).toBe(false);
     expect(
       isToolResultError(JSON.stringify({ output: 'FAIL x.test.ts: 1 failed' }), {
-        toolName: 'exec_command',
+        toolName: 'shell',
       })
     ).toBe(false);
-    expect(isToolResultError('{"error":"boom"}', { toolName: 'table_read' })).toBe(false);
+    expect(isToolResultError('{"error":"boom"}', { toolName: 'table' })).toBe(false);
   });
 
   test('other tools: JSON error envelopes count, even when is_error is false', () => {
     expect(
       isToolResultError('{"success":false,"message":"x"}', {
-        toolName: 'memory_save',
+        toolName: 'memory',
         isError: false,
       })
     ).toBe(true);

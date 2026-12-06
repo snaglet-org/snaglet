@@ -213,7 +213,7 @@ describe('AutomationCreateForm', () => {
     await user.click(thread);
     paste(thread, OTHER_THREAD_ID);
     expect(await screen.findByText("Test Agent A isn't in that thread.")).toBeInTheDocument();
-    expect(thread).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(thread).toHaveAttribute('aria-invalid', 'true'));
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Standup' } });
     await user.click(prompt);
@@ -401,7 +401,7 @@ describe('AutomationCreateForm', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       `Too long: ${4000 + DOC_MARKUP.length} of 4000 characters.`
     );
-    expect(prompt).toHaveAttribute('aria-invalid', 'true');
+    await waitFor(() => expect(prompt).toHaveAttribute('aria-invalid', 'true'));
     expect(create).toBeDisabled();
   });
 });

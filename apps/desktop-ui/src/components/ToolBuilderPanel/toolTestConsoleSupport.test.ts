@@ -57,8 +57,7 @@ describe('explainNestedToolRefusal', () => {
     // Names ghost's allow list and the tools every allow list keeps.
     for (const tool of [
       'table',
-      'thread_send',
-      'thread_read',
+      'thread (send and read)',
       'database_query',
       'get_current_datetime',
     ]) {

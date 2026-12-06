@@ -39,13 +39,7 @@ import {
   toolOpEnum,
 } from '@server/services/ToolService/lib/toolVisibility';
 import { resolveAgentToolPolicy } from '@server/services/ToolService/lib/agentToolPolicy';
-import {
-  getErrorMessage,
-  GUARDED_TOOL_KINDS,
-  resolveToolId,
-  TOOL_OP_PARAM,
-  toolAliasIdsFor,
-} from '@snaglet/shared/utils';
+import { getErrorMessage, GUARDED_TOOL_KINDS, TOOL_OP_PARAM } from '@snaglet/shared/utils';
 
 const NO_ACTIVE_BUILTINS: ReadonlySet<string> = new Set();
 
@@ -161,21 +155,8 @@ function explicitlyListed(
   });
 }
 
-function readToolOverride(
-  overrides: Record<string, ToolOverride>,
-  toolId: string,
-  activeToolIds: ReadonlySet<string> = NO_ACTIVE_BUILTINS
-): ToolOverride {
-  // Prefer the exact stored id while that row exists; otherwise fall back
-  // through alias keys so overrides stored under an alias id still apply.
-  const exact = overrides[toolId];
-  if (exact) return exact;
-  const canonical = resolveToolId(toolId).id;
-  if (overrides[canonical]) return overrides[canonical]!;
-  for (const aliasId of toolAliasIdsFor(canonical)) {
-    if (!activeToolIds.has(aliasId) && overrides[aliasId]) return overrides[aliasId]!;
-  }
-  return {};
+function readToolOverride(overrides: Record<string, ToolOverride>, toolId: string): ToolOverride {
+  return overrides[toolId] ?? {};
 }
 
 /**
@@ -202,8 +183,8 @@ function buildResolved(
   activeToolIds: ReadonlySet<string>,
   trusted: boolean
 ): ResolvedAgentTool {
-  const agentOverride = readToolOverride(agentOverrides, tool.id, activeToolIds);
-  const threadOverride = readToolOverride(threadOverrides, tool.id, activeToolIds);
+  const agentOverride = readToolOverride(agentOverrides, tool.id);
+  const threadOverride = readToolOverride(threadOverrides, tool.id);
   const base = {
     agentId,
     tool,
@@ -228,7 +209,6 @@ function buildResolved(
       op,
       agentOverrides,
       threadOverrides,
-      activeToolIds,
       trusted
     );
   }
@@ -237,17 +217,6 @@ function buildResolved(
     requiresConfirmation: Object.values(opConfirmation).some(Boolean),
     opConfirmation,
   };
-}
-
-/** Alias ids that map to `canonicalId` with this op pinned (and aren't live rows). */
-function opAliasIdsFor(
-  canonicalId: string,
-  op: string,
-  activeToolIds: ReadonlySet<string>
-): string[] {
-  return toolAliasIdsFor(canonicalId).filter(
-    (aliasId) => !activeToolIds.has(aliasId) && resolveToolId(aliasId).op === op
-  );
 }
 
 function definitionDestructiveOps(toolId: string): readonly string[] | undefined {
@@ -274,11 +243,9 @@ function opInheritsAgentFlag(canonicalId: string, op: string): boolean {
 }
 
 /**
- * Ops whose confirmation follows another op of the same tool unless an alias
- * id pinned to the op sets its own flag. shell(op:write) types commands, so a
- * guarded agent that confirms `run` confirms typed input too; an explicit
- * `write_stdin` override still opts typed input out (or in). Polls never ask
- * (see confirmationForCall).
+ * Ops whose confirmation follows another op of the same tool. shell(op:write)
+ * types commands, so a guarded agent that confirms `run` confirms typed input
+ * too. Polls never ask (see confirmationForCall).
  */
 const CONFIRMATION_FOLLOWS_OP: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   shell: { write: 'run' },
@@ -286,27 +253,17 @@ const CONFIRMATION_FOLLOWS_OP: Readonly<Record<string, Readonly<Record<string, s
 
 /**
  * The override flag for one op of a merged tool at one level (thread or
- * agent): the canonical id first (what the UI writes), then any alias id that
- * pins this op. An agent-level canonical flag is skipped for ops it doesn't
- * cover (opInheritsAgentFlag); an alias-id or thread-level flag applies to any op.
+ * agent). An agent-level flag is skipped for ops it doesn't cover
+ * (opInheritsAgentFlag); a thread-level flag applies to any op.
  */
 function opOverrideFlag(
   overrides: Record<string, ToolOverride>,
   canonicalId: string,
   op: string,
-  activeToolIds: ReadonlySet<string>,
   level: 'thread' | 'agent'
 ): boolean | undefined {
-  const skipCanonical = level === 'agent' && !opInheritsAgentFlag(canonicalId, op);
-  if (!skipCanonical) {
-    const flag = overrides[canonicalId]?.requiresConfirmation;
-    if (flag !== undefined) return flag;
-  }
-  for (const aliasId of opAliasIdsFor(canonicalId, op, activeToolIds)) {
-    const flag = overrides[aliasId]?.requiresConfirmation;
-    if (flag !== undefined) return flag;
-  }
-  return undefined;
+  if (level === 'agent' && !opInheritsAgentFlag(canonicalId, op)) return undefined;
+  return overrides[canonicalId]?.requiresConfirmation;
 }
 
 function resolveOpConfirmation(
@@ -314,35 +271,13 @@ function resolveOpConfirmation(
   op: string,
   agentOverrides: Record<string, ToolOverride>,
   threadOverrides: Record<string, ToolOverride>,
-  activeToolIds: ReadonlySet<string>,
   trusted: boolean
 ): boolean {
-  const followsOp = CONFIRMATION_FOLLOWS_OP[canonicalId]?.[op];
-  if (followsOp !== undefined) {
-    // Thread level first (own pin, then the followed op's flag), then agent
-    // level the same way, so a thread override still wins over the agent.
-    const pinned = (overrides: Record<string, ToolOverride>): boolean | undefined => {
-      for (const aliasId of opAliasIdsFor(canonicalId, op, activeToolIds)) {
-        const flag = overrides[aliasId]?.requiresConfirmation;
-        if (flag !== undefined) return flag;
-      }
-      return undefined;
-    };
-    const threadFlag =
-      pinned(threadOverrides) ??
-      opOverrideFlag(threadOverrides, canonicalId, followsOp, activeToolIds, 'thread');
-    if (threadFlag !== undefined) return threadFlag;
-    if (trusted) return false;
-    return (
-      pinned(agentOverrides) ??
-      opOverrideFlag(agentOverrides, canonicalId, followsOp, activeToolIds, 'agent') ??
-      false
-    );
-  }
-  const threadFlag = opOverrideFlag(threadOverrides, canonicalId, op, activeToolIds, 'thread');
+  const flagOp = CONFIRMATION_FOLLOWS_OP[canonicalId]?.[op] ?? op;
+  const threadFlag = opOverrideFlag(threadOverrides, canonicalId, flagOp, 'thread');
   if (threadFlag !== undefined) return threadFlag;
   if (trusted) return false;
-  return opOverrideFlag(agentOverrides, canonicalId, op, activeToolIds, 'agent') ?? false;
+  return opOverrideFlag(agentOverrides, canonicalId, flagOp, 'agent') ?? false;
 }
 
 export interface ResolveAgentToolsOptions {

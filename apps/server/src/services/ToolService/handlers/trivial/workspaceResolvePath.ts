@@ -1,5 +1,5 @@
 /**
- * workspace_resolve_path — thin probe over `resolveNodeByPath` that returns
+ * resolve_path (domain workspace) — thin probe over `resolveNodeByPath` that returns
  * minimal metadata about the resolved container or doc without loading the
  * doc's content. Useful for existence checks and id lookups.
  *
@@ -24,17 +24,17 @@ interface ResolvePathInputShape {
 
 function parseInput(input: unknown): ResolvePathInputShape {
   if (!input || typeof input !== 'object') {
-    throw new Error('workspace_resolve_path: input must be an object');
+    throw new Error('resolve_path: input must be an object');
   }
   const i = input as Record<string, unknown>;
   if (typeof i.path !== 'string' || i.path.trim().length === 0) {
-    throw new Error('workspace_resolve_path: `path` is required and must be a non-empty string');
+    throw new Error('resolve_path: `path` is required and must be a non-empty string');
   }
   if (i.kind !== undefined && i.kind !== 'doc' && i.kind !== 'container') {
-    throw new Error('workspace_resolve_path: `kind` must be "doc" or "container" when provided');
+    throw new Error('resolve_path: `kind` must be "doc" or "container" when provided');
   }
   if (i.strict !== undefined && typeof i.strict !== 'boolean') {
-    throw new Error('workspace_resolve_path: `strict` must be a boolean when provided');
+    throw new Error('resolve_path: `strict` must be a boolean when provided');
   }
   return {
     path: i.path.trim(),
@@ -67,9 +67,7 @@ const handler: ToolHandler = async (input, _settings, _context) => {
     if (!c) {
       // Race / inconsistency: resolver said yes, model says no.
       if (params.strict) {
-        throw new Error(
-          `workspace_resolve_path: container ${resolved.id} disappeared during resolution`
-        );
+        throw new Error(`resolve_path: container ${resolved.id} disappeared during resolution`);
       }
       const out = { found: false as const, path: params.path };
       return { output: JSON.stringify(out, null, 2), rawContent: out };
@@ -91,7 +89,7 @@ const handler: ToolHandler = async (input, _settings, _context) => {
   const d = await Docs.findById(resolved.id);
   if (!d) {
     if (params.strict) {
-      throw new Error(`workspace_resolve_path: doc ${resolved.id} disappeared during resolution`);
+      throw new Error(`resolve_path: doc ${resolved.id} disappeared during resolution`);
     }
     const out = { found: false as const, path: params.path };
     return { output: JSON.stringify(out, null, 2), rawContent: out };

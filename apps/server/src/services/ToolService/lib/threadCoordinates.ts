@@ -2,7 +2,7 @@
  * threadCoordinates — resolve a thread's position in the workspace (its
  * project lineage) plus its participants and routing mode.
  *
- * Shared by the `workspace_orient` tool (on-demand, with recent-nodes
+ * Shared by the `orient` tool (on-demand, with recent-nodes
  * extras) and `resolveRunParams` (ambient injection into the system
  * prompt's Operating-context block). The injection exists so agents do
  * not need a tool round-trip just to learn where they are; orient

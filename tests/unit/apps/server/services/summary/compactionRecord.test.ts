@@ -1,15 +1,11 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { Links } from '@snaglet/db/tables/links';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
 import {
-  COMPACTION_SUMMARY_ACTIVITY_TOOL,
   isSummaryBookkeepingActivity,
   loadLatestCompaction,
-  parseCompactionRecord,
   parseFoldRow,
   saveCompaction,
-  serializeCompactionRecord,
   serializeFoldColumn,
 } from '@server/services/summary/compactionRecord';
 
@@ -23,37 +19,10 @@ const record = {
   foldedUnits: 2,
 };
 
-describe('compaction record', () => {
-  it('round-trips through the activity row output', () => {
-    const output = serializeCompactionRecord(record, 'anthropic/test-model');
-    expect(parseCompactionRecord(output)).toEqual({ ...record, carryForward: null });
-    expect(output).toMatchObject({ model_used: 'anthropic/test-model' });
-  });
-
-  it('keeps the roster carry-forward taken at the fold', () => {
-    const withCarry = { ...record, carryForward: 'Roster: A, B. Mode: all.' };
-    expect(
-      parseCompactionRecord(serializeCompactionRecord(withCarry, 'anthropic/test-model'))
-    ).toEqual(withCarry);
-  });
-
-  it.each([
-    null,
-    undefined,
-    'text',
-    {},
-    { summary: 'x' },
-    { through: { sortId: 'a' }, summary: 'x' },
-    { through: record.through, summary: '' },
-    { through: record.through, summary: 42 },
-  ])('rejects a malformed output %j', (output) => {
-    expect(parseCompactionRecord(output)).toBeNull();
-  });
-
-  it('names its activity tool and marks both summary tools as bookkeeping, not tool calls', () => {
-    expect(COMPACTION_SUMMARY_ACTIVITY_TOOL).toBe('compaction_summary');
-    expect(isSummaryBookkeepingActivity({ tool: 'compaction_summary' })).toBe(true);
+describe('summary bookkeeping activity', () => {
+  it('marks the thread summary tool as bookkeeping, not a tool call', () => {
     expect(isSummaryBookkeepingActivity({ tool: 'thread_summary' })).toBe(true);
+    expect(isSummaryBookkeepingActivity({ tool: 'compaction_summary' })).toBe(false);
     expect(isSummaryBookkeepingActivity({ tool: 'file' })).toBe(false);
     expect(isSummaryBookkeepingActivity({ tool: null })).toBe(false);
   });
@@ -139,23 +108,10 @@ describe('a fold saved as a thread summary', () => {
     ).resolves.toMatchObject({ summaryText: record.summary });
   });
 
-  it('loads the newest fold from thread summaries before looking at the activity log', async () => {
+  it('loads the newest fold from thread summaries', async () => {
     spy(ThreadSummaries, 'getLatestCompaction', async () => ({
       summaryText: record.summary,
       compaction: serializeFoldColumn(record),
-    }));
-    const legacy = spy(AgentActivityLog, 'getLatestByTool', async () => null);
-    expect(await loadLatestCompaction('thread-1', 'test-agent-a')).toEqual({
-      ...record,
-      carryForward: null,
-    });
-    expect(legacy).not.toHaveBeenCalled();
-  });
-
-  it('falls back to a fold saved in the activity log when there is no fold row', async () => {
-    spy(ThreadSummaries, 'getLatestCompaction', async () => null);
-    spy(AgentActivityLog, 'getLatestByTool', async () => ({
-      toolOutput: serializeCompactionRecord(record, 'anthropic/test'),
     }));
     expect(await loadLatestCompaction('thread-1', 'test-agent-a')).toEqual({
       ...record,
@@ -165,7 +121,6 @@ describe('a fold saved as a thread summary', () => {
 
   it("never borrows another agent's fold: an agent with none of its own gets null", async () => {
     spy(ThreadSummaries, 'getLatestCompaction', async () => null);
-    spy(AgentActivityLog, 'getLatestByTool', async () => null);
     expect(await loadLatestCompaction('thread-1', 'test-agent-new')).toBeNull();
     expect((ThreadSummaries as Record<string, unknown>).getLatestThreadCompaction).toBeUndefined();
   });

@@ -87,7 +87,11 @@ describe('settle-before-embed for file content', () => {
       [MODEL_ID, PROVIDER_ID, MODEL_KEY]
     );
     dir = await mkdtemp(path.join(tmpdir(), 'snaglet-fsettle-'));
-    const container = await Containers.create({ name: `fsettle-${RUN}-c`, category: 'project' });
+    const container = await Containers.create({
+      name: `fsettle-${RUN}-c`,
+      fileIndexingEnabled: true,
+      category: 'project',
+    });
     containerId = container.id;
     project = await Projects.create({
       name: `fsettle-${RUN}`,
@@ -188,6 +192,7 @@ describe('settle-before-embed for file content', () => {
       multiDir = await mkdtemp(path.join(tmpdir(), 'snaglet-fsettle-multi-'));
       const container = await Containers.create({
         name: `fsettle-m-${RUN}-c`,
+        fileIndexingEnabled: true,
         category: 'project',
       });
       multiContainerId = container.id;

@@ -109,6 +109,6 @@ it('hands the click to the caller when it wired its own navigation', async () =>
     />
   );
   fireEvent.click(await screen.findByText(`open ${DOC_ID}`));
-  expect(onChipClick).toHaveBeenCalledWith('page', DOC_ID);
+  expect(onChipClick).toHaveBeenCalledWith('doc', DOC_ID);
   expect(screen.queryByTestId('doc-view')).toBeNull();
 });

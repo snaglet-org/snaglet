@@ -18,28 +18,22 @@ import { logger } from '@server/config/logger';
 
 export const WATCH_CONFIG_FILENAME = 'snaglet.config.json';
 
-/** The gate file written for a folder that has none yet. Indexing opt-in is on
- * by default so setting a folder path "just works" without a manual second step. */
-const DEFAULT_WATCH_CONFIG = `${JSON.stringify({ embeddings: { enabled: true } }, null, 2)}\n`;
-
 /** Absolute path to a folder's gate file. */
 export function watchConfigPath(folderPath: string): string {
   return path.join(folderPath, WATCH_CONFIG_FILENAME);
 }
 
 /**
- * Create `folderPath/snaglet.config.json` with embeddings enabled, only if no gate
+ * Create `folderPath/snaglet.config.json` with indexing disabled, only if no gate
  * file exists yet. An existing valid config may gain a projectId, but a
- * deliberate `embeddings.enabled: false` keeps its opt-out. Fail-soft: `wx`
+ * stored indexing choice is left unchanged. Fail-soft: `wx`
  * makes "already exists" a no-op, and other write errors are logged and
  * swallowed (the folder path still saves; indexing stays off). Returns true
  * when this call created the file.
  */
 export async function ensureWatchConfig(folderPath: string, projectId?: string): Promise<boolean> {
   try {
-    const initial = projectId
-      ? `${JSON.stringify({ projectId, embeddings: { enabled: true } }, null, 2)}\n`
-      : DEFAULT_WATCH_CONFIG;
+    const initial = `${JSON.stringify({ projectId, embeddings: { enabled: false } }, null, 2)}\n`;
     await writeFile(watchConfigPath(folderPath), initial, { flag: 'wx' });
     logger.info(`[fileIndexing] wrote default ${WATCH_CONFIG_FILENAME} to ${folderPath}`);
     return true;

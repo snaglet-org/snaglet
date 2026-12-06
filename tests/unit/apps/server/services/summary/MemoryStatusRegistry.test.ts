@@ -1,7 +1,6 @@
 /**
- * MemoryStatusRegistry — D4: skip/failure reasons are recorded and
- * queryable, inactive states log once per thread per boot, and active
- * transitions clear the log latch.
+ * MemoryStatusRegistry: an inactive state logs once per thread+agent per boot,
+ * and an active transition clears the log latch.
  */
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -18,8 +17,6 @@ jest.mock('@server/config/logger', () => ({
 }));
 
 import {
-  getThreadMemoryStatus,
-  listThreadMemoryStatuses,
   resetMemoryStatusRegistryForTests,
   setThreadMemoryStatus,
 } from '@server/services/summary/MemoryStatusRegistry';
@@ -30,40 +27,39 @@ beforeEach(() => {
 });
 
 describe('thread statuses', () => {
-  it('records and reads per-agent status, falling back to the shared slot', () => {
-    setThreadMemoryStatus('t1', null, { state: 'active', providerId: 'ollama', modelId: 'm' });
-
-    expect(getThreadMemoryStatus('t1', 'agent-1')).toMatchObject({
-      state: 'active',
-      providerId: 'ollama',
-    });
-
-    setThreadMemoryStatus('t1', 'agent-1', { state: 'inactive', reason: 'no-credentials' });
-    expect(getThreadMemoryStatus('t1', 'agent-1')).toMatchObject({
-      state: 'inactive',
-      reason: 'no-credentials',
-    });
-    // Shared slot unaffected.
-    expect(getThreadMemoryStatus('t1')).toMatchObject({ state: 'active' });
-  });
-
-  it('lists all statuses for a thread', () => {
-    setThreadMemoryStatus('t1', 'a1', { state: 'active', providerId: 'p', modelId: 'm' });
-    setThreadMemoryStatus('t1', 'a2', { state: 'inactive', reason: 'quality-floor' });
-    setThreadMemoryStatus('t2', 'a3', { state: 'active' });
-
-    const list = listThreadMemoryStatuses('t1');
-    expect(list).toHaveLength(2);
-    expect(list.map((e) => e.agentId).sort()).toEqual(['a1', 'a2']);
-  });
-
   it('logs inactive once per thread+agent per boot; active clears the latch', () => {
     setThreadMemoryStatus('t1', 'a1', { state: 'inactive', reason: 'no-credentials' });
     setThreadMemoryStatus('t1', 'a1', { state: 'inactive', reason: 'no-credentials' });
     expect(info).toHaveBeenCalledTimes(1);
 
-    setThreadMemoryStatus('t1', 'a1', { state: 'active', providerId: 'p', modelId: 'm' });
-    setThreadMemoryStatus('t1', 'a1', { state: 'inactive', reason: 'daily-cap-reached' });
+    setThreadMemoryStatus('t1', 'a1', { state: 'active' });
+    setThreadMemoryStatus('t1', 'a1', { state: 'inactive', reason: 'quality-floor' });
     expect(info).toHaveBeenCalledTimes(2); // re-logged after recovery
+  });
+
+  it('writes the thread, agent, reason and detail into the line', () => {
+    setThreadMemoryStatus('t1', 'a1', {
+      state: 'inactive',
+      reason: 'generation-failed',
+      detail: 'timeout',
+    });
+    setThreadMemoryStatus('t2', null, { state: 'inactive' });
+
+    expect(info.mock.calls).toEqual([
+      ['[summary] memory inactive for thread t1 (agent a1): generation-failed — timeout'],
+      ['[summary] memory inactive for thread t2: unknown'],
+    ]);
+  });
+
+  it('keeps a latch per thread and per agent, the agent-less slot apart', () => {
+    setThreadMemoryStatus('t1', 'a1', { state: 'inactive', reason: 'quality-floor' });
+    setThreadMemoryStatus('t1', 'a2', { state: 'inactive', reason: 'quality-floor' });
+    setThreadMemoryStatus('t1', null, { state: 'inactive', reason: 'quality-floor' });
+    setThreadMemoryStatus('t2', 'a1', { state: 'inactive', reason: 'quality-floor' });
+    expect(info).toHaveBeenCalledTimes(4);
+
+    setThreadMemoryStatus('t1', 'a2', { state: 'active' });
+    setThreadMemoryStatus('t1', 'a1', { state: 'inactive', reason: 'quality-floor' });
+    expect(info).toHaveBeenCalledTimes(4);
   });
 });

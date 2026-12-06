@@ -16,9 +16,5 @@ Local files on the host. One tool, six ops:
   - `content`: a full rewrite of `path`. Use only when most of the file changes.
 - `diff`: unified diff of `left` and `right` (each a path or raw text).
 
-Path guards: allow/deny rules with a path specifier (for example `file_edit(/proj/**)`) bound
+Path guards: allow/deny rules with a path specifier (for example `file(/proj/**)`) bound
 `create` and `update`. For a `patch`, every file the patch touches is checked.
-
-These ids work as aliases: `file_read` → `read`, `file_list` → `list`,
-`file_info` → `info`, `file_write` → `create`, `file_edit` → `update`, `apply_patch` →
-`update` (`input` → `patch`), `diff_files` → `diff`.

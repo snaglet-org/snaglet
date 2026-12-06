@@ -1,6 +1,6 @@
 /**
  * Picker search for relation fields that link to Snaglet items (docs, projects,
- * containers, threads, images, Board posts, agents). Only the
+ * containers, threads, images, agents). Only the
  * allowlisted kinds resolve; every result is a live item's id, title and
  * context line.
  */

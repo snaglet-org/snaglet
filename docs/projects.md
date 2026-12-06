@@ -12,11 +12,13 @@ container is a plain folder in the Workspace tree.
 
 ## Linked folders
 
-- Set the folder in the project's **Properties**. Snaglet shows how many files it will index,
-  then indexes them for search and agents. They list under **Files**, with read-only previews of
-  text, Markdown, PDFs and common audio.
-- Linking adds a `snaglet.config.json` to the folder if it has none. Edit it by hand or with
-  **Indexing paths and rules**:
+- Set the folder in the project's **Properties**. The link preview shows the eligible file count.
+  Linking a folder with more than 500 eligible files requires confirmation, even if indexing is off.
+- Linking or switching to a folder without `snaglet.config.json` creates the file with indexing off,
+  even if the previous folder was indexed. Choose **Enable background indexing** in **Properties**
+  to index the new folder. Existing folder settings are preserved, including on an unchanged link.
+  Both the project switch and `embeddings.enabled` must be on to index. Edit file rules by hand
+  or with **Indexing paths and rules**:
 
 ```json
 {
@@ -31,6 +33,10 @@ container is a plain folder in the Workspace tree.
 - `includePaths` is an optional allowlist. `node_modules`, `.git`, build output, lockfiles,
   binaries, media and dotfiles are always skipped.
 - **Disable background indexing** sets `"enabled": false`: indexing pauses, the index stays.
+- A manual folder backfill checks memory before embedding each file. It waits and retries every
+  second under macOS warning or critical pressure, or below 512 MiB available on other systems
+  (also the fallback if the macOS pressure reading is unavailable). You can cancel while it waits;
+  completed embeddings are kept.
 - Unlinking, or deleting `snaglet.config.json`, deletes the index. Your files are never changed.
 - A moved folder is relinked when Snaglet finds exactly one match under your home folder or
   places such as `Projects`, `Desktop` and `Documents`. Otherwise Snaglet pauses indexing and

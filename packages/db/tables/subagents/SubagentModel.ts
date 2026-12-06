@@ -15,12 +15,6 @@
 import { Model } from '@snaglet/db/Model';
 
 export type SubagentStatus = 'running' | 'finished' | 'failed' | 'stopped';
-export const SUBAGENT_STATUSES: readonly SubagentStatus[] = [
-  'running',
-  'finished',
-  'failed',
-  'stopped',
-] as const;
 
 export interface SubagentRow {
   id: string;

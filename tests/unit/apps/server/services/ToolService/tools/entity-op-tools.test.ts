@@ -1,10 +1,8 @@
 /**
  * agent(op), model(op), mcp(op) — entity tools with the verb as `op`.
  *
- * Dispatch: each op hands its handler its alias's input (minus `op`), and a
- * field that belongs only to another op is refused before any handler runs.
- * Permissions use the real alias registry: each alias id pins exactly one op,
- * and ids that also pin a view/scope/operation keep it pinned.
+ * Dispatch: each op hands its handler its input (minus `op`), and a field
+ * that belongs only to another op is refused before any handler runs.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -48,7 +46,6 @@ import modelTool from '@server/services/ToolService/tools/agents/model/tool';
 import modelDefinition from '@server/services/ToolService/tools/agents/model/definition';
 import mcpTool from '@server/services/ToolService/tools/agents/mcp/tool';
 import mcpDefinition from '@server/services/ToolService/tools/agents/mcp/definition';
-import { evaluateOpAccess, resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 beforeEach(() => {
   for (const k of Object.keys(calls)) delete calls[k];
@@ -181,54 +178,5 @@ describe('mcp(op) dispatch', () => {
       /`command` belongs to op/
     );
     expect(calls).toEqual({});
-  });
-});
-
-describe('old ids are op-pinned aliases (real alias registry)', () => {
-  it.each([
-    ['create_agent', 'agent', 'create'],
-    ['get_agent', 'agent', 'get'],
-    ['update_agent', 'agent', 'update'],
-    ['abort_agent_run', 'agent', 'abort'],
-    ['agent_activity', 'agent', 'activity'],
-    ['self_inspect', 'agent', 'get'],
-    ['update_identity', 'agent', 'update'],
-    ['my_activity', 'agent', 'activity'],
-    ['run_history', 'agent', 'activity'],
-    ['agent_recent_activity', 'agent', 'activity'],
-    ['list_models', 'model', 'list'],
-    ['add_model', 'model', 'add'],
-    ['get_providers', 'model', 'list'],
-    ['get_provider_models', 'model', 'list'],
-    ['list_mcp_servers', 'mcp', 'list'],
-    ['add_mcp_server', 'mcp', 'create'],
-    ['update_mcp_server', 'mcp', 'update'],
-  ])('%s → %s op %s, and the op cannot be smuggled', (oldId, id, op) => {
-    const resolution = resolveToolId(oldId);
-    expect(resolution).toMatchObject({ id, op });
-    expect(transformToolAliasParams(resolution, { op: 'archive' }).op).toBe(op);
-  });
-
-  it('keeps the pinned discriminators the old ids carried', () => {
-    const pinned = (id: string, params: Record<string, unknown>) =>
-      transformToolAliasParams(resolveToolId(id), params);
-    expect(pinned('self_inspect', { view: 'record' }).view).toBe('runtime_self');
-    expect(pinned('update_identity', { scope: 'agent' }).scope).toBe('self');
-    expect(pinned('my_activity', {}).view).toBe('self_recent');
-    expect(pinned('run_history', {}).view).toBe('self_history');
-    expect(pinned('agent_recent_activity', {}).view).toBe('agent');
-    expect(pinned('get_providers', {}).operation).toBe('providers');
-    expect(pinned('get_provider_models', {}).operation).toBe('models');
-  });
-
-  it('an allow rule naming an old id grants only its op', () => {
-    const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-    const verdict = (entry: string, tool: string, op: string) =>
-      evaluateOpAccess(allowOnly(entry) as never, tool, op).decision;
-    expect(verdict('get_agent', 'agent', 'get')).toBe('allow');
-    expect(verdict('get_agent', 'agent', 'update')).not.toBe('allow');
-    expect(verdict('get_agent', 'agent', 'archive')).not.toBe('allow');
-    expect(verdict('list_models', 'model', 'list')).toBe('allow');
-    expect(verdict('list_models', 'model', 'add')).not.toBe('allow');
   });
 });

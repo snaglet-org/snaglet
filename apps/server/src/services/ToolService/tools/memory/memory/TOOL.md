@@ -16,7 +16,3 @@ Pick the operation with `op`:
     `update` never creates or blanks a memory.
 - `delete` — remove by `memory_id`, or every memory whose key/content matches
   the substring `query`.
-
-Old ids keep working as aliases pinned to one op: `memory_search`/`memory_recall`
-→ search, `memory_save`/`memory_store` → create, `memory_edit` → update,
-`memory_forget` → delete. Access rules naming an old id cover only that op.

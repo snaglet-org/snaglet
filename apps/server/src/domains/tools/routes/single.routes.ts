@@ -3,25 +3,10 @@ import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { Tools } from '@snaglet/db/tables/tools';
-import { AppError, canonicalToolName } from '@snaglet/shared/utils';
-import { isRetiredToolRow } from '@server/services/ToolService/lib/canonicalToolRows';
+import { AppError } from '@snaglet/shared/utils';
 import { decorateToolRow } from './helpers';
 
 const router = Router();
-
-/**
- * The row to show for `id`. An alias id (e.g. `get_node` in an older chip or
- * link) opens the tool it names (`node`), not the row still stored under the
- * alias. A removal tombstone has no successor and keeps its own row.
- */
-async function findShownTool(id: string) {
-  if (isRetiredToolRow(id)) {
-    const shown = canonicalToolName(id);
-    const successor = shown.aliasedFrom ? await Tools.findById(shown.id) : null;
-    if (successor) return successor;
-  }
-  return Tools.findById(id);
-}
 
 // PATCH /api/tools/:id/enabled — flip per-tool admin policy.
 // This is the durable per-tool visibility flag. Integration availability is
@@ -53,7 +38,7 @@ router.patch(
 router.get(
   '/:id',
   asyncHandler(async (req, res) => {
-    const tool = await findShownTool(req.params.id);
+    const tool = await Tools.findById(req.params.id);
     if (!tool) {
       throw new AppError('Tool not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }

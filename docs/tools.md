@@ -255,7 +255,7 @@ Server paths are relative to `apps/server/src/services/`.
   `ToolService/lib/guardedTools.ts`.
 - Chat asks a person. `/api/tools/execute` with an agent id refuses a call that would ask (403).
 - A hook with no agent runs as a system actor limited to `GHOST_TOOL_ACCESS` (`table`,
-  `thread_send`, `thread_read`, `database_query`).
+  `thread` send and read, `database_query`).
 - Server and UI parse rules with the same code: `packages/shared/utils/toolRules.ts`.
 
 ### MCP servers

@@ -42,12 +42,6 @@ const definition: BuiltinToolDefinition = {
       { op: 'schema', name: 'doc' },
     ],
   },
-  unlisted_params: {
-    tool: {
-      type: 'string',
-      description: 'schema: the retired get_tool_schema spelling of `name`; still accepted.',
-    },
-  },
   sort_order: 6,
 };
 

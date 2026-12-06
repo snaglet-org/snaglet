@@ -8,14 +8,14 @@ rename it, archive or restore it.
 
 ## Ops
 
-| op        | does                                                             | replaces                 |
-| --------- | ---------------------------------------------------------------- | ------------------------ |
-| `get`     | one node by `id`, or a batch existence check over `ids`          | `get_node`, `verify_ids` |
-| `tree`    | the workspace tree as ready-to-paste links                       | `workspace_tree`         |
-| `move`    | move (`parent_id` / `parent_path`) and/or reorder (`sort_order`) | `move`                   |
-| `rename`  | new `title` for a doc, container or image                        | `rename`                 |
-| `archive` | archive a node and its subtree (hard-deleted after 30 days)      | `archive_node`           |
-| `restore` | undo an archive, optionally into `parent_id`                     | `restore_node`           |
+| op        | does                                                             |
+| --------- | ---------------------------------------------------------------- |
+| `get`     | one node by `id`, or a batch existence check over `ids`          |
+| `tree`    | the workspace tree as ready-to-paste links                       |
+| `move`    | move (`parent_id` / `parent_path`) and/or reorder (`sort_order`) |
+| `rename`  | new `title` for a doc, container or image                        |
+| `archive` | archive a node and its subtree (hard-deleted after 30 days)      |
+| `restore` | undo an archive, optionally into `parent_id`                     |
 
 The tool names in the last column work as aliases that pin the op, and their
 parameter names (`node_id`, `new_parent_id`, `new_parent_path`, `new_title`,

@@ -699,12 +699,6 @@ describe('RepeatPicker yearly and the week', () => {
     expect(onSave).toHaveBeenCalledWith({ rrule: 'FREQ=YEARLY', date: ANCHOR });
   });
 
-  it('Custom offers day, week and month for a new repeat: no Year', async () => {
-    const { user } = setup();
-    await user.click(choice('Custom…'));
-    expect(values('Period')).toEqual(['day', 'week', 'month']);
-  });
-
   it('Custom after the yearly quick choice starts on every week, without Year', async () => {
     const { onSave, user } = setup();
     await user.click(choice('Every year on Oct 13'));

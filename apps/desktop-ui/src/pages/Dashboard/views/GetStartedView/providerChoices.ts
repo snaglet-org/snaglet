@@ -83,7 +83,7 @@ export const PROVIDER_CHOICE_GROUPS: readonly ProviderChoiceGroup[] = [
     choices: [
       keyChoice('anthropic', 'Anthropic', 'Claude models'),
       keyChoice('openai', 'OpenAI', 'GPT models'),
-      keyChoice('google', 'Google Gemini', 'Gemini models'),
+      keyChoice('google', 'Gemini', 'Gemini models'),
       keyChoice('mistral', 'Mistral AI', 'Mistral models'),
       keyChoice('deepseek', 'DeepSeek', 'DeepSeek models'),
       keyChoice('xai', 'xAI', 'Grok models'),

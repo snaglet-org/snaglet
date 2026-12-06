@@ -3,10 +3,8 @@ import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
 /**
  * doc(op) — core document CRUD, duplication, comparison, snapshots and conversion.
  *
- * Schema is flat (like `node`): each property says which op reads it. Each old
- * id is an op-pinned alias in toolAliases.ts, so an access rule naming one old
- * id covers exactly its op (allow: edit_doc never grants delete). Only delete
- * is confirm-gated, as delete_doc was.
+ * Schema is flat (like `node`): each property says which op reads it. Only
+ * delete is confirm-gated.
  */
 const definition: BuiltinToolDefinition = {
   id: 'doc',
@@ -22,27 +20,8 @@ const definition: BuiltinToolDefinition = {
     'Their fields, and get/outline/update/create extras (raw, include_archived, validate_only, create_backup, allow_archived, sort_order), are not listed: tool({op:"schema", name:"doc"}) returns them as unlisted_parameters.',
   type: 'builtin',
   tier: 'core',
-  // Per-op destructiveness: only delete is confirm-gated (delete_doc was destructive).
+  // Per-op destructiveness: only delete is confirm-gated.
   destructiveOps: ['delete'],
-  // Old ids stay findable via tool(op:search/schema); each is also an
-  // op-pinned alias in toolAliases.ts.
-  aliases: [
-    'get_doc',
-    'create_doc',
-    'edit_doc',
-    'delete_doc',
-    'duplicate_doc',
-    'diff_doc',
-    'doc_history',
-    'convert_doc_to_container',
-    'workspace_duplicate_doc',
-    'workspace_diff_doc',
-    'workspace_convert_doc_to_container',
-    'snapshot_doc',
-    'list_doc_snapshots',
-    'restore_snapshot',
-    'delete_snapshot',
-  ],
   keywords: [
     'workspace',
     'doc',

@@ -207,6 +207,13 @@ describe('ToolFormatService', () => {
   });
 
   describe('toGeminiTools', () => {
+    type GeminiParams = Record<string, unknown> & {
+      properties: Record<string, Record<string, unknown>>;
+    };
+    const geminiParams = (schema: Record<string, unknown>) =>
+      toGeminiTools([makeToolRow({ parameters_schema: schema })]).functionDeclarations[0]
+        .parameters as GeminiParams;
+
     it('should wrap tools in functionDeclarations', () => {
       const result = toGeminiTools(sampleTools);
 
@@ -222,6 +229,296 @@ describe('ToolFormatService', () => {
     it('should return empty functionDeclarations for no tools', () => {
       const result = toGeminiTools([]);
       expect(result.functionDeclarations).toEqual([]);
+    });
+
+    it('removes keywords Gemini rejects at the root', () => {
+      const params = geminiParams({
+        $schema: 'http://json-schema.org/draft-07/schema#',
+        type: 'object',
+        additionalProperties: false,
+        examples: [{ op: 'search' }],
+        definitions: { thing: { type: 'string' } },
+        properties: { op: { type: 'string', description: 'Operation.' } },
+        required: ['op'],
+      });
+
+      expect(params).toEqual({
+        type: 'object',
+        properties: { op: { type: 'string', description: 'Operation.' } },
+        required: ['op'],
+      });
+    });
+
+    it('removes keywords Gemini rejects nested in properties, items and anyOf', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          filter: {
+            type: 'object',
+            additionalProperties: false,
+            properties: {
+              limit: { type: 'integer', exclusiveMinimum: 0, maximum: 50, multipleOf: 1 },
+            },
+          },
+          rows: {
+            type: 'array',
+            uniqueItems: true,
+            minItems: 1,
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: { id: { type: 'string', examples: ['a'], minLength: 1 } },
+            },
+          },
+          value: {
+            anyOf: [
+              { type: 'string', contentEncoding: 'base64' },
+              { type: 'array', items: { type: 'number', exclusiveMaximum: 10 }, $comment: 'x' },
+            ],
+          },
+        },
+      });
+
+      expect(params.properties).toEqual({
+        filter: {
+          type: 'object',
+          properties: { limit: { type: 'integer', maximum: 50 } },
+        },
+        rows: {
+          type: 'array',
+          minItems: 1,
+          items: { type: 'object', properties: { id: { type: 'string', minLength: 1 } } },
+        },
+        value: {
+          anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'number' } }],
+        },
+      });
+    });
+
+    it('does not mutate the canonical schema', () => {
+      const schema = {
+        type: 'object',
+        additionalProperties: false,
+        examples: [{ id: null }],
+        properties: {
+          id: { type: ['string', 'null'], const: 'x' },
+          rows: { type: 'array', items: { type: 'object', additionalProperties: false } },
+          value: { oneOf: [{ type: 'string' }, { type: 'number' }] },
+        },
+        required: ['id'],
+      };
+      const before = JSON.parse(JSON.stringify(schema));
+
+      geminiParams(schema);
+
+      expect(schema).toEqual(before);
+    });
+
+    it('turns a type list with null into one type plus nullable', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          parent_id: { type: ['string', 'null'], description: 'Parent.' },
+          amount: { type: ['integer', 'number'] },
+        },
+      });
+
+      expect(params.properties.parent_id).toEqual({
+        type: 'string',
+        nullable: true,
+        description: 'Parent.',
+      });
+      expect(params.properties.amount).toEqual({
+        anyOf: [{ type: 'integer' }, { type: 'number' }],
+      });
+    });
+
+    it('keeps enum on strings only and says the allowed values in the description otherwise', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          mode: { type: 'string', enum: ['a', 'b', '', 3] },
+          confirm: { type: 'boolean', enum: [true], description: 'Must confirm.' },
+          level: { type: 'integer', enum: [1, 2] },
+          kind: { enum: ['x', 'y'] },
+          fixed: { const: 'only' },
+        },
+      });
+
+      expect(params.properties).toEqual({
+        mode: { type: 'string', enum: ['a', 'b'] },
+        confirm: { type: 'boolean', description: 'Must confirm. Allowed values: true.' },
+        level: { type: 'integer', description: 'Allowed values: 1, 2.' },
+        kind: { type: 'string', enum: ['x', 'y'] },
+        fixed: { type: 'string', enum: ['only'] },
+      });
+    });
+
+    it('gives every schema a type, falling back to string', () => {
+      const params = geminiParams({
+        properties: {
+          to: { description: 'ref string or {x,y}' },
+          nested: { properties: { a: { type: 'string' } } },
+          list: { items: { type: 'number' } },
+          bare: { type: 'array' },
+          linked: { $ref: '#/definitions/thing' },
+        },
+      });
+
+      expect(params.type).toBe('object');
+      expect(params.properties).toEqual({
+        to: { type: 'string', description: 'ref string or {x,y}' },
+        nested: { type: 'object', properties: { a: { type: 'string' } } },
+        list: { type: 'array', items: { type: 'number' } },
+        bare: { type: 'array', items: { type: 'string' } },
+        linked: { type: 'string' },
+      });
+    });
+
+    it('keeps required and propertyOrdering in step with the properties sent', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: { a: { type: 'string' }, b: true },
+        required: ['a', 'b', 'ghost'],
+        propertyOrdering: ['b', 'a'],
+      });
+
+      expect(params).toEqual({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        required: ['a'],
+        propertyOrdering: ['a'],
+      });
+    });
+
+    it('maps oneOf to anyOf, alone in its schema, and carries the description into branches', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          value: {
+            description: 'Text or count.',
+            oneOf: [{ type: 'string' }, { type: 'integer', description: 'Count.' }],
+          },
+        },
+      });
+
+      expect(params.properties.value).toEqual({
+        anyOf: [
+          { type: 'string', description: 'Text or count.' },
+          { type: 'integer', description: 'Count.' },
+        ],
+      });
+    });
+
+    it('collapses a nullable union to its one real branch', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          start_line: {
+            anyOf: [{ type: 'integer', minimum: 1 }, { type: 'null' }],
+            description: 'First line.',
+            default: null,
+          },
+        },
+      });
+
+      expect(params.properties.start_line).toEqual({
+        type: 'integer',
+        minimum: 1,
+        nullable: true,
+        description: 'First line.',
+        default: null,
+      });
+    });
+
+    it('merges allOf branches into the schema', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: { a: { type: 'string' } },
+        required: ['a'],
+        allOf: [{ properties: { b: { type: 'number' } }, required: ['b'] }],
+      });
+
+      expect(params).toEqual({
+        type: 'object',
+        properties: { a: { type: 'string' }, b: { type: 'number' } },
+        required: ['a', 'b'],
+      });
+    });
+
+    it('folds object-level alternatives into one object and keeps every property', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          patch: { type: 'string' },
+          input: { type: 'string' },
+        },
+        required: ['workdir'],
+        anyOf: [
+          { required: ['patch'], properties: { workdir: { type: 'string' } } },
+          { required: ['input'], properties: { workdir: { type: 'string' } } },
+        ],
+      });
+
+      expect(params).toEqual({
+        type: 'object',
+        properties: {
+          patch: { type: 'string' },
+          input: { type: 'string' },
+          workdir: { type: 'string' },
+        },
+        required: ['workdir'],
+      });
+    });
+
+    it('uses a single items schema for tuple arrays', () => {
+      const params = geminiParams({
+        type: 'object',
+        properties: {
+          pair: { type: 'array', items: [{ type: 'string' }, { type: 'number' }] },
+          one: { type: 'array', items: [{ type: 'string', additionalProperties: false }] },
+        },
+      });
+
+      expect(params.properties.pair.items).toEqual({
+        anyOf: [{ type: 'string' }, { type: 'number' }],
+      });
+      expect(params.properties.one.items).toEqual({ type: 'string' });
+    });
+
+    it('drops constraints of the wrong type or shape', () => {
+      const params = geminiParams({
+        type: 'object',
+        minProperties: 1,
+        properties: {
+          name: { type: 'string', minimum: 1, maxLength: '9', pattern: '^a', format: 'email' },
+          count: { type: 'number', minLength: 2, minimum: 0, maximum: Infinity },
+        },
+      });
+
+      expect(params).toEqual({
+        type: 'object',
+        minProperties: 1,
+        properties: {
+          name: { type: 'string', pattern: '^a', format: 'email' },
+          count: { type: 'number', minimum: 0 },
+        },
+      });
+    });
+
+    it('omits parameters for a tool that takes none', () => {
+      const result = toGeminiTools([
+        makeToolRow({ id: 'a', parameters_schema: {} }),
+        makeToolRow({
+          id: 'b',
+          parameters_schema: { type: 'object', properties: {}, additionalProperties: false },
+        }),
+      ]);
+
+      expect(result.functionDeclarations).toEqual([
+        { name: 'a', description: 'Read a file from disk' },
+        { name: 'b', description: 'Read a file from disk' },
+      ]);
     });
   });
 

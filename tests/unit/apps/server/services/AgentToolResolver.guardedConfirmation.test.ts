@@ -37,8 +37,8 @@ jest.mock('@server/services/McpService', () => ({
 // `merged_thread` stands in for a merged op tool that is destructive on one
 // op only: it declares destructiveOps instead of destructive: true.
 const DEFINITIONS: Record<string, Record<string, unknown>> = {
-  delete_doc: { id: 'delete_doc', destructive: true },
-  get_doc: { id: 'get_doc' },
+  destructive_tool: { id: 'destructive_tool', destructive: true },
+  plain_tool: { id: 'plain_tool' },
   merged_thread: { id: 'merged_thread', destructiveOps: ['delete'] },
 };
 jest.mock('@server/services/ToolService/ToolRegistry', () => ({
@@ -94,8 +94,8 @@ beforeEach(() => {
   listResolvableMock.mockResolvedValue([
     tool('shell', ['run', 'write']),
     tool('file', ['read', 'list', 'info', 'create', 'update', 'diff']),
-    tool('delete_doc'),
-    tool('get_doc'),
+    tool('destructive_tool'),
+    tool('plain_tool'),
     tool('merged_thread', ['get', 'send', 'update', 'delete']),
   ]);
 });
@@ -132,15 +132,15 @@ describe('creation-time guarded overrides resolve as confirming', () => {
     const file = resolved.get('file')!;
     const shell = resolved.get('shell')!;
 
-    // writing ops confirm (aliases file_write / file_edit / apply_patch)
+    // writing ops confirm
     expect(confirmationForCall(file, { op: 'create' })).toBe(true);
     expect(confirmationForCall(file, { op: 'update' })).toBe(true);
     // read-side ops do not confirm
     for (const op of ['read', 'list', 'info', 'diff']) {
       expect(confirmationForCall(file, { op })).toBe(false);
     }
-    // shell: run confirms (aliases shell_exec / exec_command). write follows run when it
-    // types chars (typed lines are commands); a poll (no chars) never asks.
+    // shell: run confirms. write follows run when it types chars (typed lines
+    // are commands); a poll (no chars) never asks.
     expect(confirmationForCall(shell, { op: 'run' })).toBe(true);
     expect(confirmationForCall(shell, { op: 'write', session_id: 1, chars: 'rm -rf x\n' })).toBe(
       true
@@ -148,9 +148,9 @@ describe('creation-time guarded overrides resolve as confirming', () => {
     expect(confirmationForCall(shell, { op: 'write', session_id: 1, chars: '' })).toBe(false);
     expect(confirmationForCall(shell, { op: 'write', session_id: 1 })).toBe(false);
     // destructive-flagged definition rides into the guarded set
-    expect(resolved.get('delete_doc')!.requiresConfirmation).toBe(true);
+    expect(resolved.get('destructive_tool')!.requiresConfirmation).toBe(true);
     // non-guarded, non-destructive tools stay unconfirmed
-    expect(resolved.get('get_doc')!.requiresConfirmation).toBe(false);
+    expect(resolved.get('plain_tool')!.requiresConfirmation).toBe(false);
   });
 
   it('a call with no recognized op falls back to the whole-tool flag (asks)', async () => {
@@ -163,44 +163,21 @@ describe('creation-time guarded overrides resolve as confirming', () => {
     expect(confirmationForCall(file, { op: 'nonsense' })).toBe(true);
   });
 
-  it('an explicit old-id flag still applies to the op it pinned', async () => {
-    const guarded = await withGuardedConfirmationDefaults({
-      file_read: { requiresConfirmation: true },
-      apply_patch: { requiresConfirmation: false },
-    });
-    findAgentByIdMock.mockResolvedValue(agentRow(guarded));
-
-    const file = byId(await resolveAgentTools('agent-1')).get('file')!;
-
-    // file_read: true asks on reads
-    expect(confirmationForCall(file, { op: 'read' })).toBe(true);
-    // the canonical guarded `file` flag outranks an alias flag on a writing op
-    expect(confirmationForCall(file, { op: 'update' })).toBe(true);
-    expect(confirmationForCall(file, { op: 'list' })).toBe(false);
-  });
-
-  it('an old-id flag applies when the agent has no canonical override', async () => {
-    findAgentByIdMock.mockResolvedValue(agentRow({ file_write: { requiresConfirmation: true } }));
-
-    const file = byId(await resolveAgentTools('agent-1')).get('file')!;
-
-    expect(confirmationForCall(file, { op: 'create' })).toBe(true);
-    expect(confirmationForCall(file, { op: 'update' })).toBe(false);
-    expect(confirmationForCall(file, { op: 'read' })).toBe(false);
-  });
-
   it('a thread-level override still wins over the agent-level guarded default', async () => {
     const guarded = await withGuardedConfirmationDefaults(null);
     findAgentByIdMock.mockResolvedValue(agentRow(guarded));
 
     const resolved = byId(
       await resolveAgentTools('agent-1', {
-        threadOverrides: { shell_exec: { requiresConfirmation: false } },
+        threadOverrides: { shell: { requiresConfirmation: false } },
       })
     );
 
-    // a thread override stored under the alias id applies to the op it pinned
     expect(confirmationForCall(resolved.get('shell')!, { op: 'run' })).toBe(false);
+    // typed input follows run
+    expect(
+      confirmationForCall(resolved.get('shell')!, { op: 'write', session_id: 1, chars: 'ls\n' })
+    ).toBe(false);
     // untouched siblings keep the agent-level guarded default
     expect(confirmationForCall(resolved.get('file')!, { op: 'create' })).toBe(true);
   });
@@ -217,28 +194,6 @@ describe('creation-time guarded overrides resolve as confirming', () => {
       confirmationForCall(resolved.get('shell')!, { op: 'write', session_id: 1, chars: 'ls\n' })
     ).toBe(false);
     expect(confirmationForCall(resolved.get('shell')!, { op: 'write', session_id: 1 })).toBe(false);
-  });
-
-  it('an explicit write_stdin override still opts typed input out (run keeps asking)', async () => {
-    const guarded = await withGuardedConfirmationDefaults({
-      write_stdin: { requiresConfirmation: false },
-    });
-    findAgentByIdMock.mockResolvedValue(agentRow(guarded));
-
-    const shell = byId(await resolveAgentTools('agent-1')).get('shell')!;
-
-    expect(confirmationForCall(shell, { op: 'run' })).toBe(true);
-    expect(confirmationForCall(shell, { op: 'write', session_id: 1, chars: 'ls\n' })).toBe(false);
-  });
-
-  it('an explicit write_stdin: true asks on typed input even for a non-guarded agent; polls never ask', async () => {
-    findAgentByIdMock.mockResolvedValue(agentRow({ write_stdin: { requiresConfirmation: true } }));
-
-    const shell = byId(await resolveAgentTools('agent-1')).get('shell')!;
-
-    expect(confirmationForCall(shell, { op: 'run' })).toBe(false);
-    expect(confirmationForCall(shell, { op: 'write', session_id: 1, chars: 'ls\n' })).toBe(true);
-    expect(confirmationForCall(shell, { op: 'write', session_id: 1 })).toBe(false);
   });
 });
 
@@ -295,8 +250,8 @@ describe('per-op destructiveness (destructiveOps)', () => {
 
     const resolved = byId(await resolveAgentTools('agent-1'));
 
-    expect(resolved.get('delete_doc')!.requiresConfirmation).toBe(true);
-    expect(resolved.get('get_doc')!.requiresConfirmation).toBe(false);
+    expect(resolved.get('destructive_tool')!.requiresConfirmation).toBe(true);
+    expect(resolved.get('plain_tool')!.requiresConfirmation).toBe(false);
   });
 });
 
@@ -326,7 +281,7 @@ describe('real merged `thread` definition', () => {
 
     DEFINITIONS.thread = threadDefinition as unknown as Record<string, unknown>;
     try {
-      listResolvableMock.mockResolvedValue([tool('get_doc'), tool('thread', ops)]);
+      listResolvableMock.mockResolvedValue([tool('plain_tool'), tool('thread', ops)]);
       const guarded = await withGuardedConfirmationDefaults(null);
       expect(guarded.thread?.requiresConfirmation).toBe(true);
       findAgentByIdMock.mockResolvedValue(agentRow(guarded));
@@ -368,9 +323,6 @@ const NON_DELETE_DOC_OPS = [
 ];
 
 describe('real merged `doc` definition', () => {
-  // A stored per-agent `tool_overrides.delete_doc` confirmation must keep
-  // gating doc{delete} only, through the shipped op-pinned alias, and a guarded
-  // agent confirms doc{delete} only.
   const withDoc = async (overrides: Record<string, unknown>) => {
     const { default: docDefinition } =
       await import('@server/services/ToolService/tools/docs/doc/definition');
@@ -401,16 +353,12 @@ describe('real merged `doc` definition', () => {
     delete DEFINITIONS.doc;
   });
 
-  it('a stored delete_doc override confirms doc{delete} and nothing else', async () => {
-    const doc = await withDoc({ delete_doc: { requiresConfirmation: true } });
-    expect(confirmationForCall(doc, { op: 'delete' })).toBe(true);
-    for (const op of NON_DELETE_DOC_OPS) {
-      expect(confirmationForCall(doc, { op })).toBe(false);
-    }
-  });
-
   it('a guarded agent (canonical doc flag) confirms doc{delete} only', async () => {
+    const { default: definition } =
+      await import('@server/services/ToolService/tools/docs/doc/definition');
+    DEFINITIONS.doc = definition as unknown as Record<string, unknown>;
     const guarded = await withGuardedConfirmationDefaults(null);
+    expect(guarded.doc?.requiresConfirmation).toBe(true);
     const doc = await withDoc(guarded);
     expect(confirmationForCall(doc, { op: 'delete' })).toBe(true);
     for (const op of NON_DELETE_DOC_OPS) {
@@ -420,10 +368,6 @@ describe('real merged `doc` definition', () => {
 });
 
 describe('real merged `table` definition', () => {
-  // The one stored setting naming a table tool is a per-agent
-  // `tool_overrides.table_delete` confirmation. Through the shipped op-pinned
-  // alias it must keep gating table{delete} only; schema stays unconfirmed,
-  // and a guarded agent confirms table{delete} only.
   const withTable = async (overrides: Record<string, unknown>) => {
     const { default: definition } =
       await import('@server/services/ToolService/tools/tables/table/definition');
@@ -438,14 +382,6 @@ describe('real merged `table` definition', () => {
 
   afterEach(() => {
     delete DEFINITIONS.table;
-  });
-
-  it('a stored table_delete override confirms table{delete} and nothing else', async () => {
-    const table = await withTable({ table_delete: { requiresConfirmation: true } });
-    expect(confirmationForCall(table, { op: 'delete' })).toBe(true);
-    for (const op of ['read', 'write', 'schema']) {
-      expect(confirmationForCall(table, { op })).toBe(false);
-    }
   });
 
   it('a guarded agent (canonical table flag) confirms table{delete} only', async () => {

@@ -53,8 +53,6 @@ describe('buildPriorRunHint', () => {
     expect(hint?.text).toContain('was interrupted or failed (provider timeout)');
     expect(hint?.text).toContain('Before redoing its work, check what it finished');
     expect(hint?.text).toContain('`agent` op `activity`, view "self_history", run_id "run-7"');
-    // run_history is only an alias; the hint names the real tool.
-    expect(hint?.text).not.toContain('run_history');
   });
 
   it.each([['Aborted by timeout'], ['Aborted by watchdog'], ['Server restart']])(

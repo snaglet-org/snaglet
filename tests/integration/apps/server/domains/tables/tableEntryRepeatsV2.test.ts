@@ -30,24 +30,12 @@ import {
   getTableEntry,
   getTableEntryRepeats,
   listTableEntries,
-  getTableRepeats,
   tableEntryRepeatAction,
-  updateTableEntry,
   type RepeatAction,
 } from '@server/domains/tables/tableEntries';
-import { stepTableHistory } from '@server/domains/tables/tableHistory';
-import { tableDateTimeToUtc, tableRepeatToday, userTimeZone } from '@snaglet/shared/utils';
-import { listRepeatsForFields } from '@snaglet/db/tables/table_entries/repeats';
-import {
-  describeAgentTable,
-  readAgentEntries,
-  writeAgentEntries,
-} from '@server/domains/tables/tableAgent';
-import {
-  renderEntries,
-  renderTableDetail,
-  renderWrite,
-} from '@server/services/ToolService/tools/database/_shared/render';
+import { tableDateTimeToUtc } from '@snaglet/shared/utils';
+import { describeAgentTable, writeAgentEntries } from '@server/domains/tables/tableAgent';
+import { renderTableDetail } from '@server/services/ToolService/tools/database/_shared/render';
 
 const USER: Actor = { actorKind: 'user', actorId: 'test-user-repeat-v2', actorName: 'Test User' };
 const TABLE = 'table-1111111111111-repeatv2a';
@@ -158,12 +146,6 @@ async function setup(): Promise<void> {
   }
 }
 
-const undo = () => as(() => stepTableHistory('undo', {}));
-
-async function entry(id: string) {
-  return (await getTableEntry(TABLE, id)).entry;
-}
-
 async function state(id: string) {
   return getTableEntryRepeats(TABLE, id);
 }
@@ -192,23 +174,6 @@ async function caught(action: () => Promise<unknown>) {
   }
   throw new Error('expected a rejection');
 }
-
-async function write(entryId: string, values: Record<string, unknown>) {
-  const current = await getTableEntry(TABLE, entryId);
-  return as(() =>
-    updateTableEntry(TABLE, entryId, {
-      values,
-      expectedRevision: current.entry.revision,
-      schemaVersion: current.schemaVersion,
-    })
-  );
-}
-
-const tallies = async (id: string) =>
-  (await state(id)).log
-    .filter((row) => row.fieldId === ID.day)
-    .map((row) => [row.occurrence, row.kind, row.doneOn])
-    .sort();
 
 describe('repeats (real DB)', () => {
   beforeEach(async () => {

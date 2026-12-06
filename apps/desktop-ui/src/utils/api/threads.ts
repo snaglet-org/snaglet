@@ -168,7 +168,6 @@ function normalizeThreadMessage(raw: unknown): ThreadMessage {
         : String(message.runId ?? message.run_id ?? ''),
     usage: (message.usage as ThreadMessage['usage']) ?? null,
     runError: normalizeRunError(message.runError ?? message.run_error),
-    contextPacks: normalizeContextPacks(message.contextPacks ?? message.context_packs),
     subagentResult: subagentResultFromMetadata(message.metadata),
   };
 }
@@ -244,21 +243,6 @@ export function subagentResultFromBroadcast(
     status,
     ...noticeFields(sub.notice, sub.noticeBy, sub.resumeAt),
   };
-}
-
-/**
- * Normalize the per-agent `contextPacks` map (agentId → pack text) surfaced by
- * the server. Keeps only string values so a malformed payload can't put
- * non-string shapes on the message. Returns null when absent or empty — this is
- * what powers the persisted "injected context" disclosure on reload.
- */
-export function normalizeContextPacks(raw: unknown): ThreadMessage['contextPacks'] {
-  if (!raw || typeof raw !== 'object') return null;
-  const out: Record<string, string> = {};
-  for (const [agentId, pack] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof pack === 'string' && pack.length > 0) out[agentId] = pack;
-  }
-  return Object.keys(out).length > 0 ? out : null;
 }
 
 /**

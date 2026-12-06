@@ -9,7 +9,6 @@ import { resolveAgentTools } from '@server/services/AgentToolResolver';
 import { emitAgentRowChanges } from '@server/realtime/surfaces/agents';
 import type { ToolOverride } from '@snaglet/shared/types';
 import { AppError, unique } from '@snaglet/shared/utils';
-import { canonicalAgentTools } from '@server/services/ToolService/lib/canonicalToolRows';
 
 const router = Router();
 
@@ -35,13 +34,12 @@ async function updateAgentToolAccess(before: AgentRow, patch: UpdateAgentInput):
   );
 }
 
-// GET /api/tools/agent/:agentId — the agent's tools, canonical ids only (an
-// alias id still resolves at call time but is never listed).
+// GET /api/tools/agent/:agentId — the agent's tools.
 router.get(
   '/agent/:agentId',
   asyncHandler(async (req, res) => {
     const tools = await resolveAgentTools(req.params.agentId);
-    sendOk(res, canonicalAgentTools(tools));
+    sendOk(res, tools);
   })
 );
 

@@ -34,11 +34,7 @@ import type {
 } from '@snaglet/shared/types';
 import { logger } from '@server/config/logger';
 import { registry } from '@server/services/settings/registry';
-import {
-  SettingsEntryError,
-  settingsService,
-  selectSettingOverride,
-} from '@server/services/settings/settingsService';
+import { SettingsEntryError, settingsService } from '@server/services/settings/settingsService';
 import { agentSettings } from '@server/services/settings/categories/agent';
 import { pruneOrphanedThreadSummaryModelOverrides } from '@server/services/settings/threadSummaryOverridePrune';
 import type { SettingDef } from '@server/services/settings/defineSetting';
@@ -139,14 +135,7 @@ router.get(
     const rowByKey = new Map(allRows.map((r) => [`${r.category}.${r.key}`, r] as const));
 
     const out: SettingsRegistryRecord[] = defs.map((def) => {
-      const row = selectSettingOverride(
-        {
-          ...def,
-          key: `${def.category}.${def.key}`,
-          legacyKey: def.legacyKey ? `${def.category}.${def.legacyKey}` : undefined,
-        },
-        rowByKey
-      );
+      const row = rowByKey.get(`${def.category}.${def.key}`);
       const isOverridden = Boolean(row);
       return {
         category: def.category,
@@ -176,9 +165,7 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { category, key } = req.params as { category: string; key: string };
     const def = lookupDef(category, key);
-    const row =
-      (await Settings.read(def.category, def.key)) ??
-      (def.legacyKey ? await Settings.read(def.category, def.legacyKey) : null);
+    const row = await Settings.read(def.category, def.key);
     const out: SettingsValueRecord = {
       category,
       key,

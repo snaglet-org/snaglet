@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CHIP_URL_RE, CHIP_PREFIXED_ID_RE } from './helpers';
+import { CHIP_URL_RE, CHIP_PREFIXED_ID_RE, parseChipUrl } from './helpers';
 
 describe('Image chip parsing helpers', () => {
   describe('CHIP_URL_RE', () => {
@@ -11,9 +11,9 @@ describe('Image chip parsing helpers', () => {
     });
 
     it('matches scheme-prefixed doc chip URLs', () => {
-      const match = CHIP_URL_RE.exec('page:doc-456');
+      const match = CHIP_URL_RE.exec('doc:doc-456');
       expect(match).toBeTruthy();
-      expect(match?.[1]).toBe('page');
+      expect(match?.[1]).toBe('doc');
       expect(match?.[2]).toBe('doc-456');
     });
 
@@ -43,10 +43,10 @@ describe('Image chip parsing helpers', () => {
       expect(match?.[2]).toBe('123');
     });
 
-    it('matches prefixed page kind IDs', () => {
-      const match = CHIP_PREFIXED_ID_RE.exec('page-456');
+    it('matches prefixed doc kind IDs', () => {
+      const match = CHIP_PREFIXED_ID_RE.exec('doc-456');
       expect(match).toBeTruthy();
-      expect(match?.[1]).toBe('page');
+      expect(match?.[1]).toBe('doc');
       expect(match?.[2]).toBe('456');
     });
 
@@ -58,7 +58,7 @@ describe('Image chip parsing helpers', () => {
     });
 
     it('does not match scheme-prefixed URLs', () => {
-      const match = CHIP_PREFIXED_ID_RE.exec('page:doc-456');
+      const match = CHIP_PREFIXED_ID_RE.exec('doc:doc-456');
       expect(match).toBeNull();
     });
 
@@ -66,5 +66,18 @@ describe('Image chip parsing helpers', () => {
       const match = CHIP_PREFIXED_ID_RE.exec('https://example.com');
       expect(match).toBeNull();
     });
+  });
+});
+
+describe('parseChipUrl', () => {
+  it.each([
+    ['doc:doc-1111111111111-hoznartwp', 'doc', 'doc-1111111111111-hoznartwp'],
+    ['project:container-1111111111111-hoznartwp', 'project', 'container-1111111111111-hoznartwp'],
+  ])('parses %s', (url, kind, id) => {
+    expect(parseChipUrl(url)).toEqual({ kind, id });
+  });
+
+  it.each(['unknown:doc-456'])('rejects %s', (url) => {
+    expect(parseChipUrl(url)).toBeNull();
   });
 });

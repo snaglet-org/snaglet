@@ -49,10 +49,6 @@ import {
 export const EXPORT_KINDS = ['doc', 'thread', 'image', 'agent_memories', 'container'] as const;
 export type ExportKind = (typeof EXPORT_KINDS)[number];
 
-/** Kinds an external MCP client may export. Agent memories are deliberately
- *  absent — see the tool/projection layer for the reasoning. */
-export const EXTERNAL_EXPORT_KINDS: readonly ExportKind[] = ['doc', 'thread', 'image'];
-
 export interface ExportOptions {
   /** Thread only: write just the newest N messages. Omitted means all. */
   messageLimit?: number;

@@ -75,9 +75,8 @@ const restore: ToolHandler = async (input, _settings, context) =>
   );
 
 /**
- * move and rename are separate ops so every old id pins one op and access
- * rules stay op-level: `allow: move` never grants a rename. Each op runs its
- * own handler, which checks everything before writing.
+ * move and rename are separate ops. Each runs its own handler, which checks
+ * everything before writing.
  */
 const move: ToolHandler = (input, settings, context) => {
   if (input.title !== undefined || input.new_title !== undefined) {

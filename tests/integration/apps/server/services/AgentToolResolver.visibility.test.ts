@@ -118,27 +118,21 @@ describe('AgentToolResolver visibility model', () => {
     await Agents.update(AGENT_ID, { toolAccessAllowList: ['action'] });
 
     await Promise.all([
-      Agents.appendToolAccessAllowList(AGENT_ID, 'file_read'),
-      Agents.appendToolAccessAllowList(AGENT_ID, 'workspace_search'),
+      Agents.appendToolAccessAllowList(AGENT_ID, 'file'),
+      Agents.appendToolAccessAllowList(AGENT_ID, 'search'),
     ]);
 
     const agent = await Agents.findById(AGENT_ID);
     expect(agent?.toolAccessAllowList).toEqual(
-      expect.arrayContaining(['action', 'file_read', 'workspace_search'])
+      expect.arrayContaining(['action', 'file', 'search'])
     );
   });
 
   it('atomically retains concurrent thread grants and inherited deny rules', async () => {
-    const denyList = ['exec_command(rm:*)'];
+    const denyList = ['shell(rm:*)'];
     await Promise.all([
-      ThreadParticipants.grantToolAccess(THREAD_ID, AGENT_ID, 'file_read', ['action'], denyList),
-      ThreadParticipants.grantToolAccess(
-        THREAD_ID,
-        AGENT_ID,
-        'workspace_search',
-        ['action'],
-        denyList
-      ),
+      ThreadParticipants.grantToolAccess(THREAD_ID, AGENT_ID, 'file', ['action'], denyList),
+      ThreadParticipants.grantToolAccess(THREAD_ID, AGENT_ID, 'search', ['action'], denyList),
     ]);
 
     const participant = (await ThreadParticipants.listByThread(THREAD_ID)).find(
@@ -146,7 +140,7 @@ describe('AgentToolResolver visibility model', () => {
     );
     expect(participant?.toolAccessMode).toBe('allow_list');
     expect(participant?.toolAccessAllowList).toEqual(
-      expect.arrayContaining(['action', 'file_read', 'workspace_search'])
+      expect.arrayContaining(['action', 'file', 'search'])
     );
     expect(participant?.toolAccessDenyList).toEqual(denyList);
   });

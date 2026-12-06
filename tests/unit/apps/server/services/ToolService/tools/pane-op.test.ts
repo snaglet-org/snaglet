@@ -1,8 +1,7 @@
 /**
- * pane(op) — get_user_pane_layout (layout) and navigate_user_pane (navigate)
- * as one tool. Each op hands its handler exactly the input that alias takes
- * (minus `op`); navigate's fields on a layout are refused before anything
- * runs; each alias id pins exactly one op.
+ * pane(op) — layout and navigate. Each op hands its handler exactly the input
+ * it takes (minus `op`); navigate's fields on a layout are refused before
+ * anything runs.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -24,7 +23,6 @@ jest.mock('@server/services/ToolService/handlers/workspace/navigatePane', () => 
 
 import paneTool from '@server/services/ToolService/tools/workspace/pane/tool';
 import definition from '@server/services/ToolService/tools/workspace/pane/definition';
-import { evaluateOpAccess, resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => paneTool(input, {}, undefined);
 
@@ -63,31 +61,6 @@ describe('pane(op) dispatch', () => {
     await expect(run({ target: { kind: 'doc', id: 'd' } })).rejects.toThrow('op is required');
     await expect(run({ op: 'open' })).rejects.toThrow('op is required');
     expect(log).toEqual([]);
-  });
-});
-
-describe('pane access rules stay op-level (real alias registry)', () => {
-  const opOf = (oldId: string, params: Record<string, unknown> = {}) =>
-    transformToolAliasParams(resolveToolId(oldId), params).op as string;
-  const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-  const denyOnly = (entry: string) => ({ mode: 'deny_list', allowList: [], denyList: [entry] });
-  const verdict = (access: ReturnType<typeof allowOnly>, op: string) =>
-    evaluateOpAccess(access as never, 'pane', op).decision;
-
-  it.each([
-    ['get_user_pane_layout', 'layout'],
-    ['navigate_user_pane', 'navigate'],
-  ])('%s pins pane op %s', (oldId, op) => {
-    expect(resolveToolId(oldId).id).toBe('pane');
-    expect(resolveToolId(oldId).op).toBe(op);
-    expect(opOf(oldId, { op: op === 'layout' ? 'navigate' : 'layout' })).toBe(op);
-  });
-
-  it('allow get_user_pane_layout does not grant navigate; deny navigate_user_pane leaves layout', () => {
-    expect(verdict(allowOnly('get_user_pane_layout'), 'layout')).toBe('allow');
-    expect(verdict(allowOnly('get_user_pane_layout'), 'navigate')).not.toBe('allow');
-    expect(verdict(denyOnly('navigate_user_pane'), 'navigate')).toBe('deny');
-    expect(verdict(denyOnly('navigate_user_pane'), 'layout')).toBe('allow');
   });
 });
 

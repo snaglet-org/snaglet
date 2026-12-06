@@ -5,7 +5,7 @@
  * file; everything below is protocol-level and pure.
  */
 
-import { safeJsonParse } from '@snaglet/shared/utils';
+import { elapsedMs, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import {
   getToolParametersSchema,
@@ -264,7 +264,7 @@ type ResponsesContentPart =
   | { type: 'input_image'; image_url: string };
 
 type ResponsesMessageItem = {
-  role: 'user' | 'assistant';
+  role: 'user' | 'assistant' | 'developer';
   content: ResponsesContentPart[];
 };
 
@@ -600,6 +600,8 @@ export async function collectResponsesSSE(
           if (usage) {
             inputTokens = Number(usage.input_tokens ?? 0) || undefined;
             outputTokens = Number(usage.output_tokens ?? 0) || undefined;
+            const inputDetails = usage.input_tokens_details as Record<string, unknown> | undefined;
+            cacheReadTokens = Number(inputDetails?.cached_tokens ?? 0) || undefined;
             onUsage?.({ inputTokens, outputTokens, cacheReadTokens });
           }
         }
@@ -693,8 +695,16 @@ export interface CallResponsesEndpointArgs {
   providerLabel: string;
   /** Optional override: model id sent in the body. Defaults to `agent.modelId`. */
   modelId?: string;
-  /** Optional override: instructions sent in the body. Defaults to `agent.systemPrompt`. */
+  /** Optional override: the system prompt. Defaults to `agent.systemPrompt`. */
   instructions?: string;
+  /**
+   * Where the system prompt goes. `first-message` sends it as the first
+   * `developer` item of `input` and omits `instructions`, so it sits in the
+   * cached prefix on every model: some models place a top-level
+   * `instructions` after `input`, where it is never cached. Defaults to
+   * `instructions`.
+   */
+  systemPromptPlacement?: 'instructions' | 'first-message';
   /**
    * Optional transform applied to the upstream error message before it's
    * wrapped in `new Error(...)`. Lets the provider quarantine bad models,
@@ -718,6 +728,7 @@ export async function callResponsesEndpoint({
   providerLabel,
   modelId,
   instructions,
+  systemPromptPlacement = 'instructions',
   errorTransform,
   promptCacheKey,
 }: CallResponsesEndpointArgs): Promise<ProviderChatResult> {
@@ -730,16 +741,24 @@ export async function callResponsesEndpoint({
   const toolList = options?.tools ?? [];
   for (const tool of toolList) sanitizer.sanitize(tool.id);
 
-  const inputItems = messages.flatMap((m) => toResponsesInputItems(m, sanitizer));
   const resolvedModel = modelId ?? agent.modelId ?? '';
   const resolvedInstructions = instructions ?? agent.systemPrompt ?? DEFAULT_RESPONSES_INSTRUCTIONS;
+  const systemFirst = systemPromptPlacement === 'first-message';
+  const systemItem: ResponsesInputItem = {
+    role: 'developer',
+    content: [{ type: 'input_text', text: resolvedInstructions }],
+  };
+  const inputItems = [
+    ...(systemFirst ? [systemItem] : []),
+    ...messages.flatMap((m) => toResponsesInputItems(m, sanitizer)),
+  ];
 
   const body: Record<string, unknown> = {
     model: resolvedModel,
     store: false,
     stream: true,
     input: inputItems,
-    instructions: resolvedInstructions,
+    ...(systemFirst ? {} : { instructions: resolvedInstructions }),
     text: { verbosity: 'medium' },
   };
   if (promptCacheKey) body.prompt_cache_key = promptCacheKey;
@@ -753,6 +772,7 @@ export async function callResponsesEndpoint({
 
   logProviderPayload(providerLabel, agent, body, headers);
 
+  const requestStartedAt = Date.now();
   const res = await fetch(url, {
     method: 'POST',
     headers,
@@ -797,6 +817,21 @@ export async function callResponsesEndpoint({
     options?.onUsage,
     options?.onStreamActivity
   );
+
+  // Same line shape as the other providers. `input_tokens` includes cached
+  // reads, so `input=` is the fresh part. Logged on every call that reports
+  // usage, zero hits included: a miss on this path is the thing to see.
+  if (result.inputTokens !== undefined) {
+    const read = result.cacheReadTokens ?? 0;
+    const hitRatio = read / result.inputTokens;
+    logger.info(
+      `[cache_metrics] pid=${process.pid} thread_id=${options?.threadId || 'unknown'} ` +
+        `agent_id=${agent.id} agent_name=${(agent.name ?? '').replace(/\s+/g, '_')} ` +
+        `model=${resolvedModel} input=${Math.max(0, result.inputTokens - read)} cache_read=${read} ` +
+        `cache_creation=0 output=${result.outputTokens ?? 0} ` +
+        `hit_ratio=${hitRatio.toFixed(3)} latency_ms=${elapsedMs(requestStartedAt)}`
+    );
+  }
 
   return {
     reply: result.text,

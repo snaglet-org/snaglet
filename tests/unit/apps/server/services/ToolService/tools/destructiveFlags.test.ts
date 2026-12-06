@@ -1,4 +1,4 @@
-import { TOOL_ALIASES, TOOL_OP_PARAM } from '@snaglet/shared/utils';
+import { TOOL_OP_PARAM } from '@snaglet/shared/utils';
 import {
   listToolFolders,
   loadToolDefinition,
@@ -9,7 +9,7 @@ const DELETE_OR_REMOVE_ACTION = /(?:^|_)(?:delete|remove)(?:_|$)/;
 
 /**
  * Delete/remove ops that are deliberately not confirm-gated. memory(op:delete)
- * (alias memory_forget) is an agent pruning its own memory, never destructive.
+ * is an agent pruning its own memory, never destructive.
  * subagent(op:remove) removes only a helper the agent itself started, which
  * Snaglet also does on its own once the helper's report is read.
  * thread(op:remove_agents) takes a specialist back out of the caller's own
@@ -22,12 +22,6 @@ const UNGATED_OPS = new Set([
   'subagent(op:remove)',
   'thread(op:remove_agents)',
 ]);
-
-/**
- * Alias ids whose op is not confirm-gated: doc_history (operation:delete) is
- * not destructive, so doc(op:delete-snapshot) stays ungated.
- */
-const UNGATED_ALIAS_IDS = new Set(['delete_snapshot', 'workspace_delete_snapshot']);
 
 async function loadDefinitions(): Promise<ToolDefinition[]> {
   const loaded = await Promise.all(listToolFolders().map(loadToolDefinition));
@@ -64,25 +58,5 @@ describe('destructive flags — delete/remove builtin audit', () => {
     });
 
     expect(unflagged).toEqual([]);
-  });
-
-  it('keeps an old delete/remove id destructive through its op-pinned alias', async () => {
-    const byId = new Map((await loadDefinitions()).map((d) => [d.id, d]));
-    const oldIds = Object.entries(TOOL_ALIASES).filter(
-      ([oldId, alias]) =>
-        DELETE_OR_REMOVE_ACTION.test(oldId) &&
-        alias.op &&
-        !alias.removed &&
-        !UNGATED_ALIAS_IDS.has(oldId)
-    );
-
-    expect(oldIds.map(([oldId]) => oldId)).toContain('thread_delete');
-    for (const [oldId, alias] of oldIds) {
-      const target = byId.get(alias.id);
-      expect({ oldId, guarded: target?.destructiveOps?.includes(alias.op!) ?? false }).toEqual({
-        oldId,
-        guarded: true,
-      });
-    }
   });
 });

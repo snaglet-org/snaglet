@@ -12,7 +12,7 @@ export function camelToSnake(s: string): string {
   return s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 }
 
-/** Convert a display name like "Library Create Page" to snake_case ("library_create_page"). */
+/** Convert a display name like "Workspace Create Doc" to snake_case ("workspace_create_doc"). */
 export function toSnakeCase(name: string): string {
   return name
     .trim()

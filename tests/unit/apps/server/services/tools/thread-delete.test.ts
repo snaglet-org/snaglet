@@ -35,7 +35,7 @@ import { ConflictError } from '@snaglet/shared/utils';
 import { HOME_THREAD_DELETE_MESSAGE } from '@server/services/homeThreadGuard';
 import threadDelete from '@server/services/ToolService/handlers/threads/threadDelete';
 
-describe('thread_delete execution purge', () => {
+describe('thread op:delete execution purge', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     findThreadById.mockResolvedValue({ id: 'thread-1', title: 'Thread one', projectId: null });
@@ -76,7 +76,7 @@ describe('thread_delete execution purge', () => {
   });
 });
 
-describe('thread_delete project scope guard', () => {
+describe('thread op:delete project scope guard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     deleteNodeOfType.mockResolvedValue(undefined);
@@ -117,7 +117,7 @@ describe('thread_delete project scope guard', () => {
   });
 });
 
-describe('thread_delete on DM threads', () => {
+describe('thread op:delete on DM threads', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     listHomeThreadIds.mockResolvedValue([]);

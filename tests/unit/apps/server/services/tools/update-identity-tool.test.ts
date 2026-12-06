@@ -1,5 +1,5 @@
 /**
- * update_identity — self-only guard scope.
+ * agent op:update, scope self — self-only guard scope.
  *
  * The guard ("may only update the current agent") fires only when both
  * ctx.agentId and input.agent_id are set. With no agent context (the panel's
@@ -32,7 +32,7 @@ jest.mock('@server/realtime/emit', () => ({
 
 import updateIdentityTool from '@server/services/ToolService/handlers/agents/updateIdentity';
 
-describe('update_identity self-only guard', () => {
+describe('agent update scope self: self-only guard', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockFindById.mockResolvedValue({ id: 'agent-2', name: 'Beta' });
@@ -48,7 +48,7 @@ describe('update_identity self-only guard', () => {
   it('blocks cross-agent edits when agent context is present (agent-loop path)', async () => {
     await expect(
       updateIdentityTool({ agent_id: 'agent-2', identity: 'hijacked' }, {}, { agentId: 'agent-1' })
-    ).rejects.toThrow('update_identity may only update the current agent');
+    ).rejects.toThrow('agent op:update with scope "self" may only update the current agent');
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
@@ -76,7 +76,7 @@ describe('update_identity self-only guard', () => {
   });
 });
 
-describe('update_identity realtime invalidation', () => {
+describe('agent update scope self: realtime invalidation', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockFindById.mockResolvedValue({

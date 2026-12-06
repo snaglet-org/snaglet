@@ -8,11 +8,7 @@
  */
 
 import { getDb } from '@snaglet/db/db';
-import {
-  idPrefixAlternation,
-  LEGACY_ID_PREFIX,
-  NODE_KIND,
-} from '@snaglet/shared/constants/nodeKinds';
+import { idPrefixAlternation, NODE_KIND } from '@snaglet/shared/constants/nodeKinds';
 import { isToolId } from '@snaglet/shared/utils';
 import { extractMarkdownRefs } from '@server/services/WorkspaceService/markdownRefs';
 
@@ -35,22 +31,9 @@ const TIMESTAMP_BODY = '\\d{10,}-[A-Za-z0-9]+';
 const UUID_BODY = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
 const ID_BODY = `(?:${TIMESTAMP_BODY}|${UUID_BODY})`;
 const PREFIXED_ID_RE = new RegExp(`^(${KIND_ALT})-(${ID_BODY})$`);
-const LEGACY_BODY_RE = new RegExp(`^${ID_BODY}$`);
-// Scheme form additionally accepts `page:` and `tool:` — schemes name a
-// target type, not a verifiable prefix, so this set is wider than
-// KIND_PREFIXES on purpose (normalizeNodeType folds page → doc).
+const ID_BODY_RE = new RegExp(`^${ID_BODY}$`);
 const SCHEME_REF_RE = new RegExp(
-  `^(${idPrefixAlternation([
-    NODE_KIND.THREAD_SUMMARY,
-    NODE_KIND.CONTAINER,
-    NODE_KIND.MESSAGE,
-    NODE_KIND.MEMORY,
-    NODE_KIND.THREAD,
-    NODE_KIND.IMAGE,
-    LEGACY_ID_PREFIX.PAGE,
-    NODE_KIND.DOC,
-    NODE_KIND.TOOL,
-  ])}):(.+)$`
+  `^(${idPrefixAlternation([...KIND_PREFIXES, NODE_KIND.TOOL])}):(.+)$`
 );
 
 // Consume the left boundary so matchAll works at offset zero without lookbehind;
@@ -59,11 +42,6 @@ const NODE_ID_RE = new RegExp(
   `(?:^|[^a-zA-Z0-9_-])((${KIND_ALT})-(${ID_BODY}))(?![A-Za-z0-9_-])`,
   'g'
 );
-
-function normalizeNodeType(type: string): string {
-  if (type === 'page') return 'doc';
-  return type;
-}
 
 /** Mask fenced code and Markdown quote lines. Inline code deliberately remains
  * active because agents commonly put delivered ids in backticks. Character
@@ -99,12 +77,12 @@ export interface WorkspaceReference {
 function parseChipTarget(target: string): { id: string; nodeType: string } | null {
   const prefixed = PREFIXED_ID_RE.exec(target);
   if (prefixed) {
-    return { id: target, nodeType: normalizeNodeType(prefixed[1]!) };
+    return { id: target, nodeType: prefixed[1]! };
   }
 
   const scheme = SCHEME_REF_RE.exec(target);
   if (!scheme) return null;
-  const declaredType = normalizeNodeType(scheme[1]!);
+  const declaredType = scheme[1]!;
   const body = scheme[2]!;
   // Tool ids are name slugs. Built-in and workspace tools are registered via
   // `upsertTool`, which writes a `nodes` row of type 'tool' under the same id,
@@ -113,7 +91,7 @@ function parseChipTarget(target: string): { id: string; nodeType: string } | nul
   if (scheme[1] === NODE_KIND.TOOL) {
     return isToolId(body) ? { id: body, nodeType: NODE_KIND.TOOL } : null;
   }
-  if (LEGACY_BODY_RE.test(body)) return { id: body, nodeType: declaredType };
+  if (ID_BODY_RE.test(body)) return { id: body, nodeType: declaredType };
   if (PREFIXED_ID_RE.test(body)) return { id: body, nodeType: declaredType };
   return null;
 }
@@ -151,7 +129,7 @@ export function extractWorkspaceReferencesFromText(text: string): WorkspaceRefer
     if (markdownSpans.some(([start, end]) => index >= start && index < end)) continue;
     refs.push({
       id,
-      nodeType: normalizeNodeType(kind),
+      nodeType: kind,
       source: 'bare',
       index,
       length: id.length,
@@ -230,7 +208,7 @@ function issueForReference(
 ): WorkspaceReferenceIssue | null {
   if (!row) return { id: ref.id, nodeType: ref.nodeType, reason: 'not_found' };
   if (row.archived) return { id: ref.id, nodeType: ref.nodeType, reason: 'archived' };
-  const actualType = normalizeNodeType(row.type);
+  const actualType = row.type;
   if (actualType !== ref.nodeType) {
     return {
       id: ref.id,

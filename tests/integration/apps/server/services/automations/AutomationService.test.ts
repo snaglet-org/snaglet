@@ -1621,6 +1621,8 @@ describe('AutomationService', () => {
       expect(await runsOf(a.scheduleId!)).toEqual([
         { status: 'skipped', error: 'Missed while Snaglet was off' },
       ]);
+      // The notice is written after the status commits.
+      await waitFor(async () => (await notices()).length === 1);
       const [notice] = await notices();
       expect(notice).toMatchObject({ title: 'Missed: "Standup note"', thread_id: THREAD_A });
       expect(notice!.body).toMatch(/^Snaglet was off at .+\. It didn't run\.$/);

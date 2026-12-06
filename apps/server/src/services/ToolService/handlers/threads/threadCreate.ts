@@ -41,24 +41,24 @@ const handler: ToolHandler = async (input, _settings, context) => {
   // Renamed / removed params fail loudly with the replacement instead of being
   // silently ignored (a dropped roster would create a thread nobody answers in).
   if (Object.prototype.hasOwnProperty.call(args, 'participant_agent_ids')) {
-    return { output: 'thread_create: `participant_agent_ids` was renamed — pass `agent_ids`.' };
+    return { output: 'thread op:create: `participant_agent_ids` was renamed — pass `agent_ids`.' };
   }
   if (Object.prototype.hasOwnProperty.call(args, 'participant_user_ids')) {
     return {
       output:
-        'thread_create: `participant_user_ids` was removed — create adds every local user automatically.',
+        'thread op:create: `participant_user_ids` was removed — create adds every local user automatically.',
     };
   }
   if (Object.prototype.hasOwnProperty.call(args, 'agents')) {
     return {
       output:
-        'thread_create: `agents` was removed — pass `agent_ids`. Per-agent prompt addenda are set by people in the Snaglet app.',
+        'thread op:create: `agents` was removed — pass `agent_ids`. Per-agent prompt addenda are set by people in the Snaglet app.',
     };
   }
 
   const title = asNonEmptyString(args.title);
   if (!title) {
-    return { output: 'thread_create: `title` is required (non-empty string).' };
+    return { output: 'thread op:create: `title` is required (non-empty string).' };
   }
 
   // dispatch_mode: validate against schema enum, default 'mentioned'. Accept
@@ -72,7 +72,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
       dispatchMode = 'mentioned';
     } else {
       return {
-        output: `thread_create: invalid dispatch_mode '${String(raw)}'. Must be 'all' or 'mentioned'.`,
+        output: `thread op:create: invalid dispatch_mode '${String(raw)}'. Must be 'all' or 'mentioned'.`,
       };
     }
   }
@@ -80,7 +80,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
   if (Object.prototype.hasOwnProperty.call(args, 'container_id')) {
     return {
       output:
-        'thread_create: `container_id` is not a thread parameter — threads attach to a project, not to any other container. Pass `project_id` (a project container id, or null for a flat workspace-level thread).',
+        'thread op:create: `container_id` is not a thread parameter — threads attach to a project, not to any other container. Pass `project_id` (a project container id, or null for a flat workspace-level thread).',
     };
   }
 
@@ -90,7 +90,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
   if (Object.prototype.hasOwnProperty.call(args, 'project_id')) {
     const raw = args.project_id;
     if (raw !== null && !asNonEmptyString(raw)) {
-      return { output: 'thread_create: `project_id` must be a project container id or null.' };
+      return { output: 'thread op:create: `project_id` must be a project container id or null.' };
     }
     projectId = raw === null ? null : asNonEmptyString(raw);
   } else if (context?.threadId) {
@@ -101,7 +101,9 @@ const handler: ToolHandler = async (input, _settings, context) => {
   if (projectId !== null) {
     const target = await Containers.findById(projectId);
     if (!target) {
-      return { output: `thread_create: project '${projectId}' not found — nothing was created.` };
+      return {
+        output: `thread op:create: project '${projectId}' not found — nothing was created.`,
+      };
     }
     if (target.category !== 'project') {
       const nearest = await Projects.nearestProjectForContainer(projectId);
@@ -109,7 +111,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
         ? `The nearest project above it is '${nearest}'; pass that as project_id.`
         : 'No project encloses it; pass a project container id, or null for a flat thread.';
       return {
-        output: `thread_create: '${projectId}' is a ${target.category ?? 'plain'} container, not a project — threads attach to a project, not to any other container. ${hint}`,
+        output: `thread op:create: '${projectId}' is a ${target.category ?? 'plain'} container, not a project — threads attach to a project, not to any other container. ${hint}`,
       };
     }
   }
@@ -119,14 +121,14 @@ const handler: ToolHandler = async (input, _settings, context) => {
   let participantIds: string[] = [];
   if (args.agent_ids !== undefined && args.agent_ids !== null) {
     if (!Array.isArray(args.agent_ids)) {
-      return { output: 'thread_create: `agent_ids` must be an array of agent IDs.' };
+      return { output: 'thread op:create: `agent_ids` must be an array of agent IDs.' };
     }
     const cleaned: string[] = [];
     for (const entry of args.agent_ids) {
       const id = asNonEmptyString(entry);
       if (!id) {
         return {
-          output: 'thread_create: `agent_ids` contains an empty or non-string entry.',
+          output: 'thread op:create: `agent_ids` contains an empty or non-string entry.',
         };
       }
       cleaned.push(id);
@@ -136,7 +138,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
     for (const agentId of participantIds) {
       const agent = await Agents.findById(agentId);
       if (!agent) {
-        return { output: `thread_create: agent '${agentId}' not found — nothing was created.` };
+        return { output: `thread op:create: agent '${agentId}' not found — nothing was created.` };
       }
     }
   }
@@ -148,7 +150,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
   if (initialMessage && !context?.agentId) {
     return {
       output:
-        'thread_create: `initial_message` requires a calling agent context (ctx.agentId) so the message can be authored. Omit the field or call from an agent runtime.',
+        'thread op:create: `initial_message` requires a calling agent context (ctx.agentId) so the message can be authored. Omit the field or call from an agent runtime.',
     };
   }
   // Mutations begin here. All preflight checks above must pass first.
@@ -193,7 +195,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
     });
   } catch (err) {
     if (threadWritten) throw err;
-    return { output: `thread_create: ${getErrorMessage(err)}` };
+    return { output: `thread op:create: ${getErrorMessage(err)}` };
   }
 
   let initialMessageId: string | null = null;

@@ -20,15 +20,11 @@ import { isValidLinkTriple, InvalidLinkTripleError } from './linkTypeMatrix';
  */
 export const LINK_NODE_TYPES = [
   'doc',
-  'page', // bare-UUID scheme still found in older content refs
   'container',
-  'library_node',
   'thread',
   'thread_summary',
   'message',
   'memory',
-  // 'agent', 'block' and 'project' are not link node types: agents
-  // are actors, not nodes, so a link can never resolve to one.
 ] as const;
 export type LinkNodeType = (typeof LINK_NODE_TYPES)[number];
 

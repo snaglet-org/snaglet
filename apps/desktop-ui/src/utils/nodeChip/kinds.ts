@@ -3,13 +3,11 @@
 // truth — keep in lock-step with the server's content-ref parser at
 // apps/server/src/services/contentRefs.ts.
 
-import { RETIRED_ID_PREFIXES } from '@snaglet/shared/constants/nodeKinds';
 import type { ChipKind } from './payload';
 
-/** Drag payload kind → URL scheme used in chip hrefs. Doc maps to the
- *  `page:<uuid>` scheme; everything else is identity. */
+/** URL scheme for each drag payload kind. */
 export const KIND_TO_SCHEME: Record<ChipKind, string> = {
-  doc: 'page',
+  doc: 'doc',
   thread: 'thread',
   container: 'container',
   project: 'project',
@@ -26,8 +24,6 @@ export const KIND_TO_SCHEME: Record<ChipKind, string> = {
   // emits the bare id and this scheme is never actually used — but the map
   // must be total over ChipKind.
   image: 'image',
-  sketch: 'sketch',
-  post: 'post',
   file: 'file',
   // file/folder chips don't actually use these schemes — chipHrefForNode emits
   // their path-encoded `file:`/`folder:` href directly — but the map must be
@@ -71,8 +67,6 @@ const KIND_FALLBACK_TITLE: Record<ChipKind, string> = {
   tool: 'Tool',
   agent: 'Agent',
   image: 'Image',
-  sketch: 'Sketch',
-  post: 'Post',
   file: 'File',
   folder: 'Folder',
   run: 'Run',
@@ -82,7 +76,3 @@ const KIND_FALLBACK_TITLE: Record<ChipKind, string> = {
 };
 
 export const fallbackTitleForKind = (kind: ChipKind): string => KIND_FALLBACK_TITLE[kind];
-
-/** A kind with no feature behind it (`sketch`, `post`): the chip keeps its
- *  label but has nothing to open, so it renders as unavailable. */
-export const isRetiredKind = (kind: string): boolean => RETIRED_ID_PREFIXES.has(kind);

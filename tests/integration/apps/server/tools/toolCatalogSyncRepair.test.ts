@@ -1,6 +1,6 @@
 /**
  * The shared catalog reconciler repairs a drifted `tools` table, and the repair
- * is visible on both discovery surfaces (search_tools and get_tool_schema).
+ * is visible on both discovery surfaces (tool op search and op schema).
  * Against a real throwaway database it drifts the catalog two ways:
  *   - an enabled builtin row with no folder behind it (`get_updates`: offered
  *     to agents with no handler, so calls hard-fail), and
@@ -80,25 +80,25 @@ describe('tool catalog sync repair', () => {
     expect(row!.enabled).toBe(true);
   });
 
-  it('ghost is invisible to the search_tools keyword channel', async () => {
+  it('ghost is invisible to the tool search keyword channel', async () => {
     const { tools } = await toolView.searchByKeyword('ghostsyncrepair', 10);
     expect(tools.map((t) => t.id)).not.toContain(GHOST_ID);
   });
 
-  it('ghost gets no schema from get_tool_schema', async () => {
-    const raw = (await getToolSchema({ tool: GHOST_ID }, {})) as string;
+  it('ghost gets no schema from tool op schema', async () => {
+    const raw = (await getToolSchema({ name: GHOST_ID }, {})) as string;
     const parsed = JSON.parse(raw) as { error?: string; parameters_schema?: unknown };
     expect(parsed.error).toMatch(/disabled or retired/);
     expect(parsed.parameters_schema).toBeUndefined();
   });
 
-  it('restored tool is discoverable via the search_tools keyword channel', async () => {
+  it('restored tool is discoverable via the tool search keyword channel', async () => {
     const { tools } = await toolView.searchByKeyword('orient workspace location', 10);
     expect(tools.map((t) => t.id)).toContain(MISSING_ID);
   });
 
-  it('restored tool serves its schema via get_tool_schema', async () => {
-    const raw = (await getToolSchema({ tool: MISSING_ID }, {})) as string;
+  it('restored tool serves its schema via tool op schema', async () => {
+    const raw = (await getToolSchema({ name: MISSING_ID }, {})) as string;
     const parsed = JSON.parse(raw) as {
       error?: string;
       id?: string;

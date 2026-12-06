@@ -242,8 +242,6 @@ export function workspaceColorResetPatch(names?: readonly string[]): Record<stri
   if (unknown.length) throw new Error(`Unknown theme tokens: ${unknown.join(', ')}`);
   return Object.fromEntries(tokens.map((name) => [name, null]));
 }
-export const WORKSPACE_THEME_GUIDANCE =
-  'Use this workspace palette as the starting point for mood boards and SVG graphics. Prefer the text color for readable ink, background/foreground colors for fills, and accents for emphasis. The user’s explicit palette or brand request takes precedence. Preserve existing artwork colors unless asked to restyle it. Use literal hex values, not CSS variable references.';
 // Renamed tokens and their successors, so a saved theme using an old key still
 // loads. 'panel' covered the sidebar, activity bar and status bar too, so it
 // seeds all of them.

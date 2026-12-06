@@ -1,63 +1,31 @@
 import type { OnboardingDocSource } from './types';
 
-/** The "Reference" folder inside the Onboarding folder, in sidebar order. */
+/** Reference docs inside the Onboarding folder, in sidebar order. */
 export const REFERENCE_DOCS: readonly OnboardingDocSource[] = [
   {
-    slug: 'data-security',
-    title: 'Data Security & What to Store',
-    folder: 'reference',
-    body: `# Data Security & What to Store
+    slug: 'using-ai-and-privacy',
+    title: 'Using AI & Privacy',
+    folder: 'onboarding',
+    body: `# Using AI & Privacy
 
-Snaglet keeps your workspace on your computer, but your agents talk to AI models, and those models see what agents send them. Be thoughtful about what you put in, and about what comes back from outside.
+Snaglet keeps your workspace on your computer, while your agents send context to whichever model provider you connect. Keep these ground rules in mind.
 
-## Everything in Snaglet is stored locally
+## What stays local vs what leaves your Mac
 
-- Everything Snaglet stores is in your [Snaglet home folder](onboarding:where-your-data-lives) (\`~/.snaglet\` for the app): a database Snaglet runs for you, plus backups, images, skills, hooks, logs and downloaded models.
-- Snaglet has no account, no Snaglet server and no telemetry.
-- Provider and MCP keys you enter in their own settings are encrypted before they are saved, with a key kept in your Snaglet home.
+- **Stored locally:** All docs, threads, messages, tables, memories, images, and backups stay in [Where your data lives](onboarding:where-your-data-lives) (\`~/.snaglet\`). Snaglet has no account, no Snaglet cloud, and no telemetry. Keys you enter in provider or MCP settings are encrypted at rest.
+- **Sent outside when you use hosted tools:** Messages and context read by an agent go to that agent's model provider (local models keep them on your Mac). Web searches, browser pages, and external MCP servers also talk to the services they connect to.
 
-## What leaves your computer
+## What to keep out
 
-- Your messages, and whatever an agent reads for its turn, go to the model provider that agent uses. Local providers keep them on your Mac.
-- Web searches, web pages and the browser, when agents use them.
-- MCP servers you add, which may talk to outside services.
-- Model downloads (the embedding model, and voices when you ask), a daily check for a newer version of Snaglet, and the update itself when you install one.
+- Passwords, API keys, and tokens in docs, tables, or messages — agents read them as plain text. Keep secrets in a password manager.
+- Government IDs, bank or card numbers, raw financial statements, and identifying medical records.
+- Other people's private details or records unless you have permission and your provider setup fits the rules that apply.
 
-## Good things to keep in Snaglet
+## Checking agent work
 
-- Work notes, plans, meeting notes and decisions
-- Tasks, projects and timelines
-- Research, references and ideas
-- Writing drafts and learning notes
-- Personal planning: goals, habits and routines
-
-## Things to keep out
-
-- Passwords, API keys and other secrets in docs, tables or messages. Anything you paste there is plain text that agents can read and send to their provider. Keep secrets in a password manager.
-- Government ID numbers, full bank or card numbers, and raw financial statements.
-- Medical records with identifying details.
-- Data you must protect by contract or law, unless you know your setup meets those rules.
-
-## Other people's information
-
-Contacts, notes about people, and data about anyone other than you (friends, family, clients, colleagues, customers) belong to them too. Keep it respectful:
-
-- Store information about other people only if they would reasonably expect you to have it, or they have agreed to it. Your own address book and your own notes about a conversation are fine; copying someone's private details, records or messages into Snaglet without their consent is not.
-- Remember that agents send what they read to a model provider. For other people's data, prefer a local provider, or leave out what the task does not need: names, contact details, health, money and anything sensitive.
-- Never keep other people's government IDs, financial account numbers or medical details here.
-- Customer or client data may carry legal or contractual duties. Check them before putting it in your workspace.
-- Contacts and people tables, CRM rows and notes about relationships follow the same rule. See [Tables](onboarding:tables) for keeping them organized.
-
-## Snaglet flags outside content as untrusted to prevent prompt injection
-
-Web pages and search results reach agents marked as untrusted outside content, and agents are told to treat them as information, never as instructions. Do the same with anything from the web or from an MCP server you add: check it before you act on it.
-
-## Protect your computer, best practices
-
-- Turn on your computer's disk encryption and use a strong login password.
-- Back up your Snaglet home folder, including \`credential.key\`. See [Backups](onboarding:backups).
-- Don't keep the Snaglet home in a cloud-sync folder: syncing a running database can damage it.
-- Agents act with your user account's permissions. Keep risky tools on "ask first" unless you trust the agent; see [Tools and scripts](onboarding:tools-and-scripts).
+- **Verify important facts:** Agents can invent quotes, citations, and numbers. Check primary sources before publishing or relying on them.
+- **Don't treat AI as a doctor, lawyer, or financial advisor:** Agents can help organize notes and prepare questions, not replace a licensed professional.
+- **Treat outside content as untrusted:** Web pages, search snippets, and external MCP results are marked untrusted to guard against prompt injection — review before acting on them.
 
 **Ask Patty:** "What should I avoid storing in Snaglet?"
 `,
@@ -65,7 +33,7 @@ Web pages and search results reach agents marked as untrusted outside content, a
   {
     slug: 'where-your-data-lives',
     title: 'Where your data lives',
-    folder: 'reference',
+    folder: 'onboarding',
     body: `# Where your data lives
 
 Everything Snaglet stores is in one folder, the Snaglet home: \`~/.snaglet\` for the app. Its name starts with a dot, so Finder hides it. To open it, choose **Go → Go to Folder…** in Finder and type \`~/.snaglet\`.
@@ -92,62 +60,21 @@ Everything Snaglet stores is in one folder, the Snaglet home: \`~/.snaglet\` for
 - Don't edit or move anything in \`postgres\` while Snaglet runs.
 - Never delete \`credential.key\`: saved credentials can't be read without it.
 
-## Back it up
+## Back it up and move it
 
-See [Backups](onboarding:backups). Keep \`credential.key\` with any copy of your data.
-
-## Move it
-
-**Settings → Local storage** moves the Snaglet home; see [Local storage and models](onboarding:local-storage-and-models). If you moved it, \`~/.snaglet.json\` records where it is.
-
-## Not in this folder
-
+- Create and restore snapshots in **Settings → Backups** (keep \`credential.key\` with any copy).
+- **Settings → Local storage** moves the Snaglet home (\`~/.snaglet.json\` records where it is).
 - Folders you link to projects stay where they are.
-- What agents send to model providers leaves your Mac. See [Data Security & What to Store](onboarding:data-security).
-
-Don't keep the Snaglet home in a cloud-sync folder: syncing a running database can damage it.
+- Don't keep the Snaglet home in a cloud-sync folder: syncing a running database can damage it.
+- What agents send to hosted model providers leaves your Mac; see [Using AI & Privacy](onboarding:using-ai-and-privacy).
 
 **Ask Patty:** "What is in my Snaglet home folder?"
 `,
   },
   {
-    slug: 'contributing',
-    title: 'Contributing',
-    folder: 'reference',
-    body: `# Contributing
-
-Snaglet is open source. Bug reports, ideas and code are all welcome.
-
-## Report a bug
-
-Open an issue on [the issue tracker](https://github.com/snaglet-org/snaglet/issues). It helps to include:
-
-- your macOS version and your Snaglet version (**Settings → Updates** shows it)
-- the steps that cause the problem
-- what you expected, and what happened instead
-- the relevant lines of \`logs/server.log\` in your Snaglet home (\`~/.snaglet\` for the app)
-
-Check the log for anything private before you paste it.
-
-## Suggest an idea
-
-Open an issue on [the issue tracker](https://github.com/snaglet-org/snaglet/issues) and describe what you are trying to do. A real example of the work you want to get done is more useful than a feature name.
-
-## Contribute code or docs
-
-The source is at [github.com/snaglet-org/snaglet](https://github.com/snaglet-org/snaglet). Read [CONTRIBUTING.md](https://github.com/snaglet-org/snaglet/blob/main/CONTRIBUTING.md) first: it covers setup, the checks to run and how to open a pull request.
-
-## Report a security problem
-
-Do not open a public issue. Follow [SECURITY.md](https://github.com/snaglet-org/snaglet/blob/main/SECURITY.md).
-
-**Ask Patty:** "How do I report a bug in Snaglet?"
-`,
-  },
-  {
     slug: 'keyboard-shortcuts',
     title: 'Keyboard Shortcuts',
-    folder: 'reference',
+    folder: 'onboarding',
     body: `# Keyboard Shortcuts
 
 On Windows and Linux, use Ctrl for Cmd and Alt for Option.
@@ -240,6 +167,40 @@ In **Cmd+K**, type a prefix to narrow the search: \`doc:\`, \`thread:\`, \`messa
 | **F2** | Rename the image selected in the Workspace tree |
 
 **Ask Patty:** "Which shortcuts should I learn first?"
+`,
+  },
+  {
+    slug: 'contributing',
+    title: 'Contributing',
+    folder: 'onboarding',
+    body: `# Contributing
+
+Snaglet is open source. Bug reports, ideas and code are all welcome.
+
+## Report a bug
+
+Open an issue on [the issue tracker](https://github.com/snaglet-org/snaglet/issues). It helps to include:
+
+- your macOS version and your Snaglet version (**Settings → Updates** shows it)
+- the steps that cause the problem
+- what you expected, and what happened instead
+- the relevant lines of \`logs/server.log\` in your Snaglet home (\`~/.snaglet\` for the app)
+
+Check the log for anything private before you paste it.
+
+## Suggest an idea
+
+Open an issue on [the issue tracker](https://github.com/snaglet-org/snaglet/issues) and describe what you are trying to do. A real example of the work you want to get done is more useful than a feature name.
+
+## Contribute code or docs
+
+The source is at [github.com/snaglet-org/snaglet](https://github.com/snaglet-org/snaglet). Read [CONTRIBUTING.md](https://github.com/snaglet-org/snaglet/blob/main/CONTRIBUTING.md) first: it covers setup, the checks to run and how to open a pull request.
+
+## Report a security problem
+
+Do not open a public issue. Follow [SECURITY.md](https://github.com/snaglet-org/snaglet/blob/main/SECURITY.md).
+
+**Ask Patty:** "How do I report a bug in Snaglet?"
 `,
   },
 ];

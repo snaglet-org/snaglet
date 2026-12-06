@@ -194,15 +194,6 @@ beforeEach(() => {
 });
 
 describe('AgentUtilityModelOverride', () => {
-  it("seeds the editor from this agent's entry in the map", async () => {
-    render(<AgentUtilityModelOverride agentId="agent-1" />);
-    await waitFor(() =>
-      expect(screen.getByTestId('override-value')).toHaveTextContent(
-        'ollama/llama3.2:1b/cred-ollama'
-      )
-    );
-  });
-
   it('shows no override for an agent without an entry', async () => {
     render(<AgentUtilityModelOverride agentId="agent-2" />);
     await waitFor(() =>

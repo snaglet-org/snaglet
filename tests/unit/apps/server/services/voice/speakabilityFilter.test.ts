@@ -76,24 +76,6 @@ describe('cleanProseForSpeech — wikilinks / node references', () => {
     expect(cleanProseForSpeech('memory-1111111111111-mmm1 has it.')).toBe('memory has it.');
   });
 
-  it('speaks a sketch reference as its title, or the "sketch" noun for a bare id', () => {
-    const SKETCH_ID = 'sketch-1111111111111-aaaaaaaaa';
-    expect(cleanProseForSpeech(`Review [Login wireframe](${SKETCH_ID}) first.`)).toBe(
-      'Review Login wireframe first.'
-    );
-    expect(cleanProseForSpeech(`${SKETCH_ID} shows the flow.`)).toBe('sketch shows the flow.');
-    expect(cleanProseForSpeech(`[${SKETCH_ID}](${SKETCH_ID})`)).toBe('sketch');
-  });
-
-  it('speaks a post reference as its title, or the "post" noun for a bare id', () => {
-    const POST_ID = 'post-1111111111111-aaaaaaaaa';
-    expect(cleanProseForSpeech(`Read [Release plan](${POST_ID}) first.`)).toBe(
-      'Read Release plan first.'
-    );
-    expect(cleanProseForSpeech(`${POST_ID} covers it.`)).toBe('post covers it.');
-    expect(cleanProseForSpeech(`[${POST_ID}](${POST_ID})`)).toBe('post');
-  });
-
   it('handles Obsidian-style [[label]] wikilinks by speaking the label', () => {
     expect(cleanProseForSpeech('Check the [[The Team]] page.')).toBe('Check the The Team page.');
   });

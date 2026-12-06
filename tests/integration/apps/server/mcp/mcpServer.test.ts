@@ -5,7 +5,7 @@
  * home, untagged tokens), tools/list (exactly the curated tier), tools/call
  * execution and result shape, attribution stamping (created_by = the key's
  * external member), the project-category guard on container update, and the
- * semantic_file_search external constraint (project_id required).
+ * search kind files external constraint (project_id required).
  */
 
 import { createHash } from 'node:crypto';
@@ -353,19 +353,18 @@ describe('MCP server surface (/mcp)', () => {
       // No leaks: nothing outside the tier, under any name.
       const names = new Set(tools.map((t) => t.name));
       expect(names.has('snaglet_thread')).toBe(true);
-      expect(names.has('snaglet_thread_send')).toBe(false); // old name still callable, not listed
-      for (const leak of ['snaglet_shell_exec', 'snaglet_memory_recall', 'shell_exec']) {
+      for (const leak of ['snaglet_shell', 'snaglet_memory', 'shell']) {
         expect(names.has(leak)).toBe(false);
       }
     });
 
-    it('thread_send posts as the authenticated external member without agent impersonation', async () => {
+    it('thread send posts as the authenticated external member without agent impersonation', async () => {
       const threadId = `${RUN_TAG}-thread-send`;
       const content = `${RUN_TAG} external checkpoint`;
       await Threads.create({ id: threadId, title: `${RUN_TAG} MCP thread_send` });
       createdNodeIds.push(threadId);
 
-      const body = await callTool('snaglet_thread_send', { id: threadId, content }, 21);
+      const body = await callTool('snaglet_thread', { op: 'send', id: threadId, content }, 21);
       const result = body.result as {
         content: Array<{ type: string; text: string }>;
         isError?: boolean;
@@ -394,8 +393,8 @@ describe('MCP server surface (/mcp)', () => {
       expect(rows[0]?.metadata?.externalSender?.memberId).toBe(memberId);
 
       const denied = await callTool(
-        'snaglet_thread_send',
-        { id: threadId, content: 'impersonation attempt', sender_agent_id: 'vega' },
+        'snaglet_thread',
+        { op: 'send', id: threadId, content: 'impersonation attempt', sender_agent_id: 'vega' },
         22
       );
       const deniedResult = denied.result as {
@@ -412,8 +411,9 @@ describe('MCP server surface (/mcp)', () => {
         hooks.once('agent:create', resolve);
       });
       const createdAgent = await callTool(
-        'snaglet_create_agent',
+        'snaglet_agent',
         {
+          op: 'create',
           name: agentName,
           role: 'Reviewer',
           provider: 'anthropic',
@@ -440,7 +440,7 @@ describe('MCP server surface (/mcp)', () => {
       );
 
       // An external get is the slim roster: no params.
-      const roster = await callTool('snaglet_get_agent', {}, 24);
+      const roster = await callTool('snaglet_agent', { op: 'get' }, 24);
       const rosterResult = roster.result as {
         content: Array<{ text: string }>;
         isError?: boolean;
@@ -455,8 +455,8 @@ describe('MCP server surface (/mcp)', () => {
 
       const threadTitle = `${RUN_TAG}-orchestration-thread`;
       const createdThread = await callTool(
-        'snaglet_thread_create',
-        { title: threadTitle, project_id: null, dispatch_mode: 'mentioned' },
+        'snaglet_thread',
+        { op: 'create', title: threadTitle, project_id: null, dispatch_mode: 'mentioned' },
         25
       );
       const createdThreadResult = createdThread.result as {
@@ -518,14 +518,14 @@ describe('MCP server surface (/mcp)', () => {
       ).toHaveLength(1);
 
       const content = `${RUN_TAG} orchestration checkpoint`;
-      const sent = await callTool('snaglet_thread_send', { id: threadId, content }, 27);
+      const sent = await callTool('snaglet_thread', { op: 'send', id: threadId, content }, 27);
       const sentResult = sent.result as {
         content: Array<{ text: string }>;
         isError?: boolean;
       };
       expect(sentResult.isError).toBeFalsy();
 
-      const read = await callTool('snaglet_thread_read', { id: threadId, limit: 10 }, 28);
+      const read = await callTool('snaglet_thread', { op: 'read', id: threadId, limit: 10 }, 28);
       const readResult = read.result as {
         content: Array<{ text: string }>;
         isError?: boolean;
@@ -540,7 +540,7 @@ describe('MCP server surface (/mcp)', () => {
         expect.arrayContaining([expect.objectContaining({ content, agent_id: null })])
       );
 
-      const models = await callTool('snaglet_list_models', { operation: 'providers' }, 29);
+      const models = await callTool('snaglet_model', { op: 'list', operation: 'providers' }, 29);
       const modelsResult = models.result as { content: Array<{ text: string }>; isError?: boolean };
       expect(modelsResult.isError).toBeFalsy();
       expect(modelsResult.content[0]!.text).not.toMatch(/api[_-]?key|bearer token/i);
@@ -549,8 +549,9 @@ describe('MCP server surface (/mcp)', () => {
         hooks.once('thread:update', resolve);
       });
       const updated = await callTool(
-        'snaglet_thread_update',
+        'snaglet_thread',
         {
+          op: 'update',
           thread_id: threadId,
           thread: {
             title: `${threadTitle}-updated`,
@@ -587,8 +588,8 @@ describe('MCP server surface (/mcp)', () => {
       });
 
       const partial = await callTool(
-        'snaglet_thread_update',
-        { thread_id: threadId, thread: { title: `${threadTitle}-partial` } },
+        'snaglet_thread',
+        { op: 'update', thread_id: threadId, thread: { title: `${threadTitle}-partial` } },
         35
       );
       const partialResult = partial.result as {
@@ -610,14 +611,14 @@ describe('MCP server surface (/mcp)', () => {
     });
 
     it('denies sensitive orchestration edges before they mutate state', async () => {
-      const fullAgent = await callTool('snaglet_get_agent', { agent: 'ghost' }, 31);
+      const fullAgent = await callTool('snaglet_agent', { op: 'get', agent: 'ghost' }, 31);
       const fullAgentResult = fullAgent.result as {
         content: Array<{ text: string }>;
         isError?: boolean;
       };
       expect(fullAgentResult.isError).toBe(true);
       expect(fullAgentResult.content[0]!.text).toMatch(
-        /`agent` is not a parameter of snaglet_get_agent op get/
+        /`agent` is not a parameter of snaglet_agent op get/
       );
 
       for (const [id, args, deniedParam] of [
@@ -632,7 +633,7 @@ describe('MCP server surface (/mcp)', () => {
           'initial_message',
         ],
       ] as const) {
-        const body = await callTool('snaglet_thread_create', args, id);
+        const body = await callTool('snaglet_thread', { op: 'create', ...args }, id);
         const result = body.result as { content: Array<{ text: string }>; isError?: boolean };
         expect(result.isError).toBe(true);
         expect(result.content[0]!.text).toContain(deniedParam);
@@ -688,7 +689,7 @@ describe('MCP server surface (/mcp)', () => {
             thread: { title: `${RUN_TAG}-must-not-write` },
             agent_ids: ['agent-does-not-exist'],
           },
-          /`agent_ids` is not a parameter of snaglet_thread_update op update/,
+          /`agent_ids` is not a parameter of snaglet_thread op update/,
         ],
         [
           43,
@@ -708,7 +709,7 @@ describe('MCP server surface (/mcp)', () => {
           /`participants` is not a parameter/,
         ],
       ] as const) {
-        const denied = await callTool('snaglet_thread_update', updateArgs, id);
+        const denied = await callTool('snaglet_thread', { op: 'update', ...updateArgs }, id);
         const deniedResult = denied.result as {
           content: Array<{ text: string }>;
           isError?: boolean;
@@ -728,8 +729,11 @@ describe('MCP server surface (/mcp)', () => {
       );
     });
 
-    it('tools/call workspace_search executes and returns MCP text content', async () => {
-      const body = await callTool('snaglet_workspace_search', { query: 'anything at all' });
+    it('tools/call search executes and returns MCP text content', async () => {
+      const body = await callTool('snaglet_search', {
+        kind: 'workspace',
+        query: 'anything at all',
+      });
       const result = body.result as {
         content: Array<{ type: string; text: string }>;
         isError?: boolean;
@@ -740,8 +744,8 @@ describe('MCP server surface (/mcp)', () => {
       expect(result.isError).toBeFalsy();
     });
 
-    it('snaglet_thread exposes only send/read/create/update/add_agents, with the same policies under the merged name', async () => {
-      // The merged name with an uncurated op is denied before any handler runs.
+    it('snaglet_thread exposes only send/read/create/update/add_agents', async () => {
+      // An uncurated op is denied before any handler runs.
       for (const [id, args] of [
         [41, { op: 'delete', id: 'thread-anything', confirm: true }],
         [43, { title: 'no-op given' }],
@@ -777,12 +781,10 @@ describe('MCP server surface (/mcp)', () => {
       expect(setPromptResult.content[0]!.text).toMatch(
         /`set_prompt` is not an op of snaglet_thread/
       );
-      // A per-op id for an uncurated op is app-local; a removed id is unknown.
+      // An old id is unknown.
       for (const [name, message] of [
-        [
-          'snaglet_thread_delete',
-          /^Denied: snaglet_thread_delete is not available to external MCP clients/,
-        ],
+        ['snaglet_thread_send', /^Unknown tool/],
+        ['snaglet_thread_delete', /^Unknown tool/],
         ['snaglet_thread_system_prompt_update', /^Unknown tool/],
         ['snaglet_thread_add_agent', /^Unknown tool/],
       ] as const) {
@@ -791,7 +793,7 @@ describe('MCP server surface (/mcp)', () => {
         expect(result.isError).toBe(true);
         expect(result.content[0]!.text).toMatch(message);
       }
-      // The create policy keys on thread + op: same denial via the merged name.
+      // The create policy keys on thread + op.
       const body = await callTool(
         'snaglet_thread',
         { op: 'create', title: `${RUN_TAG}-merged-injection`, participant_user_ids: [] },
@@ -804,7 +806,7 @@ describe('MCP server surface (/mcp)', () => {
 
     it('rejects tools outside the curated tier', async () => {
       for (const [name, args] of [
-        ['snaglet_shell_exec', { command: 'echo hi' }],
+        ['snaglet_shell', { op: 'run', cmd: 'echo hi' }],
         [
           'snaglet_create_image',
           { title: 'x', mime_type: 'image/png', data_base64: 'iVBORw0KGgo=' },
@@ -859,9 +861,9 @@ describe('MCP server surface (/mcp)', () => {
   });
 
   describe('attribution', () => {
-    it('create_doc stamps created_by with the external member', async () => {
+    it('doc create stamps created_by with the external member', async () => {
       const title = `${RUN_TAG}-attribution-doc`;
-      const body = await callTool('snaglet_create_doc', { title });
+      const body = await callTool('snaglet_doc', { op: 'create', title });
       const result = body.result as {
         isError?: boolean;
         content: Array<{ text: string }>;
@@ -886,8 +888,9 @@ describe('MCP server surface (/mcp)', () => {
       });
       createdNodeIds.push(container.id);
 
-      const body = await callTool('snaglet_update_container', {
-        container_id: container.id,
+      const body = await callTool('snaglet_container', {
+        op: 'update',
+        id: container.id,
         category: null,
       });
       const result = body.result as { isError?: boolean; content: Array<{ text: string }> };
@@ -895,7 +898,7 @@ describe('MCP server surface (/mcp)', () => {
       // `category` is not in the external update shape, so the gateway refuses
       // it before any handler runs and nothing is written.
       expect(result.content[0]!.text).toMatch(
-        /`category` is not a parameter of snaglet_update_container op update/
+        /`category` is not a parameter of snaglet_container op update/
       );
 
       const { rows } = await getDb().query<{ category: string | null }>(
@@ -905,12 +908,13 @@ describe('MCP server surface (/mcp)', () => {
       expect(rows[0]!.category).toBe('project'); // unchanged
     });
 
-    it('still allows a harmless update_container (description on a plain container)', async () => {
+    it('still allows a harmless container update (description on a plain container)', async () => {
       const container = await Containers.create({ name: `${RUN_TAG}-plain` });
       createdNodeIds.push(container.id);
 
-      const body = await callTool('snaglet_update_container', {
-        container_id: container.id,
+      const body = await callTool('snaglet_container', {
+        op: 'update',
+        id: container.id,
         description: 'described',
       });
       const result = body.result as { isError?: boolean };
@@ -919,15 +923,16 @@ describe('MCP server surface (/mcp)', () => {
   });
 
   describe('project-facet local-only constraint', () => {
-    it('denies update_container with folder_path (project folder linking is local-only)', async () => {
+    it('denies container update with folder_path (project folder linking is local-only)', async () => {
       const container = await Containers.create({
         name: `${RUN_TAG}-facet-proj`,
         category: 'project',
       });
       createdNodeIds.push(container.id);
 
-      const body = await callTool('snaglet_update_container', {
-        container_id: container.id,
+      const body = await callTool('snaglet_container', {
+        op: 'update',
+        id: container.id,
         folder_path: '/etc',
       });
       const result = body.result as { isError?: boolean; content: Array<{ text: string }> };
@@ -943,15 +948,16 @@ describe('MCP server surface (/mcp)', () => {
       expect(rows[0]!.folder_path).toBeNull();
     });
 
-    it('denies update_container with github_url', async () => {
+    it('denies container update with github_url', async () => {
       const container = await Containers.create({
         name: `${RUN_TAG}-facet-git`,
         category: 'project',
       });
       createdNodeIds.push(container.id);
 
-      const body = await callTool('snaglet_update_container', {
-        container_id: container.id,
+      const body = await callTool('snaglet_container', {
+        op: 'update',
+        id: container.id,
         github_url: 'https://github.com/acme/repo',
       });
       const result = body.result as { isError?: boolean; content: Array<{ text: string }> };
@@ -959,8 +965,9 @@ describe('MCP server surface (/mcp)', () => {
       expect(result.content[0]!.text).toMatch(/github_url/);
     });
 
-    it('denies create_container with folder_path', async () => {
-      const body = await callTool('snaglet_create_container', {
+    it('denies container create with folder_path', async () => {
+      const body = await callTool('snaglet_container', {
+        op: 'create',
         name: `${RUN_TAG}-facet-create`,
         category: 'project',
         folder_path: '/etc',
@@ -977,36 +984,13 @@ describe('MCP server surface (/mcp)', () => {
       expect(rows).toHaveLength(0);
     });
 
-    it('denies folder_path through the merged snaglet_container name too', async () => {
-      const container = await Containers.create({
-        name: `${RUN_TAG}-facet-merged`,
-        category: 'project',
-      });
+    it('allows container update without any facet params (description only)', async () => {
+      const container = await Containers.create({ name: `${RUN_TAG}-facet-ok` });
       createdNodeIds.push(container.id);
 
       const body = await callTool('snaglet_container', {
         op: 'update',
         id: container.id,
-        folder_path: '/etc',
-      });
-      const result = body.result as { isError?: boolean; content: Array<{ text: string }> };
-      expect(result.isError).toBe(true);
-      expect(result.content[0]!.text).toMatch(/folder_path/);
-
-      const { rows } = await getDb().query<{ folder_path: string | null }>(
-        `SELECT folder_path FROM public.containers WHERE id = $1`,
-        [container.id]
-      );
-      expect(rows[0]!.folder_path).toBeNull();
-    });
-
-    it('allows update_container without any facet params (description only)', async () => {
-      const container = await Containers.create({ name: `${RUN_TAG}-facet-ok` });
-      createdNodeIds.push(container.id);
-
-      // The point is that update_container works with no project facets.
-      const body = await callTool('snaglet_update_container', {
-        container_id: container.id,
         description: 'no facets here',
       });
       const result = body.result as { isError?: boolean };
@@ -1020,16 +1004,17 @@ describe('MCP server surface (/mcp)', () => {
     });
   });
 
-  describe('semantic_file_search external constraint', () => {
+  describe('search kind files external constraint', () => {
     it('rejects calls without project_id', async () => {
-      const body = await callTool('snaglet_semantic_file_search', { query: 'auth middleware' });
+      const body = await callTool('snaglet_search', { kind: 'files', query: 'auth middleware' });
       const result = body.result as { isError?: boolean; content: Array<{ text: string }> };
       expect(result.isError).toBe(true);
       expect(result.content[0]!.text).toMatch(/project_id/);
     });
 
     it('rejects unknown project ids instead of falling back to the host filesystem', async () => {
-      const body = await callTool('snaglet_semantic_file_search', {
+      const body = await callTool('snaglet_search', {
+        kind: 'files',
         query: 'auth middleware',
         project_id: `${RUN_TAG}-no-such-project`,
       });

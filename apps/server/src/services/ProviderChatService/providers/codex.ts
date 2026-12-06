@@ -5,7 +5,7 @@ import { logger } from '@server/config/logger';
 import { chatOpenAI } from './openai';
 import { readCodexCliAuth } from './codexCliAuth';
 import { callResponsesEndpoint, extractResponsesErrorReason } from './shared/responses-api';
-import { openAIPromptCacheKey } from './shared/promptCacheKey';
+import { codexSessionId, openAIPromptCacheKey } from './shared/promptCacheKey';
 import type { ModelProbeResult } from '@server/services/ProviderModelDiscoveryService/reconcile';
 import type {
   OnChunkCallback,
@@ -265,18 +265,27 @@ export async function chatCodex(
     credentialId: credRow.id,
   });
 
+  // One session per agent per thread. A call with no thread keeps the
+  // per-agent cache key and sends no session.
+  const sessionId = options?.threadId ? codexSessionId(agent.id, options.threadId) : null;
+
   return callResponsesEndpoint({
     url: `${CODEX_BASE_URL}/codex/responses`,
-    headers: buildCodexHeaders(resolved.accessToken, resolved.accountId),
+    headers: {
+      ...buildCodexHeaders(resolved.accessToken, resolved.accountId),
+      ...(sessionId ? { 'session-id': sessionId } : {}),
+    },
     agent,
     messages,
     options,
     onChunk,
     providerLabel: 'codex',
     instructions: agent.systemPrompt || CODEX_DEFAULT_INSTRUCTIONS,
+    // Every Codex model, with no model list: a model added later gets the
+    // same request shape.
+    systemPromptPlacement: 'first-message',
     errorTransform: (msg) => handleCodexChatError(agent, agent.modelId ?? '', msg),
-    // The Codex CLI sends prompt_cache_key to this backend too.
-    promptCacheKey: openAIPromptCacheKey(agent.id),
+    promptCacheKey: sessionId ?? openAIPromptCacheKey(agent.id),
   });
 }
 

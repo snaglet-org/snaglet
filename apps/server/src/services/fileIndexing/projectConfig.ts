@@ -119,7 +119,7 @@ export interface WriteIndexConfigResult extends IndexConfigView {
 /**
  * Apply `edits` to a folder's `snaglet.config.json`, preserving all unmanaged keys,
  * and write it back atomically. Creates the file (with `embeddings.enabled`
- * defaulting to true) when absent. Throws {@link AppError} 409 when the existing
+ * defaulting to false) when absent. Throws {@link AppError} 409 when the existing
  * file is unparseable, so a hand-broken file is never silently clobbered.
  */
 export async function writeIndexConfig(
@@ -141,11 +141,8 @@ export async function writeIndexConfig(
     : {};
 
   if (edits.enabled !== undefined) embeddings.enabled = edits.enabled;
-  // Opt-in on by default only when creating the file (absent on disk). Editing an
-  // existing file whose `embeddings` lacks `enabled` must not flip indexing on —
-  // that folder is gated off (readWatchConfig/GET treat missing `enabled` as
-  // disabled), and a rules edit alone must not silently enable it.
-  else if (!current.existed && embeddings.enabled === undefined) embeddings.enabled = true;
+  // Editing rules is not consent to start indexing.
+  else if (!current.existed) embeddings.enabled = false;
   if (edits.includePaths !== undefined) {
     embeddings.includePaths = cleanStringList(edits.includePaths);
   }

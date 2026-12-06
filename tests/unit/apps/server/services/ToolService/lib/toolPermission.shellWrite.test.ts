@@ -68,15 +68,7 @@ describe('evaluateToolPermission — shell(op:write) deny rules', () => {
   it('denies across a `\\` continuation', () => {
     expect(verdict(deny, 'shell', write('r\\\nm -rf x\n')).decision).toBe('deny');
   });
-  it('denies through the legacy write_stdin alias', () => {
-    expect(verdict(deny, 'write_stdin', { session_id: 1, chars: 'rm -rf x\n' }).decision).toBe(
-      'deny'
-    );
-  });
-  it('denies via the shell_exec(…) namespace too', () => {
-    const legacy = access({ mode: 'deny_list', denyList: ['shell_exec(rm:*)'] });
-    expect(verdict(legacy, 'shell', write('rm -rf x\n')).decision).toBe('deny');
-  });
+
   it('checks a decoy `cmd` on write as well', () => {
     expect(verdict(deny, 'shell', { ...write('echo ok\n'), cmd: 'rm -rf x' }).decision).toBe(
       'deny'
@@ -118,17 +110,6 @@ describe('evaluateToolPermission — shell(op:write) in allow_list mode', () => 
     expect(verdict(a, 'shell', write('git status && rm -rf x\n')).decision).toBe('ask');
   });
 
-  it('a bare write_stdin allow means "trust stdin", but deny still wins', () => {
-    const trust = access({
-      mode: 'allow_list',
-      allowList: ['shell(bash)', 'write_stdin'],
-      denyList: ['shell(rm:*)'],
-    });
-    expect(verdict(trust, 'shell', write('python3 -c "print(1)"\n')).decision).toBe('allow');
-    expect(verdict(trust, 'shell', write('rm -rf x\n')).decision).toBe('deny');
-    // The op-scoped allow does not leak to run.
-    expect(verdict(trust, 'shell', { op: 'run', cmd: 'ls' }).decision).toBe('ask');
-  });
   it('a bare shell allow covers write too, and deny still wins', () => {
     const trust = access({ mode: 'allow_list', allowList: ['shell'], denyList: ['shell(rm:*)'] });
     expect(verdict(trust, 'shell', write('anything at all\n')).decision).toBe('allow');
@@ -210,22 +191,10 @@ describe('git rail reads the same joined text', () => {
   });
 });
 
-describe('cross-op command denies (deny-only, never widens)', () => {
-  it('an exec_command(rm:*) deny also blocks rm typed via write', () => {
-    const a = access({ mode: 'deny_list', denyList: ['exec_command(rm:*)'] });
-    expect(verdict(a, 'shell', write('rm -rf x\n')).decision).toBe('deny');
-  });
-  it('a write_stdin(rm:*) deny also blocks rm via run', () => {
-    const a = access({ mode: 'deny_list', denyList: ['write_stdin(rm:*)'] });
+describe('cross-op command denies', () => {
+  it('a shell(rm:*) deny blocks rm via run and typed via write', () => {
+    const a = access({ mode: 'deny_list', denyList: ['shell(rm:*)'] });
     expect(verdict(a, 'shell', { op: 'run', cmd: 'rm -rf x' }).decision).toBe('deny');
-  });
-  it('a bare op-scoped deny stays op-scoped (write_stdin deny does not block run)', () => {
-    const a = access({ mode: 'deny_list', denyList: ['write_stdin'] });
-    expect(verdict(a, 'shell', { op: 'run', cmd: 'ls' }).decision).toBe('allow');
-    expect(verdict(a, 'shell', write('ls\n')).decision).toBe('deny');
-  });
-  it('a scoped shell_exec(git:*) allow does not cover write lines (allow stays op-scoped)', () => {
-    const a = access({ mode: 'allow_list', allowList: ['shell_exec(bash)', 'shell_exec(git:*)'] });
-    expect(verdict(a, 'shell', write('git status\n')).decision).toBe('ask');
+    expect(verdict(a, 'shell', write('rm -rf x\n')).decision).toBe('deny');
   });
 });

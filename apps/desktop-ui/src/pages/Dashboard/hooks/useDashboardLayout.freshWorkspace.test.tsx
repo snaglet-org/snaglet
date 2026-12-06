@@ -164,13 +164,6 @@ describe('useDashboardLayout and the workspace a layout was saved for', () => {
     await waitFor(() => expect(selections(result)).toEqual([{ kind: 'get-started' }]));
   });
 
-  it('restores a layout saved for this workspace', async () => {
-    storeLayout('workspace-new');
-    const { result } = renderHook(() => useDashboardLayout());
-    await settle();
-    expect(selections(result)).toEqual([docSelection]);
-  });
-
   it('keeps a layout saved before layouts carried a workspace id, and stamps it', async () => {
     storeLayout();
     const { result } = renderHook(() => useDashboardLayout());

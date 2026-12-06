@@ -37,12 +37,7 @@ import { settingsService } from '@server/services/settings';
 import { toolSettings } from '@server/services/settings/categories/tool';
 import { LogsService } from '@server/services/LogsService';
 import { logsContent } from '@server/services/logContent';
-import {
-  getErrorMessage,
-  resolveToolId,
-  toSnakeCase,
-  transformToolAliasParams,
-} from '@snaglet/shared/utils';
+import { getErrorMessage, toSnakeCase } from '@snaglet/shared/utils';
 import { extractActionParams } from '@server/services/ToolService/lib/extractActionParams';
 import { drainInjectablePeerMessages } from './peerInjection';
 import type { RunAgentTurnDeps } from './types';
@@ -153,15 +148,13 @@ export interface DispatchToolCallsResult {
 /** Hand the permission engine one canonical tool id for deny entries that name
  * the tool by its id or display name in any case, or by any of the
  * definition's `aliases`. Allow entries are left to the engine, which reads a
- * display name the way every access path does (ruleNamesTool: exactly) and
- * resolves old ids itself, with their pins; rewriting an alias such as
- * table_read or get_doc to the canonical id would allow the whole tool. */
+ * display name the way every access path does (ruleNamesTool: exactly); a
+ * definition name never allows. */
 function canonicalizeDenyRules(
   access: ToolAccessConfig,
   agentTool: ResolvedAgentTool
 ): ToolAccessConfig {
-  // Every identifier maps to the whole tool, so no deny ever narrows. (An old
-  // id in `aliases`, e.g. delete_doc, still denies the whole tool here.)
+  // Every identifier maps to the whole tool, so no deny ever narrows.
   const denyIdentifiers = new Set(
     [agentTool.tool.id, agentTool.tool.name, ...(agentTool.tool.aliases ?? [])].map((value) =>
       value.toLowerCase()
@@ -276,10 +269,9 @@ type ToolMiss =
 
 /**
  * A call names a tool the run's map lacks. In order: the thread's tool access
- * blocks it; the id was retired (its message names the replacement); the
- * lookup finds it reachable now (remembered for the rest of the run) or
- * blocked by the agent's access; otherwise it is unknown and the model is
- * told to search. Never a bare "unavailable": that read as "you lost access".
+ * blocks it; the lookup finds it reachable now (remembered for the rest of
+ * the run) or blocked by the agent's access; otherwise it is unknown and the
+ * model is told to search. Never a bare "unavailable": that read as "you lost access".
  */
 async function resolveToolMiss(
   input: DispatchToolCallsInput,
@@ -289,8 +281,6 @@ async function resolveToolMiss(
   if (threadBlocked) {
     return { kind: 'refused', message: threadBlockedToolMessage(threadBlocked.tool.id) };
   }
-  const removed = resolveToolId(toSnakeCase(requestedName)).removed;
-  if (removed) return { kind: 'refused', message: removed };
   const found = input.lookupMissingTool ? await input.lookupMissingTool(requestedName) : null;
   if (found?.kind === 'reachable') {
     rememberTool(input.toolMap, found.tool);
@@ -381,18 +371,6 @@ export async function dispatchToolCalls(
     let executionInput = isActionGateway
       ? extractActionParams(tc.input as Record<string, unknown>)
       : (tc.input as Record<string, unknown>);
-    const aliasResolution = resolveToolId(normalizedName);
-    if (
-      aliasResolution.aliasedFrom &&
-      aliasResolution.id === executionName &&
-      normalizedName !== executionName
-    ) {
-      executionInput = transformToolAliasParams(aliasResolution, executionInput);
-    }
-    const executorCallName =
-      aliasResolution.aliasedFrom && aliasResolution.id === executionName
-        ? requestedName
-        : executionName;
 
     // In-run repeat guard: on a 3rd+ byte-identical call, short-circuit and
     // return the earlier result verbatim instead of re-executing. (1st runs
@@ -747,7 +725,7 @@ export async function dispatchToolCalls(
         // Bind run provenance so anything this tool sets off (dispatch, hook
         // events, subagents) can attribute the work to its originating thread/run.
         runWithRunContext({ threadId: input.session.threadId, runId: input.runId }, () =>
-          toolExecutor.execute({ name: executorCallName, input: executionInput }, agentTool, {
+          toolExecutor.execute({ name: executionName, input: executionInput }, agentTool, {
             agentId: input.agent.id,
             threadId: input.session.threadId,
             triggerMessageId: input.triggerMessageId,

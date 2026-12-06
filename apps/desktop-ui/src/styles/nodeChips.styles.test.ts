@@ -51,7 +51,7 @@ describe('node chip label color', () => {
       /color: var\(\s*--md-chip-text,\s*color-mix\(\s*in srgb,\s*var\(--md-chip-color, var\(--color-primary\)\) var\(--md-chip-ink-share, 50%\),\s*var\(--color-text\)\s*\)\s*\);/
     );
     expect(kinds.map((kind) => kind.selectors)).toEqual(
-      expect.arrayContaining(['.md-chip-page, .md-chip-doc, .md-chip-block', '.md-chip-agent'])
+      expect.arrayContaining(['.md-chip-doc, .md-chip-block', '.md-chip-agent'])
     );
   });
 

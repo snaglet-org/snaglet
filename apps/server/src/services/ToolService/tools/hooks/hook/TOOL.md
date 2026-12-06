@@ -10,8 +10,6 @@ One tool, `op` = `create | run | update | enable | disable | run_as`. The sectio
 - `enable` / `disable` (`name`): set the activation state. Idempotent (`changed: false` when already in that state); never runs the hook or edits its code or triggers.
 - `run_as` (`name`, `run_as`): set the agent the hook acts as, or `""` to clear it. You may name only yourself; see [Run as](#run-as).
 
-Old ids `create_hook` and `run_hook` still resolve to `hook` with their op pinned.
-
 ### Asks first
 
 `create`, `run`, `update`, `enable` and `run_as` all stage or execute code that runs as the user, so a guarded agent is asked to confirm before each of them. `disable` (turns a hook off) and read ops are not gated. A trusted / "all tools" agent skips every such prompt (see [Run as](#run-as) for how the hook's own run-time access is judged, which is separate from this call-time confirmation).
@@ -34,7 +32,7 @@ export default defineHook({
   filter: { threadId: 'thread-…' },
   async run(event) {
     // event is { type, ...payload }
-    await snaglet.tools.execute('create_doc', { title: 'Note', content: event.type });
+    await snaglet.tools.execute('doc', { op: 'create', title: 'Note', content: event.type });
   },
 });
 ```
@@ -119,4 +117,4 @@ exactly as described under Ops: pass them as normal fields.
 
 ## Creating only
 
-`create` never replaces an existing hook; an existing name is always an error. That is a safety property, not a limitation: registration preserves a hook's enabled state across edits, so writing new code into a folder someone had already enabled would put that code on the live event bus immediately. To change an existing hook, use `hook(op:update)` or edit its `hook.ts` with `file_edit` — the human's enablement decision then stays attached to code they chose to keep. To build something different, pick another name.
+`create` never replaces an existing hook; an existing name is always an error. That is a safety property, not a limitation: registration preserves a hook's enabled state across edits, so writing new code into a folder someone had already enabled would put that code on the live event bus immediately. To change an existing hook, use `hook(op:update)` or edit its `hook.ts` with `file` op `update` — the human's enablement decision then stays attached to code they chose to keep. To build something different, pick another name.

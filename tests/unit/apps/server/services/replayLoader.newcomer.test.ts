@@ -14,7 +14,7 @@ jest.mock('@snaglet/db/tables/messages', () => ({
 }));
 jest.mock('@snaglet/db/tables/runs', () => ({ Runs: { listByThreadId: () => listRuns() } }));
 jest.mock('@snaglet/db/tables/agent_activity_log', () => ({
-  AgentActivityLog: { getByThreadId: async () => [], getLatestByTool: async () => null },
+  AgentActivityLog: { getByThreadId: async () => [] },
 }));
 jest.mock('@snaglet/db/tables/thread_summaries', () => ({
   ThreadSummaries: { getLatestCompaction: async () => null },

@@ -32,7 +32,7 @@ export async function expandTransclusions(text: string): Promise<string> {
         return;
       }
       // For prefixed-id hrefs (`doc-abc-123`), pass the full href.
-      // For the scheme form (`page:<uuid>`), pass the bare id.
+      // For the scheme form (`doc:<uuid>`), pass the bare id.
       const docId = href.startsWith('doc-') ? href : ref.id;
       try {
         const doc = await docsApi.get(docId);

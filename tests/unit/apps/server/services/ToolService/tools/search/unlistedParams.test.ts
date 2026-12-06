@@ -4,10 +4,8 @@
  * Nothing validates input against `parameters_schema` (ToolExecutor passes
  * input through `normalizeToolParams` straight to the handler, and tools are
  * sent without `strict`), so a field leaving the schema keeps its behavior.
- * These tests pin that for every unlisted field — directly and through the
- * `database_search`, `workspace_list_archived` and `workspace_list_recent`
- * aliases — and pin that each one stays discoverable (get_tool_schema's
- * `unlisted_parameters` and TOOL.md).
+ * These tests pin that for every unlisted field and pin that each one stays
+ * discoverable (tool(op:schema)'s `unlisted_parameters` and TOOL.md).
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -41,7 +39,6 @@ jest.mock('@server/services/ToolService/handlers/search/listRecent', () => ({
   default: handlers.recent,
 }));
 
-import { resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 import search from '@server/services/ToolService/tools/workspace/search/tool';
 import definition from '@server/services/ToolService/tools/workspace/search/definition';
 import { projectTools } from '@server/domains/mcp/mcpProjection';
@@ -90,13 +87,6 @@ const DATABASE_FIELDS = {
   order_direction: 'desc',
   offset: 20,
 };
-
-/** Resolve an alias the way ToolExecutor does: pinned params win, renames apply. */
-function viaAlias(aliasId: string, params: Record<string, unknown>) {
-  const resolution = resolveToolId(aliasId);
-  expect(resolution.id).toBe('search');
-  return transformToolAliasParams(resolution, params);
-}
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -256,39 +246,5 @@ describe('search unlisted params — still reach the handler', () => {
     const input = { kind: 'database', query: 'cache', ...DATABASE_FIELDS };
     await expect(search(input, settings, context)).resolves.toBe('database');
     expect(handlers.database).toHaveBeenCalledWith(input, settings, context);
-  });
-});
-
-describe('search unlisted params — through the aliases', () => {
-  it('database_search pins kind and passes every database field through', async () => {
-    const input = viaAlias('database_search', { query: 'cache', ...DATABASE_FIELDS });
-    expect(input).toEqual({ kind: 'database', query: 'cache', ...DATABASE_FIELDS });
-    await expect(search(input, settings, context)).resolves.toBe('database');
-    expect(handlers.database).toHaveBeenCalledWith(input, settings, context);
-  });
-
-  it('workspace_list_archived pins archived_only and maps type -> kinds', async () => {
-    const input = viaAlias('workspace_list_archived', { type: 'container', limit: 3 });
-    expect(input).toEqual(
-      expect.objectContaining({ archived_only: true, kinds: ['container'], limit: 3 })
-    );
-    await search(input, settings, context);
-    expect(handlers.archived).toHaveBeenCalledWith({ limit: 3, type: 'container' });
-  });
-
-  it('workspace_list_recent pins sort and keeps since/container_path', async () => {
-    const input = viaAlias('workspace_list_recent', {
-      since: '2026-10-01T00:00:00Z',
-      container_path: '/Snaglet',
-    });
-    expect(input).toEqual(
-      expect.objectContaining({
-        sort: 'recent',
-        since: '2026-10-01T00:00:00Z',
-        container_path: '/Snaglet',
-      })
-    );
-    await expect(search(input, settings, context)).resolves.toBe('recent');
-    expect(handlers.recent).toHaveBeenCalledWith(input, settings, context);
   });
 });

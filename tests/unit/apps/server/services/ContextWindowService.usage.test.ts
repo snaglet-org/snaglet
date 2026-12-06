@@ -166,6 +166,11 @@ beforeEach(() => {
   mockGetSummaryByThreadAndAgent.mockResolvedValue(null);
 });
 
+import {
+  recordPromptUsage,
+  resetEstimateRatios,
+} from '@server/services/contextWindow/estimateCalibration';
+
 describe('estimateThreadUsage', () => {
   test('counts tool activity and the composed system prompt, not just message rows', async () => {
     const result = await estimateThreadUsage(THREAD_ID, AGENT_ID);
@@ -328,5 +333,31 @@ describe('estimateThreadUsage', () => {
       ok: false,
       reason: 'agent_not_found',
     });
+  });
+
+  test('reports provider-scale tokens once a reply has corrected the estimate', async () => {
+    const before = await estimateThreadUsage(THREAD_ID, AGENT_ID);
+    if (!before.ok) throw new Error('usage failed');
+    expect(before.usage.source).toBe('character-estimate');
+
+    recordPromptUsage({
+      threadId: THREAD_ID,
+      model: { provider: before.usage.provider, modelId: before.usage.model! },
+      estimatedPromptTokens: 50_000,
+      reportedPromptTokens: 100_000,
+    });
+    try {
+      const after = await estimateThreadUsage(THREAD_ID, AGENT_ID);
+      if (!after.ok) throw new Error('usage failed');
+
+      expect(after.usage.source).toBe('provider-calibrated');
+      expect(after.usage.tokens.estimated).toBeGreaterThanOrEqual(
+        before.usage.tokens.estimated * 2 - 3
+      );
+      expect(after.usage.percent).toBeCloseTo(before.usage.percent * 2, 0);
+      expect(after.usage.budget).toEqual(before.usage.budget);
+    } finally {
+      resetEstimateRatios();
+    }
   });
 });

@@ -90,16 +90,6 @@ jest.mock('@server/services/SummaryService', () => ({
   },
 }));
 
-jest.mock('@server/services/PerceptionService', () => ({
-  perceptionService: {
-    buildSystemMessage: jest.fn().mockResolvedValue('system'),
-    buildGroupSystemPromptBlocks: jest.fn().mockResolvedValue([{ type: 'text', text: 'system' }]),
-    buildDirectSystemPromptBlocks: jest.fn().mockResolvedValue([{ type: 'text', text: 'system' }]),
-    flattenSystemBlocks: jest.fn().mockReturnValue('system'),
-    buildPerception: jest.fn().mockResolvedValue([]),
-  },
-}));
-
 jest.mock('@server/services/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn().mockResolvedValue(undefined),
 }));
@@ -185,9 +175,7 @@ jest.mock('@server/services/LogsService', () => ({
   LogsService: makeLogsProxy(),
 }));
 
-jest.mock('@snaglet/shared/types', () => ({
-  normalizeToolAccessConfig: jest.fn().mockReturnValue({ mode: 'all' as const, tools: [] }),
-}));
+jest.mock('@snaglet/shared/types', () => ({}));
 
 jest.mock('@server/services/ConfigResolverService', () => ({
   resolveThreadRuntimeConfig: jest.fn().mockResolvedValue(null),

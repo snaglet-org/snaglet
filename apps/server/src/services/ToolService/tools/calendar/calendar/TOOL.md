@@ -148,9 +148,7 @@ fields, and reminders on a row are refused. The occurrence ops are table
 writes and need table write. Only custom tables appear. Automation wakes and
 `intervals` follow your `automation` tool access the same way: without its
 `list`, `query` leaves them out (`hidden` says so) and reminders on an
-automation are refused, get and set. Access rules may
-name `calendar_read` (list, query, get_event, get_reminders) or
-`calendar_write` (the other ops).
+automation are refused, get and set.
 
 ## Fields not listed in the schema
 

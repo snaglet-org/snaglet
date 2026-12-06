@@ -116,7 +116,7 @@ async function resolveProject(
 }
 
 /**
- * semantic_file_search — retrieval-by-meaning over a project's indexed files.
+ * search kind:files — retrieval-by-meaning over a project's indexed files.
  * Embeds the query and runs vector search against file-node embeddings,
  * scoped to the resolved project. When embeddings/index are unavailable it
  * degrades to bounded content/path grep inside a resolved project folder and
@@ -125,7 +125,7 @@ async function resolveProject(
 const tool: ToolHandler = async (input, _settings, context) => {
   const query = input.query ? String(input.query).trim() : '';
   if (!query) {
-    return 'semantic_file_search requires a non-empty `query`.';
+    return 'search kind:files requires a non-empty `query`.';
   }
 
   const glob = input.glob ? String(input.glob) : null;

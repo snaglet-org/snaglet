@@ -5,11 +5,7 @@
  * receives the hook's state setters + refs through {@link FrameHandlerCtx}
  * and closes over nothing.
  */
-import {
-  normalizeContextPacks,
-  normalizeRunError,
-  subagentResultFromBroadcast,
-} from '@desktop/utils/api/threads';
+import { normalizeRunError, subagentResultFromBroadcast } from '@desktop/utils/api/threads';
 import type { ThreadMessage } from '@desktop/utils/api';
 import type { SocketChatMessageUpdatedMsg, SocketErrorMsg, WsMessage } from '@snaglet/shared/types';
 import { isoNow } from '@snaglet/shared/utils';
@@ -44,8 +40,6 @@ export function handleMessageCreated(raw: WsMessage, ctx: FrameHandlerCtx): void
     fabricated_ids?: string[] | null;
     runError?: ThreadMessage['runError'] | null;
     run_error?: ThreadMessage['runError'] | null;
-    contextPacks?: Record<string, string> | null;
-    context_packs?: Record<string, string> | null;
     externalSender?: ThreadMessage['externalSender'];
     external_sender?: ThreadMessage['externalSender'];
     externalSenderLabel?: ThreadMessage['externalSenderLabel'];
@@ -77,7 +71,6 @@ export function handleMessageCreated(raw: WsMessage, ctx: FrameHandlerCtx): void
       linterTargetAgentId: p.linterTargetAgentId ?? p.linter_target_agent_id ?? null,
       fabricatedIds: p.fabricatedIds ?? p.fabricated_ids ?? null,
       runError: normalizeRunError(p.runError ?? p.run_error),
-      contextPacks: normalizeContextPacks(p.contextPacks ?? p.context_packs),
       subagentResult: subagentResultFromBroadcast(p.event_kind, p.subagent),
     };
     // A terminal utterance whose message_created arrived after socket:done

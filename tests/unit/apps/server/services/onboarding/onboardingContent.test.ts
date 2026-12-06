@@ -5,11 +5,7 @@
  * creates, every heading link lands on a heading, and nothing personal, no
  * other product's name and no retired name slips into a new install.
  */
-import {
-  ONBOARDING_DOCS,
-  ONBOARDING_FOLDERS,
-  SAMPLE_PROJECT_DOCS,
-} from '@server/services/onboarding/content';
+import { ONBOARDING_DOCS, SAMPLE_PROJECT_DOCS } from '@server/services/onboarding/content';
 import {
   AGENT_INSTRUCTION_DOCS,
   IDENTITY_SECTION,
@@ -21,12 +17,7 @@ import {
 import type { OnboardingDocSource } from '@server/services/onboarding/content/types';
 import { STARTER_AGENTS, starterAgentDefaults } from '@server/services/onboarding/starterAgents';
 import { NO_SEED_IDS, resolveSeedLinks } from '@server/services/onboarding/seedLinks';
-import {
-  docHeadings,
-  parseInDocHeadingHref,
-  resolveDocAnchor,
-  sliceDocAnchor,
-} from '@snaglet/shared/utils';
+import { parseInDocHeadingHref, resolveDocAnchor, sliceDocAnchor } from '@snaglet/shared/utils';
 import { SETTINGS_ENTRY_LABELS } from '@snaglet/shared/constants/settingsEntries';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
@@ -48,19 +39,8 @@ function section(body: string, slug: string): string | null {
   return sliceDocAnchor(body, { heading: { slug } }).text;
 }
 const SLUGS = new Set(ALL_DOCS.map((doc) => doc.slug));
-/** Docs another seeded doc transcludes whole (`![](onboarding:<slug>)`); they read in place. */
-const TRANSCLUDED = new Set(
-  ALL_DOCS.flatMap((doc) =>
-    [...doc.body.matchAll(/!\[\]\(onboarding:([a-z0-9-]+)\)/g)].map(([, slug]) => slug!)
-  )
-);
-/** The guides: every Onboarding doc but the etc folder's and the transcluded ones. */
-const GUIDES = ONBOARDING_DOCS.filter((doc) => doc.folder !== 'etc' && !TRANSCLUDED.has(doc.slug));
-const RESPONSIBLE_AI_INDEX = 'using-ai-responsibly';
-const BACK_TO_RESPONSIBLE_AI = `Back to [Using AI Responsibly](onboarding:${RESPONSIBLE_AI_INDEX}).`;
 const FOLDERS = new Set([
   'onboarding',
-  ...ONBOARDING_FOLDERS.map((folder) => folder.key),
   'sample-project',
   'agents',
   ...STARTER_AGENTS.map((agent) => agentFolder(agent.id)),
@@ -74,28 +54,6 @@ const WEB_LINKS = new Set([
   'https://github.com/snaglet-org/snaglet/blob/main/CONTRIBUTING.md',
   'https://github.com/snaglet-org/snaglet/blob/main/SECURITY.md',
 ]);
-/** The guides in the Features folder, after its index. Their slugs stay stable: links use them. */
-const FEATURE_GUIDES = [
-  'threads-and-agents',
-  'docs-and-the-editor',
-  'tables',
-  'calendar-and-reminders',
-  'projects-and-folders',
-  'search',
-  'hooks-and-automations',
-  'mcp',
-  'skills',
-  'tools-and-scripts',
-  'memory',
-  'voice',
-  'browser',
-  'command-line',
-  'images-and-files',
-  'local-storage-and-models',
-  'embeddings',
-  'backups',
-  'providers-and-credentials',
-];
 
 const SEED_LINK = /\[((?:\\.|[^\]\\])*)\]\(([^)\s]+)\)/g;
 
@@ -139,96 +97,38 @@ const PERSONAL = [
 ];
 
 describe('starter docs', () => {
-  it('has a welcoming number of guides, each slug and title unique', () => {
-    expect(ONBOARDING_DOCS.length).toBeGreaterThanOrEqual(12);
-    expect(ONBOARDING_DOCS.length).toBeLessThanOrEqual(40);
+  it('keeps Onboarding boiled down to concise guides, each slug and title unique', () => {
+    expect(ONBOARDING_DOCS.map((doc) => doc.slug)).toEqual([
+      'welcome-to-snaglet',
+      'features',
+      'using-ai-and-privacy',
+      'where-your-data-lives',
+      'keyboard-shortcuts',
+      'contributing',
+    ]);
     expect(SLUGS.size).toBe(ALL_DOCS.length);
     expect(new Set(ALL_DOCS.map((doc) => doc.title)).size).toBe(ALL_DOCS.length);
     for (const doc of ALL_DOCS) expect(doc.slug).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
   });
 
-  it('starts every doc with an H1 equal to its title, except the one transcluded whole', () => {
-    expect([...TRANSCLUDED]).toEqual(['transclusion-example']);
+  it('starts every doc with an H1 equal to its title', () => {
     for (const doc of ALL_DOCS) {
-      if (TRANSCLUDED.has(doc.slug)) {
-        // It shows inside another doc, so a title of its own would show there too.
-        expect(doc.body.match(/^# /gm)).toBeNull();
-        continue;
-      }
       expect(doc.body.split('\n')[0]).toBe(`# ${doc.title}`);
       // One H1 only.
       expect(doc.body.match(/^# /gm)).toHaveLength(1);
     }
   });
 
-  it('puts the Welcome doc first and keeps it to Start here, Keyboard Shortcuts, folders, agents and threads', () => {
-    expect(ONBOARDING_DOCS[0]?.slug).toBe('welcome-to-snaglet');
-    const welcome = ONBOARDING_DOCS[0]!.body;
-    const startHere = new Set([
-      ...ONBOARDING_DOCS.filter((doc) => doc.folder === 'start').map((doc) => doc.slug),
-      'keyboard-shortcuts',
-    ]);
-    for (const [, , target] of welcome.matchAll(SEED_LINK)) {
-      const [scheme, key] = target!.split(':');
-      if (scheme === 'onboarding') expect(startHere.has(key!)).toBe(true);
+  it('places every Onboarding guide directly inside the Onboarding folder', () => {
+    for (const doc of ONBOARDING_DOCS) {
+      expect(doc.folder).toBe('onboarding');
     }
   });
 
-  it('has four folders in Onboarding and the Using AI Responsibly folder inside Reference', () => {
-    expect(ONBOARDING_FOLDERS).toEqual([
-      { key: 'start', name: 'Start here' },
-      { key: 'features', name: 'Features' },
-      { key: 'reference', name: 'Reference' },
-      { key: 'responsible-ai', name: 'Using AI Responsibly', parent: 'reference' },
-      { key: 'etc', name: 'etc' },
-    ]);
-    for (const folder of ONBOARDING_FOLDERS) {
-      expect(ONBOARDING_DOCS.some((doc) => doc.folder === folder.key)).toBe(true);
+  it('ends every Onboarding guide with a question to ask Patty or Clio', () => {
+    for (const doc of ONBOARDING_DOCS) {
+      expect(doc.body.trimEnd()).toMatch(/\*\*Ask (?:Patty|Clio):\*\* "[^"]+"$/);
     }
-  });
-
-  it('keeps every feature guide in one Features folder that opens with an index of them', () => {
-    const features = ONBOARDING_DOCS.filter((doc) => doc.folder === 'features');
-    expect(features[0]).toMatchObject({ slug: 'features-index', title: 'Features' });
-    // The example Docs and the editor transcludes comes last and is not a guide.
-    expect(features[features.length - 1]?.slug).toBe('transclusion-example');
-    const guides = features
-      .slice(1)
-      .filter((doc) => !TRANSCLUDED.has(doc.slug))
-      .map((doc) => doc.slug);
-    expect([...guides].sort()).toEqual([...FEATURE_GUIDES].sort());
-    // The index links each guide once, in the folder's order.
-    const linked = [...features[0]!.body.matchAll(SEED_LINK)].map(([, , target]) => target);
-    expect(linked).toEqual(guides.map((slug) => `onboarding:${slug}`));
-  });
-
-  it('ends every guide with a question to ask Patty or Clio', () => {
-    expect(GUIDES.length).toBe(ONBOARDING_DOCS.length - 2);
-    for (const doc of GUIDES) {
-      // These are editable forms, not feature guides.
-      if (['getting-started-worksheet', 'recommended-setup'].includes(doc.slug)) continue;
-      let body = doc.body.trimEnd();
-      // A responsible-use note then leads back to its overview.
-      if (doc.folder === 'responsible-ai' && doc.slug !== RESPONSIBLE_AI_INDEX) {
-        expect(body.endsWith(`\n\n${BACK_TO_RESPONSIBLE_AI}`)).toBe(true);
-        body = body.slice(0, -BACK_TO_RESPONSIBLE_AI.length).trimEnd();
-      }
-      expect(body).toMatch(/\*\*Ask (?:Patty|Clio):\*\* "[^"]+"$/);
-    }
-  });
-
-  it('opens Using AI Responsibly with an overview that links each note once', () => {
-    const notes = ONBOARDING_DOCS.filter((doc) => doc.folder === 'responsible-ai');
-    expect(notes[0]?.slug).toBe(RESPONSIBLE_AI_INDEX);
-    const linked = [...notes[0]!.body.matchAll(SEED_LINK)]
-      .map(([, , target]) => target!)
-      .filter((target) => target.startsWith('onboarding:responsible-ai-'));
-    expect(linked.sort()).toEqual(
-      notes
-        .slice(1)
-        .map((doc) => `onboarding:${doc.slug}`)
-        .sort()
-    );
   });
 
   it('links only to things the seed creates, agents, the issue tracker and own headings', () => {
@@ -307,22 +207,13 @@ describe('starter docs', () => {
     }
   });
 
-  it('keeps worksheet autofill in the onboarding guide, not the ongoing agent instructions', () => {
-    const rule = 'fill only the matching blanks';
+  it('keeps conversational onboarding in the onboarding guide, not an intake worksheet', () => {
     const guide = AGENT_INSTRUCTION_DOCS.find((doc) => doc.slug === 'patty-onboarding-guide')!;
-    expect(guide.body).toContain(rule);
-    expect(guide.body).toContain('Outside onboarding, leave the worksheet alone');
-    expect(indexDoc('patty').body).not.toContain(rule);
-    expect(designDoc('patty').body).not.toContain(rule);
+    expect(guide.body).toContain('no intake forms');
+    expect(guide.body).not.toContain('getting-started-worksheet');
+    expect(guide.body).not.toContain('recommended-setup');
     expect(designDoc('patty').body).toContain('In any thread, use memory');
     expect(guide.body).toContain('Your usual memory guidance still applies');
-  });
-
-  it('offers five freeform worksheet questions without a required questionnaire', () => {
-    const body = ONBOARDING_DOCS.find((doc) => doc.slug === 'getting-started-worksheet')!.body;
-    expect(docHeadings(body).filter((heading) => heading.level === 2)).toHaveLength(5);
-    expect(body.match(/\*\*My answer:\*\*/g)).toHaveLength(5);
-    expect(body).not.toContain('[ ]');
   });
 
   it('carries no personal data, banned names or other products', () => {

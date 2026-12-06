@@ -31,16 +31,16 @@ describe('projectConfig read/write round-trip', () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  it('creates the file with embeddings.enabled=true when absent', async () => {
+  it('keeps indexing off when a rules edit creates the file', async () => {
     expect((await readIndexConfig(dir)).configExists).toBe(false);
 
     const result = await writeIndexConfig(dir, { ignorePaths: ['dist'] });
     expect(result.created).toBe(true);
-    expect(result.enabled).toBe(true); // opt-in ON by default on creation
+    expect(result.enabled).toBe(false);
     expect(result.ignorePaths).toEqual(['dist']);
 
     expect(await readJson()).toEqual({
-      embeddings: { enabled: true, ignorePaths: ['dist'] },
+      embeddings: { enabled: false, ignorePaths: ['dist'] },
     });
   });
 

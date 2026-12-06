@@ -1,9 +1,6 @@
 /**
- * node(op) at the MCP boundary. The external surface is exactly what the
- * get_node, workspace_tree and move aliases expose: get (single id), tree and
- * move. rename, verify_ids, archive_node and restore_node are not curated, so
- * neither their op nor their alias name reaches them.
- * Uses the real alias registry and curation map.
+ * node(op) at the MCP boundary: get (single id), tree and move are external;
+ * rename, update, archive and restore are not. Uses the real curation map.
  */
 const getDefinitionMock = jest.fn();
 const executeMock = jest.fn();
@@ -58,38 +55,16 @@ describe('McpGatewayService node(op)', () => {
     ['snaglet_node', { op: 'get', id: 'doc-1' }],
     ['snaglet_node', { op: 'tree' }],
     ['snaglet_node', { op: 'move', id: 'doc-1', parent_id: 'container-1', sort_order: 0 }],
-    ['snaglet_get_node', { id: 'doc-1' }],
-    ['snaglet_workspace_tree', { container_id: 'container-1' }],
-    ['snaglet_move', { id: 'doc-1', new_parent_id: 'container-1' }],
   ])('allows %s %j', async (name, args) => {
     const result = await call(name, args);
     expect(result.isError).toBeFalsy();
     expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
-  it('runs the old snaglet_move name as op move with its old field names carried over', async () => {
-    await call('snaglet_move', { id: 'doc-1', new_parent_id: 'container-1' });
-    expect(executeMock.mock.calls[0]?.[0]).toEqual({
-      name: 'move',
-      input: expect.objectContaining({ op: 'move', id: 'doc-1', parent_id: 'container-1' }),
-    });
-  });
-
-  it.each([
-    [
-      'snaglet_node',
-      { op: 'get', ids: ['doc-1', 'doc-2'] },
-      '`ids` is not a parameter of snaglet_node op get',
-    ],
-    [
-      'snaglet_verify_ids',
-      { ids: ['doc-1'] },
-      '`ids` is not a parameter of snaglet_verify_ids op get',
-    ],
-  ])('refuses %s %j (never curated before the merge)', async (name, args, reason) => {
-    const result = await call(name, args);
+  it('refuses a multi-id get', async () => {
+    const result = await call('snaglet_node', { op: 'get', ids: ['doc-1', 'doc-2'] });
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result)).toContain(reason);
+    expect(JSON.stringify(result)).toContain('`ids` is not a parameter of snaglet_node op get');
     expect(executeMock).not.toHaveBeenCalled();
   });
 
@@ -99,11 +74,6 @@ describe('McpGatewayService node(op)', () => {
     ['snaglet_node', { op: 'archive', id: 'doc-1' }],
     ['snaglet_node', { op: 'restore', id: 'doc-1' }],
     ['snaglet_node', {}],
-    ['snaglet_rename', { id: 'doc-1', new_title: 'New' }],
-    ['snaglet_workspace_rename', { id: 'doc-1', new_title: 'New' }],
-    ['snaglet_archive_node', { id: 'doc-1' }],
-    ['snaglet_archive_container', { id: 'container-1' }],
-    ['snaglet_restore_node', { id: 'doc-1' }],
   ])('refuses %s %j (rename/archive/restore are not external)', async (name, args) => {
     const result = await call(name, args);
     expect(result.isError).toBe(true);

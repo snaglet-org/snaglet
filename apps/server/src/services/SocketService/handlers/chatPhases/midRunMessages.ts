@@ -75,7 +75,7 @@ export async function persistLeftoverQueuedMessages(
         injectedDuringRun: true,
         // Preserve a barge-in "heard up to" marker if this message reaches the
         // session-end safety net undrained: content stays clean, marker rides
-        // metadata.persistedInjection (folded into context on the next replay).
+        // metadata.persistedInjection.
         metadata: injection ? { persistedInjection: injection } : null,
       });
     } catch (err) {
@@ -216,9 +216,9 @@ export async function drainToolLoopMidRunMessages({
     });
     // Voice barge-in "heard up to" marker rides the persisted-injection channel:
     // the DB row keeps CLEAN content (marker in metadata.persistedInjection,
-    // folded on replay by effectiveContent), while the live injection below uses
-    // `injectedContent` — content + marker, byte-identical to effectiveContent's
-    // fold — so this run's model context also gets it. No injection → both are
+    // which replay does not read), while the live injection below uses
+    // `injectedContent` (content + marker), so this run's model context gets
+    // it. No injection → both are
     // just the clean content, so non-voice mid-run messages are unchanged.
     const injectedContent = midRunInjection
       ? midRunContent.length > 0

@@ -3,6 +3,7 @@ import request from 'supertest';
 import { mkdtemp, mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { isWatchEnabled } from '@server/services/fileIndexing/watchConfig';
 import type { ProjectRow } from '@snaglet/db/tables/projects';
 
 const mockFind = jest.fn();
@@ -12,7 +13,6 @@ const mockLink = jest.fn();
 const mockChanged = jest.fn();
 const mockRelocated = jest.fn();
 const mockStop = jest.fn();
-const mockEnsure = jest.fn();
 jest.mock('@snaglet/db', () => ({
   Projects: {
     findById: mockFind,
@@ -36,7 +36,9 @@ jest.mock('@server/services/projectFolder', () => ({
   unlinkProjectFolder: jest.fn(),
 }));
 jest.mock('@server/services/fileIndexing', () => ({
-  ensureWatchConfig: mockEnsure,
+  ...jest.requireActual<object>('@server/services/fileIndexing/watchConfig'),
+  ...jest.requireActual<object>('@server/services/fileIndexing/projectConfig'),
+  getDefaultExclusions: () => ({ dirs: [], filenames: [], extensions: [] }),
   onProjectFolderChanged: mockChanged,
   onProjectFolderRelocated: mockRelocated,
   stopProjectFolderWatchers: mockStop,
@@ -92,10 +94,64 @@ describe('initial folder link versus recovery conflicts', () => {
       .send({ folderPath: candidate })
       .expect(200);
     expect(response.body.data.folderPath).toBe(candidate);
-    expect(mockEnsure).toHaveBeenCalledWith(candidate, row.id);
+    expect(await isWatchEnabled(candidate)).toBe(false);
     expect(mockLink).toHaveBeenCalledWith(row.id, candidate);
     expect(mockChanged).toHaveBeenCalledWith(row.id);
     expect(mockRelocated).not.toHaveBeenCalled();
+  });
+
+  it('enables a newly linked folder only when requested in project settings', async () => {
+    await request(app)
+      .put(`/api/projects/${row.id}/folder-path`)
+      .send({ folderPath: candidate })
+      .expect(200);
+    expect(row.fileIndexingEnabled).toBe(false);
+    const response = await request(app)
+      .put(`/api/projects/${row.id}/index-config`)
+      .send({ enabled: true })
+      .expect(200);
+    expect(response.body.data.enabled).toBe(true);
+    expect(row.fileIndexingEnabled).toBe(true);
+    expect(await isWatchEnabled(candidate)).toBe(true);
+  });
+
+  it('does not carry indexing consent from the previous folder to an unconfigured folder', async () => {
+    const original = path.join(root, 'original');
+    await mkdir(original);
+    await writeFile(
+      path.join(original, 'snaglet.config.json'),
+      JSON.stringify({ embeddings: { enabled: true } })
+    );
+    row.folderPath = original;
+    row.fileIndexingEnabled = true;
+
+    const configUrl = `/api/projects/${row.id}/index-config`;
+    expect((await request(app).get(configUrl).expect(200)).body.data.enabled).toBe(true);
+    await request(app)
+      .put(`/api/projects/${row.id}/folder-path`)
+      .send({ folderPath: candidate, confirmFolderLink: true })
+      .expect(200);
+    expect(row.folderPath).toBe(candidate);
+    expect((await request(app).get(configUrl).expect(200)).body.data).toMatchObject({
+      configExists: true,
+      enabled: false,
+    });
+    expect(await isWatchEnabled(original)).toBe(true);
+  });
+
+  it('keeps an opted-in folder enabled when saving the same link', async () => {
+    row.folderPath = candidate;
+    row.fileIndexingEnabled = true;
+    await writeFile(
+      path.join(candidate, 'snaglet.config.json'),
+      JSON.stringify({ embeddings: { enabled: true } })
+    );
+    await request(app)
+      .put(`/api/projects/${row.id}/folder-path`)
+      .send({ folderPath: candidate })
+      .expect(200);
+    const config = await request(app).get(`/api/projects/${row.id}/index-config`).expect(200);
+    expect(config.body.data.enabled).toBe(true);
   });
 
   it('still recovers a proven moved folder without normal replacement', async () => {

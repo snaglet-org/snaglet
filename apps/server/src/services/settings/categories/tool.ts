@@ -15,11 +15,11 @@
  *   - `tool_result_bulk_token_budget` — Tier 3 pressure threshold: when the
  *     total estimated tokens of retained tool-result content exceed this, the
  *     oldest unique results are shed head+tail.
- *   - `activity_log_max_output_chars` — log bound (storage/run_history), not a
+ *   - `activity_log_max_output_chars` — log bound (storage/activity view), not a
  *     model-context tier: the `agent_activity_log.tool_output` row written per
  *     call is head+tail trimmed at this size independent of `max_result_chars`,
  *     so one huge output cannot bloat the table. Deliberately larger than the
- *     context ceiling so `run_history` keeps real recovery value.
+ *     context ceiling so the agent tool's activity view keeps real recovery value.
  *
  * Defaults match the existing code-side fallback behavior.
  */
@@ -52,7 +52,6 @@ const ShellSchema = z.object({
 export const toolSettings = defineCategory('tool', {
   shell: {
     key: 'shell',
-    legacyKey: 'shell_exec',
     schema: ShellSchema,
     default: { timeoutMs: 10_000, maxBufferKb: 2048 },
     description:
@@ -91,6 +90,6 @@ export const toolSettings = defineCategory('tool', {
     schema: PositiveInt,
     default: 100_000,
     description:
-      'LOG bound for the agent_activity_log.tool_output row written per tool call — head+tail trimmed at this size, independent of max_result_chars (the model-context ceiling). Deliberately larger than max_result_chars so run_history keeps real recovery value; this bounds storage/replay cost, not model context. Added after a live 4.4 MB code_search row and 250K-char list_tools rows were found uncapped.',
+      'LOG bound for the agent_activity_log.tool_output row written per tool call — head+tail trimmed at this size, independent of max_result_chars (the model-context ceiling). Deliberately larger than max_result_chars so the activity view of the agent tool keeps real recovery value; this bounds storage/replay cost, not model context. Added after a live 4.4 MB code search row and 250K-char list_tools rows were found uncapped.',
   },
 });

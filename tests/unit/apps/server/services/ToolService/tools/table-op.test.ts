@@ -1,10 +1,7 @@
 /**
- * table(op) — table_read / table_write / table_schema / table_delete as one
- * tool. Each op hands its handler exactly the input that alias takes (minus
+ * table(op) — each op hands its handler exactly the input it takes (minus
  * `op`), and a field that belongs only to another op is refused before any
- * handler runs. The permission block uses the real alias registry: each alias
- * id (including table_list) pins exactly one op, so allow/deny naming one
- * never covers another.
+ * handler runs.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -34,7 +31,6 @@ jest.mock('@server/services/ToolService/handlers/tables/tableDelete', () => ({
 
 import tableTool from '@server/services/ToolService/tools/tables/table/tool';
 import definition from '@server/services/ToolService/tools/tables/table/definition';
-import { evaluateOpAccess, resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => tableTool(input, {}, undefined);
 
@@ -74,7 +70,7 @@ describe('table(op) dispatch', () => {
     );
   });
 
-  it('read still passes the retired table_list `origin` through (ignored by the handler)', async () => {
+  it('read passes an unknown field through (ignored by the handler)', async () => {
     await run({ op: 'read', origin: 'x' });
     expect(calls.read).toEqual([{ origin: 'x' }]);
   });
@@ -135,83 +131,6 @@ describe('table(op) dispatch', () => {
   });
 });
 
-describe('table access rules stay op-level (real alias registry)', () => {
-  const opOf = (oldId: string, params: Record<string, unknown> = {}) =>
-    transformToolAliasParams(resolveToolId(oldId), params).op as string;
-  const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-  const denyOnly = (entry: string) => ({ mode: 'deny_list', allowList: [], denyList: [entry] });
-  const verdict = (access: ReturnType<typeof allowOnly>, op: string) =>
-    evaluateOpAccess(access as never, 'table', op).decision;
-  const OPS = ['read', 'write', 'schema', 'delete'];
-
-  it.each([
-    ['table_read', 'read'],
-    ['table_list', 'read'],
-    ['table_write', 'write'],
-    ['table_schema', 'schema'],
-    ['table_delete', 'delete'],
-  ])('%s pins table op %s (a conflicting op cannot be smuggled)', (oldId, op) => {
-    expect(resolveToolId(oldId).id).toBe('table');
-    expect(resolveToolId(oldId).op).toBe(op);
-    expect(opOf(oldId, { op: 'delete' })).toBe(op);
-    expect(opOf(oldId, { op: 'schema' })).toBe(op);
-  });
-
-  // Probe: every alias id × every op, allow and deny.
-  it.each([
-    ['table_read', 'read'],
-    ['table_list', 'read'],
-    ['table_write', 'write'],
-    ['table_schema', 'schema'],
-    ['table_delete', 'delete'],
-  ])('allow %s grants only %s; deny %s blocks only %s', (oldId, pinned) => {
-    for (const op of OPS) {
-      if (op === pinned) {
-        expect(verdict(allowOnly(oldId), op)).toBe('allow');
-        expect(verdict(denyOnly(oldId), op)).toBe('deny');
-      } else {
-        expect(verdict(allowOnly(oldId), op)).not.toBe('allow');
-        expect(verdict(denyOnly(oldId), op)).toBe('allow');
-      }
-    }
-  });
-
-  it('allow table_read refuses write, schema and delete', () => {
-    for (const op of ['write', 'schema', 'delete']) {
-      expect(verdict(allowOnly('table_read'), op)).not.toBe('allow');
-    }
-  });
-
-  it('deny table_delete leaves read, write and schema working', () => {
-    expect(verdict(denyOnly('table_delete'), 'delete')).toBe('deny');
-    for (const op of ['read', 'write', 'schema']) {
-      expect(verdict(denyOnly('table_delete'), op)).toBe('allow');
-    }
-  });
-
-  it('the older removed table_* ids still return a removal message naming table', () => {
-    for (const id of [
-      'table_create',
-      'table_rename',
-      'table_field_create',
-      'table_field_update',
-      'table_entries_list',
-      'table_entry_get',
-      'table_entry_create',
-      'table_entry_update',
-    ]) {
-      const resolved = resolveToolId(id);
-      expect(resolved.removed).toMatch(/table \{op: "(read|write|schema)"/);
-    }
-  });
-
-  it('database_* tools are not table ops (they stay their own tools)', () => {
-    for (const id of ['database_query', 'database_execute', 'create_view']) {
-      expect(resolveToolId(id).id).toBe(id);
-    }
-  });
-});
-
 describe('table definition', () => {
   const schema = definition.parameters_schema as {
     properties: Record<string, { enum?: string[] }>;
@@ -228,7 +147,7 @@ describe('table definition', () => {
     ]);
   });
 
-  it('is core, and only delete is confirm-gated (as table_delete was)', () => {
+  it('is core, and only delete is confirm-gated', () => {
     expect(definition.tier).toBe('core');
     expect(definition.destructive).toBe(false);
     expect(definition.destructiveOps).toEqual(['delete']);

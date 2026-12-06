@@ -24,6 +24,23 @@ export function openAIPromptCacheKey(agentId: string): string {
   return `snaglet-${createHash('sha256').update(agentId).digest('hex').slice(0, 32)}`;
 }
 
+/**
+ * A stable id for one agent in one thread, shaped like a UUID. The Codex
+ * backend keeps a conversation on one cache by its `session-id` header, and
+ * the Codex CLI sends the same value as `prompt_cache_key`. Hashed so it
+ * carries no agent or thread id.
+ */
+export function codexSessionId(agentId: string, threadId: string): string {
+  const hex = createHash('sha256').update(`${agentId}\n${threadId}`).digest('hex');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join('-');
+}
+
 /** True when `url` is OpenAI's own API (api.openai.com), not a compatible server. */
 export function isOfficialOpenAIUrl(url: string): boolean {
   return /^https:\/\/api\.openai\.com(?:[/:?#]|$)/i.test(url);

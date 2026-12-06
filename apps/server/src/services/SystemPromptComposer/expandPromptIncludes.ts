@@ -3,23 +3,16 @@
  * system prompt for the referenced node's content before it reaches the LLM
  * (a project drags in as its container chip). Grammar mirrors the chip
  * markdown the client writes (apps/desktop-ui/src/utils/nodeChip/markdown.ts):
- * `![label](doc-<id>)` (preferred), `page-` (alias for doc), `thread-`,
- * `container-`, and the scheme form `page:<uuid>` / `thread:<uuid>` found in
- * older content. Non-recursive, so fan-out stays bounded and include cycles
- * cannot loop.
+ * Prefixed IDs and colon-form links resolve once; includes are not recursive.
  */
 
 import { Containers, Docs, Messages, Threads } from '@snaglet/db';
 import { neutralizeSystemFraming } from '@server/services/ToolService/lib/untrustedContent';
 import { isAgentRunEndedRow } from '@server/services/SocketService/agentRunEnded';
 
-// Group 1 = (ignored) label text, group 2 = scheme (doc / page / thread /
-// container), group 3 = id. Separator is `-` (prefixed-id form) or `:`
-// (scheme form). The id is either a UUID or the store's timestamp-slug form
-// (`<epoch ms>-<base36 slug>`, e.g. doc-1111111111111-aaaaaaaaa); both
-// resolve through `findById(\`<scheme>-<id>\`)` below.
+// Keep the separator: `doc:<uuid>` targets the bare UUID, not `doc-<uuid>`.
 const INCLUDE_RE =
-  /!\[([^\]]*)\]\((doc|page|thread|container)[-:]([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{10,}-[a-z0-9]+)\)/gi;
+  /!\[([^\]]*)\]\((doc|thread|container)([-:])([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9]{10,}-[a-z0-9]+)\)/gi;
 
 // Resolved content sits between `<!-- include -->` / `<!-- /include -->`
 // markers, so a body containing `-->` would appear to end the include early
@@ -33,8 +26,9 @@ function escapeCommentTerminator(text: string): string {
 type IncludeMatch = {
   full: string;
   label: string;
-  scheme: 'doc' | 'page' | 'thread' | 'container';
+  scheme: 'doc' | 'thread' | 'container';
   uuid: string;
+  id: string;
 };
 
 function collectMatches(text: string): IncludeMatch[] {
@@ -46,7 +40,11 @@ function collectMatches(text: string): IncludeMatch[] {
       full: m[0],
       label: m[1] ?? '',
       scheme: m[2].toLowerCase() as IncludeMatch['scheme'],
-      uuid: m[3].toLowerCase(),
+      uuid: m[4].toLowerCase(),
+      id:
+        m[2].toLowerCase() === 'doc' && m[3] === ':'
+          ? m[4].toLowerCase()
+          : `${m[2]}-${m[4]}`.toLowerCase(),
     });
   }
   return out;
@@ -55,11 +53,8 @@ function collectMatches(text: string): IncludeMatch[] {
 async function resolveOne(m: IncludeMatch): Promise<string | null> {
   try {
     switch (m.scheme) {
-      case 'doc':
-      case 'page': {
-        // `page` is an alias for `doc`.
-        // The id may be either form (`doc-<uuid>` or bare uuid).
-        const doc = await Docs.findById(`doc-${m.uuid}`).catch(() => null);
+      case 'doc': {
+        const doc = await Docs.findById(m.id).catch(() => null);
         if (!doc) return null;
         return doc.content?.trim() ?? null;
       }
@@ -114,7 +109,7 @@ export async function expandPromptIncludes(text: string): Promise<string> {
   // if the same chip appears multiple times in the prompt.
   const uniq = new Map<string, IncludeMatch>();
   for (const m of matches) {
-    uniq.set(`${m.scheme}:${m.uuid}`, m);
+    uniq.set(`${m.scheme}:${m.id}`, m);
   }
   const resolved = new Map<string, string | null>();
   await Promise.all(
@@ -125,7 +120,7 @@ export async function expandPromptIncludes(text: string): Promise<string> {
 
   let out = text;
   for (const m of matches) {
-    const key = `${m.scheme}:${m.uuid}`;
+    const key = `${m.scheme}:${m.id}`;
     const content = resolved.get(key);
     const label = m.label.trim() || `${m.scheme}:${m.uuid.slice(0, 8)}`;
     // Resolved doc/thread bodies are untrusted: neutralize forged platform
@@ -139,8 +134,8 @@ export async function expandPromptIncludes(text: string): Promise<string> {
         : content;
     const replacement =
       safeContent === null || safeContent === undefined
-        ? `<!-- include: ${label} (${m.scheme}-${m.uuid}) — not found or empty -->`
-        : `<!-- include: ${label} (${m.scheme}-${m.uuid}) -->\n${safeContent}\n<!-- /include -->`;
+        ? `<!-- include: ${label} (${m.id}) — not found or empty -->`
+        : `<!-- include: ${label} (${m.id}) -->\n${safeContent}\n<!-- /include -->`;
     // Replace first occurrence; matches are in document order so this
     // walks left-to-right correctly even with repeated chips.
     out = out.replace(m.full, replacement);

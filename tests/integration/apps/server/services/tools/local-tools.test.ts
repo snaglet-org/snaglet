@@ -10,7 +10,6 @@ import pdfGenerateTool from '@server/services/ToolService/tools/media/pdf-genera
 import pdfExtractTool from '@server/services/ToolService/tools/media/pdf-extract/tool';
 import gitCommitTool from '@server/services/ToolService/handlers/integrations/git/commit';
 import gitTool from '@server/services/ToolService/tools/integrations/github/git/tool';
-import { resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const execFileAsync = promisify(execFile);
 
@@ -148,16 +147,11 @@ describe('tool-local integration coverage', () => {
     expect(result).toContain('No staged changes to commit');
   });
 
-  it('runs git status through the canonical tool and the permanent old-id alias', async () => {
+  it('runs git status through the canonical tool', async () => {
     await execFileAsync('git', ['init', '-q'], { cwd: tmpDir });
     await writeFile(path.join(tmpDir, 'untracked.txt'), 'status smoke\n', 'utf8');
 
     const canonical = await gitTool({ subcommand: 'status', cwd: tmpDir }, {});
     expect(typeof canonical === 'string' ? canonical : canonical.output).toContain('untracked.txt');
-
-    const resolution = resolveToolId('git_status');
-    expect(resolution.id).toBe('git');
-    const aliased = await gitTool(transformToolAliasParams(resolution, { cwd: tmpDir }), {});
-    expect(typeof aliased === 'string' ? aliased : aliased.output).toContain('untracked.txt');
   });
 });

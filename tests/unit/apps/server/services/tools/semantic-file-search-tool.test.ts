@@ -73,7 +73,7 @@ async function run(input: Record<string, unknown>, threadId?: string): Promise<S
   return JSON.parse(raw as string) as SemanticResponse;
 }
 
-describe('semantic_file_search tool', () => {
+describe('search kind:files handler', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     // Default: a real (non-mock) embedding provider is available.
@@ -93,7 +93,7 @@ describe('semantic_file_search tool', () => {
 
   it('rejects an empty query without touching search', async () => {
     const raw = await semanticFileSearchTool({ query: '   ' }, {}, { threadId: 'thread-1' });
-    expect(raw).toBe('semantic_file_search requires a non-empty `query`.');
+    expect(raw).toBe('search kind:files requires a non-empty `query`.');
     expect(searchFileNodes).not.toHaveBeenCalled();
     expect(grepFileFallback).not.toHaveBeenCalled();
   });

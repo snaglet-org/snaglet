@@ -51,7 +51,7 @@ export interface ToolExecutionMetadata {
   /**
    * Tool only functions inside the live socket dispatch loop — either the
    * dispatcher intercepts it (`action`'s gateway unwrapping) or it needs a
-   * capability only that loop injects (`get_clarification`'s
+   * capability only that loop injects (`ask`'s
    * requestClarification callback). The panel hides Run for these and
    * /api/tools/execute rejects them outright.
    */

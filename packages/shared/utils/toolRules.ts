@@ -18,12 +18,7 @@ export type GuardKind = 'command' | 'path' | 'sql';
  */
 export const GUARDED_TOOL_KINDS: Record<string, GuardKind> = {
   shell: 'command',
-  shell_exec: 'command',
-  exec_command: 'command',
   file: 'path',
-  file_write: 'path',
-  file_edit: 'path',
-  apply_patch: 'path',
   database_execute: 'sql',
   database_query: 'sql',
   git: 'command',
@@ -45,9 +40,9 @@ export interface ParsedRule {
 
 /**
  * Parse a list entry into its tool id and optional specifier.
- *   "shell_exec"            → { toolId: 'shell_exec', specifier: null }
- *   "shell_exec(git:*)"     → { toolId: 'shell_exec', specifier: 'git:*' }
- *   "file_write( /a/** )"   → { toolId: 'file_write', specifier: '/a/**' }
+ *   "shell"            → { toolId: 'shell', specifier: null }
+ *   "shell(git:*)"     → { toolId: 'shell', specifier: 'git:*' }
+ *   "file( /a/** )"    → { toolId: 'file', specifier: '/a/**' }
  * A malformed entry (open paren, no close) keeps the whole thing as the toolId
  * so it simply won't match anything guarded — fail safe.
  */

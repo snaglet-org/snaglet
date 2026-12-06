@@ -68,14 +68,6 @@ describe('getDbClient() reopen-after-close guard (packages/db/db.ts)', () => {
     await expect(getDbClient()).rejects.toThrow(/nest the DB-touching `afterAll`/);
   });
 
-  it('does not silently self-heal on retry — stays armed until an explicit reopen', async () => {
-    await closeDatabase();
-    await expect(getDbClient()).rejects.toThrow();
-    // A second unflagged attempt still throws — nothing was leaked/opened by
-    // the first failed call.
-    await expect(getDbClient()).rejects.toThrow();
-  });
-
   it('allows an explicit, acknowledged reopen after close, and the guard re-arms on the next close', async () => {
     await closeDatabase();
     await expect(getDbClient()).rejects.toThrow();

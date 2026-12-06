@@ -38,17 +38,6 @@ describe('linkTypeMatrix', () => {
       ['doc', 'similar', 'doc'],
       // Unknown source type
       ['run', 'references', 'doc'],
-      // `sketch` is not a link source or target.
-      ['doc', 'references', 'sketch'],
-      ['thread', 'references', 'sketch'],
-      ['memory', 'context', 'sketch'],
-      // `post` is not a link source or target.
-      ['doc', 'references', 'post'],
-      ['thread', 'references', 'post'],
-      ['post', 'references', 'doc'],
-      ['post', 'references', 'post'],
-      ['post', 'summarizes', 'thread'],
-      ['memory', 'context', 'post'],
       // Only doc bodies cite a message; a thread never `references` one.
       ['thread', 'references', 'message'],
       ['message', 'references', 'doc'],
@@ -58,9 +47,6 @@ describe('linkTypeMatrix', () => {
       // 'agent' is an actor, not a node kind, so memory→agent context links
       // do not exist.
       ['memory', 'context', 'agent'],
-      // 'block' is not a node kind.
-      ['doc', 'references', 'block'],
-      ['block', 'references', 'block'],
       // Empty strings
       ['', 'references', 'doc'],
       ['doc', '', 'doc'],

@@ -79,15 +79,6 @@ export interface MessageRow {
    */
   runError: RunErrorMeta | null;
   /**
-   * Per-agent opening-message context packs, surfaced read-only from
-   * `metadata.contextPacks` (agentId → rendered pack text). Written write-once by
-   * `setContextPackOnce` during the opener turn; the UI renders it as the
-   * "injected context" disclosure on the user bubble. Read-only-surfaced (like
-   * `runError`), not in METADATA_SURFACED_KEYS, so the fold-on-write path never
-   * touches it.
-   */
-  contextPacks: Record<string, string> | null;
-  /**
    * Outbound-linter attribution, surfaced read-only from
    * `metadata.linter_target_agent_id`. Set on the injected correction message
    * naming the agent whose reply referenced unverified ids. The UI keys its
@@ -208,20 +199,6 @@ const METADATA_JSON_KEYS: Record<(typeof METADATA_SURFACED_KEYS)[number], string
  * camelCase `RunErrorMeta` consumer shape. Returns null when the value is
  * missing or doesn't have the minimum required (kind + summary) fields.
  */
-/**
- * Read-only surface for `metadata.contextPacks` (agentId → pack text). Keeps
- * only string values so a malformed blob can't leak non-string shapes onto the
- * MessageRow consumer. Returns null when absent or empty.
- */
-function unfoldContextPacks(raw: unknown): Record<string, string> | null {
-  if (!raw || typeof raw !== 'object') return null;
-  const out: Record<string, string> = {};
-  for (const [agentId, pack] of Object.entries(raw as Record<string, unknown>)) {
-    if (typeof pack === 'string' && pack.length > 0) out[agentId] = pack;
-  }
-  return Object.keys(out).length > 0 ? out : null;
-}
-
 function unfoldRunError(raw: unknown): RunErrorMeta | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -293,7 +270,6 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
       (meta?.[METADATA_JSON_KEYS.injectedDuringRun] as boolean | undefined) ?? false;
     mapped.usage = (meta?.[METADATA_JSON_KEYS.usage] as MessageRow['usage'] | undefined) ?? null;
     mapped.runError = unfoldRunError(meta?.['run_error']);
-    mapped.contextPacks = unfoldContextPacks(meta?.['contextPacks']);
     mapped.externalSender =
       (meta?.['externalSender'] as MessageRow['externalSender'] | undefined) ?? null;
     // Linter attribution: written as snake_case metadata by the outbound
@@ -750,28 +726,6 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
         WHERE id = $1`,
       [messageId, entityTerms.join(' ')]
     );
-  }
-
-  /**
-   * Persist a per-agent context pack onto a message's metadata, write-once.
-   * Stored at `metadata.contextPacks[agentId]`; never overwrites an existing
-   * pack, so an agent's perceived prefix stays byte-identical across turns =
-   * prompt-cache safe. Other agents' packs and other metadata keys are
-   * preserved (nested jsonb merge). No-op if the agent already has a pack.
-   */
-  async setContextPackOnce(messageId: string, agentId: string, pack: string): Promise<boolean> {
-    const result = await this.pool.query(
-      `UPDATE ${this.qualifiedTable}
-          SET metadata = COALESCE(metadata, '{}'::jsonb) || jsonb_build_object(
-                'contextPacks',
-                COALESCE(metadata -> 'contextPacks', '{}'::jsonb)
-                  || jsonb_build_object($2::text, $3::text)
-              )
-        WHERE id = $1
-          AND (metadata #> ARRAY['contextPacks', $2::text]) IS NULL`,
-      [messageId, agentId, pack]
-    );
-    return (result.rowCount ?? 0) > 0;
   }
 
   /**

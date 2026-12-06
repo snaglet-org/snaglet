@@ -157,7 +157,7 @@ function makeToolsProxy(forcedDry) {
 
 /**
  * tools — call any Snaglet tool as a method:
- *   await tools.create_doc({ title: 'Day 1', parent_id: '…' })
+ *   await tools.doc({ op: 'create', title: 'Day 1', parent_id: '…' })
  */
 export const tools = makeToolsProxy(undefined);
 

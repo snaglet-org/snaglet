@@ -1,6 +1,6 @@
-// Unit tests for the thread_create tool.
+// Unit tests for the thread op:create tool.
 //
-// Covers thread_create's creation-time inputs: (1) a thread system prompt
+// Covers thread op:create's creation-time inputs: (1) a thread system prompt
 // written straight to threads.thread_system_prompt, (2) participant agents
 // via `agent_ids`, and (3) the automatic human roster — create adds every
 // local user, and creates the local user only when none exist. The
@@ -118,7 +118,7 @@ function fakeThread(id: string, projectId: string | null = null) {
   };
 }
 
-describe('thread_create tool', () => {
+describe('thread op:create tool', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockThreadFindById.mockImplementation(async (id: string) => fakeThread(id));
@@ -288,7 +288,7 @@ describe('thread_create tool', () => {
       };
 
       expect(result.output).toBe(
-        "thread_create: project 'project-x' not found — nothing was created."
+        "thread op:create: project 'project-x' not found — nothing was created."
       );
       expect(mockThreadCreate).not.toHaveBeenCalled();
     });
@@ -303,7 +303,7 @@ describe('thread_create tool', () => {
       };
 
       expect(result.output).toBe(
-        'thread_create: Project project-1 is archived; restore it or choose a live project'
+        'thread op:create: Project project-1 is archived; restore it or choose a live project'
       );
       expect(mockAddParticipant).not.toHaveBeenCalled();
     });
@@ -553,7 +553,9 @@ describe('thread_create tool', () => {
         output: string;
       };
 
-      expect(result.output).toBe("thread_create: agent 'ghost' not found — nothing was created.");
+      expect(result.output).toBe(
+        "thread op:create: agent 'ghost' not found — nothing was created."
+      );
       expect(mockThreadCreate).not.toHaveBeenCalled();
       expect(mockAddParticipant).not.toHaveBeenCalled();
     });
@@ -592,7 +594,7 @@ describe('thread_create tool', () => {
       )) as { output: string };
 
       expect(result.output).toBe(
-        'thread_create: `participant_agent_ids` was renamed — pass `agent_ids`.'
+        'thread op:create: `participant_agent_ids` was renamed — pass `agent_ids`.'
       );
       expect(mockThreadCreate).not.toHaveBeenCalled();
       expect(mockAddParticipant).not.toHaveBeenCalled();

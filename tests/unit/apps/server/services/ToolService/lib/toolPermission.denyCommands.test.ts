@@ -872,17 +872,16 @@ describe('every place a command deny rule is read', () => {
   const write = (chars: string, rules = [RM_R]) =>
     evaluateToolPermission(denyList(...rules), 'shell', { op: 'write', session_id: 1, chars });
 
-  it('legacy ids and both shell ops share the reading', () => {
-    const access = denyList('exec_command(rm -r:*)');
+  it('both shell ops share the reading', () => {
+    const access = denyList('shell(rm -r:*)');
     const chained = 'ls; rm -fr y';
     expect(evaluateToolPermission(access, 'shell', run(chained)).decision).toBe('deny');
-    expect(evaluateToolPermission(access, 'shell_exec', { command: chained }).decision).toBe(
-      'deny'
-    );
-    expect(evaluateToolPermission(access, 'exec_command', { cmd: chained }).decision).toBe('deny');
     expect(
-      evaluateToolPermission(access, 'write_stdin', { session_id: 1, chars: `${chained}\n` })
-        .decision
+      evaluateToolPermission(access, 'shell', {
+        op: 'write',
+        session_id: 1,
+        chars: `${chained}\n`,
+      }).decision
     ).toBe('deny');
   });
 

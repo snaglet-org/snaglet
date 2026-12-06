@@ -78,9 +78,7 @@ describe('resolveToolTimeoutMs', () => {
 
   it('falls back to settings, then per-tool override, then the default', () => {
     expect(resolveToolTimeoutMs('any_tool', {}, { timeout_ms: 45_000 })).toBe(45_000);
-    for (const toolId of ['ask', 'get_clarification']) {
-      expect(resolveToolTimeoutMs(toolId, {}, {})).toBe(11 * 60_000);
-    }
+    expect(resolveToolTimeoutMs('ask', {}, {})).toBe(11 * 60_000);
     expect(resolveToolTimeoutMs('any_tool', {}, {})).toBe(TOOL_HARD_TIMEOUT_MS);
   });
 });

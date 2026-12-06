@@ -263,7 +263,7 @@ export class ActiveRunTracker {
 
   /**
    * Record progress for whichever session currently holds a thread's run lock.
-   * Used by the human-interactive waits (get_clarification / tool confirmation),
+   * Used by the human-interactive waits (ask / tool confirmation),
    * which key on threadId, not sessionId: a run parked for a human answer is
    * making progress in the sense the reaper cares about, so an intentional wait
    * never counts against the zombie-stall clock. No-op if the thread is idle.

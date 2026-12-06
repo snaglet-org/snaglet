@@ -145,86 +145,16 @@ export interface ToolOverride {
   requiresConfirmation?: boolean;
 }
 
-function normalizeToolIdList(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-
-  const seen = new Set<string>();
-  const normalized: string[] = [];
-
-  for (const item of value) {
-    if (typeof item !== 'string') continue;
-    const trimmed = item.trim();
-    if (!trimmed || seen.has(trimmed)) continue;
-    seen.add(trimmed);
-    normalized.push(trimmed);
-  }
-
-  return normalized;
-}
-
-/**
- * Normalize tool access fields into a single UI/runtime shape.
- *
- * Older input shapes also accepted:
- * - toolAccessMode: 'allowlist'
- * - tools: string[] (implicit allow list)
- * - tools: { allow?: string[]; deny?: string[] }
- */
-export function normalizeToolAccessConfig(
-  config: Record<string, unknown> | null | undefined
-): ToolAccessConfig {
-  const rawMode = config?.toolAccessMode;
-  const rawTools = config?.tools;
-  const legacyTools =
-    typeof rawTools === 'object' && rawTools !== null && !Array.isArray(rawTools)
-      ? (rawTools as Record<string, unknown>)
-      : null;
-
-  let mode: ToolAccessMode = 'all';
-  if (rawMode === 'allow_list' || rawMode === 'deny_list' || rawMode === 'all') {
-    mode = rawMode;
-  } else if (rawMode === 'allowlist') {
-    mode = 'allow_list';
-  }
-
-  const allowList = normalizeToolIdList(
-    config?.toolAllowList ?? legacyTools?.allow ?? (Array.isArray(rawTools) ? rawTools : undefined)
-  );
-  const denyList = normalizeToolIdList(config?.toolDenyList ?? legacyTools?.deny);
-
-  // No explicit mode: infer it when only one list exists.
-  if (rawMode == null && mode === 'all') {
-    if (allowList.length > 0) mode = 'allow_list';
-    else if (denyList.length > 0) mode = 'deny_list';
-  }
-
-  return { mode, allowList, denyList };
-}
-
 // There is no HistoryConfig: the token budget ratio (0.6) and tail-message
 // count are fixed, overridable only via model metadata. Stale `history` stanzas
 // in config_json rows are ignored by all readers.
-
-export interface AgentConfig {
-  model?: ModelConfig;
-  fallbacks?: ModelConfig[];
-  budget?: BudgetConfig;
-  tools?: ToolsConfig | string[];
-  toolAccessMode?: ToolAccessMode | 'allowlist';
-  toolAllowList?: string[];
-  toolDenyList?: string[];
-  toolOverrides?: Record<string, ToolOverride>;
-  temperature?: number;
-  systemPrompt?: ContentField;
-  identity?: ContentField;
-}
 
 export interface ThreadAgentOverride {
   model?: ModelConfig;
   fallbacks?: ModelConfig[];
   budget?: BudgetConfig;
   tools?: ToolsConfig;
-  toolAccessMode?: ToolAccessMode | 'allowlist';
+  toolAccessMode?: ToolAccessMode;
   toolAllowList?: string[];
   toolDenyList?: string[];
   toolOverrides?: Record<string, ToolOverride>;

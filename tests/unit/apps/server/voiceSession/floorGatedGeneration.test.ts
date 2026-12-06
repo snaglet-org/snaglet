@@ -340,7 +340,6 @@ describe('two agents woken together serialize + catch up (group pacing)', () => 
       usage: null,
       runId: 'runA',
       runError: null,
-      contextPacks: null,
       metadata: null,
     };
     releaseGenerationFloorAfterPlayback(THREAD, 'agent-A');

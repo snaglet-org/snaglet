@@ -14,13 +14,7 @@
  */
 import type { AgentRow } from '@snaglet/db/tables/agents';
 import { SUBAGENT_DENIED_TOOL_IDS } from '@snaglet/shared/constants';
-import {
-  isPinScoped,
-  isPlainNameAlias,
-  resolveToolId,
-  scopeRule,
-  type ToolRuleSide,
-} from '@snaglet/shared/utils';
+import { isPlainNameAlias, type ToolRuleSide } from '@snaglet/shared/utils';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { MCP_PREFIX } from '@server/services/McpService/mcpTypes';
 import { parseRule } from '@server/services/ToolService/lib/toolPermission';
@@ -68,12 +62,7 @@ function namedTools(
       }
     }
   }
-  if (named.size === 0) {
-    // The alias map is static, so an old id still names its tool when the
-    // catalog lacks it (the registry not loaded yet).
-    const resolution = catalog.activeToolIds.has(entryToolId) ? null : resolveToolId(entryToolId);
-    named.add(resolution?.aliasedFrom !== undefined ? resolution.id : entryToolId);
-  }
+  if (named.size === 0) named.add(entryToolId);
   return named;
 }
 
@@ -89,20 +78,16 @@ function isSubset(inner: ReadonlySet<string>, outer: ReadonlySet<string>): boole
 
 /**
  * How far an allow entry reaches into its tool: null for the whole tool, else
- * a key for its scope (an old id's pins, a specifier). Two entries with the
- * same key allow the same calls.
+ * its specifier. Two entries with the same scope allow the same calls.
  */
-function allowScope(entry: string, catalog: ToolNameCatalog): string | null {
-  const rule = scopeRule(entry, { activeToolIds: catalog.activeToolIds });
-  if (rule.specifier === null && !isPinScoped(rule)) return null;
-  const pins = Object.entries(rule.pins).sort(([a], [b]) => a.localeCompare(b));
-  return JSON.stringify([rule.specifier, pins, rule.ops]);
+function allowScope(entry: string): string | null {
+  return parseRule(entry).specifier;
 }
 
 /**
  * Whether a bare deny in `denyList` removes a tool `entry` names entirely (a
- * deny that names one op of a merged tool leaves the rest, and a specifier'd
- * deny is judged per call; both still apply, since every base deny is kept).
+ * specifier'd deny is judged per call and still applies, since every base
+ * deny is kept).
  */
 function wholeToolDenied(
   entry: string,
@@ -113,8 +98,6 @@ function wholeToolDenied(
   return denyList.some((deny) => {
     const rule = parseRule(deny);
     if (rule.specifier !== null) return false;
-    const scoped = scopeRule(deny, { activeToolIds: catalog.activeToolIds });
-    if (scoped.op !== null || scoped.ops) return false;
     return overlaps(namedTools(rule.toolId, 'deny', catalog), tools);
   });
 }
@@ -123,41 +106,26 @@ interface AllowGrant {
   entry: string;
   tools: ReadonlySet<string>;
   scope: string | null;
-  rule: ReturnType<typeof scopeRule>;
 }
 
 function allowGrant(entry: string, catalog: ToolNameCatalog): AllowGrant {
   return {
     entry,
     tools: namedTools(parseRule(entry).toolId, 'allow', catalog),
-    scope: allowScope(entry, catalog),
-    rule: scopeRule(entry, { activeToolIds: catalog.activeToolIds }),
+    scope: allowScope(entry),
   };
 }
 
 /** Whether every call `inner` allows, `outer` allows too. */
 function grantWithin(inner: AllowGrant, outer: AllowGrant): boolean {
   if (!isSubset(inner.tools, outer.tools)) return false;
-  if (outer.scope === null || inner.scope === outer.scope) return true;
-  // A single-op alias (or smaller family) is within a history-family grant.
-  // Specifiers must be identical; otherwise keep the conservative intersection.
-  const outerOps = outer.rule.ops;
-  if (outerOps && inner.rule.specifier === outer.rule.specifier) {
-    const innerOps = inner.rule.ops ?? (inner.rule.op ? [inner.rule.op] : []);
-    return (
-      innerOps.length > 0 &&
-      innerOps.every((op) => outerOps.includes(op)) &&
-      Object.entries(outer.rule.pins).every(([key, value]) => inner.rule.pins[key] === value)
-    );
-  }
-  return false;
+  return outer.scope === null || inner.scope === outer.scope;
 }
 
 /**
  * Base allow entries ∩ own allow entries. For each pair that names a common
  * tool, the entry that lies within the other is kept, the base entry when
- * they are equal: `git` ∩ `git_status` keeps `git_status`, `shell(git:*)` ∩
- * `Shell` keeps `shell(git:*)`. A pair where neither lies within the other
+ * they are equal: `shell(git:*)` ∩ `Shell` keeps `shell(git:*)`. A pair where neither lies within the other
  * (two different scopes of one tool) keeps nothing: what both allow cannot
  * be written as an entry. A kept entry therefore never allows a call its
  * pair's other entry refuses. An own MCP id passes through: allow lists do
@@ -303,8 +271,7 @@ export function helperMcpLimit(own: ToolAccessConfig): ReadonlySet<string> | nul
 /**
  * Whether `access` lets an agent use the whole of `toolId` (bare rules;
  * specifiers are judged per call). A tool-wide bare deny naming it says no;
- * in allow-list mode an entry must name it, and an old id that allows one op
- * of it does not count.
+ * in allow-list mode an entry must name it.
  */
 export function accessAllowsTool(
   access: ToolAccessConfig,
@@ -313,9 +280,7 @@ export function accessAllowsTool(
 ): boolean {
   if (wholeToolDenied(toolId, access.denyList, catalog)) return false;
   if (access.mode !== 'allow_list') return true;
-  return access.allowList.some((entry) => {
-    const rule = scopeRule(entry, { activeToolIds: catalog.activeToolIds });
-    if (isPinScoped(rule)) return false;
-    return namedTools(parseRule(entry).toolId, 'allow', catalog).has(toolId);
-  });
+  return access.allowList.some((entry) =>
+    namedTools(parseRule(entry).toolId, 'allow', catalog).has(toolId)
+  );
 }

@@ -60,7 +60,6 @@ import docsDefinition from '@server/services/ToolService/tools/integrations/goog
 import sheetsDefinition from '@server/services/ToolService/tools/integrations/google/google-sheets/definition';
 import imessageDefinition from '@server/services/ToolService/tools/integrations/apple/imessage/definition';
 import gitDefinition from '@server/services/ToolService/tools/integrations/github/git/definition';
-import { resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const settings = { credential_id: 'credential-1' };
 const context: ToolHandlerContext = {
@@ -171,19 +170,19 @@ describe('canonical integration capability routing', () => {
     expect(handler).not.toHaveBeenCalled();
   });
 
-  it('routes an old Gmail id through the canonical mock-level smoke', async () => {
-    const resolution = resolveToolId('google_gmail_send');
-    const input = transformToolAliasParams(resolution, {
+  it('routes a Gmail send through the mock-level smoke', async () => {
+    const input = {
+      operation: 'send',
       to: 'person@example.com',
-      subject: 'Alias smoke',
+      subject: 'Smoke',
       body: 'Hello',
-    });
+    };
 
     await expect(googleGmail(input, settings, context)).resolves.toBe('gmail sent');
     expect(gmailSend).toHaveBeenCalledWith(
       {
         to: 'person@example.com',
-        subject: 'Alias smoke',
+        subject: 'Smoke',
         body: 'Hello',
       },
       settings,

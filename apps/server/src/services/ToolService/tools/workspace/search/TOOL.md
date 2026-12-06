@@ -130,11 +130,10 @@ save bytes on every turn. Pass them as normal fields.
   unless you want exploratory neighbor expansion — hub nodes add noise.
 - `thread_id`: for semantic/hybrid, boost results directly connected to this
   thread.
-- `archived_only` (boolean): list archived nodes only (also the
-  `workspace_list_archived` alias).
+- `archived_only` (boolean): list archived nodes only.
 - `since` (ISO): lower bound for `sort: 'recent'`.
 - `container_path`: container path scope for `sort: 'recent'`.
-- Database (`kind: 'database'`, also the `database_search` alias): a structured
+- Database (`kind: 'database'`): a structured
   read of one **custom Database table**. It runs as the read-only
   `snaglet_tables_reader` role (the same boundary as `table` op `query`), which is
   granted the `user_tables` schema only. Workspace tables (`agents`, `memories`,

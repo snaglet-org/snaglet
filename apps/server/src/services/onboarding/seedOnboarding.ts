@@ -38,7 +38,7 @@ import {
   onboardingSettings,
   type OnboardingSeedRecord,
 } from '@server/services/settings/categories/onboarding';
-import { ONBOARDING_DOCS, ONBOARDING_FOLDERS, SAMPLE_PROJECT_DOCS } from './content';
+import { ONBOARDING_DOCS, SAMPLE_PROJECT_DOCS } from './content';
 import {
   AGENT_INSTRUCTION_DOCS,
   IDENTITY_SECTION,
@@ -178,21 +178,6 @@ async function createFolders(): Promise<Record<string, string>> {
     project: false,
     sortOrder: 0,
   });
-  // Folders count their places per parent, as docs do per folder.
-  const position = new Map<string, number>();
-  for (const folder of ONBOARDING_FOLDERS) {
-    const parent = folder.parent ?? 'onboarding';
-    const parentId = folders[parent];
-    if (!parentId) throw new Error(`No folder ${parent} for ${folder.key}`);
-    const sortOrder = position.get(parent) ?? 0;
-    position.set(parent, sortOrder + 1);
-    folders[folder.key] = await createContainer({
-      name: folder.name,
-      parentId,
-      project: false,
-      sortOrder,
-    });
-  }
   folders['sample-project'] = await createContainer({
     name: SAMPLE_PROJECT_NAME,
     parentId: null,

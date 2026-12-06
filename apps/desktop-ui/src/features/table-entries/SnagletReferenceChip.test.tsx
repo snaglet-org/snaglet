@@ -114,7 +114,7 @@ describe('Snaglet item relation cells', () => {
     fireEvent.click(screen.getByText('Unavailable'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Launch brief'));
-    expect(screen.getByRole('dialog', { name: 'Preview' })).toHaveTextContent(`page:${DOC}`);
+    expect(screen.getByRole('dialog', { name: 'Preview' })).toHaveTextContent(`doc:${DOC}`);
   });
 
   it('opens agents and projects (as containers) by their own chip paths', () => {

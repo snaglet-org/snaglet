@@ -12,9 +12,7 @@ import {
  * table(op) — table operations: read, fields, query, write, schema and delete.
  *
  * Schema is flat (like `node` and `doc`): each property says which op reads
- * it. Each old id is an op-pinned alias in toolAliases.ts, so an access rule
- * naming one old id covers exactly its op (allow: table_read never grants
- * write). Only delete is confirm-gated; `schema` is marked
+ * it. Only delete is confirm-gated; `schema` is marked
  * non-destructive, although its delete_field / delete_table ops
  * remove data a person can undo. Like delete_table's `clear_links`, turning
  * a field's repeats off while rows repeat needs `clear_repeats`: the editor
@@ -39,7 +37,7 @@ const field = {
     default: {},
     ref: {
       type: 'string',
-      description: 'table, or snaglet:doc|project|container|thread|image|post|agent',
+      description: 'table, or snaglet:doc|project|container|thread|image|agent|member',
     },
     multiple: { type: 'boolean', description: 'list (relation/select)' },
     range: { type: 'boolean', description: 'date/datetime with an end: start/end' },
@@ -70,7 +68,6 @@ const definition: BuiltinToolDefinition = {
   contextRequirement: 'none',
   destructive: false,
   destructiveOps: ['delete'],
-  aliases: ['table_read', 'table_write', 'table_schema', 'table_delete'],
   keywords: [
     'table',
     'database',

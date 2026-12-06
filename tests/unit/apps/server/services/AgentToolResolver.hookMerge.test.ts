@@ -1,10 +1,6 @@
-/**
- * The real hook merge: stored access lists naming create_hook / run_hook must
- * mean exactly one op of `hook`, using the shipped aliases and definition.
- */
+/** The real hook merge, using the shipped definition. */
 import { evaluateToolPermission } from '@server/services/ToolService/lib/toolPermission';
 import hookDefinition from '@server/services/ToolService/tools/hooks/hook/definition';
-import { resolveToolId } from '@snaglet/shared/utils/toolAliases';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 
 const OPS = (hookDefinition.parameters_schema.properties as Record<string, { enum?: string[] }>).op
@@ -20,41 +16,9 @@ const access = (partial: Partial<ToolAccessConfig>): ToolAccessConfig => ({
 const allowedOps = (partial: Partial<ToolAccessConfig>): string[] =>
   OPS.filter((op) => evaluateToolPermission(access(partial), 'hook', { op }).decision === 'allow');
 
-describe('hook merge with the shipped aliases', () => {
+describe('hook merge', () => {
   it('advertises exactly the six ops', () => {
     expect(OPS).toEqual(['create', 'run', 'update', 'enable', 'disable', 'run_as']);
-  });
-
-  it('pins each retired id to one op of hook', () => {
-    expect(resolveToolId('create_hook')).toMatchObject({ id: 'hook', op: 'create' });
-    expect(resolveToolId('run_hook')).toMatchObject({ id: 'hook', op: 'run' });
-  });
-
-  it('a caller-supplied op cannot override alias pinning', () => {
-    expect(resolveToolId('run_hook').transformParams?.({ op: 'enable', name: 'x' })).toMatchObject({
-      op: 'run',
-    });
-    expect(resolveToolId('create_hook').transformParams?.({ op: 'run' })).toMatchObject({
-      op: 'create',
-    });
-  });
-
-  it('a legacy run_hook allow grants only run', () => {
-    expect(allowedOps({ mode: 'allow_list', allowList: ['run_hook'] })).toEqual(['run']);
-  });
-
-  it('a legacy create_hook allow grants only create', () => {
-    expect(allowedOps({ mode: 'allow_list', allowList: ['create_hook'] })).toEqual(['create']);
-  });
-
-  it('denying run_hook blocks run but not the other ops', () => {
-    expect(allowedOps({ mode: 'deny_list', denyList: ['run_hook'] })).toEqual([
-      'create',
-      'update',
-      'enable',
-      'disable',
-      'run_as',
-    ]);
   });
 
   it('denying the canonical tool blocks every op', () => {

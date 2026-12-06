@@ -641,7 +641,6 @@ describe('per-row repeats (real DB)', () => {
         dtstart: '2026-10-05T09:00:00',
         current: '2026-10-05T09:00:00',
       });
-      expect(set.repeat).not.toHaveProperty('quota');
       const refused = async (fieldId: string, body: Record<string, unknown>) =>
         caught(() => act(E1, fieldId, 'set', { date: '2026-10-05T09:00:00', ...body }));
       const zero = await refused(ID.due, { rrule: 'FREQ=SECONDLY;INTERVAL=0' });

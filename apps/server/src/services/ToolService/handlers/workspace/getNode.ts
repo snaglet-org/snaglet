@@ -33,12 +33,6 @@ interface NodeRow {
   folder_path: string | null;
   github_url: string | null;
   description: string | null;
-  /**
-   * Optimistic-concurrency revision token. The two kinds that carried one
-   * (Sketch, Board posts) are both removed, so it is always null now; kept on
-   * the row and output so the shape stays stable for any future revisioned kind.
-   */
-  revision: number | null;
 }
 
 /**
@@ -51,7 +45,6 @@ const NODE_COLUMNS = `n.id, n.type, n.archived, n.archived_at, n.container_id,
     c.category AS category,
     c.folder_path AS folder_path, c.github_url AS github_url,
     c.description AS description,
-    NULL::int AS revision,
     COALESCE(
       c.name, d.title, t.title,
       i.alt_text, m.memory_key
@@ -205,9 +198,6 @@ export default async function execute(params: WorkspaceGetNodeInput) {
       folder_path: node.folder_path,
       github_url: node.github_url,
       description: node.description,
-      // Optimistic-concurrency token. Always null now — the kinds that carried
-      // one (Sketch, Board posts) are removed — but kept for output stability.
-      revision: node.revision,
       archived: node.archived,
       archived_at: node.archived_at,
       created_at: node.created_at,

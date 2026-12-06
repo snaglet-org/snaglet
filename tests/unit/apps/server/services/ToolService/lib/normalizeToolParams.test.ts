@@ -16,11 +16,6 @@ describe('normalizeToolParams', () => {
     expect(result).toEqual({ id: 'doc-1', doc_id: 'doc-1' });
   });
 
-  it('still accepts every legacy name directly — the internal key wins untouched', () => {
-    const result = normalizeToolParams({ doc_id: 'doc-legacy' }, { doc_id: ['id'] });
-    expect(result).toEqual({ doc_id: 'doc-legacy' });
-  });
-
   it('prefers the internal key over the alias when both are present (never overwrites an explicit value)', () => {
     const result = normalizeToolParams(
       { id: 'doc-new', doc_id: 'doc-explicit' },

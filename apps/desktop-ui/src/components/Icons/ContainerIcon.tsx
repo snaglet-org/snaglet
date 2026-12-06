@@ -1,9 +1,9 @@
 import { type FC } from 'react';
 
 /**
- * Outline container icon used by the Canvas toolbar. Distinct from the
+ * Outline container icon used by the command palette. Distinct from the
  * solid-fill `BoxIcon` that represents the "container" node kind in the
- * library tree.
+ * workspace tree.
  */
 export const ContainerIcon: FC = () => (
   <svg

@@ -140,7 +140,6 @@ function routeQuery(routes: Record<string, unknown[]>) {
     // category='project'; the search tool never queries a projects table.
     if (sql.includes('FROM public.containers')) return { rows: routes.containers ?? [] };
     if (sql.includes('FROM public.messages')) return { rows: routes.messages ?? [] };
-    if (sql.includes('FROM public.tasks')) return { rows: routes.tasks ?? [] };
     if (sql.includes('FROM public.memories')) return { rows: routes.memories ?? [] };
     if (sql.includes('FROM public.thread_summaries')) return { rows: routes.threadSummaries ?? [] };
     if (sql.includes('FROM public.tools')) return { rows: routes.tools ?? [] };

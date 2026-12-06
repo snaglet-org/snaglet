@@ -17,11 +17,6 @@ import { subscribeTheme } from '@desktop/utils/workspaceTheme';
 
 const MAX_RECENT_COLORS = 8;
 const RECENT_COLORS_STORAGE_KEY = 'snaglet.calendar.recentColors';
-/**
- * A fallback key holding the same envelope. Read only when the current key is
- * empty; its payload is then copied to the current key and the fallback deleted.
- */
-const LEGACY_RECENT_COLORS_STORAGE_KEY = 'snaglet.sketch.recentColors';
 const STORAGE_VERSION = 1;
 
 export interface WorkspaceSwatch {
@@ -62,24 +57,6 @@ function writeColors(colors: string[]): void {
   }
 }
 
-/**
- * The persisted payload under the current key, else the fallback key's
- * (copied to the current key and deleted, so the fallback runs once).
- */
-function readStoredRecentColors(): string | null {
-  const current = read(RECENT_COLORS_STORAGE_KEY);
-  if (current !== null) return current;
-  const legacy = read(LEGACY_RECENT_COLORS_STORAGE_KEY);
-  if (legacy === null) return null;
-  try {
-    localStorage.setItem(RECENT_COLORS_STORAGE_KEY, legacy);
-    localStorage.removeItem(LEGACY_RECENT_COLORS_STORAGE_KEY);
-  } catch {
-    /* best-effort */
-  }
-  return legacy;
-}
-
 function parseStoredRecentColors(text: string | null): string[] {
   try {
     const parsed: unknown = text ? safeJsonParse<unknown>(text, null) : null;
@@ -98,7 +75,7 @@ function parseStoredRecentColors(text: string | null): string[] {
   }
 }
 
-let recentColors: string[] = parseStoredRecentColors(readStoredRecentColors());
+let recentColors: string[] = parseStoredRecentColors(read(RECENT_COLORS_STORAGE_KEY));
 const listeners = new Set<() => void>();
 function notify(): void {
   for (const listener of listeners) listener();
@@ -112,7 +89,7 @@ export const getRecentColors = (): string[] => recentColors;
 
 /** Re-read the persisted recent-colors list (test seam after mutating storage). */
 export function reloadRecentColors(): void {
-  recentColors = parseStoredRecentColors(readStoredRecentColors());
+  recentColors = parseStoredRecentColors(read(RECENT_COLORS_STORAGE_KEY));
   notify();
 }
 

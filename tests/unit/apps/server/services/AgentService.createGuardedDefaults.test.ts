@@ -67,6 +67,9 @@ import createAgentHandler from '@server/services/ToolService/handlers/agents/cre
 import { runTool } from '../../../../support/toolHarness';
 import { GUARDED_TOOL_KINDS } from '@snaglet/shared/utils';
 
+/** Guarded kinds that are old ids of shell and file: not written for a new agent. */
+const OLD_IDS = ['exec_command', 'shell_exec', 'file_write', 'file_edit', 'apply_patch'];
+
 function makeAgentRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'newbot',
@@ -91,7 +94,9 @@ function createdOverrides(): Overrides {
 
 function expectGuarded(overrides: Overrides): void {
   for (const toolId of Object.keys(GUARDED_TOOL_KINDS)) {
-    expect(overrides[toolId]).toEqual({ requiresConfirmation: true });
+    expect(overrides[toolId]).toEqual(
+      OLD_IDS.includes(toolId) ? undefined : { requiresConfirmation: true }
+    );
   }
   expect(overrides.delete_doc).toEqual({ requiresConfirmation: true });
   expect(overrides.file_read).toBeUndefined();
@@ -167,7 +172,7 @@ describe('guarded defaults at agent creation', () => {
         toolAccessAllowList: null,
         toolAccessDenyList: null,
         mcpServers: null,
-        toolOverrides: { shell_exec: { requiresConfirmation: false } },
+        toolOverrides: { git: { requiresConfirmation: false } },
         maxToolCallsPerTurn: null,
         maxDurationSeconds: null,
         fallbacks: null,
@@ -175,9 +180,9 @@ describe('guarded defaults at agent creation', () => {
       } as Parameters<typeof agentService.create>[0]);
 
       const overrides = createdOverrides();
-      expect(overrides.shell_exec).toEqual({ requiresConfirmation: false });
+      expect(overrides.git).toEqual({ requiresConfirmation: false });
       // siblings still get the default
-      expect(overrides.file_write).toEqual({ requiresConfirmation: true });
+      expect(overrides.file).toEqual({ requiresConfirmation: true });
     });
   });
 });

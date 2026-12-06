@@ -56,7 +56,7 @@ exactly as before: pass them as normal fields.
   `{name, type, description?, nullable?, default?, ref?, multiple?, range?,
 options?, before?, repeats?, calendar?}`. `type` is `text`, `number`, `date`,
   `datetime`, `checkbox`, `relation` or `select`; `ref` is the related table, or
-  `snaglet:doc|project|container|thread|image|post|agent`; `multiple` makes a
+  `snaglet:doc|project|container|thread|image|agent|member`; `multiple` makes a
   relation or select a list; `range` gives a date or datetime an end
   (start/end); `options` are the select labels; `before` places the field;
   `repeats` lets a date or datetime row repeat; `calendar` binds a date field

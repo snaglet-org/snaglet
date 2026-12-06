@@ -32,7 +32,6 @@ import {
   isKnownHelperThread,
 } from '@server/services/subagents/helperVisibility';
 import { summaryService } from '@server/services/SummaryService';
-import { resetMemoryGuardrailsForTests } from '@server/services/summary/memoryGuardrails';
 import { haltOnSummaryFailure } from '@server/services/summary/summaryHalt';
 import { notificationService } from '@server/services/NotificationService';
 import {
@@ -203,7 +202,6 @@ describe('subagent helper threads are summarized but never embedded or announced
       const outcome = await summaryService.generateSummary({
         threadId: HELPER_THREAD_ID,
         agentId: HELPER_AGENT_ID,
-        force: true,
       });
       // No summary model is configured here, so the pass stops at model
       // resolution; it does not stop earlier as a helper thread.

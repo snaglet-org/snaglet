@@ -9,7 +9,7 @@ import { assertNotDmThread } from '@server/services/ToolService/lib/targetThread
 import type { ThreadDeleteInputType } from './threadDeleteInput';
 
 /**
- * thread_delete — permanently delete a thread and detach it from the workspace tree.
+ * thread op:delete — permanently delete a thread and detach it from the workspace tree.
  *
  * Mirrors the DELETE /threads/:id HTTP handler: resolve the thread, delete the
  * node (cascades messages/participants via FK), then emit the tree + thread
@@ -33,7 +33,7 @@ async function threadDelete(args: ThreadDeleteInputType): Promise<{
 
   if (args.confirm !== true) {
     throw new Error(
-      'thread_delete is destructive and irreversible. Pass confirm: true to proceed.'
+      'thread op:delete is destructive and irreversible. Pass confirm: true to proceed.'
     );
   }
 

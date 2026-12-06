@@ -82,15 +82,6 @@ beforeEach(() => {
 afterEach(() => resetClarificationStore());
 
 describe('ClarificationCard', () => {
-  it('shows next to the flower when the asking agent has a cursor, and not otherwise', () => {
-    render(<AgentCursorOverlay />);
-    ask([single]);
-    expect(screen.queryByTestId('agent-ask-card')).toBeNull();
-    cursor();
-    expect(screen.getByTestId('agent-ask-card')).toBeInTheDocument();
-    expect(screen.getByText('Send the email?')).toBeInTheDocument();
-  });
-
   it('is not interactive outside the card and absent from the standalone overlay', () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response());
     const { container, unmount } = render(<AgentCursorOverlay />);
@@ -198,6 +189,7 @@ describe('ClarificationCard', () => {
     expect(screen.queryByTestId('agent-ask-card')).toBeNull();
     cursor();
     expect(screen.getByTestId('agent-ask-card')).toBeInTheDocument();
+    expect(screen.getByText('Send the email?')).toBeInTheDocument();
     act(() => resetClarificationStore());
     expect(screen.queryByTestId('agent-ask-card')).toBeNull();
   });

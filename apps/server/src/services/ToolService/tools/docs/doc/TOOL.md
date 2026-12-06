@@ -7,13 +7,13 @@ One core tool for markdown docs, including duplication, diffs, history and conve
 
 ## Ops
 
-| op        | does                                                         | replaces     |
-| --------- | ------------------------------------------------------------ | ------------ |
-| `get`     | read a doc by `id` or `path`, transclusions shown in place   | `get_doc`    |
-| `outline` | the doc's headings with their lines and anchors              | —            |
-| `create`  | new doc: `title`, `content`, `parent_id` / `parent_path`     | `create_doc` |
-| `update`  | atomic find/replace `edits` (empty `old_text` = first write) | `edit_doc`   |
-| `delete`  | delete (refused while transcluded unless `force`; `dry_run`) | `delete_doc` |
+| op        | does                                                         |
+| --------- | ------------------------------------------------------------ |
+| `get`     | read a doc by `id` or `path`, transclusions shown in place   |
+| `outline` | the doc's headings with their lines and anchors              |
+| `create`  | new doc: `title`, `content`, `parent_id` / `parent_path`     |
+| `update`  | atomic find/replace `edits` (empty `old_text` = first write) |
+| `delete`  | delete (refused while transcluded unless `force`; `dry_run`) |
 
 The tool names in the last column work as aliases that pin the op, and their
 parameter names (`doc_id`, `doc_path`, create's `container_id` /
@@ -23,15 +23,15 @@ runs. Only `delete` is confirm-gated.
 
 ## Additional ops
 
-| op                     | inputs and behavior                                                                                                                                                                                                   | legacy id                            |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `duplicate`            | `id` or `source_path`; optional `new_title`, `target_container_id` (null means root), `target_container_path`, `sort_order`, `allow_archived`. Keeps links and transclusions as written and rejects title collisions. | `duplicate_doc`                      |
-| `diff`                 | `from_snapshot_id` or `from_content`, optional `to_snapshot_id`; `id` required unless both snapshots identify the doc. Optional `context_lines`, `max_diff_bytes`.                                                    | `diff_doc`                           |
-| `snapshot`             | `id` or `path`; optional `label`, `reason`, `allow_archived`.                                                                                                                                                         | `doc_history {operation:'snapshot'}` |
-| `list-snapshots`       | `id` or `path`; optional exact `label`, `limit`, `include_content`.                                                                                                                                                   | `doc_history {operation:'list'}`     |
-| `restore`              | `snapshot_id`, optional defensive target `id`, `label`, `create_safety_snapshot`, `validate_only`. Takes a safety snapshot by default.                                                                                | `doc_history {operation:'restore'}`  |
-| `delete-snapshot`      | `snapshot_id`, optional defensive target `id`. Permanently deletes only that snapshot, never the live doc.                                                                                                            | `doc_history {operation:'delete'}`   |
-| `convert-to-container` | `id`, optional `category:'project'`. Creates a same-title container at the doc's placement and moves the original doc inside as overview; its id, content, links and history survive.                                 | `convert_doc_to_container`           |
+| op                     | inputs and behavior                                                                                                                                                                                                   |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `duplicate`            | `id` or `source_path`; optional `new_title`, `target_container_id` (null means root), `target_container_path`, `sort_order`, `allow_archived`. Keeps links and transclusions as written and rejects title collisions. |
+| `diff`                 | `from_snapshot_id` or `from_content`, optional `to_snapshot_id`; `id` required unless both snapshots identify the doc. Optional `context_lines`, `max_diff_bytes`.                                                    |
+| `snapshot`             | `id` or `path`; optional `label`, `reason`, `allow_archived`.                                                                                                                                                         |
+| `list-snapshots`       | `id` or `path`; optional exact `label`, `limit`, `include_content`.                                                                                                                                                   |
+| `restore`              | `snapshot_id`, optional defensive target `id`, `label`, `create_safety_snapshot`, `validate_only`. Takes a safety snapshot by default.                                                                                |
+| `delete-snapshot`      | `snapshot_id`, optional defensive target `id`. Permanently deletes only that snapshot, never the live doc.                                                                                                            |
+| `convert-to-container` | `id`, optional `category:'project'`. Creates a same-title container at the doc's placement and moves the original doc inside as overview; its id, content, links and history survive.                                 |
 
 ### Fields not listed in the schema
 
@@ -48,12 +48,6 @@ work exactly as described: pass them as normal fields.
 `tool({op: "schema", name: "doc"})` returns their full schemas as
 `unlisted_parameters`.
 
-The ids in the last column (and workspace aliases) are aliases, callable with
-their own parameter shapes. `doc_history` keeps its
-required `operation` discriminator; its access rules cover only these four history
-ops, never all of `doc`. The snapshot/list/restore/delete-snapshot aliases each pin their
-individual op. Conflicting `op` input cannot redirect an alias.
-
 For example: `doc {op:'restore', snapshot_id:'snapshot-…'}` or
 `doc {op:'convert-to-container', id:'doc-…'}`.
 
@@ -62,7 +56,7 @@ they say `doc_id` / `doc_path`, `id` / `path` work too.
 
 ---
 
-## op `get` (was `get_doc`)
+## op `get`
 
 ### Description
 
@@ -200,7 +194,7 @@ as with `get`). A part link as the `id` outlines the whole doc.
 
 ---
 
-## op `create` (was `create_doc`)
+## op `create`
 
 ### Overview
 
@@ -228,7 +222,7 @@ A task is a row in a Database table the user or agent defines (for example a `se
 1. **Path vs Container ID**: You must provide either `parent_path` OR `parent_id` (or their legacy aliases `container_path` / `container_id`), not both
 2. **Default location**: Provide neither to create in the calling thread's container (root for free-floating threads)
 3. **Path Resolution**: Case-insensitive. `/snaglet/docs` matches a container named "Snaglet" with a child "docs"
-4. **Loud failure**: A parent reference that is provided but does not resolve is an ERROR — the doc is never silently created at root. Look containers up with `workspace_tree` or `resolve_path` first
+4. **Loud failure**: A parent reference that is provided but does not resolve is an ERROR — the doc is never silently created at root. Look containers up with `node` op `tree` or `resolve_path` first
 5. **Lenient keys**: A bare `container` / `parent` / `container_name` / `parent_name` key is tolerated and resolved as an id first, then as a path/name — but prefer the canonical `parent_id` / `parent_path`
 6. **Sort Order**: Automatically incremented if omitted (finds max sort_order in target container + 1)
 
@@ -245,7 +239,8 @@ Returns JSON with:
 #### Create doc in a specific container by ID
 
 ```typescript
-await create_doc({
+await doc({
+  op: 'create',
   title: 'Architecture Notes',
   content: '# System Architecture\n\nKey design decisions...',
   container_id: 'container-1234567890-abcd1234',
@@ -255,7 +250,8 @@ await create_doc({
 #### Create doc using path
 
 ```typescript
-await create_doc({
+await doc({
+  op: 'create',
   title: 'Meeting Notes',
   content: '## Weekly Standup\n\n- Progress updates...',
   parent_path: '/Snaglet/docs',
@@ -265,7 +261,8 @@ await create_doc({
 #### Create doc at root level
 
 ```typescript
-await create_doc({
+await doc({
+  op: 'create',
   title: 'Quick Note',
   content: 'Some quick thoughts...',
   // No container_id or path = root level
@@ -275,7 +272,8 @@ await create_doc({
 #### Create empty doc (content optional)
 
 ```typescript
-await create_doc({
+await doc({
+  op: 'create',
   title: 'Placeholder',
   container_id: 'container-1234567890-abcd1234',
   // content defaults to empty string
@@ -285,7 +283,8 @@ await create_doc({
 #### Create doc with custom sort order
 
 ```typescript
-await create_doc({
+await doc({
+  op: 'create',
   title: 'Pinned Document',
   content: 'Important content',
   container_id: 'container-1234567890-abcd1234',
@@ -319,7 +318,7 @@ await create_doc({
 
 ---
 
-## op `update` (was `edit_doc`)
+## op `update`
 
 **Category:** workspace  
 **Status:** Production Ready
@@ -464,7 +463,8 @@ The same fields, written nothing, plus a preview per doc:
 #### Example 1: Simple Replace
 
 ```typescript
-edit_doc({
+doc({
+  op: 'update',
   doc_path: '/Projects/2024/Timeline',
   edits: [
     {
@@ -478,7 +478,8 @@ edit_doc({
 #### Example 2: Replace All Occurrences
 
 ```typescript
-edit_doc({
+doc({
+  op: 'update',
   id: 'doc-123',
   edits: [
     {
@@ -494,7 +495,8 @@ edit_doc({
 
 ```typescript
 // Document has "Q2" in multiple places
-edit_doc({
+doc({
+  op: 'update',
   id: 'doc-123',
   edits: [
     {
@@ -509,7 +511,8 @@ edit_doc({
 #### Example 4: Batch Edits
 
 ```typescript
-edit_doc({
+doc({
+  op: 'update',
   doc_path: '/Projects/Budget',
   edits: [
     { old_text: '$50k', new_text: '$75k' },
@@ -523,7 +526,8 @@ edit_doc({
 
 ```typescript
 // Step 1: Preview
-const preview = await edit_doc({
+const preview = await doc({
+  op: 'update',
   id: "doc-123",
   edits: [...],
   validate_only: true
@@ -532,7 +536,8 @@ const preview = await edit_doc({
 // Step 2: Review preview.changes
 
 // Step 3: Apply if looks good
-await edit_doc({
+await doc({
+  op: 'update',
   id: "doc-123",
   edits: [...],
   validate_only: false
@@ -542,7 +547,8 @@ await edit_doc({
 #### Example 6: Delete Text
 
 ```typescript
-edit_doc({
+doc({
+  op: 'update',
   id: 'doc-123',
   edits: [
     {
@@ -558,7 +564,8 @@ edit_doc({
 ```typescript
 // The target document must currently be empty. On a non-empty document,
 // anchor the edit with the exact existing text instead.
-edit_doc({
+doc({
+  op: 'update',
   id: 'doc-123',
   edits: [
     {
@@ -681,7 +688,8 @@ find/replace operation.
 #### Auto-Backup (Default)
 
 ```typescript
-edit_doc({
+doc({
+  op: 'update',
   id: "doc-123",
   edits: [...],
   create_backup: true  // Default
@@ -694,7 +702,8 @@ edit_doc({
 #### Skip Backup
 
 ```typescript
-edit_doc({
+doc({
+  op: 'update',
   id: "doc-123",
   edits: [...],
   create_backup: false  // No backup created
@@ -707,7 +716,8 @@ edit_doc({
 
 ```typescript
 // ❌ Error: At least one edit is required
-edit_doc({
+doc({
+  op: 'update',
   id: 'doc-123',
   edits: [],
 });
@@ -717,7 +727,8 @@ edit_doc({
 
 ```typescript
 // ❌ Error: Cannot specify both id and doc_path
-edit_doc({
+doc({
+  op: 'update',
   id: "doc-123",
   doc_path: "/Projects/Overview",
   edits: [...]
@@ -728,7 +739,8 @@ edit_doc({
 
 ```typescript
 // ❌ Error: Must specify either id or doc_path
-edit_doc({
+doc({
+  op: 'update',
   edits: [...]
 })
 ```
@@ -737,7 +749,8 @@ edit_doc({
 
 ```typescript
 // Edits applied in array order
-edit_doc({
+doc({
+  op: 'update',
   id: 'doc-123',
   edits: [
     { old_text: 'Q2 2024', new_text: 'Q1 2024' }, // Applied first
@@ -754,7 +767,8 @@ edit_doc({
 
 ```typescript
 // Always preview batch edits
-const preview = await edit_doc({
+const preview = await doc({
+  op: 'update',
   id: "doc-123",
   edits: [...multiple edits...],
   validate_only: true
@@ -762,7 +776,7 @@ const preview = await edit_doc({
 
 if (preview.would_succeed) {
   // Review preview.changes
-  await edit_doc({ ...same params..., validate_only: false })
+  await doc({ op: 'update', ...same params..., validate_only: false })
 }
 ```
 
@@ -770,12 +784,14 @@ if (preview.would_succeed) {
 
 ```typescript
 // ✅ Good: Explicit disambiguation
-edit_doc({
+doc({
+  op: 'update',
   edits: [{ old_text: 'Q2', new_text: 'Q1', occurrence: 1 }],
 });
 
 // ❌ Bad: Assumes only one match
-edit_doc({
+doc({
+  op: 'update',
   edits: [{ old_text: 'Q2', new_text: 'Q1' }], // May fail if Q2 appears multiple times
 });
 ```
@@ -784,7 +800,8 @@ edit_doc({
 
 ```typescript
 // ✅ Good: Most specific first
-edit_doc({
+doc({
+  op: 'update',
   edits: [
     { old_text: 'Launch Q2 2024', new_text: 'Launch Q1 2024' },
     { old_text: 'Q2', new_text: 'Q1', occurrence: -1 },
@@ -796,17 +813,18 @@ edit_doc({
 
 ```typescript
 // ✅ Good: Default backup enabled
-edit_doc({ edits: [...] })
+doc({ op: 'update', edits: [...] })
 
 // ⚠️ Risky: No rollback option
-edit_doc({ edits: [...], create_backup: false })
+doc({ op: 'update', edits: [...], create_backup: false })
 ```
 
 #### 5. Use Context for Semantic Matching
 
 ```typescript
 // ✅ Good: Semantic context
-edit_doc({
+doc({
+  op: 'update',
   edits: [
     {
       old_text: 'budget',
@@ -828,13 +846,13 @@ edit_doc({
 
 ### See Also
 
-- `get_doc` - Fetch document content
-- `create_doc` - Create new documents
-- `workspace_search` - Search across documents
+- `doc` op `get` - Fetch document content
+- `doc` op `create` - Create new documents
+- `search` - Search across documents
 
 ---
 
-## op `delete` (was `delete_doc`)
+## op `delete`
 
 ### Description
 
@@ -896,6 +914,6 @@ Either `id` or `doc_path` must be provided, but not both.
 
 ### Related tools
 
-- `snapshot_doc` — capture state before deleting
+- `doc` op `snapshot` — capture state before deleting
 - `doc` op `update` with `raw: true` — remove the transclusions and links first
 - `doc` op `get` — `transcluded_in` lists the docs that transclude a doc

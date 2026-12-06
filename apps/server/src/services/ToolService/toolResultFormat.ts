@@ -8,15 +8,12 @@
  * source code (full of `|` union types and `||`) as a delimited table and
  * show file contents to agents as bogus "[N rows returned, columns: …]" tables.
  */
-import { isRecord, resolveToolId, safeJsonParse, toSnakeCase } from '@snaglet/shared/utils';
+import { isRecord, safeJsonParse, toSnakeCase } from '@snaglet/shared/utils';
 
 /**
  * Canonical tool ids whose results are free-form text (file contents, shell
  * output, TSV rows, search hits). Their output must never be structurally
  * re-rendered (tabular / JSON) by a condenser, only shortened as plain text.
- * Keyed by canonical id: callers resolve through `resolveToolId`, so alias ids
- * (`file_read`, `exec_command`, `shell_exec`, `write_stdin`, …) follow their
- * canonical tool automatically.
  */
 export const VERBATIM_TEXT_TOOLS: ReadonlySet<string> = new Set([
   'file',
@@ -63,12 +60,6 @@ export function skillLoadMarker(content: string): string | null {
  */
 const TAIL_HEAVY_TOOLS: ReadonlySet<string> = new Set(['shell']);
 
-/** Resolve a (possibly alias) tool id to its canonical catalog id. */
-function canonicalToolId(toolName: string | undefined): string | undefined {
-  if (!toolName) return undefined;
-  return resolveToolId(toolName).id;
-}
-
 /**
  * Resolve the real tool id behind a `tool_use` block.
  *
@@ -96,7 +87,7 @@ export function resolveEffectiveToolName(block: {
 
 /** True when the tool returns verbatim text that must not be coerced to a table. */
 export function isVerbatimTextTool(toolName: string | undefined): boolean {
-  const id = canonicalToolId(toolName);
+  const id = toolName;
   return id !== undefined && VERBATIM_TEXT_TOOLS.has(id);
 }
 
@@ -216,7 +207,7 @@ export function isToolResultError(
   opts: { toolName?: string; isError?: boolean } = {}
 ): boolean {
   if (opts.isError === true) return true;
-  const canonical = canonicalToolId(opts.toolName);
+  const canonical = opts.toolName;
   if (canonical && VERBATIM_TEXT_TOOLS.has(canonical)) return false;
 
   const trimmed = unwrapOutputEnvelope(content).trim();
@@ -319,7 +310,7 @@ export function summarizeToolResultContent(
     return flag();
   }
 
-  const canonical = canonicalToolId(opts.toolName);
+  const canonical = opts.toolName;
   // Unknown tool name too: some historical paths lose it, and the header is
   // specific enough that a load result must not fall through to table/JSON.
   if (canonical === 'skill' || canonical === undefined) {

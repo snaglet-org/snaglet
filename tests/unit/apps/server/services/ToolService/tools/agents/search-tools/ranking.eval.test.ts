@@ -69,29 +69,29 @@ const CATALOG: CatalogTool[] = [
   t(
     'widget_create',
     'Create Widget',
-    'Create a new widget — an editable gadget (rectangles, ellipses, arrows, text) stored as a workspace node.',
-    ['widget', 'gadget', 'canvas', 'create', 'vector', 'whiteboard', 'svg'],
+    'Create a widget with default gadget settings.',
+    ['widget', 'gadget', 'create', 'new'],
     'widgets'
   ),
   t(
     'widget_get',
     'Get Widget',
-    'Read a widget by id: title, placement, the full editable state and its current revision. Set preview to look at the gadget.',
-    ['widget', 'gadget', 'get', 'read', 'state', 'revision', 'svg', 'preview'],
+    'Read a widget by id: name and current gadget settings.',
+    ['widget', 'gadget', 'get', 'read', 'state', 'settings'],
     'widgets'
   ),
   t(
-    'widget_apply_operations',
-    'Apply Widget Operations',
-    'Edit a widget with optimistic concurrency: an ordered list of add / update / remove element operations.',
+    'widget_edit',
+    'Edit Widget',
+    'Edit the settings of an existing widget.',
     ['widget', 'gadget', 'edit', 'update', 'add', 'remove', 'operations'],
     'widgets'
   ),
   t(
-    'widget_export_svg',
-    'Export Widget as SVG',
-    'Render a widget to standalone SVG and return the source verbatim.',
-    ['widget', 'gadget', 'export', 'svg', 'render', 'preview', 'vector'],
+    'widget_export_json',
+    'Export Widget as JSON',
+    'Export the widget settings as JSON.',
+    ['widget', 'gadget', 'export', 'json', 'settings'],
     'widgets'
   ),
   // files
@@ -290,11 +290,11 @@ describe('search_tools ranking eval (synthetic catalog, keyword floor + live MCP
     {
       query: 'create a new widget or gadget',
       top: 'widget_create',
-      related: ['widget_get', 'widget_apply_operations'],
+      related: ['widget_get', 'widget_edit'],
     },
     { query: 'read a widget and look at its state', top: 'widget_get' },
-    { query: 'edit an existing widget add an element', top: 'widget_apply_operations' },
-    { query: 'export a widget to svg', top: 'widget_export_svg' },
+    { query: 'edit an existing widget update its settings', top: 'widget_edit' },
+    { query: 'export a widget to json', top: 'widget_export_json' },
     { query: 'read a local file', top: 'file_read' },
     { query: 'write a file to disk', top: 'file_write' },
     { query: 'edit a file and replace some text', top: 'file_edit' },

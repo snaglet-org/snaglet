@@ -12,7 +12,7 @@ Open **Providers** in the activity bar, pick a provider and connect it.
 | OpenAI          | API key.                                                                |
 | OpenAI Codex    | Your local Codex CLI login, or an API key.                              |
 | GitHub Copilot  | **Sign in with GitHub**, or a personal access token with Copilot scope. |
-| Google          | Google AI Studio API key, for Gemini models.                            |
+| Gemini          | Google AI Studio API key.                                               |
 | Mistral AI      | API key.                                                                |
 | Together AI     | API key.                                                                |
 | DeepSeek        | API key.                                                                |

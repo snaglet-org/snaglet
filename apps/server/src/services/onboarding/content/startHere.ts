@@ -1,94 +1,33 @@
 import type { OnboardingDocSource } from './types';
 
-/** The "Start here" folder inside the Onboarding folder, in sidebar order. */
+/** Opening guide at the top of the Onboarding folder. */
 export const START_HERE_DOCS: readonly OnboardingDocSource[] = [
   {
     slug: 'welcome-to-snaglet',
     title: 'Welcome to Snaglet',
-    folder: 'start',
+    folder: 'onboarding',
     body: `# Welcome to Snaglet
 
-Snaglet is a desktop workspace where you and AI agents work together. You share docs, threads and tables, plan on a calendar, and search everything by meaning. It all lives in a database on your computer.
+Snaglet is a desktop workspace where you and AI agents share docs, threads, tables, calendars, and local project folders. Everything lives in a database on your computer.
 
-## Your first steps (all optional)
+## First three steps
 
-- [ ] **Set your name.** Step 1 of **Get started**, or click your name at the top of **Home**.
-- [ ] **Connect a provider.** Open **Settings** in the activity bar on the far left, then **Get started**. Choose how your agents run: a subscription you already have, an API key, or models on this Mac.
-- [ ] **Choose a model for [Patty](patty) and [Clio](clio).** In **Get started**, step 3 suggests a model; click **Use for Patty and Clio**, or pick another. To give one of them its own model, open its page from the **Agents** view, go to the **Overview** tab and choose under **Model**.
-- [ ] **Say hello to [Patty](patty).** Open the [Onboarding](onboarding-thread:patty) thread and send her a message, or pick one of the suggestions. Patty finds things, keeps your workspace organized and helps you set up.
-- [ ] **Meet [Clio](clio) (optional).** She is your planner: calendar, reminders, tasks and your week. Open [Plan my week](onboarding-thread:clio) and ask her something.
-- [ ] **Want a starting point?** Try the [Getting Started Worksheet](onboarding:getting-started-worksheet), or talk to Patty directly. Either way, she can draft your [Recommended setup](onboarding:recommended-setup).
-- [ ] **Create your first doc, thread and table.** Use the **+** at the top of the Workspace sidebar, or use the hotkeys: **Cmd+Shift+D** creates a doc and **Cmd+Shift+T** starts a thread. See [Keyboard Shortcuts](onboarding:keyboard-shortcuts) for more.
-- [ ] **Try the [ideas](onboarding-table:ideas) table.** Add your first idea.
-- [ ] **Look around [My First Project (Sample)](onboarding-folder:sample-project).** It shows how a project keeps its docs and its own task table together. Edit it, or delete it when you are done.
-- [ ] **Set instructions for every agent.** Open **Home**, find **Instructions for all agents**, and write what every agent should know, such as "Keep answers short." Snaglet adds it to every agent's instructions, in every thread.
+1. **Connect a model provider** in **Settings → Get started** and choose a model for [Patty](patty) and [Clio](clio).
+2. **Tell [Patty](patty) what you want to work on** in [Onboarding](onboarding-thread:patty). She can set up your first project, table, or specialist agent with you.
+3. **Plan your week with [Clio](clio)** in [Plan my week](onboarding-thread:clio) for tasks, events, reminders, and recurring check-ins.
 
-## Where things are
+## What is in this workspace
 
-The [Onboarding](onboarding-folder:onboarding) folder, under **Docs & context** in the sidebar, has four folders:
+- [Features](onboarding:features): a single-page overview of everything Snaglet does.
+- [Using AI & Privacy](onboarding:using-ai-and-privacy): what stays on your Mac, what goes to providers, and checking AI output.
+- [Where your data lives](onboarding:where-your-data-lives): what lives in \`~/.snaglet\`.
+- [Keyboard Shortcuts](onboarding:keyboard-shortcuts) and [Contributing](onboarding:contributing).
+- [My First Project (Sample)](onboarding-folder:sample-project): an example project with docs and its own task table — edit it or delete it anytime.
+- [ideas](onboarding-table:ideas): a starter table for quick ideas.
 
-- [Start here](onboarding-folder:start): this page, the worksheet and your recommended setup.
-- [Features](onboarding-folder:features): a short guide to each feature, from threads, docs and tables to automations, tools and backups. Its first page lists them all.
-- [Reference](onboarding-folder:reference): [Using AI Responsibly](onboarding-folder:responsible-ai), a folder of notes on using AI well for each kind of work; data security; where your data lives; how to report a bug or contribute; and [Keyboard Shortcuts](onboarding:keyboard-shortcuts).
-- [etc](onboarding-folder:etc): odds and ends, such as The Em Dash Propaganda.
-
-## Getting help
-
-Ask Patty in the [Onboarding](onboarding-thread:patty) thread. She can look things up in these docs and anywhere in your workspace. To find something yourself, press **Cmd+K** and type a few words.
+Press **Cmd+K** anytime to search everything by keyword or meaning.
 
 **Ask Patty:** "What should I set up first?"
-`,
-  },
-  {
-    slug: 'getting-started-worksheet',
-    title: 'Getting Started Worksheet',
-    folder: 'start',
-    body: `# Getting Started Worksheet
-
-Answer in your own words or talk to Patty. During onboarding she can fill in blanks from what you share. Skip any question, or tell her to leave the worksheet alone.
-
-Patty reads your answers using her configured model. If it is hosted, they go to that provider. See [Data Security](onboarding:data-security).
-
-## 1. Tell me a bit about your goals and interests.
-
-**My answer:**
-
-## 2. What’s one thing you’d like help with first?
-
-**My answer:**
-
-## 3. When you’re learning something new, what helps?
-
-**My answer:**
-
-## 4. What kind of team do you need to meet your goals?
-
-If you’re not sure who you need, just describe the work you’d like help with.
-
-**My answer:**
-
-## 5. Anything else I should know?
-
-**My answer:**
-`,
-  },
-  {
-    slug: 'recommended-setup',
-    title: 'Recommended setup',
-    folder: 'start',
-    body: `# Recommended setup
-
-Patty drafts this plan with you. A conversation or a few worksheet answers are enough.
-
-## Goal
-
-*What do you want to build?*
-
-## First step
-
-*What should we make first, who will do what, and how will it help?*
-
-Tell Patty what to change or which part to build.
 `,
   },
 ];

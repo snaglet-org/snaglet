@@ -1,9 +1,8 @@
 import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
 
 /**
- * model(op) — list_models (op list) and add_model (op add) as one tool for the
- * model entity. list keeps list_models' `operation` (providers | models);
- * both old ids are op-pinned aliases in toolAliases.ts.
+ * model(op): list and add for the model entity. list takes `operation`
+ * (providers | models).
  */
 const definition: BuiltinToolDefinition = {
   id: 'model',

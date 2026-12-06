@@ -227,14 +227,6 @@ describe('dispatchToThreadInternal — cap behavior', () => {
     });
   });
 
-  it('returns capHit=true when the wave loop reaches the budget wave limit', async () => {
-    const result = await dispatchToThreadInternal(makeDeps());
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.capHit).toBe(true);
-    expect(result.reason).toBe('cap_hit');
-  });
-
   // A single agent re-woken every wave (via wokenByMention) advances exactly
   // one wave per turn, so maxWaves=N means "exactly N turns, then the cap" and
   // the real `maxWaves` cap, not the per-agent dispatch ceiling, ends the loop.
@@ -265,10 +257,12 @@ describe('dispatchToThreadInternal — cap behavior', () => {
     expect(result.wakeCount).toBe(1);
   });
 
-  it('reports wakeCount > 0 after cap is reached', async () => {
+  it('reports the wave cap and wake count at the default test budget', async () => {
     const result = await dispatchToThreadInternal(makeDeps());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
+    expect(result.capHit).toBe(true);
+    expect(result.reason).toBe('cap_hit');
     // wakeCount should equal the number of waves dispatched before the cap,
     // which is FAKE_MAX_WAVES (one agent dispatch per wave in this test).
     expect(result.wakeCount).toBeGreaterThan(0);

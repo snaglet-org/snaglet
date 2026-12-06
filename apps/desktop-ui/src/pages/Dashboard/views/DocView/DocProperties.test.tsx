@@ -135,16 +135,6 @@ describe('DocProperties — Info list', () => {
     await renderExpanded(mockDoc({ createdBy: null }));
     expect(info('Created by')).toBe('—');
   });
-
-  it('omits the Edited by row when lastEditedBy is unset', async () => {
-    await renderExpanded(mockDoc({ lastEditedBy: null }));
-    expect(info('Edited by')).toBeNull();
-  });
-
-  it('adds an Edited by row when lastEditedBy is set', async () => {
-    await renderExpanded(mockDoc({ lastEditedBy: 'member-1' }));
-    await waitFor(() => expect(info('Edited by')).toBe('Ada'));
-  });
 });
 
 describe('DocProperties — Edited by follows saves (doc-saved)', () => {

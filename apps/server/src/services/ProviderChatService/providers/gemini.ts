@@ -5,6 +5,8 @@ import { elapsedMs } from '@snaglet/shared/utils';
 import { assertSecret, logProviderPayload, pickSecret } from '../shared';
 import { readSSEJsonEvents } from './shared/sse';
 import type {
+  AssistantTurnBlock,
+  GeminiCallState,
   OnChunkCallback,
   ProviderChatOptions,
   ProviderChatResult,
@@ -15,6 +17,27 @@ import type {
   ToolUseBlock,
 } from '../types';
 import { splitToolResultContent } from '../types';
+
+/**
+ * Gemini 3 and later refuse a request (HTTP 400) when the first function call
+ * of a step has no thought signature. A call Gemini did not make in this run
+ * (replayed from the database, or made by another provider) has none, and
+ * Google documents this value for that case: it skips the check.
+ * https://ai.google.dev/gemini-api/docs/thought-signatures
+ */
+const MISSING_THOUGHT_SIGNATURE = 'skip_thought_signature_validator';
+
+/** Every tool call in `messages` by its id, to pair a tool result with its call. */
+function indexToolUses(messages: ProviderMessage[]): Map<string, ToolUseBlock> {
+  const toolUses = new Map<string, ToolUseBlock>();
+  for (const message of messages) {
+    if (message.role !== 'assistant' || !Array.isArray(message.content)) continue;
+    for (const block of message.content) {
+      if (block.type === 'tool_use') toolUses.set(block.id, block);
+    }
+  }
+  return toolUses;
+}
 
 export async function chatGemini(
   agent: SnagletAgent,
@@ -29,6 +52,7 @@ export async function chatGemini(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(agent.modelId ?? '')}` +
     `:streamGenerateContent?alt=sse&key=${encodeURIComponent(secret)}`;
 
+  const toolUses = indexToolUses(messages);
   const contents: Record<string, unknown>[] = [];
   for (const message of messages) {
     if (typeof message.content === 'string') {
@@ -47,9 +71,12 @@ export async function chatGemini(
             if ((block as ToolResultBlock).type === 'tool_result') {
               const toolResult = block as ToolResultBlock;
               const { text, images } = splitToolResultContent(toolResult.content);
+              const toolUse = toolUses.get(toolResult.tool_use_id);
               parts.push({
                 functionResponse: {
-                  name: toolResult.tool_use_id,
+                  name: toolUse?.name ?? toolResult.tool_use_id,
+                  // Gemini pairs a result with its call by the id it gave the call.
+                  ...(toolUse?.gemini?.id ? { id: toolUse.gemini.id } : {}),
                   // Gemini's functionResponse body is text-only; images follow
                   // as a separate user turn below.
                   response: { content: text || '[tool result]' },
@@ -98,12 +125,26 @@ export async function chatGemini(
         if (parts.length > 0) contents.push({ role: 'user', parts });
       } else if (message.role === 'assistant') {
         const parts: Record<string, unknown>[] = [];
+        let firstFunctionCall = true;
         for (const block of message.content) {
           if ((block as { type: string }).type === 'text') {
             parts.push({ text: (block as { text: string }).text });
           } else if ((block as ToolUseBlock).type === 'tool_use') {
             const toolUse = block as ToolUseBlock;
-            parts.push({ functionCall: { name: toolUse.name, args: toolUse.input } });
+            const functionCall = { name: toolUse.name, args: toolUse.input };
+            if (toolUse.gemini) {
+              // Gemini's own call from this run: the part goes back as it arrived.
+              const { id, thoughtSignature } = toolUse.gemini;
+              parts.push({
+                functionCall: id ? { ...functionCall, id } : functionCall,
+                ...(thoughtSignature ? { thoughtSignature } : {}),
+              });
+            } else if (firstFunctionCall) {
+              parts.push({ functionCall, thoughtSignature: MISSING_THOUGHT_SIGNATURE });
+            } else {
+              parts.push({ functionCall });
+            }
+            firstFunctionCall = false;
           }
         }
         contents.push({ role: 'model', parts });
@@ -148,8 +189,11 @@ export async function chatGemini(
   let reply = '';
   let inputTokens: number | undefined;
   let outputTokens: number | undefined;
+  let thinkingTokens: number | undefined;
   let cacheReadTokens: number | undefined;
   const toolCalls: ToolCall[] = [];
+  // Per tool call, the id and thought signature its part arrived with.
+  const callStates: GeminiCallState[] = [];
   const requestStartedAt = Date.now();
   let finishReason = '';
 
@@ -159,7 +203,8 @@ export async function chatGemini(
       | {
           parts?: Array<{
             text?: string;
-            functionCall?: { name: string; args: Record<string, unknown> };
+            functionCall?: { name: string; args: Record<string, unknown>; id?: string };
+            thoughtSignature?: string;
           }>;
         }
       | undefined;
@@ -178,6 +223,10 @@ export async function chatGemini(
           name: part.functionCall.name,
           input: part.functionCall.args ?? {},
         });
+        callStates.push({
+          ...(part.functionCall.id ? { id: part.functionCall.id } : {}),
+          ...(part.thoughtSignature ? { thoughtSignature: part.thoughtSignature } : {}),
+        });
       }
     }
 
@@ -186,7 +235,9 @@ export async function chatGemini(
     const usage = ev.usageMetadata as Record<string, unknown> | undefined;
     if (usage) {
       inputTokens = Number(usage.promptTokenCount ?? 0) || undefined;
-      outputTokens = Number(usage.candidatesTokenCount ?? 0) || undefined;
+      // Thinking is billed as output but counted apart from the candidates.
+      thinkingTokens = Number(usage.thoughtsTokenCount ?? 0) || undefined;
+      outputTokens = Number(usage.candidatesTokenCount ?? 0) + (thinkingTokens ?? 0) || undefined;
       // Implicit-caching hits land in `cachedContentTokenCount` — a SUBSET of
       // `promptTokenCount`, unlike Anthropic where fresh/read/write are
       // disjoint. Gemini reports cache READS only; there is no
@@ -213,16 +264,29 @@ export async function chatGemini(
     );
   }
 
+  // MAX_TOKENS: the output limit cut the reply off, and a function call in
+  // it may be truncated, so it is not a tool turn.
+  const stopReason =
+    finishReason === 'MAX_TOKENS' ? 'max_tokens' : toolCalls.length > 0 ? 'tool_use' : 'end_turn';
+
+  // A tool turn goes back with what Gemini attached to each call. The reply
+  // text leads, as it does when the loop rebuilds the turn itself.
+  const assistantContent: AssistantTurnBlock[] = [];
+  if (stopReason === 'tool_use') {
+    if (reply) assistantContent.push({ type: 'text', text: reply });
+    toolCalls.forEach((toolCall, i) => {
+      assistantContent.push({ type: 'tool_use', ...toolCall, gemini: callStates[i] ?? {} });
+    });
+  }
+
   return {
     reply,
     toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
-    // MAX_TOKENS: the output limit cut the reply off, and a function call in
-    // it may be truncated, so it is not a tool turn.
-    stopReason:
-      finishReason === 'MAX_TOKENS' ? 'max_tokens' : toolCalls.length > 0 ? 'tool_use' : 'end_turn',
+    stopReason,
+    ...(assistantContent.length > 0 ? { assistantContent } : {}),
     // `inputTokens` (promptTokenCount) already INCLUDES cached reads —
     // no roll-up needed here, unlike anthropic.
-    usage: { inputTokens, outputTokens, cacheReadTokens },
+    usage: { inputTokens, outputTokens, thinkingTokens, cacheReadTokens },
   };
 }
 

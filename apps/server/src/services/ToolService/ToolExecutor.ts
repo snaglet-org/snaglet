@@ -13,13 +13,7 @@ import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
 import type { ToolHandlerContext } from './types';
 import { toolRegistry } from './ToolRegistry';
 import { isRecord, asNonEmptyString, asStringArray } from '@snaglet/shared/utils/type-guards';
-import {
-  elapsedMs,
-  getErrorMessage,
-  resolveToolId,
-  toSnakeCase,
-  transformToolAliasParams,
-} from '@snaglet/shared/utils';
+import { elapsedMs, getErrorMessage, toSnakeCase } from '@snaglet/shared/utils';
 import { serverConfig } from '@server/config';
 import { logger } from '@server/config/logger';
 import { formatMcpSuccess } from './lib/mcpResult';
@@ -37,7 +31,6 @@ import { gatewayMissMessage } from './lib/toolMissMessages';
 import { killProcessTree, nodeExecutable } from '@server/utils/processes';
 
 const TOOL_LOG_PREFIX = '\x1b[33m[tool]\x1b[0m';
-const loggedDeprecationAliases = new Set<string>();
 
 function stringifyHandlerOutput(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -308,12 +301,7 @@ class ToolExecutorService {
     // present (see lib/unwrapDoubleWrappedInput.ts for the exact contract and
     // the collision audit of builtin parameter names).
     {
-      const callAlias = resolveToolId(toSnakeCase(call.name));
-      const unwrap = unwrapDoubleWrappedInput(call.input, [
-        call.name,
-        callAlias.removed ? undefined : callAlias.id,
-        agentTool.tool.id,
-      ]);
+      const unwrap = unwrapDoubleWrappedInput(call.input, [call.name, agentTool.tool.id]);
       if (unwrap) {
         logger.debug(
           `${TOOL_LOG_PREFIX} unwrapped double-wrapped input for '${call.name}': ` +
@@ -362,8 +350,7 @@ class ToolExecutorService {
           );
           if (byName[0]) exact = await Tools.findById(byName[0].id);
         }
-        const resolution = resolveToolId(toSnakeCase(targetLookup));
-        const row = exact ?? (resolution.removed ? null : await Tools.findById(resolution.id));
+        const row = exact;
         if (row) {
           target = {
             agentId: '',
@@ -382,12 +369,7 @@ class ToolExecutorService {
           durationMs: elapsedMs(t0),
         };
       }
-      const extractedTargetInput = extractActionParams(call.input);
-      const targetAlias = resolveToolId(toSnakeCase(targetLookup));
-      const targetInput =
-        targetAlias.aliasedFrom && targetAlias.id === target.tool.id
-          ? transformToolAliasParams(targetAlias, extractedTargetInput)
-          : extractedTargetInput;
+      const targetInput = extractActionParams(call.input);
       if (context?.agentId && !context.bypassToolAccess) {
         // The same headless gate /api/tools/execute applies (agentToolPolicy):
         // the agent's policy (a subagent helper's is its orchestrator's),
@@ -428,39 +410,10 @@ class ToolExecutorService {
       return this.execute({ name: targetLookup, input: targetInput }, target, context);
     }
 
-    // Exact live handlers always win. Only when no definition exists under the
-    // called id do we fall through to its permanent alias.
     let executionName = call.name;
-    let executionInput = call.input;
+    const executionInput = call.input;
     let handler = toolRegistry.getHandler(executionName);
-    if (!handler) {
-      const resolution = resolveToolId(toSnakeCase(call.name));
-      if (resolution.removed) {
-        return {
-          success: false,
-          output: '',
-          error: resolution.removed,
-          durationMs: elapsedMs(t0),
-        };
-      }
-      const aliasHandler = resolution.aliasedFrom
-        ? toolRegistry.getHandler(resolution.id)
-        : undefined;
-      if (resolution.aliasedFrom && aliasHandler) {
-        executionName = resolution.id;
-        executionInput = transformToolAliasParams(resolution, call.input);
-        handler = aliasHandler;
-        if (!loggedDeprecationAliases.has(resolution.aliasedFrom)) {
-          loggedDeprecationAliases.add(resolution.aliasedFrom);
-          logger.warn(
-            `${TOOL_LOG_PREFIX} deprecated id "${resolution.aliasedFrom}" resolved to "${resolution.id}"`
-          );
-        }
-      }
-    }
-    // Display-name and definition-alias calls may already carry their exact
-    // resolved row. This fallback intentionally follows catalog-alias
-    // resolution so alias parameter transforms are never skipped.
+    // A call by display name or definition name carries its resolved row.
     const resolvedRowHandler = !handler ? toolRegistry.getHandler(agentTool.tool.id) : undefined;
     if (!handler && resolvedRowHandler) {
       executionName = agentTool.tool.id;

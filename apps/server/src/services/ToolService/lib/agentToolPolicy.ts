@@ -16,6 +16,7 @@
 import { Agents, type AgentRow } from '@snaglet/db/tables/agents';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
+import { readToolOp } from '@snaglet/shared/utils';
 import {
   resolveHelperToolPolicy,
   type HelperToolPolicy,
@@ -45,9 +46,9 @@ export function orphanedHelperAccess(): ToolAccessConfig {
  * be edited (AgentService refuses), so its policy lives here, in code.
  *
  * Exactly what the installed agentless hooks call: table read/query/write,
- * thread send/read and database_query
- * (read-only by construction). `thread_send`/`thread_read` pin
- * those ops, so a hook cannot create, update or delete threads. A run:end hook
+ * thread send/read and database_query (read-only by construction).
+ * GHOST_TOOL_OPS limits `thread` to those two ops, so a hook cannot create,
+ * update or delete threads. A run:end hook
  * runs as the agent whose run ended, not ghost, so `agent` is not needed.
  * Search and the clock stay available, as for every allow list.
  *
@@ -55,8 +56,13 @@ export function orphanedHelperAccess(): ToolAccessConfig {
  */
 export const GHOST_TOOL_ACCESS: Readonly<ToolAccessConfig> = Object.freeze({
   mode: 'allow_list',
-  allowList: ['table', 'thread_send', 'thread_read', 'database_query'],
+  allowList: ['table', 'thread', 'database_query'],
   denyList: [],
+});
+
+/** The only ops ghost may run on a tool listed here. */
+const GHOST_TOOL_OPS: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  thread: ['send', 'read'],
 });
 
 /** The agent row's own access, as stored. */
@@ -97,6 +103,16 @@ export async function evaluateAgentHeadlessToolCall(
       decision: 'deny',
       reason: `no agent \`${agentId}\` exists (deleted, or never created), so \`${tool.id}\` cannot run as it.`,
     };
+  }
+  const ghostOps = agent.id === GHOST_AGENT_ID ? GHOST_TOOL_OPS[tool.id] : undefined;
+  if (ghostOps) {
+    const op = readToolOp(input);
+    if (op === null || !ghostOps.includes(op)) {
+      return {
+        decision: 'deny',
+        reason: `op \`${op ?? '(none)'}\` of \`${tool.id}\` is not available here; allowed ops: ${ghostOps.join(', ')}.`,
+      };
+    }
   }
   const policy = await resolveAgentToolPolicy(agent);
   return evaluateHeadlessToolCall(policy.access, tool, input, {

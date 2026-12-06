@@ -327,38 +327,8 @@ describe('saved MCP singleton panes', () => {
   });
 });
 
-describe('saved Board and prototypes panes', () => {
-  it('drops a saved discussion pane and its history, since there is no Board', () => {
-    window.localStorage.setItem(
-      LAYOUT_STORAGE_KEY,
-      JSON.stringify({
-        version: LAYOUT_STORAGE_VERSION,
-        activeLeafId: 'leaf-1',
-        layout: {
-          kind: 'leaf',
-          id: 'leaf-1',
-          selection: { kind: 'board', board_id: 'discussion-1', post_id: 'post-1' },
-          history: {
-            entries: [
-              { kind: 'board', board_id: null },
-              { kind: 'board', board_id: 'discussion-1' },
-            ],
-            index: 1,
-          },
-        },
-      })
-    );
-
-    expect(loadPersistedDashboard()).toMatchObject({
-      layout: {
-        kind: 'leaf',
-        selection: null,
-        history: { entries: [], index: -1 },
-      },
-    });
-  });
-
-  it('keeps the surviving history entries when the rest are Board or prototypes panes', () => {
+describe('saved panes with unsupported kinds', () => {
+  it('keeps the surviving history entries when other panes are unsupported', () => {
     window.localStorage.setItem(
       LAYOUT_STORAGE_KEY,
       JSON.stringify({
@@ -369,12 +339,8 @@ describe('saved Board and prototypes panes', () => {
           id: 'leaf-1',
           selection: { kind: 'calendar' },
           history: {
-            entries: [
-              { kind: 'board', board_id: null },
-              { kind: 'prototypes' },
-              { kind: 'calendar' },
-            ],
-            index: 2,
+            entries: [{ kind: 'unknown-pane' }, { kind: 'calendar' }],
+            index: 1,
           },
         },
       })
@@ -389,7 +355,7 @@ describe('saved Board and prototypes panes', () => {
     });
   });
 
-  it('drops a saved repeat-prototypes pane now that quotas are gone', () => {
+  it('drops an unknown pane from the selection and history', () => {
     window.localStorage.setItem(
       LAYOUT_STORAGE_KEY,
       JSON.stringify({
@@ -398,8 +364,8 @@ describe('saved Board and prototypes panes', () => {
         layout: {
           kind: 'leaf',
           id: 'leaf-1',
-          selection: { kind: 'prototypes' },
-          history: { entries: [{ kind: 'prototypes' }], index: 0 },
+          selection: { kind: 'unknown-pane' },
+          history: { entries: [{ kind: 'unknown-pane' }], index: 0 },
         },
       })
     );

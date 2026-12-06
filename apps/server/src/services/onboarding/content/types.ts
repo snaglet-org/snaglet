@@ -1,7 +1,6 @@
 /**
  * The shape of the starter docs a fresh install gets. Each body is Markdown
- * that starts with `# <title>`, except a doc another doc transcludes whole,
- * which reads in place without one.
+ * that starts with `# <title>`.
  *
  * Links between seeded items are written with placeholders and resolved to
  * real ids when the seed runs:
@@ -16,20 +15,14 @@
  */
 
 /**
- * Where a seeded doc lives. `start`, `features`, `reference` and `etc` are
- * the folders inside the Onboarding folder, in sidebar order, and
- * `responsible-ai` is the Using AI Responsibly folder inside Reference;
+ * Where a seeded doc lives. `onboarding` is the top-level Onboarding folder;
  * `sample-project` is the sample project; `agents` is the workspace folder
  * that holds a folder per starter agent, `agent-<id>`, with its own docs.
  */
 type StarterAgentId = 'patty' | 'clio';
 
 export type OnboardingFolder =
-  | 'start'
-  | 'features'
-  | 'reference'
-  | 'responsible-ai'
-  | 'etc'
+  | 'onboarding'
   | 'sample-project'
   | 'agents'
   | `agent-${StarterAgentId}`;
@@ -39,6 +32,6 @@ export interface OnboardingDocSource {
   slug: string;
   title: string;
   folder: OnboardingFolder;
-  /** Markdown; the first line is `# ${title}` unless another doc transcludes this one whole. */
+  /** Markdown; the first line is `# ${title}`. */
   body: string;
 }

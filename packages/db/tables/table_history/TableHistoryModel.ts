@@ -46,7 +46,6 @@ import {
   writeRepeat,
 } from '../table_entries/repeats';
 import { occurrenceChange, type OccurrenceChange } from '../table_entries/occurrenceChanges';
-import { isLegacyQuotaRepeatOp } from './legacyQuota';
 import type { TableRepeat } from '@snaglet/shared/utils';
 import {
   columnMatches,
@@ -603,11 +602,9 @@ async function applyOp(ctx: ApplyContext, op: HistoryOp): Promise<void> {
  * A row's repeat and its log rows. Checks that the repeat is still what
  * the step left (undo) or found (redo), that the log rows it added are still
  * there and the ones it removed are still gone; then swaps them. A cleanup
- * op (an entry delete's) whose field is gone for good is skipped, and so is
- * a journaled quota op (see `legacyQuota.ts`).
+ * op (an entry delete's) whose field is gone for good is skipped.
  */
 async function applyRepeat(ctx: ApplyContext, op: RepeatOp): Promise<void> {
-  if (isLegacyQuotaRepeatOp(op)) return;
   const { tx } = ctx;
   const { from, to } = sides(ctx, op.before, op.after);
   const present = ctx.direction === 'undo' ? op.added : op.removed;

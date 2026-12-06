@@ -1,4 +1,4 @@
-// Compatibility coverage for archive_container after it was absorbed by archive_node.
+// node op archive with kind: 'container'.
 const mockResolveContainerByPath = jest.fn();
 const mockContainerFindById = jest.fn();
 const mockPoolQuery = jest.fn();
@@ -26,7 +26,7 @@ jest.mock('@snaglet/db', () => ({
 
 import archiveNode from '@server/services/ToolService/handlers/workspace/archiveNode';
 
-describe('archive_node tool — archive_container compatibility route', () => {
+describe('archive_node tool — kind container', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -50,7 +50,7 @@ describe('archive_node tool — archive_container compatibility route', () => {
     expect(mockResolveContainerByPath).not.toHaveBeenCalled();
   });
 
-  it('resolves and validates a container for alias-transformed path input', async () => {
+  it('resolves and validates a container for path input', async () => {
     mockResolveContainerByPath.mockResolvedValueOnce('c-99');
     mockContainerFindById.mockResolvedValueOnce({ id: 'c-99', name: 'Docs' });
     mockPoolQuery
@@ -83,7 +83,7 @@ describe('archive_node tool — archive_container compatibility route', () => {
     });
   });
 
-  it('rejects an id that is not a container when the compatibility alias pins kind', async () => {
+  it('rejects an id that is not a container when kind is container', async () => {
     mockContainerFindById.mockResolvedValueOnce(null);
 
     await expect(archiveNode({ id: 'not-a-container', kind: 'container' })).rejects.toThrow(

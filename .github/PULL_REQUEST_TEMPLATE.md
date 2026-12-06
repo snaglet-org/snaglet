@@ -1,6 +1,12 @@
 ## Summary
 
-<!-- What does this PR do? One or two sentences. -->
+<!-- What changed and why? One or two sentences. -->
+
+## Closes
+
+<!-- Fill in the issue number. Remove this section if no issue is resolved. -->
+
+Closes #
 
 ## Changes
 
@@ -10,7 +16,7 @@
 
 ## Testing
 
-<!-- How was this tested? Unit tests, manual steps, screenshots. -->
+<!-- List the commands or manual steps you actually ran and their results. Note any relevant checks you skipped and why. -->
 
 - [ ] Tests added / updated
 - [ ] Manually verified in dev
@@ -26,4 +32,6 @@
 
 ## Related
 
-<!-- Link any related issues or docs: Fixes #123 · Closes #456 -->
+<!-- Link related issues or docs that this PR does not close. -->
+
+<!-- If applicable, end with BREAKING CHANGE: followed by the impact and migration steps. -->

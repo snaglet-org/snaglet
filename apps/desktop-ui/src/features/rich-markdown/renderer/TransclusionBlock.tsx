@@ -18,7 +18,7 @@ import {
 export const MAX_TRANSCLUSION_DEPTH = 3;
 
 interface TransclusionBlockProps {
-  /** Original chip URL, e.g. `page:<uuid>` or `doc-<id>`. */
+  /** Original chip URL, e.g. `doc:<uuid>` or `doc-<id>`. */
   href: string;
   /** The chip's own title (`![Title](href)`), often empty. The live doc
    *  title wins once fetched. */
@@ -198,12 +198,12 @@ export const TransclusionBlock: FC<TransclusionBlockProps> = ({
 
 /**
  * The doc id in a transclusion's URL: `doc-<id>`, or the uuid of the scheme
- * form `page:<uuid>` (passed to the API as-is). Anything else returns null and
+ * form `doc:<uuid>` (passed to the API as-is). Anything else returns null and
  * the block shows an error.
  */
 function parseHrefForDocId(href: string): string | null {
   if (href.startsWith('doc-')) return href;
-  const m = /^page:([0-9a-fA-F-]{36})$/i.exec(href);
+  const m = /^doc:([0-9a-fA-F-]{36})$/i.exec(href);
   if (m) return m[1];
   return null;
 }

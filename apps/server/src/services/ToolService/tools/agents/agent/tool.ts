@@ -15,9 +15,7 @@ type Input = Record<string, unknown>;
  * agent(op) — one tool for the agent entity, verb as `op`:
  * create | get | list | update | archive | restore | abort | activity.
  *
- * Each op hands its fields to its handler; the old ids (create_agent,
- * get_agent, update_agent, abort_agent_run, agent_activity) map to op-pinned
- * aliases in toolAliases.ts. Fields that belong only to other ops are refused
+ * Each op hands its fields to its handler. Fields that belong only to other ops are refused
  * before any handler runs, so a call never half-means another op.
  */
 const SHARED_FIELDS = ['op', 'agent_id'];

@@ -23,7 +23,6 @@ jest.mock('@server/services/ToolService/handlers/tools/custom-tool-update', () =
 
 import toolTool from '@server/services/ToolService/tools/system/tool/tool';
 import customTool from '@server/services/ToolService/tools/system/custom-tool/tool';
-import { resolveToolId } from '@snaglet/shared/utils/toolAliases';
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -41,22 +40,8 @@ describe('tool(op) dispatcher', () => {
     await expect(toolTool({ op: 'search', name: 'doc' }, {}, undefined)).rejects.toThrow('name');
   });
 
-  it('schema requires name (or the retired tool spelling)', async () => {
+  it('schema requires name', async () => {
     await expect(toolTool({ op: 'schema' }, {}, undefined)).rejects.toThrow('name');
-    await toolTool({ op: 'schema', tool: 'doc' }, {}, undefined);
-    expect(schema).toHaveBeenCalledTimes(1);
-  });
-
-  it('legacy ids route through the pinned alias to the same handlers', async () => {
-    const oldSchema = resolveToolId('get_tool_schema').transformParams?.({ tool: 'doc' });
-    await toolTool(oldSchema as Record<string, unknown>, {}, undefined);
-    expect(schema).toHaveBeenCalledTimes(1);
-    const oldSearch = resolveToolId('search_tools').transformParams?.({ query: 'x', op: 'schema' });
-    await toolTool(oldSearch as Record<string, unknown>, {}, undefined);
-    expect(search).toHaveBeenCalledTimes(1);
-    const list = resolveToolId('list_tools').transformParams?.({});
-    await toolTool(list as Record<string, unknown>, {}, undefined);
-    expect(search).toHaveBeenLastCalledWith({ mode: 'list' }, {}, undefined);
   });
 });
 
@@ -76,17 +61,5 @@ describe('custom_tool(op) dispatcher', () => {
     await expect(
       customTool({ op: 'update', name: 'a-tool', overwrite: true }, {}, undefined)
     ).rejects.toThrow('overwrite');
-  });
-
-  it('create_tool still accepts the legacy overwrite flag, pinned to create', async () => {
-    const old = resolveToolId('create_tool').transformParams?.({
-      name: 'a-tool',
-      description: 'd',
-      overwrite: true,
-      op: 'update',
-    });
-    await customTool(old as Record<string, unknown>, {}, undefined);
-    expect(create).toHaveBeenCalledTimes(1);
-    expect(update).not.toHaveBeenCalled();
   });
 });

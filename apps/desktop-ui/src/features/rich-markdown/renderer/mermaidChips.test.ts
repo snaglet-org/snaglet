@@ -453,8 +453,8 @@ describe('extractMermaidChips: tables, rows and agents', () => {
   });
 
   it('chips a mixed-case kind scheme, as prose does', () => {
-    expect(summary(`graph TD\n  A["[Spec](Page:${ENTRY_ID})"] --> B`)).toEqual([
-      { href: `Page:${ENTRY_ID}`, kind: 'page', nodeId: ENTRY_ID, title: 'Spec', form: 'link' },
+    expect(summary(`graph TD\n  A["[Spec](Doc:${ENTRY_ID})"] --> B`)).toEqual([
+      { href: `Doc:${ENTRY_ID}`, kind: 'doc', nodeId: ENTRY_ID, title: 'Spec', form: 'link' },
     ]);
   });
 

@@ -1,10 +1,8 @@
 /**
  * A tool's own definition names (`aliases` on its definition, e.g. shell's
- * bash/terminal) and old ids that pin a non-op param (git_status) must read the
- * same in tool visibility as in the per-call permission check: narrow allow,
- * broad deny. A plain definition name denies the tool it names and never
- * grants it; an old id among the definition names keeps its pins. Real alias
- * table.
+ * bash/terminal) must read the same in tool visibility as in the per-call
+ * permission check: narrow allow, broad deny. A definition name denies the
+ * tool it names and never grants it.
  */
 const listResolvableMock = jest.fn();
 const findAgentByIdMock = jest.fn();
@@ -55,13 +53,10 @@ function tool(id: string, aliases: string[] = [], ops?: string[]): ToolRow {
 }
 
 const SHELL = tool('shell', ['terminal', 'bash'], ['run', 'write']);
-const TABLE = tool(
-  'table',
-  ['table_read', 'table_write', 'table_schema', 'table_delete'],
-  ['read', 'write', 'schema', 'delete']
-);
+const TABLE = tool('table', [], ['read', 'write', 'schema', 'delete']);
 const GIT = tool('git');
-const ROWS = [SHELL, TABLE, GIT];
+const GMAIL = tool('google_gmail');
+const ROWS = [SHELL, TABLE, GIT, GMAIL];
 
 const access = (partial: Partial<ToolAccessConfig>): ToolAccessConfig => ({
   mode: 'all',
@@ -138,35 +133,5 @@ describe('plain definition names: deny everywhere, never allow', () => {
     }).map(({ tool: row }) => row.id);
     expect(advertised).toContain('git');
     expect(advertised).not.toContain('shell');
-  });
-});
-
-describe('old ids among the definition names keep their pins', () => {
-  it('allow table_read shows table, allows read, asks for delete', async () => {
-    const a = access({ mode: 'allow_list', allowList: ['table_read'] });
-    expect(await visibleIds(a)).toContain('table');
-    const judge = (op: string) =>
-      evaluateToolPermission(a, 'table', { op }, { toolAliases: TABLE.aliases }).decision;
-    expect(judge('read')).toBe('allow');
-    expect(judge('delete')).toBe('ask');
-  });
-
-  it('deny table_delete keeps table visible and denies only delete', async () => {
-    const a = access({ mode: 'deny_list', denyList: ['table_delete'] });
-    expect(await visibleIds(a)).toContain('table');
-    const judge = (op: string) =>
-      evaluateToolPermission(a, 'table', { op }, { toolAliases: TABLE.aliases }).decision;
-    expect(judge('delete')).toBe('deny');
-    expect(judge('read')).toBe('allow');
-  });
-});
-
-describe('non-op pins in visibility', () => {
-  it('allow git_status shows git (some calls are allowed)', async () => {
-    expect(await visibleIds({ mode: 'allow_list', allowList: ['git_status'] })).toContain('git');
-  });
-
-  it('deny git_push hides the whole git tool', async () => {
-    expect(await visibleIds({ mode: 'deny_list', denyList: ['git_push'] })).not.toContain('git');
   });
 });

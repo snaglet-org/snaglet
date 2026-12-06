@@ -38,6 +38,9 @@ jest.mock('@server/services/ToolService/ToolRegistry', () => ({
 import { agentService } from '@server/services/AgentService';
 import { GUARDED_TOOL_KINDS } from '@snaglet/shared/utils';
 
+/** Guarded kinds that are old ids of shell and file: not written for a new agent. */
+const OLD_IDS = ['exec_command', 'shell_exec', 'file_write', 'file_edit', 'apply_patch'];
+
 function makeAgentRow(overrides: Record<string, unknown> = {}) {
   return {
     id: 'patty',
@@ -85,9 +88,11 @@ describe('AgentService starter seeding is guarded', () => {
       const overrides = (
         input as { toolOverrides: Record<string, { requiresConfirmation?: boolean }> }
       ).toolOverrides;
-      // every shared call-time-guarded kind…
+      // every shared call-time-guarded kind, under its current id only…
       for (const toolId of Object.keys(GUARDED_TOOL_KINDS)) {
-        expect(overrides[toolId]).toEqual({ requiresConfirmation: true });
+        expect(overrides[toolId]).toEqual(
+          OLD_IDS.includes(toolId) ? undefined : { requiresConfirmation: true }
+        );
       }
       // …plus destructive definitions, and nothing for benign tools
       expect(overrides.delete_doc).toEqual({ requiresConfirmation: true });

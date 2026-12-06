@@ -2,10 +2,8 @@
  * container(op) at the MCP boundary. The project facets (folder_path,
  * github_url, file_indexing_enabled) are outside the external shape
  * (EXTERNAL_OP_PARAMS), so the gateway refuses them: container tools are not
- * path-guarded, so that refusal is the real guard. The shape check keys on the
- * canonical id after alias resolution and op pinning, so every name and every
- * op is covered.
- * Uses the real alias registry, curation map and container definition.
+ * path-guarded, so that refusal is the real guard.
+ * Uses the real curation map and container definition.
  */
 const getDefinitionMock = jest.fn();
 const executeMock = jest.fn();
@@ -43,13 +41,9 @@ const deniedText = (result: { isError?: boolean; content?: Array<{ text?: string
   return result.content?.[0]?.text ?? '';
 };
 
-const NAMES_AND_OPS: Array<[string, Record<string, unknown>]> = [
+const OPS: Array<[string, Record<string, unknown>]> = [
   ['snaglet_container', { op: 'create', name: 'X' }],
   ['snaglet_container', { op: 'update', id: 'container-1' }],
-  ['snaglet_create_container', { name: 'X' }],
-  ['snaglet_update_container', { container_id: 'container-1' }],
-  ['snaglet_workspace_create_container', { name: 'X' }],
-  ['snaglet_workspace_update_container', { id: 'container-1' }],
 ];
 
 describe('McpGatewayService container(op)', () => {
@@ -64,8 +58,7 @@ describe('McpGatewayService container(op)', () => {
   it.each([
     ['snaglet_container', { op: 'create', name: 'X', parent_id: 'container-1' }],
     ['snaglet_container', { op: 'update', id: 'container-1', description: 'd' }],
-    ['snaglet_create_container', { name: 'X', parent_path: '/Snaglet' }],
-    ['snaglet_update_container', { container_id: 'container-1', description: 'd' }],
+    ['snaglet_container', { op: 'create', name: 'X', parent_path: '/Snaglet' }],
     // The handler's legacy names stay accepted on the canonical tool.
     ['snaglet_container', { op: 'create', name: 'X', container_id: 'container-1' }],
     ['snaglet_container', { op: 'create', name: 'X', container_path: '/Snaglet' }],
@@ -78,9 +71,9 @@ describe('McpGatewayService container(op)', () => {
   });
 
   describe.each(['folder_path', 'github_url', 'file_indexing_enabled'])(
-    'denies the %s facet through every name and op',
+    'denies the %s facet on every op',
     (facet) => {
-      it.each(NAMES_AND_OPS)('%s %j', async (name, args) => {
+      it.each(OPS)('%s %j', async (name, args) => {
         const result = await call(name, { ...args, [facet]: 'x' });
         expect(deniedText(result)).toMatch(new RegExp(facet));
         expect(executeMock).not.toHaveBeenCalled();
@@ -92,35 +85,6 @@ describe('McpGatewayService container(op)', () => {
     const result = await call('snaglet_container', { op: 'update', id: 'c-1', folder_path: null });
     expect(deniedText(result)).toMatch(/folder_path/);
     expect(executeMock).not.toHaveBeenCalled();
-  });
-
-  it('snaglet_update_container with a smuggled op:create plus folder_path stays update and is denied', async () => {
-    const result = await call('snaglet_update_container', {
-      op: 'create',
-      container_id: 'container-1',
-      folder_path: '/etc',
-    });
-    expect(deniedText(result)).toMatch(/folder_path/);
-    expect(executeMock).not.toHaveBeenCalled();
-
-    // Without the facet, the same smuggled op still runs as update.
-    await call('snaglet_update_container', {
-      op: 'create',
-      container_id: 'container-1',
-      description: 'd',
-    });
-    expect(executeMock.mock.calls[0]?.[0]).toEqual({
-      name: 'update_container',
-      input: expect.objectContaining({ op: 'update', container_id: 'container-1' }),
-    });
-  });
-
-  it('snaglet_create_container with a smuggled op:update stays create', async () => {
-    await call('snaglet_create_container', { op: 'update', name: 'X' });
-    expect(executeMock.mock.calls[0]?.[0]).toEqual({
-      name: 'create_container',
-      input: expect.objectContaining({ op: 'create', name: 'X' }),
-    });
   });
 
   it.each([

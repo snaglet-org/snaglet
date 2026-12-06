@@ -47,7 +47,7 @@ import { runWithActor } from '@server/realtime/actorContext';
 import { assertHelperParticipantEdit } from '@server/domains/threads/helperParticipantPolicy';
 
 const DENIED =
-  "thread_update: this is a subagent's thread; only the agent that started that subagent can change its settings.";
+  "thread op:update: this is a subagent's thread; only the agent that started that subagent can change its settings.";
 const THREAD = { id: 'thread-1', parentThreadId: 'thread-parent' };
 function app(actor?: string) {
   const result = express();

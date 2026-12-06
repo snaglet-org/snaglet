@@ -11,11 +11,16 @@ import styles from './ThreadStarter.module.scss';
 
 /** Things to ask each starter agent; any other agent gets the generic set. */
 const SUGGESTIONS: Readonly<Record<string, readonly string[]>> = {
-  patty: ['What can you help me set up?', 'Show me around', 'Help me organize my notes'],
+  patty: [
+    'Set up a project for what I’m working on',
+    'Give me a quick tour',
+    'How should I organize notes and tasks?',
+  ],
   clio: [
-    'Add a reminder for tomorrow at 9',
     'Make a weekly plan',
+    'Add a reminder for tomorrow at 9',
     'What is on my calendar this week?',
+    'Set up a recurring check-in',
   ],
 };
 const GENERIC_SUGGESTIONS = ['What can you help me with?', 'Introduce yourself'];

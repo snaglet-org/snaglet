@@ -41,8 +41,6 @@ export type UtilitySkipReason =
   | 'unsupported-provider'
   /** A cloud provider resolved but no usable credential exists anywhere. */
   | 'no-credentials'
-  /** Daily generation cap reached — set by callers, surfaced via the same type. */
-  | 'daily-cap-reached'
   /**
    * `agent.summary_model_require_explicit` is on and no override names a
    * summarizer, so step 3 (borrow the agent's own model) is not permitted.

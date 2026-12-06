@@ -17,9 +17,7 @@ import {
  * Schema is flat (like `table` and `doc`): each property says which op reads
  * it, and tool.ts refuses a field that belongs only to other ops before any
  * handler runs (CALENDAR_OP_FIELDS). Reads return `rev`; writes need it.
- * `calendar_read` / `calendar_write` are op-family aliases in toolAliases.ts,
- * so an access rule naming one covers exactly its ops. Only delete_event is
- * confirm-gated; restore_event undoes it. Table rows follow the caller's
+ * Only delete_event is confirm-gated; restore_event undoes it. Table rows follow the caller's
  * `table` tool access (handlers/calendar/access.ts).
  */
 const definition: BuiltinToolDefinition = {
@@ -37,7 +35,6 @@ const definition: BuiltinToolDefinition = {
   tier: 'standard',
   contextRequirement: 'agent-optional',
   destructiveOps: ['delete_event'],
-  aliases: ['calendar_read', 'calendar_write'],
   keywords: [
     'calendar',
     'schedule',

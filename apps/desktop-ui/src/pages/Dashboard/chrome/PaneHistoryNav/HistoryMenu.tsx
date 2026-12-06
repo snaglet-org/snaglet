@@ -40,7 +40,6 @@ const KIND_TO_ICON_CLASS: Record<SelectionKind, string> = {
   // Everything else keeps the shared accent; only docs take the Doc color.
   file: styles.iconOther,
   image: styles.iconOther,
-  sketch: styles.iconOther, // no Sketch view; stray sketch-… ids can still sit in history
   calendar: styles.iconOther,
   tool: styles.iconOther,
   hook: styles.iconOther,

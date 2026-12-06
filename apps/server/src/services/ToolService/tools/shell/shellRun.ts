@@ -110,71 +110,6 @@ function resolveCwd(input: Record<string, unknown>, context: Parameters<ToolHand
   );
 }
 
-/**
- * The `shell_exec` contract, for calls that arrive through the shell_exec
- * alias (saved hooks and MCP clients may depend on it): block until the
- * command exits, a non-zero exit or timeout is a failure, and the output is
- * plain text with no envelope. Timeout resolution:
- * system setting → per-tool settings → 10 s default (a per-call timeout_ms is
- * also honored), clamped to the configured maximum.
- */
-async function runLegacyShellExec(
-  input: Record<string, unknown>,
-  settings: Record<string, unknown> | undefined,
-  context: Parameters<ToolHandler>[2]
-): Promise<string> {
-  const cmd = String(input.cmd ?? input.command ?? '').trim();
-  if (!cmd) throw new Error('command is required');
-  if (input.background === true) {
-    throw new Error('shell_exec waits for the command to exit; use shell op:"run" for background.');
-  }
-  const cwd = resolveCwd(input, context);
-  const cfg = await settingsService.readOptional(toolSettings.shell);
-  const limits = resolveShellLimits(cfg);
-  const timeoutMs = clampShellTimeoutMs(
-    input.timeout_ms ??
-      cfg?.timeoutMs ??
-      Number(settings?.timeoutMs ?? toolSettings.shell.default.timeoutMs),
-    limits.defaultTimeoutMs,
-    limits.maxTimeoutMs
-  );
-  const maxBufferKb =
-    cfg?.maxBufferKb ?? Number(settings?.maxBufferKb ?? toolSettings.shell.default.maxBufferKb);
-
-  const session = startShellSession({
-    cmd,
-    cwd,
-    env: buildShellEnv({}, shellAgent(context, cwd)),
-    threadId: context?.threadId ?? null,
-    agentId: context?.agentId ?? null,
-    hardTimeoutMs: timeoutMs,
-  });
-  // Wait a little past the hard limit so the kill is observed, not raced.
-  const stopKeepAlive = keepRunAlive(context?.threadId);
-  try {
-    await waitForShellSessionClose(session.id, timeoutMs + 1_000);
-  } finally {
-    stopKeepAlive();
-  }
-  const raw = readShellSessionOutput(session.id);
-  const maxChars = maxBufferKb * 1024;
-  const output = raw.length > maxChars ? raw.slice(0, maxChars) : raw;
-
-  const killReason = getShellSessionKillReason(session.id);
-  if (!isShellSessionClosed(session.id) || killReason === 'hard-timeout') {
-    throw new Error(`Command timed out after ${timeoutMs}ms: ${cmd}`);
-  }
-  if (killReason) throw new Error(`Command was killed (${killReason}): ${cmd}`);
-  const code = getShellSessionExitCode(session.id);
-  if (code !== 0) {
-    const detail = output.trim();
-    throw new Error(
-      `Command failed (exit code ${code ?? 'unknown'}): ${cmd}${detail ? `\n${detail}` : ''}`
-    );
-  }
-  return output.trim() || '(no output)';
-}
-
 /** Says so when the call asked for more than the maximum lifetime (null otherwise). */
 function clampNote(requested: unknown, maxMs: number, what: string): string | null {
   const n = Number(requested);
@@ -322,9 +257,6 @@ const tool: ToolHandler = async (input, settings, context) => {
   // before anything is spawned.
   const refusal = gitRefusal(String(input.cmd ?? input.command ?? ''));
   if (refusal) throw new Error(refusal);
-  if (input.legacy_output === 'shell_exec') {
-    return runLegacyShellExec(input, settings, context);
-  }
   const cmd = String(input.cmd ?? input.command ?? '').trim();
   if (!cmd) throw new Error('cmd is required');
 
@@ -332,7 +264,7 @@ const tool: ToolHandler = async (input, settings, context) => {
   // The system-wide `tool.shell` setting tunes the lifetimes (see
   // resolveShellLimits). Its older keys also apply to run when a user has
   // set them: timeoutMs bounds both the blocking wait and the process
-  // lifetime (as for shell_exec), and maxBufferKb bounds the returned output.
+  // lifetime, and maxBufferKb bounds the returned output.
   const legacy = await settingsService.readOptional(toolSettings.shell);
   const limits = resolveShellLimits(legacy);
   const legacyTimeoutMs = legacy?.timeoutMs;
@@ -392,7 +324,7 @@ const tool: ToolHandler = async (input, settings, context) => {
   const rawOutput = readShellSessionOutput(session.id);
   const output =
     legacyMaxChars != null && rawOutput.length > legacyMaxChars
-      ? `${rawOutput.slice(0, legacyMaxChars)}\n[output truncated at the shell_exec maxBufferKb setting]`
+      ? `${rawOutput.slice(0, legacyMaxChars)}\n[output truncated at the shell maxBufferKb setting]`
       : rawOutput;
   const closed = isShellSessionClosed(session.id);
   const killReason = closed ? getShellSessionKillReason(session.id) : null;

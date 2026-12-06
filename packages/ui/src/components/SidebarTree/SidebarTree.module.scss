@@ -111,7 +111,7 @@
 }
 
 // Free-form middle slot for rows whose content isn't label+description
-// (agent identity blocks, feed post bodies). Fills and truncates.
+// (agent identity blocks). Fills and truncates.
 .content {
   flex: 1;
   min-width: 0;

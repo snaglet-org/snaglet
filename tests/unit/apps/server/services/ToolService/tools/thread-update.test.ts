@@ -81,7 +81,7 @@ type UpdateResult = {
   rawContent: { updated_by: unknown; changed: string[]; added_agent_ids: string[] };
 };
 
-describe('thread_update tool', () => {
+describe('thread op:update tool', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockThreadFindById.mockResolvedValue(THREAD);
@@ -228,7 +228,7 @@ describe('thread_update tool', () => {
   });
 });
 
-describe('thread_update target thread', () => {
+describe('thread op:update target thread', () => {
   afterEach(() => mockGetCurrentActor.mockImplementation(() => EXTERNAL_ACTOR));
   beforeEach(() => {
     jest.clearAllMocks();
@@ -254,20 +254,20 @@ describe('thread_update target thread', () => {
 
   it('no thread_id and no calling thread → asks for the id', async () => {
     await expect(threadUpdate({ thread: { title: 'x' } }, {}, {} as never)).rejects.toThrow(
-      'thread_update: no thread to target.'
+      'thread op:update: no thread to target.'
     );
   });
 });
 
-describe('thread_update external caller without an id', () => {
+describe('thread op:update external caller without an id', () => {
   it('is refused even when a calling thread exists', async () => {
     await expect(
       threadUpdate({ thread: { title: 'x' } }, {}, { threadId: 'thread-here' } as never)
-    ).rejects.toThrow('thread_update: thread id is required for external callers.');
+    ).rejects.toThrow('thread op:update: thread id is required for external callers.');
   });
 });
 
-describe('thread_update thread.working_directory', () => {
+describe('thread op:update thread.working_directory', () => {
   const WORKTREE = '/projects/test/.snaglet/worktrees/one';
   const ctx = { threadId: 'thread-1' } as never;
 
@@ -320,7 +320,7 @@ describe('thread_update thread.working_directory', () => {
     await expect(
       threadUpdate({ thread: { title: 'x', working_directory: '/elsewhere' } }, {}, ctx)
     ).rejects.toThrow(
-      'thread_update: thread.working_directory: Thread working directory must be inside the project folder'
+      'thread op:update: thread.working_directory: Thread working directory must be inside the project folder'
     );
     expect(mockSetWorkingDirectory).not.toHaveBeenCalled();
     expect(mockThreadUpdateSettings).not.toHaveBeenCalled();

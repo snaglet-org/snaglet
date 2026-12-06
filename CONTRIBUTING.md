@@ -86,6 +86,8 @@ Follow [Conventions](docs/conventions.md). In short: strict TypeScript, no
 `any`, `getErrorMessage(err)` in catch blocks, `safeJsonParse` for untrusted
 JSON, and tests in proportion to the behavior you change.
 
+The [agent guide](AGENTS.md) links shared playbooks in `.agents/skills/`. They are plain Markdown and do not require a particular coding assistant.
+
 ## Documentation
 
 Docs describe what the code does now, in present tense. Proposals, plans and
@@ -112,8 +114,18 @@ The rules live in `scripts/lib/docsGate.ts`.
 
 ## Commits and pull requests
 
-Use [Conventional Commits](https://www.conventionalcommits.org), for example
-`fix(socket): release active run lock on abort`.
+Use [Conventional Commits](https://www.conventionalcommits.org/) for commit
+subjects and PR titles: `type(scope): subject`, or `type: subject` without a
+scope. Common types are `feat`, `fix`, `refactor`, `test`, `docs`, `build` and
+`chore`. Use the imperative: `fix(socket): release active run lock on abort`
+or `docs: explain how to run unit tests`, not `docs: added test instructions`.
+
+In the PR body, explain what changed and why. List the test commands or manual
+checks you actually ran and their results; if you skipped a relevant check,
+say why. Use `Closes #123` for an issue the change resolves, or link it without
+a closing keyword if work remains. For a breaking change, end the commit
+message and PR body with a `BREAKING CHANGE:` footer that explains what callers
+must do differently.
 
 Open pull requests against `staging`, not `main`. Branch from `staging`, and
 before you open the pull request, bring your branch up to date with it, run the

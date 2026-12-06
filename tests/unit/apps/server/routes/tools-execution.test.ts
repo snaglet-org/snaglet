@@ -79,27 +79,6 @@ function makeFakeChild(stdout = '', code = 0): EventEmitter & Record<string, unk
   return child;
 }
 
-// Op-scoped aliases: a stand-in `memory(op)` so the hook/SDK alias path is
-// tested independently of the real alias table. Inert for every other id.
-jest.mock('@snaglet/shared/utils/toolAliases', () => {
-  const actual = jest.requireActual('@snaglet/shared/utils/toolAliases');
-  const ops: Record<string, string> = { memory_save: 'create', memory_forget: 'delete' };
-  const resolveToolId = (id: string) =>
-    ops[id]
-      ? {
-          id: 'memory',
-          aliasedFrom: id,
-          op: ops[id],
-          transformParams: (p: Record<string, unknown>) => ({ ...p, op: ops[id] }),
-        }
-      : actual.resolveToolId(id);
-  return {
-    ...actual,
-    resolveToolId,
-    toolIdsEquivalent: (a: string, b: string) => resolveToolId(a).id === resolveToolId(b).id,
-  };
-});
-
 jest.mock('@snaglet/db/tables/tools', () => ({
   Tools: { findById: mockFindToolById },
 }));
@@ -125,7 +104,7 @@ jest.mock('@server/services/ToolService/ToolRegistry', () => ({
   toolRegistry: {
     load: jest.fn(async () => undefined),
     getDefinition: (id: string) => mockGetDefinition(id),
-    getToolIds: jest.fn(() => ['action', 'echo_tool', 'shell_exec', 'memory']),
+    getToolIds: jest.fn(() => ['action', 'echo_tool', 'shell', 'memory']),
   },
 }));
 
@@ -263,42 +242,6 @@ describe('POST /api/tools/execute — act-as + hardening', () => {
       expect(context).toEqual({ agentId: 'agent-1', bypassToolAccess: true });
       expect(agentTool.agentId).toBe('agent-1');
     });
-
-    it.each([
-      {
-        wave: 'wave 1',
-        legacyId: 'date_time',
-        canonicalId: 'get_current_datetime',
-        input: { timezone: 'UTC' },
-      },
-      {
-        wave: 'wave 2',
-        legacyId: 'workspace_search',
-        canonicalId: 'search',
-        input: { query: 'needle' },
-      },
-      {
-        wave: 'wave 3',
-        legacyId: 'google_gmail_search',
-        canonicalId: 'google_gmail',
-        input: { query: 'needle' },
-      },
-    ])(
-      'resolves a retired $wave id through the public HTTP path without rewriting the executor call',
-      async ({ legacyId, canonicalId, input }) => {
-        mockFindToolById.mockImplementation(async (id: string) =>
-          id === canonicalId ? { ...sampleTool, id: canonicalId } : null
-        );
-
-        const res = await request(app).post('/api/tools/execute').send({ name: legacyId, input });
-
-        expect(res.status).toBe(200);
-        expect(mockFindToolById.mock.calls.map(([id]) => id)).toEqual([legacyId, canonicalId]);
-        const [call, agentTool] = mockExecute.mock.calls[0];
-        expect(call).toEqual({ name: legacyId, input });
-        expect(agentTool.tool.id).toBe(canonicalId);
-      }
-    );
   });
 
   describe('act_as validation', () => {
@@ -323,11 +266,11 @@ describe('POST /api/tools/execute — act-as + hardening', () => {
     });
 
     it('does not apply the acted-as agent tool-access policy — the human user is the principal', async () => {
-      // shell_exec is a guarded tool (see toolPermission.ts) and this agent's
+      // shell is a guarded tool (see toolPermission.ts) and this agent's
       // allow-list does not cover it — the agent itself calling would be
       // denied. act_as borrows the agent's context, not its identity, so the
       // user's run proceeds.
-      mockFindToolById.mockResolvedValue({ ...sampleTool, id: 'shell_exec' });
+      mockFindToolById.mockResolvedValue({ ...sampleTool, id: 'shell' });
       mockFindAgentById.mockResolvedValue({
         id: 'agent-1',
         name: 'Alpha',
@@ -338,7 +281,7 @@ describe('POST /api/tools/execute — act-as + hardening', () => {
 
       const res = await request(app)
         .post('/api/tools/execute')
-        .send({ name: 'shell_exec', input: { command: 'echo hi' }, act_as_agent_id: 'agent-1' });
+        .send({ name: 'shell', input: { op: 'run', cmd: 'echo hi' }, act_as_agent_id: 'agent-1' });
 
       expect(res.status).toBe(200);
       expect(mockExecute).toHaveBeenCalledTimes(1);
@@ -347,7 +290,7 @@ describe('POST /api/tools/execute — act-as + hardening', () => {
     it('still applies the agent policy on the agent_id path (the agent is the caller)', async () => {
       // Same guarded tool + uncovering allow-list as above: the `ask` verdict
       // is a hard deny on this human-less route.
-      mockFindToolById.mockResolvedValue({ ...sampleTool, id: 'shell_exec' });
+      mockFindToolById.mockResolvedValue({ ...sampleTool, id: 'shell' });
       mockFindAgentById.mockResolvedValue({
         id: 'agent-1',
         name: 'Alpha',
@@ -358,7 +301,7 @@ describe('POST /api/tools/execute — act-as + hardening', () => {
 
       const res = await request(app)
         .post('/api/tools/execute')
-        .send({ name: 'shell_exec', input: { command: 'echo hi' }, agent_id: 'agent-1' });
+        .send({ name: 'shell', input: { op: 'run', cmd: 'echo hi' }, agent_id: 'agent-1' });
 
       expect(res.status).toBe(403);
       expect(mockExecute).not.toHaveBeenCalled();
@@ -410,75 +353,6 @@ describe('POST /api/tools/execute — act-as + hardening', () => {
   });
 });
 
-describe('POST /api/tools/execute — op-scoped aliases (saved hooks / SDK)', () => {
-  let app: express.Application;
-  const memoryTool = { ...sampleTool, id: 'memory', name: 'Memory' };
-
-  beforeAll(() => {
-    app = express();
-    app.use(express.json());
-    app.use('/api/tools', executionRoutes);
-    app.use(
-      (
-        err: TestAppError,
-        _req: express.Request,
-        res: express.Response,
-        _next: express.NextFunction
-      ) => {
-        res.status(err.httpStatus || 500).json({ error: { code: err.code, message: err.message } });
-      }
-    );
-  });
-
-  beforeEach(() => {
-    jest.clearAllMocks();
-    // Only the canonical `memory` row exists; its alias ids have no rows.
-    mockFindToolById.mockImplementation(async (id: string) =>
-      id === 'memory' ? memoryTool : null
-    );
-    mockExecute.mockResolvedValue(sampleResult);
-    mockGetDefinition.mockReturnValue(undefined);
-  });
-
-  function agentWith(allow: string[], deny: string[] = []) {
-    mockFindAgentById.mockResolvedValue({
-      id: 'agent-1',
-      name: 'Alpha',
-      toolAccessMode: allow.length > 0 ? 'allow_list' : 'deny_list',
-      toolAccessAllowList: allow,
-      toolAccessDenyList: deny,
-    });
-  }
-
-  it('runs a hook calling an old id as its pinned op when that op is allowed', async () => {
-    agentWith(['memory_save']);
-    const res = await request(app)
-      .post('/api/tools/execute')
-      .send({ name: 'memory_save', input: { content: 'x' }, agent_id: 'agent-1' });
-    expect(res.status).toBe(200);
-    expect(mockExecute).toHaveBeenCalledTimes(1);
-  });
-
-  it('refuses an old id whose op the agent was never allowed, naming allowed ops', async () => {
-    agentWith(['memory_save']);
-    const res = await request(app)
-      .post('/api/tools/execute')
-      .send({ name: 'memory_forget', input: { memory_id: 'm1' }, agent_id: 'agent-1' });
-    expect(res.status).toBe(403);
-    expect(res.body.error.message).toContain('Allowed ops: create');
-    expect(mockExecute).not.toHaveBeenCalled();
-  });
-
-  it('refuses the merged tool called with a denied op', async () => {
-    agentWith([], ['memory_forget']);
-    const res = await request(app)
-      .post('/api/tools/execute')
-      .send({ name: 'memory', input: { op: 'delete', memory_id: 'm1' }, agent_id: 'agent-1' });
-    expect(res.status).toBe(403);
-    expect(mockExecute).not.toHaveBeenCalled();
-  });
-});
-
 describe('POST /api/tools/execute — narrow allow, broad deny (the per-call engine on this route)', () => {
   let app: express.Application;
   const gitTool = { ...sampleTool, id: 'git', name: 'Git', aliases: [] };
@@ -502,7 +376,12 @@ describe('POST /api/tools/execute — narrow allow, broad deny (the per-call eng
 
   beforeEach(() => {
     jest.clearAllMocks();
-    const rows: Record<string, unknown> = { git: gitTool, shell: shellTool, echo_tool: sampleTool };
+    const rows: Record<string, unknown> = {
+      git: gitTool,
+      google_gmail: { ...sampleTool, id: 'google_gmail', name: 'Gmail', aliases: [] },
+      shell: shellTool,
+      echo_tool: sampleTool,
+    };
     mockFindToolById.mockImplementation(async (id: string) => rows[id] ?? null);
     mockExecute.mockResolvedValue(sampleResult);
     mockGetDefinition.mockReturnValue(undefined);
@@ -519,16 +398,6 @@ describe('POST /api/tools/execute — narrow allow, broad deny (the per-call eng
   }
   const post = (name: string, input: Record<string, unknown>) =>
     request(app).post('/api/tools/execute').send({ name, input, agent_id: 'test-agent-a' });
-
-  it('allow git_status runs git status but refuses git push, by either id', async () => {
-    agentWith('allow_list', ['git_status']);
-    expect((await post('git', { subcommand: 'status' })).status).toBe(200);
-    const push = await post('git', { subcommand: 'push', remote: 'origin' });
-    expect(push.status).toBe(403);
-    expect(push.body.error.message).toContain('Allowed subcommand: status');
-    expect((await post('git_push', { remote: 'origin' })).status).toBe(403);
-    expect(mockExecute).toHaveBeenCalledTimes(1);
-  });
 
   it('a bare deny on an unguarded tool is enforced here too', async () => {
     agentWith('deny_list', ['echo_tool']);

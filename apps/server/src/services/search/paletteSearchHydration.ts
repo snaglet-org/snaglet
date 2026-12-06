@@ -1,8 +1,8 @@
+import { liveToolRows } from '@server/services/ToolService/lib/liveToolRows';
 import { helperAgentExclusionSql } from '@snaglet/db/tables/agents/visibility';
 import { visibleThreadRowSql } from '@snaglet/db/tables/threads/visibility';
 import { getDb } from '@snaglet/db';
 import type { PaletteNodeKind } from '@snaglet/shared/constants/nodeKinds';
-import { canonicalToolRows } from '@server/services/ToolService/lib/canonicalToolRows';
 import type { NodeSearchHit } from './nodeSearch';
 import type { PaletteSearchHit } from './paletteSearchSupport';
 
@@ -324,10 +324,8 @@ export async function hydratePaletteHits(
           WHERE t.id = ANY($1::text[]) AND n.archived = false`,
         [ids]
       );
-      // A merged tool's alias ids stay callable but are never offered: their
-      // non-canonical rows drop out (canonicalToolRows).
       const byId = new Map(
-        canonicalToolRows(rows).map((row) => [
+        liveToolRows(rows).map((row) => [
           row.id,
           {
             name: row.name,

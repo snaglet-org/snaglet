@@ -8,14 +8,6 @@
  *  - the lookup is keyed on the agent id only, and a lookup failure hides it
  */
 
-// The Discussions feature flag is read by resolveAdvertisedAgentToolSets; mock
-// it so these skill-focused cases do not touch the DB. Default ON here so the
-// flag never removes a tool these assertions care about.
-const isEnabledMock = jest.fn().mockResolvedValue(true);
-jest.mock('@snaglet/db/tables/feature_flags', () => ({
-  FeatureFlags: { isEnabled: (...args: unknown[]) => isEnabledMock(...args) },
-}));
-
 const agentHasAnyMock = jest.fn();
 jest.mock('@snaglet/db/tables/skill_assignments', () => ({
   SkillAssignments: { agentHasAny: (...args: unknown[]) => agentHasAnyMock(...args) },
@@ -82,7 +74,6 @@ const ALLOW = { mode: 'allow_list' as const, allowList: ['skill', 'search'], den
 
 beforeEach(() => {
   jest.clearAllMocks();
-  isEnabledMock.mockResolvedValue(true);
   listBuiltinValidMock.mockResolvedValue([]);
   listResolvableMock.mockResolvedValue([
     tool('search_tools'),

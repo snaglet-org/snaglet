@@ -1,4 +1,4 @@
-// Compatibility coverage for move_container after it was absorbed by move.
+// node op move with kind: 'container'.
 const mockDocsFindById = jest.fn();
 const mockContainersFindById = jest.fn();
 const mockContainersMoveTo = jest.fn();
@@ -10,7 +10,6 @@ jest.mock('@snaglet/db', () => ({
   Docs: { findById: mockDocsFindById },
   Containers: { findById: mockContainersFindById, moveTo: mockContainersMoveTo },
   Threads: { findById: mockThreadsFindById },
-  Sketches: { findById: jest.fn() },
 }));
 
 jest.mock('@server/services/WorkspaceService/pathResolver', () => ({
@@ -24,7 +23,7 @@ function resultOf(value: unknown): Record<string, unknown> {
   return (value as { rawContent: Record<string, unknown> }).rawContent;
 }
 
-describe('move tool — move_container compatibility route', () => {
+describe('move tool — kind container', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
@@ -45,7 +44,7 @@ describe('move tool — move_container compatibility route', () => {
     ).rejects.toThrow(/not both/);
   });
 
-  it('routes alias-transformed kind:container input directly to the container model', async () => {
+  it('routes kind:container input directly to the container model', async () => {
     mockContainersFindById
       .mockResolvedValueOnce({ id: 'c-1', name: 'Folder', parentId: 'c-old' })
       // The destination lookup: a live container.
@@ -74,7 +73,7 @@ describe('move tool — move_container compatibility route', () => {
     expect(mockThreadsFindById).not.toHaveBeenCalled();
   });
 
-  it('passes the container hint while resolving a legacy path call', async () => {
+  it('passes the container hint while resolving a path call', async () => {
     mockResolveNodeByPath.mockResolvedValueOnce({ id: 'c-9', kind: 'container' });
     mockContainersFindById.mockResolvedValueOnce({
       id: 'c-9',

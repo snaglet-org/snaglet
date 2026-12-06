@@ -131,42 +131,6 @@ describe('CalendarColorPopover', () => {
     expect(onPick).toHaveBeenCalledWith('#111111');
   });
 
-  it('falls back to the legacy sketch key once, migrating it to the calendar key', () => {
-    window.localStorage.setItem(
-      'snaglet.sketch.recentColors',
-      JSON.stringify({ version: 1, colors: ['#123456', '#abcdef'] })
-    );
-    reloadRecentColors();
-    expect(getRecentColors()).toEqual(['#123456', '#abcdef']);
-    // Copied: the calendar key holds the payload and the sketch key is gone.
-    expect(window.localStorage.getItem('snaglet.sketch.recentColors')).toBeNull();
-    expect(window.localStorage.getItem('snaglet.calendar.recentColors')).toBe(
-      JSON.stringify({ version: 1, colors: ['#123456', '#abcdef'] })
-    );
-    setup();
-    const customs = within(customGroup()).getAllByRole('button');
-    expect(customs.map((b) => b.getAttribute('aria-label'))).toEqual([
-      '#123456',
-      '#abcdef',
-      'Custom color…',
-    ]);
-  });
-
-  it('prefers the calendar key over a stale legacy sketch key', () => {
-    window.localStorage.setItem(
-      'snaglet.calendar.recentColors',
-      JSON.stringify({ version: 1, colors: ['#111111'] })
-    );
-    window.localStorage.setItem(
-      'snaglet.sketch.recentColors',
-      JSON.stringify({ version: 1, colors: ['#222222'] })
-    );
-    reloadRecentColors();
-    expect(getRecentColors()).toEqual(['#111111']);
-    // Not copied over an existing value; the sketch key is left alone.
-    expect(window.localStorage.getItem('snaglet.sketch.recentColors')).not.toBeNull();
-  });
-
   it('the picker saves a custom hex, normalized, and remembers it', async () => {
     const { onPick } = setup('theme:detail');
     const { picker, hex } = await openPicker();

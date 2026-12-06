@@ -14,12 +14,9 @@ describe('sidebar view ids', () => {
     expect(sidebarViewFromStorage('hooks')).toBe('automations');
   });
 
-  it('falls back to the workspace for the retired Database and Discussions views, junk or nothing', () => {
-    // Dashboard reads localStorage through this; a stored 'database' or
-    // 'board' (ids with no sidebar view) must not pass.
+  it('falls back to the workspace for an unsupported view, junk or nothing', () => {
     expect(DEFAULT_SIDEBAR_VIEW).toBe('library');
     expect(sidebarViewFromStorage('database')).toBe('library');
-    expect(sidebarViewFromStorage('board')).toBe('library');
     expect(sidebarViewFromStorage('toString')).toBe('library');
     expect(sidebarViewFromStorage(null)).toBe('library');
   });

@@ -25,7 +25,7 @@ import {
 import { pendingAgentMessages } from '@server/services/PendingAgentMessageService';
 import { enqueueSeedForRunningTargets, type SeedSender } from './seedInjection';
 import type { WaveTurnResult } from '../handlers/chatHelpers';
-import type { MentionContext } from '@server/services/PerceptionService';
+import type { MentionContext } from '@server/services/SystemPromptComposer/types';
 import { LogsService } from '@server/services/LogsService';
 import { handleAgentDispatchError } from './handleAgentDispatchError';
 import { previewMessage, toToolText } from '../handlers/chatHandlers/formatters';

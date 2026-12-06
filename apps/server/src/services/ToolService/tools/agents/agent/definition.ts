@@ -1,12 +1,9 @@
 import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
 
 /**
- * agent(op): create, get, list, update, archive, restore, abort and activity
- * (old ids create_agent, get_agent, update_agent, abort_agent_run and
- * agent_activity map to their ops). Schema is flat (like doc/node/
- * container): each property says which op reads it. Each old id is an
- * op-pinned alias in toolAliases.ts, so an access rule naming one covers
- * exactly its op. No op is confirm-gated: archive is reversible (restore),
+ * agent(op): create, get, list, update, archive, restore, abort and activity.
+ * Schema is flat (like doc/node/container): each property says which op
+ * reads it. No op is confirm-gated: archive is reversible (restore),
  * matching node(op:archive).
  */
 const definition: BuiltinToolDefinition = {

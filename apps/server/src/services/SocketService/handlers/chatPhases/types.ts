@@ -14,7 +14,7 @@ import type { ConversationPassKind, UnattendedWake, WakeOrigin } from '@snaglet/
 import type { agentService } from '@server/services/AgentService';
 import type { ThreadRuntimeConfig } from '@server/services/ConfigResolverService';
 import type { ConversationBudget } from '@server/services/ConversationBudget';
-import type { MentionContext } from '@server/services/PerceptionService';
+import type { MentionContext } from '@server/services/SystemPromptComposer/types';
 import type { WaveTurnResult } from '../chatHelpers';
 import type { SocketSession } from '@server/services/SocketService/types';
 

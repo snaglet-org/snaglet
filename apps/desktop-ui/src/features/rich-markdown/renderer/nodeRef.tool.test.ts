@@ -32,7 +32,6 @@ describe('tool chip hrefs', () => {
   it('leave every other kind on the node-id grammar', () => {
     expect(parseNodeRef('doc:weather')).toBeNull();
     expect(parseNodeRef('thread:weather_today')).toBeNull();
-    expect(parseNodeRef('page:weather')).toBeNull();
     expect(parseNodeRef('tool-weather')).toBeNull();
   });
 
@@ -57,5 +56,18 @@ describe('tool chip hrefs', () => {
     expect(matches('(tool:weather)')).toEqual(['tool:weather']);
     expect(matches('stool:sample socket:tool:create [tool:policy]')).toEqual([]);
     expect(matches(`tool:${UUID}#L2`)).toEqual([]);
+  });
+});
+
+describe('colon-form node links', () => {
+  it('round-trips a bare UUID doc', () => {
+    const href = chipHrefForNode({ kind: 'doc', id: UUID, title: 'Spec' });
+    expect(href).toBe(`doc:${UUID}`);
+    expect(parseNodeRef(href)).toEqual({ kind: 'doc', id: UUID });
+  });
+
+  it.each([`unknown:${UUID}`, `run-${UUID}`])('does not parse %s as a node', (href) => {
+    expect(parseNodeRef(href)).toBeNull();
+    expect(new RegExp(`^${NODE_HREF_SOURCE}$`).test(href)).toBe(false);
   });
 });

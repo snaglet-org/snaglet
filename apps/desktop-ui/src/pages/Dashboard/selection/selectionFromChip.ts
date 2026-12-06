@@ -12,7 +12,6 @@ export const canOpenChipInPane = (chip: NodeChipData): boolean =>
     'container',
     'project',
     'image',
-    'sketch',
     'agent',
     'tool',
     'message',
@@ -47,8 +46,6 @@ export function selectionFromChip(chip: NodeChipData): DetailSelection | Promise
       return { kind: 'container', container_id: chip.id };
     case 'image':
       return { kind: 'image', image_id: chip.id };
-    case 'sketch':
-      return { kind: 'sketch', sketch_id: chip.id };
     case 'file':
       return {
         kind: 'file',

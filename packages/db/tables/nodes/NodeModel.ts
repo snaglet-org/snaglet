@@ -20,11 +20,7 @@ import { ErrorCode } from '@snaglet/shared/types';
 import { nodeInputError } from './nodeInput';
 import { helperThreadExclusionSql } from '@snaglet/db/tables/threads/visibility';
 
-/** Mirror of the SQL `public.node_type` enum. Keep in sync with the DDL.
- *  Links and embeddings are not node types. The SQL enum also holds the
- *  unused labels 'sketch', 'post' and 'discussion' (a Postgres enum value
- *  cannot be dropped in place); no code path mints them. 'post' and
- *  'discussion' are mirrored below, 'sketch' is not. */
+/** Mirror of the SQL `public.node_type` enum. */
 export type NodeType =
   | 'container'
   | 'doc'
@@ -33,8 +29,6 @@ export type NodeType =
   | 'memory'
   | 'thread_summary'
   | 'image'
-  | 'post'
-  | 'discussion'
   | 'calendar_event'
   | 'tool'
   | 'file';

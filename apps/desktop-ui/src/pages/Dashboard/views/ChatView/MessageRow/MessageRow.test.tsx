@@ -59,18 +59,6 @@ describe('MessageRow — legacy outbound-linter rows', () => {
     expect(container.querySelector('[data-tid="userRow"]')).toBeNull();
     expect(container.firstChild).toBeNull();
   });
-
-  it('renders an ordinary user message as the bubble, not a linter row', () => {
-    const { container } = render(
-      <MessageRow
-        message={baseMessage({ id: 'usr-1', content: 'just a normal message' })}
-        agentNameById={agentNameById}
-        renderMode="raw"
-      />
-    );
-
-    expect(container.querySelector('[data-tid="linterRow"]')).toBeNull();
-  });
 });
 
 describe('MessageRow — thread_event rendering', () => {

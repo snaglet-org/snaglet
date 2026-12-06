@@ -95,7 +95,7 @@ describe('ToolAccessEditor — Also blocked (deny list)', () => {
         value={config(
           'allow_list',
           [],
-          ['bash(rm:*)', 'exec_command', 'sandbox_run', 'mcp__off__tool', 'now', ' shell ', 'shell']
+          ['bash(rm:*)', 'sandbox_run', 'mcp__off__tool', 'now', ' shell ', 'shell']
         )}
         tools={TOOLS}
         onSave={vi.fn()}
@@ -104,14 +104,12 @@ describe('ToolAccessEditor — Also blocked (deny list)', () => {
 
     const group = alsoBlocked()!;
     expect(within(group).getByText('blocks Shell · rm:*')).toBeInTheDocument();
-    // An old id pins its op.
-    expect(within(group).getByText('blocks Shell · ops: run')).toBeInTheDocument();
-    expect(within(group).getByText('removed from Snaglet')).toBeInTheDocument();
+    expect(within(group).getByText('no such tool')).toBeInTheDocument();
     expect(within(group).getByText('MCP tool not connected')).toBeInTheDocument();
     expect(within(group).getByText('has no effect — always available')).toBeInTheDocument();
     // A padded copy shares its entry's row.
     expect(within(group).getAllByText('shell')).toHaveLength(1);
-    expect(within(group).getAllByRole('button')).toHaveLength(6);
+    expect(within(group).getAllByRole('button')).toHaveLength(5);
   });
 
   it('shows nothing from the other list in deny-list mode, and keeps the allow list', async () => {
@@ -142,7 +140,7 @@ describe('ToolAccessEditor — Also blocked (deny list)', () => {
         value={config(
           'all',
           ['search'],
-          ['bash', 'shell(rm -rf:*)', 'exec_command', 'sandbox_run', 'now', 'Search']
+          ['bash', 'shell(rm -rf:*)', 'sandbox_run', 'now', 'Search']
         )}
         tools={TOOLS}
         onSave={vi.fn()}
@@ -157,15 +155,14 @@ describe('ToolAccessEditor — Also blocked (deny list)', () => {
     );
     expect(within(group).getByText('Search')).toBeInTheDocument();
     expect(within(group).getByText('blocks Search')).toBeInTheDocument();
-    // A command rule and an old id block what they match, in All mode too.
+    // A command rule blocks what it matches, in All mode too.
     expect(within(group).getByText('shell(rm -rf:*)')).toBeInTheDocument();
     expect(within(group).getByText('blocks Shell · rm -rf:*')).toHaveAttribute(
       'title',
       expect.stringContaining('All mode still refuses Shell calls this entry matches')
     );
-    expect(within(group).getByText('blocks Shell · ops: run')).toBeInTheDocument();
     // An entry with no effect says why, as in allow-list mode.
-    expect(within(group).getByText('removed from Snaglet')).toBeInTheDocument();
+    expect(within(group).getByText('no such tool')).toBeInTheDocument();
     expect(within(group).getByText('has no effect — always available')).toBeInTheDocument();
     expect(screen.getByText(/except what the deny list below still blocks/i)).toBeInTheDocument();
   });

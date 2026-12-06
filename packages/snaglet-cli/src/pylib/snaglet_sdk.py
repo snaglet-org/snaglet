@@ -7,7 +7,7 @@ so scripts use the same tool layer (validation, auth, safety rails) agents use.
 Usage:
     from snaglet_sdk import tools, call_tool
 
-    doc = tools.create_doc(title="Day 1", parent_id="container-...")
+    doc = tools.doc(op="create", title="Day 1", parent_id="container-...")
     rows = call_tool("database_query", {"sql": "SELECT 1"})
 
 Environment:

@@ -12,8 +12,6 @@ export type ReminderItemRef =
   | { kind: 'table_entry'; tableId: string; entryId: string; fieldId: string }
   | { kind: 'automation'; automationId: string };
 
-export type ReminderItemKind = ReminderItemRef['kind'];
-
 export const REMINDER_UNITS = ['minutes', 'hours', 'days'] as const;
 export type ReminderUnit = (typeof REMINDER_UNITS)[number];
 

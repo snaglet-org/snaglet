@@ -76,27 +76,6 @@ export interface MemoryExportInput {
   updatedAt: string;
 }
 
-export function serializeMemory(memory: MemoryExportInput, p: ExportProvenance): string {
-  return withFrontmatter(
-    {
-      snaglet_kind: 'memory',
-      id: memory.id,
-      key: memory.key,
-      agent: memory.agentName,
-      source_thread: memory.sourceThreadId,
-      created_at: memory.createdAt,
-      updated_at: memory.updatedAt,
-      ...provenance(p),
-    },
-    memory.content
-  );
-}
-
-/** `memory_key` is nullable in the schema; the id is the fallback. */
-export function memoryFilename(memory: Pick<MemoryExportInput, 'key' | 'id'>): string {
-  return safeFilenameWithExtension(memory.key?.trim() || memory.id, '.md', memory.id);
-}
-
 /**
  * All of one agent's memories as a single document.
  *

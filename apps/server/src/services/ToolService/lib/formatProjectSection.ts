@@ -1,6 +1,6 @@
 /**
  * formatProjectSection: the single source of truth for how one project's
- * overview is rendered for an agent, used by workspace_orient and by
+ * overview is rendered for an agent, used by orient and by
  * computePersistedInjection (the first-message injection). The injection adds
  * nesting framing (path line, Level N of M, YOUR DIRECT FOCUS) around these
  * blocks, but the per-project body always comes from here so the two surfaces

@@ -60,7 +60,7 @@ function requestedColumns(value: unknown): string[] | undefined {
     : undefined;
 }
 
-// Unknown keys are ignored: the `table_list` alias id maps here and may still send `origin`.
+// Unknown keys are ignored.
 const tool: ToolHandler = async (input, _settings, context) =>
   runTableTool<ReadResult>(async () => {
     // Hook and tool code (the SDK) also gets row reads as objects; the text is

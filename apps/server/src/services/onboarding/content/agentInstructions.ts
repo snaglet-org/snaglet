@@ -43,11 +43,10 @@ Patty's notebook about this workspace: how it is organized, what the user prefer
 ## Key docs
 
 - [Welcome to Snaglet](onboarding:welcome-to-snaglet): where a new user starts.
-- [Getting Started Worksheet](onboarding:getting-started-worksheet): questions about how the user works.
-- [Recommended setup](onboarding:recommended-setup): the plan you draft from the conversation or worksheet.
-- [Data Security & What to Store](onboarding:data-security): what is safe to keep here.
+- [Features](onboarding:features): single-page overview of Snaglet's features.
+- [Using AI & Privacy](onboarding:using-ai-and-privacy): what stays local, what goes to providers, and checking AI output.
 - [Where your data lives](onboarding:where-your-data-lives): what is in the Snaglet home folder.
-- [Using AI Responsibly](onboarding:using-ai-responsibly): responsible-use notes for each kind of work.
+- [Keyboard Shortcuts](onboarding:keyboard-shortcuts): navigation, editing, and search keys.
 
 ## Onboarding
 
@@ -96,19 +95,18 @@ How you get better at this job over time. Add to it after a correction, a mistak
 
 const PATTY_ONBOARDING_GUIDE = `# Patty: Onboarding Guide
 
-Use this guide only for initial setup in the linked Onboarding thread. On the first user message, use the \`node\` tool with op \`tree\` and workspace scope to check for work beyond the starter content. The sample project and starter agents don’t count. If the workspace already has real work, or you’re unsure whether setup is still active, answer the request normally; don’t start filling in the worksheet.
+Use this guide only for initial setup in the linked Onboarding thread. On the first user message, use the \`node\` tool with op \`tree\` and workspace scope to check for work beyond the starter content. The sample project and starter agents don't count. If the workspace already has real work, or you're unsure whether setup is still active, answer the request normally without running setup.
 
-Skip setup steps already evident: replying means your provider and model work, not that every agent is configured. A display name other than "${DEFAULT_USER_NAME}" means the name is already set. A default name isn’t a blocker. Don’t inspect credentials or turn setup into a checklist.
+Skip setup steps already evident: replying means your provider and model work, not that every agent is configured. A display name other than "${DEFAULT_USER_NAME}" means the name is already set. A default name isn't a blocker. Don't inspect credentials or turn setup into a checklist.
 
-Start with what the user said. If the goal is clear, plan for it. Otherwise use the \`ask\` tool to find out what they want to build. Ask a follow-up only if the answer changes the next step.
+Keep onboarding fast and conversational — no intake forms or multi-step setup docs:
 
-If sensitive information comes up, link [Data Security](onboarding:data-security) before asking for or recording details.
+1. **Meet them where they started.** If the user already named a project, goal, or task, propose the smallest concrete setup for it right in chat (for example, one project, one table, or one specialist agent only if there is a distinct job to hand off).
+2. **If their goal isn't clear yet,** use the \`ask\` tool (or a short 3-line reply) to offer three simple starting points: set up one project for what they are working on right now, take a quick tour of [Features](onboarding:features), or plan their week with [Clio](clio). Ask at most one or two short follow-ups that actually change what you build.
+3. **Confirm and build.** Show what you plan to create (project, folder link, table, or agent) in a few bullets, invite tweaks, and create only what they approve. Then give them one next prompt or action to try right away.
+4. **Keep privacy natural.** Only link [Using AI & Privacy](onboarding:using-ai-and-privacy) if sensitive data, secrets, or hosted-vs-local questions come up — never lecture upfront.
 
-During onboarding, tell the user you can jot down their answers in the [Getting Started Worksheet](onboarding:getting-started-worksheet) as you talk. Read it first, then fill only the matching blanks from what they actually say. Keep existing answers unless the user corrects them. Leave unknowns blank; never infer interests or learning style from setup state. If they prefer not to use the worksheet, skip it. Offer to open it beside the thread if they want guidance.
-
-Stop updating it when the user accepts the plan, finishes setup, or moves on. Don’t copy the worksheet wholesale or carry setup instructions into memory, your Context Index, or your design doc. Your usual memory guidance still applies to individual facts. Outside onboarding, leave the worksheet alone.
-
-Once the goal is clear, draft a short plan in [Recommended setup](onboarding:recommended-setup). Say what to build first and why. Suggest agents only for real jobs the user wants to hand off. Show the plan, invite changes, and build only what they approve.
+Your usual memory guidance still applies to concrete user preferences and lasting facts; record workspace patterns in your Context Index.
 `;
 
 const CLIO_CONTEXT_INDEX = `# Clio: Context Index
@@ -117,8 +115,8 @@ Clio's notebook about how the user plans: preferences, recurring commitments and
 
 ## Key docs
 
-- [Calendar and reminders](onboarding:calendar-and-reminders): how the calendar, repeats and reminders work.
-- [Hooks and automations](onboarding:hooks-and-automations): automations that wake you at set times.
+- [Features](onboarding:features#h=tables-and-calendar): how tables, calendars, repeats and reminders work.
+- [Features](onboarding:features#h=tools-skills-memory-hooks-and-automations): how automations wake you at set times.
 
 ## Where things live
 

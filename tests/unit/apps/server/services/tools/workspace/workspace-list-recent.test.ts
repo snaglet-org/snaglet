@@ -61,7 +61,7 @@ describe('workspace_list_recent tool', () => {
     expect(result.count).toBe(2);
     expect(result.kinds).toEqual(['doc']);
     expect(result.items[0].id).toBe('d2');
-    expect(result.items[0].link).toContain('d2');
+    expect(result.items[0].link).toBe('[Newer](doc:d2)');
     // SQL should not include containers branch
     const callSql = String(mockPoolQuery.mock.calls[0][0]);
     expect(callSql).toMatch(/FROM docs/);

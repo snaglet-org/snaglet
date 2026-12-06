@@ -11,9 +11,8 @@ import type { WikiNodeKind } from './WikiLinkPreviewModal';
 // packages/db/tables/links/LinkModel.ts. One alternation feeds both chip
 // forms below so they cannot drift from each other.
 const CHIP_KIND_ALT = idPrefixAlternation([
-  LEGACY_ID_PREFIX.PAGE,
+  NODE_KIND.DOC,
   NODE_KIND.CONTAINER,
-  LEGACY_ID_PREFIX.LIBRARY_NODE,
   NODE_KIND.THREAD,
   NODE_KIND.THREAD_SUMMARY,
   NODE_KIND.MESSAGE,
@@ -22,10 +21,6 @@ const CHIP_KIND_ALT = idPrefixAlternation([
   LEGACY_ID_PREFIX.PROJECT,
   NODE_KIND.TOOL,
   NODE_KIND.IMAGE,
-  // Sketch and post ids have no feature behind them but can appear in
-  // stored content, so the parser still recognizes their prefixes.
-  LEGACY_ID_PREFIX.SKETCH,
-  LEGACY_ID_PREFIX.POST,
 ]);
 
 // Match the chip URL scheme: `<kind>:<uuid>`.

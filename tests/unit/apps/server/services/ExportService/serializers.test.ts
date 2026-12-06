@@ -7,10 +7,8 @@ import {
   docFilename,
   extensionForMimeType,
   imageFilename,
-  memoryFilename,
   serializeAgentMemories,
   serializeDoc,
-  serializeMemory,
   toCompaction,
   type ExportProvenance,
 } from '@server/services/ExportService/serializers';
@@ -80,31 +78,6 @@ describe('docFilename', () => {
 
   it('falls back when the title sanitizes away', () => {
     expect(docFilename({ title: '///' })).toBe('untitled-doc.md');
-  });
-});
-
-describe('serializeMemory / memoryFilename', () => {
-  const memory = {
-    id: 'memory-1',
-    key: 'deploy-process',
-    content: 'Deploys run from main.',
-    agentName: 'clio',
-    sourceThreadId: 'thread-9',
-    createdAt: '2026-01-01T00:00:00.000Z',
-    updatedAt: '2026-01-02T00:00:00.000Z',
-  };
-
-  it('records ownership and provenance', () => {
-    const out = serializeMemory(memory, P);
-    expect(out).toContain('snaglet_kind: "memory"');
-    expect(out).toContain('agent: "clio"');
-    expect(out).toContain('source_thread: "thread-9"');
-  });
-
-  it('names by key, falling back to the id when the key is null', () => {
-    expect(memoryFilename(memory)).toBe('deploy-process.md');
-    expect(memoryFilename({ id: 'memory-2', key: null })).toBe('memory-2.md');
-    expect(memoryFilename({ id: 'memory-3', key: '   ' })).toBe('memory-3.md');
   });
 });
 

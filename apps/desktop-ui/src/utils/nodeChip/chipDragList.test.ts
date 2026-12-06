@@ -65,7 +65,7 @@ describe('chipDragListOf', () => {
   it('keeps the rows in the given order and counts kinds with no chip form', () => {
     const list = chipDragListOf([
       { id: docA.id, kind: 'doc', title: 'Doc A' },
-      { id: 'board-4444444444444-ddddddddd', kind: 'board', title: 'Board D' },
+      { id: 'unknown-id', kind: 'unknown', title: 'Unknown' },
       { id: threadB.id, kind: 'thread', title: 'Thread B' },
       { id: tableC.id, kind: 'table', title: 'Table C' },
     ]);

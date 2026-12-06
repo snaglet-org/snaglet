@@ -193,7 +193,7 @@ describe('POST /api/tools/execute — tool visibility (real catalog)', () => {
 
     it('is unchanged: tools no list names still run', async () => {
       expect((await resolveTmp()).status).toBe(200);
-      const schema = await asAgent('get_tool_schema', { tool: 'resolve_path' });
+      const schema = await asAgent('tool', { op: 'schema', name: 'resolve_path' });
       expect(schema.status).toBe(200);
       expect(schema.body.data.success).toBe(true);
     });

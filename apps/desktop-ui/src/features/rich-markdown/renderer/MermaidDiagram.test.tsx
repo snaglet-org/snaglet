@@ -379,7 +379,7 @@ describe('MermaidDiagram node chips', () => {
     expect(within(viewer).getByRole('status').textContent).toBe(zoom);
 
     fireEvent.click(chip);
-    expect(screen.getByRole('dialog', { name: 'Node preview' })).toHaveTextContent(`page:${DOC}`);
+    expect(screen.getByRole('dialog', { name: 'Node preview' })).toHaveTextContent(`doc:${DOC}`);
 
     // Empty parts of the chart still pan.
     fireEvent.pointerDown(viewer, { button: 0, pointerId: 2, clientX: 10, clientY: 10 });

@@ -12,7 +12,6 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { cloneNode } from '@server/domains/clone/NodeCloneService';
 import { linkForm } from '@server/services/ToolService/lib/linkForm';
-import type { LinkNodeType } from '@snaglet/db/tables/links';
 
 interface Input {
   id?: string;
@@ -57,10 +56,8 @@ const handler: ToolHandler = async (rawInput) => {
     allowArchived: input.allow_archived === true,
   });
 
-  // Snapshot kind maps 1:1 onto the link scheme (doc | container | thread |
-  // image); linkForm drops the scheme for prefixed ids, so this is just the
-  // ready-to-paste `[Title](id)` reference for the clone's new root.
-  const link = linkForm(root.kind as LinkNodeType, root.id, root.title);
+  // Projects use container ids and link schemes.
+  const link = linkForm(root.kind === 'project' ? 'container' : root.kind, root.id, root.title);
 
   const result = {
     success: true,

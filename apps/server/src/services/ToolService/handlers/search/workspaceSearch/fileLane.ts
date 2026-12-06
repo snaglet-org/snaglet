@@ -212,17 +212,16 @@ export function appendFileFallback(
 }
 
 /**
- * The dedicated FILE LANE. Files are excluded from the shared default pool (see
- * DEFAULT_SEARCH_KINDS), so a code-ish query (isCodeishQuery) with no explicit
- * `kinds` fires this ADDITIONAL, file-only search. Its hits merge as a separate
- * labeled section (renderFileLane) — the shared pool itself never contains files
- * (pool flooding is the disease). Mirrors thread_recall's "own channel for a kind
- * that would otherwise drown" precedent, but keeps files out of the fused pool.
+ * Runs a separate, file-only search for a code-like query that names no `kinds`.
  *
- * The lane matches the caller's channel: semantic/hybrid callers get the semantic
- * file channel (chunk-offset "grep with semantics"); default (keyword) callers get
- * the lexical file channel (path FTS). File scoping resolves exactly the way the
- * inline `file` kind does (project folder, satellite subtree).
+ * Files are kept out of the default search pool (see DEFAULT_SEARCH_KINDS)
+ * because they would crowd out docs and messages. Their hits are returned as
+ * their own labeled section (renderFileLane) and are never ranked against the
+ * shared pool.
+ *
+ * The lane matches the caller's channel: semantic and hybrid callers get the
+ * semantic file channel, keyword callers get the lexical one (path full-text
+ * search). File scoping resolves the same way as the inline `file` kind.
  */
 export async function runFileLane(args: {
   query: string;

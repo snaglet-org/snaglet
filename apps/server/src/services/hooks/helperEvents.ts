@@ -5,7 +5,7 @@
  * and runs, its thread's lifecycle, its agent's lifecycle and tool
  * assignments. In-process listeners (notifications and the like) still get
  * every event; they apply their own rules. What a helper does to visible
- * work — a doc, a table row, a Board post, a signal — still fires as usual.
+ * work — a doc, a table row, a signal — still fires as usual.
  */
 
 import type { HookEvent } from '@server/services/HookService';

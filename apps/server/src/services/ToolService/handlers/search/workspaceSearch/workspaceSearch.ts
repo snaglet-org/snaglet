@@ -402,7 +402,7 @@ async function runWorkspaceSearch(
     }
 
     if (!docOnly && !messageOnly) {
-      return 'Hybrid workspace_search modes are currently supported only with kinds: ["doc"] or kinds: ["message"]. Omit mode for mixed lexical workspace search.';
+      return 'Hybrid search modes are currently supported only with kinds: ["doc"] or kinds: ["message"]. Omit mode for mixed lexical workspace search.';
     }
 
     const kind = messageOnly ? 'message' : 'doc';

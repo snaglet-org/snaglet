@@ -170,7 +170,7 @@ describe('Threads Routes', () => {
   });
 
   describe('DELETE /api/threads/:id', () => {
-    it('should delete a non-default thread', async () => {
+    it('should delete a thread', async () => {
       mockFindById.mockResolvedValue(makeThread({ id: 'thread-2' }));
       mockFindAgentById.mockResolvedValue(makeAgent());
       mockDeleteNodeOfType.mockResolvedValue(undefined);
@@ -181,18 +181,6 @@ describe('Threads Routes', () => {
       expect(res.body.data).toBeNull();
       expect(mockWithThreadExecutionPurge).toHaveBeenCalledWith(['thread-2'], expect.any(Function));
       expect(mockDeleteNodeOfType).toHaveBeenCalledWith('thread-2', 'thread', fakePurgeTx);
-    });
-
-    it('should delete a former default thread through the nodes spine', async () => {
-      mockFindById.mockResolvedValue(makeThread({ id: 'default-a1' }));
-      mockFindAgentById.mockResolvedValue(makeAgent({ default_thread_id: 'default-a1' }));
-      mockDeleteNodeOfType.mockResolvedValue(undefined);
-
-      const res = await request(app).delete('/api/threads/default-a1');
-
-      expect(res.status).toBe(200);
-      expect(res.body.data).toBeNull();
-      expect(mockDeleteNodeOfType).toHaveBeenCalledWith('default-a1', 'thread', fakePurgeTx);
     });
 
     it('returns conflict without deleting when execution purge cannot reserve the thread', async () => {
@@ -231,30 +219,7 @@ describe('Threads Routes', () => {
   });
 
   describe('POST /api/threads/:id/participants', () => {
-    it('should add non-owner participants to former default threads', async () => {
-      mockFindById.mockResolvedValue(makeThread({ id: 'default-a1', agent_id: 'a1' }));
-      mockFindAgentById.mockResolvedValue(makeAgent({ id: 'a2', default_thread_id: 'default-a2' }));
-      mockAddThreadParticipant.mockResolvedValue({
-        thread_id: 'default-a1',
-        agent_id: 'a2',
-        role: 'participant',
-      });
-
-      const res = await request(app)
-        .post('/api/threads/default-a1/participants')
-        .send({ agentId: 'a2' });
-
-      expect(res.status).toBe(201);
-      expect(res.body.success).toBe(true);
-      expect(mockAddThreadParticipant).toHaveBeenCalledWith(
-        expect.objectContaining({
-          threadId: 'default-a1',
-          agentId: 'a2',
-        })
-      );
-    });
-
-    it('should add participant to non-default threads', async () => {
+    it('should add a participant to a thread', async () => {
       mockFindById.mockResolvedValue(makeThread({ id: 'thread-2', agent_id: 'a1' }));
       mockFindAgentById
         .mockResolvedValueOnce(makeAgent({ id: 'a1', default_thread_id: 'default-a1' }))

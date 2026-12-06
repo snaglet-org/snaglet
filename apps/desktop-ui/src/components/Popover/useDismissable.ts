@@ -50,7 +50,7 @@ export interface DismissableOptions {
   /**
    * On by default: hear outside presses before anything can stop them, so a
    * press whose own handler stops propagation (a grid header's column
-   * controls, a tree row's export button, a canvas tool) still dismisses.
+   * controls, a tree row's export button) still dismisses.
    * The decision waits until the press reaches its target, after React's
    * capture handlers have run, so content portaled out of the surface still
    * counts as inside. False listens in the bubble phase only.

@@ -6,13 +6,13 @@
  *   - exactly-one-of validation (both / neither is an error)
  *   - param_aliases wiring: agent-facing `id` resolves to the handler's
  *     internal `image_id` key
- *   - registry sweep: no standalone workspace_get_image tool remains
+ *   - registry sweep: the registry lists only file for image viewing
  */
 
 const findImageByIdMock = jest.fn();
 jest.mock('@snaglet/db/tables/images', () => ({
   Images: { findImageById: (...args: unknown[]) => findImageByIdMock(...args) },
-  // Blob-path helpers view_image uses to name the concrete on-disk file in its
+  // Blob-path helpers the image read uses to name the concrete on-disk file in its
   // actionable fallback note. Deterministic in test so assertions can match it.
   imageBlobPath: (key: string) => `/snaglet-home/images/${key}`,
   storageKeyFor: (id: string, mime: string) =>
@@ -25,7 +25,7 @@ jest.mock('@server/services/ToolService/handlers/files/fileReadImage', () => ({
   default: (...args: unknown[]) => fileReadImageMock(...args),
 }));
 
-import { existsSync, readFileSync } from 'fs';
+import { readFileSync } from 'fs';
 import path from 'path';
 import tool from '@server/services/ToolService/tools/files/fileRead';
 import definition from '@server/services/ToolService/tools/files/file/definition';
@@ -209,19 +209,8 @@ describe('registry sweep — image tools absorbed into file(op:read)', () => {
     'apps/server/src/services/ToolService/generated/registry-source.static.ts'
   );
 
-  it('the standalone workspace_get_image tool folder is gone', () => {
-    const removedPath = path.join(
-      REPO_ROOT,
-      'apps/server/src/services/ToolService/tools/workspace/workspace-get-image'
-    );
-    expect(existsSync(removedPath)).toBe(false);
-  });
-
   it('the generated registry lists only file for image viewing', () => {
     const src = readFileSync(GENERATED_REGISTRY, 'utf8');
-    expect(src).not.toContain('"workspace_get_image"');
-    expect(src).not.toContain('"view_image"');
-    expect(src).not.toContain('"file_read_image"');
     expect(src).not.toContain('"file_read"');
     expect(src).toContain('"file"');
   });

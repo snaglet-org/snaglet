@@ -25,13 +25,15 @@ import {
 } from '@server/services/ToolService/lib/guardedTools';
 import { GUARDED_TOOL_KINDS } from '@snaglet/shared/utils';
 
+const CURRENT_KINDS = Object.keys(GUARDED_TOOL_KINDS);
+
 beforeEach(() => {
   jest.clearAllMocks();
   loadMock.mockResolvedValue(undefined);
   getAllDefinitionsMock.mockReturnValue({
-    delete_doc: { id: 'delete_doc', destructive: true },
-    thread_delete: { id: 'thread_delete', destructive: true },
-    file_read: { id: 'file_read' },
+    destructive_one: { id: 'destructive_one', destructive: true },
+    destructive_two: { id: 'destructive_two', destructive: true },
+    plain_tool: { id: 'plain_tool' },
     // guarded-by-kind and destructive — must appear exactly once
     database_execute: { id: 'database_execute', destructive: true },
     // merged op tool, destructive on one op only
@@ -45,16 +47,17 @@ describe('getGuardedToolIds', () => {
     const ids = await getGuardedToolIds();
 
     // every call-time-guarded kind (shell/file/SQL/git) is present
-    for (const kindId of Object.keys(GUARDED_TOOL_KINDS)) {
+    expect(CURRENT_KINDS).toEqual(['shell', 'file', 'database_execute', 'database_query', 'git']);
+    for (const kindId of CURRENT_KINDS) {
       expect(ids).toContain(kindId);
     }
     // every destructive definition rides in
-    expect(ids).toContain('delete_doc');
-    expect(ids).toContain('thread_delete');
+    expect(ids).toContain('destructive_one');
+    expect(ids).toContain('destructive_two');
     // a merged tool with destructiveOps is guarded (resolver narrows it per op)
     expect(ids).toContain('merged_thread');
     // non-destructive, non-guarded tools stay out
-    expect(ids).not.toContain('file_read');
+    expect(ids).not.toContain('plain_tool');
     expect(ids).not.toContain('empty_ops');
     // no duplicates for tools in both halves
     expect(ids.filter((id) => id === 'database_execute')).toHaveLength(1);
@@ -65,7 +68,7 @@ describe('getGuardedToolIds', () => {
 
     const ids = await getGuardedToolIds();
 
-    expect(ids).toEqual([...Object.keys(GUARDED_TOOL_KINDS)].sort());
+    expect(ids).toEqual([...CURRENT_KINDS].sort());
   });
 });
 
@@ -80,15 +83,15 @@ describe('withGuardedConfirmationDefaults', () => {
 
   it('preserves explicit caller values (true or false) and per-tool settings', async () => {
     const overrides = await withGuardedConfirmationDefaults({
-      shell_exec: { requiresConfirmation: false },
-      file_write: { settings: { rootDir: '/proj' } },
+      git: { requiresConfirmation: false },
+      file: { settings: { rootDir: '/proj' } },
       web_search: { settings: { maxResults: 3 } },
     });
 
     // explicit false is respected — the default never overwrites a decision
-    expect(overrides.shell_exec).toEqual({ requiresConfirmation: false });
+    expect(overrides.git).toEqual({ requiresConfirmation: false });
     // settings survive alongside the added default
-    expect(overrides.file_write).toEqual({
+    expect(overrides.file).toEqual({
       settings: { rootDir: '/proj' },
       requiresConfirmation: true,
     });
@@ -97,7 +100,7 @@ describe('withGuardedConfirmationDefaults', () => {
   });
 
   it('never mutates the input map', async () => {
-    const input = { shell_exec: { settings: { a: 1 } } };
+    const input = { shell: { settings: { a: 1 } } };
     const snapshot = JSON.parse(JSON.stringify(input));
 
     await withGuardedConfirmationDefaults(input);

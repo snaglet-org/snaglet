@@ -57,32 +57,32 @@ function rejectUnknownKeys(
 ): void {
   const unknown = Object.keys(value).filter((key) => !allowed.has(key));
   if (unknown.length > 0) {
-    throw new Error(`thread_update: ${label} contains unknown field(s): ${unknown.join(', ')}.`);
+    throw new Error(`thread op:update: ${label} contains unknown field(s): ${unknown.join(', ')}.`);
   }
 }
 
 function nullableString(value: unknown, label: string): string | null {
   if (value === null || typeof value === 'string') return value;
-  throw new Error(`thread_update: ${label} must be a string or null.`);
+  throw new Error(`thread op:update: ${label} must be a string or null.`);
 }
 
 function nullableNonEmptyString(value: unknown, label: string): string | null {
   if (value === null) return null;
   const parsed = asNonEmptyString(value);
   if (parsed) return parsed;
-  throw new Error(`thread_update: ${label} must be a non-empty string or null.`);
+  throw new Error(`thread op:update: ${label} must be a non-empty string or null.`);
 }
 
 function nullableInteger(value: unknown, label: string): number | null {
   if (value === null) return null;
   if (typeof value === 'number' && Number.isInteger(value)) return value;
-  throw new Error(`thread_update: ${label} must be an integer or null.`);
+  throw new Error(`thread op:update: ${label} must be an integer or null.`);
 }
 
 function nullablePositiveInteger(value: unknown, label: string): number | null {
   const parsed = nullableInteger(value, label);
   if (parsed === null || parsed > 0) return parsed;
-  throw new Error(`thread_update: ${label} must be a positive integer or null.`);
+  throw new Error(`thread op:update: ${label} must be a positive integer or null.`);
 }
 
 function nullableStringArray(value: unknown, label: string): string[] | null {
@@ -93,7 +93,7 @@ function nullableStringArray(value: unknown, label: string): string[] | null {
   ) {
     return [...value];
   }
-  throw new Error(`thread_update: ${label} must be an array of non-empty strings or null.`);
+  throw new Error(`thread op:update: ${label} must be an array of non-empty strings or null.`);
 }
 
 function toolAccessMode(value: unknown, label: string): ToolAccessMode {
@@ -101,7 +101,7 @@ function toolAccessMode(value: unknown, label: string): ToolAccessMode {
   if (typeof value === 'string' && TOOL_ACCESS_MODES.has(value)) {
     return value as Exclude<ToolAccessMode, null>;
   }
-  throw new Error(`thread_update: ${label} must be 'all', 'allow_list', 'deny_list', or null.`);
+  throw new Error(`thread op:update: ${label} must be 'all', 'allow_list', 'deny_list', or null.`);
 }
 
 /**
@@ -111,14 +111,14 @@ function toolAccessMode(value: unknown, label: string): ToolAccessMode {
  */
 async function assertProjectTarget(projectId: string): Promise<void> {
   const target = await Containers.findById(projectId);
-  if (!target) throw new Error(`thread_update: project '${projectId}' not found.`);
+  if (!target) throw new Error(`thread op:update: project '${projectId}' not found.`);
   if (target.category === 'project') return;
   const nearest = await Projects.nearestProjectForContainer(projectId);
   const hint = nearest
     ? `The nearest project above it is '${nearest}'; pass that as thread.project_id.`
     : 'No project encloses it; pass a project container id, or null to make the thread flat.';
   throw new Error(
-    `thread_update: '${projectId}' is a ${target.category ?? 'plain'} container, not a project — threads attach to a project, not to any other container. ${hint}`
+    `thread op:update: '${projectId}' is a ${target.category ?? 'plain'} container, not a project — threads attach to a project, not to any other container. ${hint}`
   );
 }
 
@@ -138,7 +138,7 @@ interface ParsedThreadPatch {
 
 function parseThreadPatch(raw: unknown): ParsedThreadPatch {
   if (raw === undefined) return { patch: {}, changed: [], workingDirectory: undefined };
-  if (!isRecord(raw)) throw new Error('thread_update: `thread` must be an object.');
+  if (!isRecord(raw)) throw new Error('thread op:update: `thread` must be an object.');
   rejectUnknownKeys(raw, THREAD_KEYS, '`thread`');
 
   const patch: UpdateThreadInput = {};
@@ -157,7 +157,7 @@ function parseThreadPatch(raw: unknown): ParsedThreadPatch {
   assign('project_id', 'projectId', nullableNonEmptyString);
   if (hasOwn(raw, 'dispatch_mode')) {
     if (typeof raw.dispatch_mode !== 'string' || !DISPATCH_MODES.has(raw.dispatch_mode)) {
-      throw new Error("thread_update: thread.dispatch_mode must be 'all' or 'mentioned'.");
+      throw new Error("thread op:update: thread.dispatch_mode must be 'all' or 'mentioned'.");
     }
     patch.dispatchMode = raw.dispatch_mode as UpdateThreadInput['dispatchMode'];
     changed.push('thread.dispatch_mode');
@@ -166,7 +166,9 @@ function parseThreadPatch(raw: unknown): ParsedThreadPatch {
   if (hasOwn(raw, 'max_waves')) {
     const value = nullableInteger(raw.max_waves, 'thread.max_waves');
     if (value !== null && value !== -1 && value <= 0) {
-      throw new Error('thread_update: thread.max_waves must be -1, null, or a positive integer.');
+      throw new Error(
+        'thread op:update: thread.max_waves must be -1, null, or a positive integer.'
+      );
     }
     patch.maxWaves = value;
     changed.push('thread.max_waves');
@@ -186,21 +188,21 @@ function parseThreadPatch(raw: unknown): ParsedThreadPatch {
 }
 
 const handler: ToolHandler = async (input, _settings, context) => {
-  if (!isRecord(input)) throw new Error('thread_update: input must be an object.');
+  if (!isRecord(input)) throw new Error('thread op:update: input must be an object.');
   if (
     hasOwn(input, 'participants') ||
     hasOwn(input, 'agent_ids') ||
     hasOwn(input, 'remove_agent_ids')
   ) {
     throw new Error(
-      'thread_update: update changes thread settings only. Add agents with op "add_agents" and remove them with op "remove_agents" (yourself: op "leave"); per-agent settings are changed by people in the Snaglet app.'
+      'thread op:update: update changes thread settings only. Add agents with op "add_agents" and remove them with op "remove_agents" (yourself: op "leave"); per-agent settings are changed by people in the Snaglet app.'
     );
   }
   rejectUnknownKeys(input, TOP_LEVEL_KEYS, 'input');
   const args = input as ThreadUpdateInput;
   const updatedBy = currentUpdatedBy();
   // Defaults to the calling thread.
-  const threadId = await resolveTargetThreadId(input, context, 'thread_update');
+  const threadId = await resolveTargetThreadId(input, context, 'thread op:update');
 
   const {
     patch: threadPatch,
@@ -208,11 +210,11 @@ const handler: ToolHandler = async (input, _settings, context) => {
     workingDirectory,
   } = parseThreadPatch(args.thread);
   if (threadChanged.length === 0) {
-    throw new Error('thread_update: provide `thread` fields to change.');
+    throw new Error('thread op:update: provide `thread` fields to change.');
   }
 
   const existing = await Threads.findById(threadId);
-  if (!existing) throw await threadNotFoundError('thread_update', threadId, context);
+  if (!existing) throw await threadNotFoundError('thread op:update', threadId, context);
   await assertNotDmThread('thread op:update', threadId, context, { allowOwnThread: false });
   if (typeof threadPatch.projectId === 'string') await assertProjectTarget(threadPatch.projectId);
 
@@ -231,7 +233,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
         );
       } catch (error) {
         throw new Error(
-          `thread_update: thread.working_directory: ${getErrorMessage(error, 'invalid folder')}`
+          `thread op:update: thread.working_directory: ${getErrorMessage(error, 'invalid folder')}`
         );
       }
     }
@@ -240,12 +242,12 @@ const handler: ToolHandler = async (input, _settings, context) => {
   let updatedThread = existing;
   if (Object.keys(threadPatch).length > 0) {
     const row = await Threads.updateSettings(threadId, threadPatch);
-    if (!row) throw new Error(`thread_update: thread '${threadId}' disappeared during update.`);
+    if (!row) throw new Error(`thread op:update: thread '${threadId}' disappeared during update.`);
     updatedThread = row;
   }
   if (checkedWorkingDirectory !== undefined) {
     const row = await Threads.setWorkingDirectory(threadId, checkedWorkingDirectory);
-    if (!row) throw new Error(`thread_update: thread '${threadId}' disappeared during update.`);
+    if (!row) throw new Error(`thread op:update: thread '${threadId}' disappeared during update.`);
     updatedThread = row;
   }
 

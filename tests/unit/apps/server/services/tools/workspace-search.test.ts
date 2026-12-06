@@ -118,11 +118,6 @@ function routeQueries(
     doc: unknown[];
     thread: unknown[];
     container: unknown[];
-    message: unknown[];
-    memory: unknown[];
-    threadSummary: unknown[];
-    post: unknown[];
-    tool: unknown[];
     nodes: unknown[];
   }>
 ) {
@@ -136,14 +131,6 @@ function routeQueries(
     // category='project', so it never surfaces its own table in search.
     if (sql.includes('FROM public.containers'))
       return Promise.resolve({ rows: rowsByKind.container ?? [] });
-    if (sql.includes('FROM public.messages'))
-      return Promise.resolve({ rows: rowsByKind.message ?? [] });
-    if (sql.includes('FROM public.memories'))
-      return Promise.resolve({ rows: rowsByKind.memory ?? [] });
-    if (sql.includes('FROM public.thread_summaries'))
-      return Promise.resolve({ rows: rowsByKind.threadSummary ?? [] });
-    if (sql.includes('FROM public.posts')) return Promise.resolve({ rows: rowsByKind.post ?? [] });
-    if (sql.includes('FROM public.tools')) return Promise.resolve({ rows: rowsByKind.tool ?? [] });
     return Promise.resolve({ rows: [] });
   });
 }
@@ -198,86 +185,6 @@ describe('workspace_search tool', () => {
     expect(sqls.some((sql) => sql.includes('FROM public.images'))).toBe(true);
     expect(sqls.some((sql) => sql.includes('FROM public.docs'))).toBe(true);
     expect(sqls.some((sql) => sql.includes('FROM public.threads'))).toBe(true);
-  });
-
-  it('passes explicit time_range into mixed lexical search SQL', async () => {
-    routeQueries({});
-
-    await workspaceSearchTool(
-      {
-        query: 'search',
-        kinds: ['doc'],
-        time_range: {
-          from: '2026-05-01',
-          to: '2026-06-01',
-        },
-      },
-      {}
-    );
-
-    const docCall = query.mock.calls.find((call) =>
-      (call[0] as string).includes('FROM public.docs')
-    );
-    expect(docCall).toBeDefined();
-    expect(docCall?.[0]).toContain('$3::timestamptz');
-    expect(docCall?.[1]).toEqual([
-      'search',
-      null,
-      '2026-05-01T00:00:00.000Z',
-      '2026-06-01T00:00:00.000Z',
-      10,
-    ]);
-  });
-
-  it('filters lexical message search on messages.created_at', async () => {
-    routeQueries({});
-
-    await workspaceSearchTool(
-      {
-        query: 'search',
-        kinds: ['doc', 'message'],
-        time_range: {
-          from: '2026-05-01',
-          to: '2026-06-01',
-        },
-      },
-      {}
-    );
-
-    const messageCall = query.mock.calls.find((call) =>
-      (call[0] as string).includes('FROM public.messages')
-    );
-    expect(messageCall).toBeDefined();
-    expect(messageCall?.[0]).toContain('m.created_at');
-    expect(messageCall?.[0]).not.toContain('mn.created_at');
-  });
-
-  it('filters lexical searchable node tables on their own created_at columns', async () => {
-    routeQueries({});
-
-    await workspaceSearchTool(
-      {
-        query: 'search',
-        kinds: ['doc', 'container', 'thread', 'memory', 'thread_summary'],
-        time_range: {
-          from: '2026-05-01',
-          to: '2026-06-01',
-          field: 'created_at',
-        },
-      },
-      {}
-    );
-
-    const sqlFor = (needle: string) =>
-      query.mock.calls.find((call) => (call[0] as string).includes(needle))?.[0] as
-        | string
-        | undefined;
-
-    expect(sqlFor('FROM public.docs')).toContain('d.created_at');
-    expect(sqlFor('FROM public.containers')).toContain('c.created_at');
-    expect(sqlFor('FROM public.threads')).toContain('t.created_at');
-    expect(sqlFor('FROM public.memories')).toContain('m.created_at');
-    expect(sqlFor('FROM public.thread_summaries')).toContain('ts.created_at');
   });
 
   // Doc results (the existing path)
@@ -506,137 +413,6 @@ describe('workspace_search tool', () => {
     expect(out).toContain('Date: 2026-05-21T12:00:00.000Z');
     expect(out).toContain('talked about **hybrid** search');
     expect(out).toContain('fts+vector');
-  });
-
-  it('searches messages in mixed lexical mode', async () => {
-    routeQueries({
-      message: [
-        {
-          id: 'message-1',
-          thread_id: 'thread-1',
-          thread_title: 'Planning',
-          role: 'assistant',
-          agent_id: 'agent-venus',
-          agent_name: 'Venus',
-          user_id: null,
-          user_name: null,
-          created_at: new Date(FIXED_NOW).toISOString(),
-          rank: 0.42,
-          snippet: 'talked about **hybrid** search',
-        },
-      ],
-    });
-
-    const out = await workspaceSearchTool({ query: 'hybrid', kinds: ['doc', 'message'] }, {});
-
-    expect(searchNodes).not.toHaveBeenCalled();
-    expect(out).toContain('[Message](message-1)');
-    expect(out).toContain('Thread: [Planning](thread-1) (thread-1)');
-    expect(out).toContain('Sender: Venus');
-  });
-
-  it('rejects hybrid workspace mode unless every kind is semantic-capable', async () => {
-    const out = await workspaceSearchTool(
-      { query: 'hybrid', kinds: ['memory', 'tool'], mode: 'hybrid' },
-      {}
-    );
-    expect(out).toContain('semantic-capable kinds only');
-    expect(searchNodes).not.toHaveBeenCalled();
-  });
-
-  it('supports semantic search for context-domain kinds through workspace_search', async () => {
-    createQueryEmbedding.mockResolvedValue({
-      vector: [0.1, 0.2, 0.3],
-      modelId: 'test:model',
-    });
-    readSearchPreferences.mockResolvedValue({
-      useVector: true,
-      useFts: true,
-      useGraphWalk: false,
-      threadBoost: true,
-    });
-    query.mockImplementation(async (sql: string) => {
-      if (sql.includes('FROM public.nodes WHERE id = $1')) return { rows: [] };
-      if (sql.includes('FROM public.embeddings')) {
-        return { rows: [{ id: 'memory-1', kind: 'memory', title: 'search-plan' }] };
-      }
-      if (sql.includes('FROM public.memories')) {
-        return {
-          rows: [
-            {
-              id: 'memory-1',
-              memory_key: 'search-plan',
-              content: 'Semantic search should find this memory by meaning',
-              agent_id: 'agent-1',
-              source_thread_id: 'thread-1',
-              updated_at: new Date(FIXED_NOW).toISOString(),
-            },
-          ],
-        };
-      }
-      return { rows: [] };
-    });
-
-    const out = await workspaceSearchTool(
-      {
-        query: 'meaning based retrieval',
-        kinds: ['memory'],
-        mode: 'semantic',
-        graph_depth: 0,
-      },
-      {}
-    );
-
-    expect(createQueryEmbedding).toHaveBeenCalledWith('meaning based retrieval');
-    expect(out).toContain('🧠 [search-plan](memory-1)');
-    expect(out).toContain('Semantic search should find this memory');
-  });
-
-  it('renders knowledge-domain hits in default lexical search', async () => {
-    routeQueries({
-      message: [
-        {
-          id: 'message-1',
-          thread_id: 'thread-1',
-          thread_title: 'Search thread',
-          role: 'assistant',
-          agent_id: 'agent-1',
-          agent_name: 'Venus',
-          user_id: null,
-          user_name: null,
-          created_at: new Date(FIXED_NOW).toISOString(),
-          rank: 0.42,
-          snippet: 'Workspace **search** includes messages now',
-        },
-      ],
-      memory: [
-        {
-          id: 'memory-1',
-          memory_key: 'search-plan',
-          content: 'Workspace search should own knowledge retrieval',
-          agent_id: 'agent-1',
-          source_thread_id: 'thread-1',
-          updated_at: new Date(FIXED_NOW).toISOString(),
-        },
-      ],
-      tool: [
-        {
-          id: 'workspace_search',
-          name: 'Workspace Search',
-          description: 'Search workspace knowledge',
-          category_path: 'knowledge/workspace/navigation',
-          tier: 'standard',
-          is_active: true,
-          updated_at: new Date(FIXED_NOW).toISOString(),
-        },
-      ],
-    });
-
-    const out = await workspaceSearchTool({ query: 'search' }, {});
-
-    expect(out).toContain('[Message](message-1)');
-    expect(out).toContain('🧠 [search-plan](memory-1)');
-    expect(out).toContain('🔧 [Workspace Search](tool:workspace_search)');
   });
 
   it('fetches a full doc by explicit id', async () => {

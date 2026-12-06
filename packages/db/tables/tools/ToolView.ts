@@ -1,4 +1,3 @@
-import { View } from '@snaglet/db/View';
 import { vectorLiteral } from '@snaglet/shared/utils';
 import { Tools } from './ToolModel';
 import { tokenizeQuery } from './tokenize';
@@ -38,11 +37,7 @@ export interface ToolDetailResult {
   source: string | null;
 }
 
-export class ToolView extends View<typeof Tools> {
-  constructor() {
-    super({ model: Tools });
-  }
-
+export class ToolView {
   /**
    * Full detail for a single tool — schema, docs, error codes.
    */
@@ -78,7 +73,7 @@ export class ToolView extends View<typeof Tools> {
    * Ties break on evidence quality first and on name order only as the final,
    * deterministic step. Candidates pool whole-query substring matches,
    * per-token matches and `tokenizeQuery`'s identifier-style splitting (so a
-   * hallucinated `library_page_read` still finds `library_get_page`).
+   * hallucinated `command_run` still finds `run_command`).
    */
   async searchByKeyword(
     query: string,

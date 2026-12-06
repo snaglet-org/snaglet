@@ -1,18 +1,14 @@
 import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
-import { resolveToolId, toSnakeCase, toolIdsEquivalent } from '@snaglet/shared/utils';
+import { toSnakeCase } from '@snaglet/shared/utils';
 
-/**
- * Resolve the same id/name/definition-alias surface used by chat dispatch,
- * including permanent catalog aliases. An exact row under an alias id wins
- * while it exists; otherwise the canonical tool wins.
- */
+/** Resolve the same id/name/definition-name surface used by chat dispatch. */
 export function findResolvedAgentTool(
   tools: readonly ResolvedAgentTool[],
   lookup: string
 ): ResolvedAgentTool | undefined {
   const normalized = toSnakeCase(lookup);
   const lower = lookup.toLowerCase();
-  const direct = tools.find(
+  return tools.find(
     ({ tool }) =>
       tool.id === lookup ||
       tool.id === normalized ||
@@ -22,8 +18,4 @@ export function findResolvedAgentTool(
         (alias: string) => alias === lookup || alias.toLowerCase() === lower
       )
   );
-  if (direct) return direct;
-
-  const canonical = resolveToolId(normalized).id;
-  return tools.find(({ tool }) => toolIdsEquivalent(tool.id, canonical));
 }

@@ -1,7 +1,7 @@
 /**
  * ToolAccessEditor — the always-available tools.
  *
- * The server never gates `search_tools` or `get_current_datetime` by an allow
+ * The server never gates `tool` or `get_current_datetime` by an allow
  * or deny entry (shared ALWAYS_AVAILABLE_TOOL_IDS). The editor agrees: their
  * rows are locked (on in allow-list mode, off in deny-list mode), it never
  * adds an entry for them, and a stored entry naming them by any name reads
@@ -96,7 +96,7 @@ describe('ToolAccessEditor — always-available tools', () => {
   it('shows stored deny entries naming them, by any name, as having no effect', () => {
     render(
       <ToolAccessEditor
-        value={deny('search_tools', 'now', 'Get Current Date & Time')}
+        value={deny('TOOL', 'now', 'Get Current Date & Time')}
         tools={TOOLS}
         onSave={vi.fn()}
       />
@@ -105,7 +105,7 @@ describe('ToolAccessEditor — always-available tools', () => {
     expect(searchToolsBox().checked).toBe(false);
     expect(clockBox().checked).toBe(false);
     const search = rowEntries('Tools')!;
-    expect(within(search).getByText('search_tools')).toBeInTheDocument();
+    expect(within(search).getByText('TOOL')).toBeInTheDocument();
     expect(within(search).getByText('has no effect — always available')).toHaveAttribute(
       'title',
       expect.stringContaining('Tools is always available')
@@ -121,7 +121,7 @@ describe('ToolAccessEditor — always-available tools', () => {
     const onSave = vi.fn(async () => {});
     render(
       <ToolAccessEditor
-        value={deny('search', 'now', 'search_tools')}
+        value={deny('search', 'now', 'tool')}
         tools={TOOLS}
         onSave={onSave}
         autosave
@@ -134,14 +134,14 @@ describe('ToolAccessEditor — always-available tools', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove now' }));
     await advance(500);
 
-    expect(onSave).toHaveBeenCalledWith(deny('search', 'search_tools'));
+    expect(onSave).toHaveBeenCalledWith(deny('search', 'tool'));
   });
 
-  it('shows allow entries naming them, old ids included, and removes them', async () => {
+  it('shows allow entries naming them and removes them', async () => {
     const onSave = vi.fn(async () => {});
     render(
       <ToolAccessEditor
-        value={allow('get_current_datetime', 'list_tools', 'search')}
+        value={allow('get_current_datetime', 'tool', 'search')}
         tools={TOOLS}
         onSave={onSave}
         autosave
@@ -151,9 +151,9 @@ describe('ToolAccessEditor — always-available tools', () => {
     expect(
       within(rowEntries('Get Current Date & Time')!).getByText('get_current_datetime')
     ).toBeInTheDocument();
-    expect(within(rowEntries('Tools')!).getByText('list_tools')).toBeInTheDocument();
+    expect(within(rowEntries('Tools')!).getByText('tool')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove list_tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove tool' }));
     await advance(500);
 
     expect(onSave).toHaveBeenCalledWith(allow('get_current_datetime', 'search'));
@@ -161,10 +161,16 @@ describe('ToolAccessEditor — always-available tools', () => {
 
   it('lists an entry for an always-available tool missing from the list under the group', () => {
     const withoutClock = TOOLS.filter((t) => t.id !== 'get_current_datetime');
-    render(<ToolAccessEditor value={deny('date_time')} tools={withoutClock} onSave={vi.fn()} />);
+    render(
+      <ToolAccessEditor
+        value={deny('get_current_datetime')}
+        tools={withoutClock}
+        onSave={vi.fn()}
+      />
+    );
 
     const group = unmatchedGroup()!;
-    expect(within(group).getByText('date_time')).toBeInTheDocument();
+    expect(within(group).getByText('get_current_datetime')).toBeInTheDocument();
     expect(within(group).getByText('has no effect — always available')).toBeInTheDocument();
   });
 });

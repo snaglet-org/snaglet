@@ -47,13 +47,6 @@ test.describe('Surface 7 — Tool assignment', () => {
     expect(Array.isArray(body.data) || typeof body.data === 'object').toBe(true);
   });
 
-  test('route ordering: "agent" is not parsed as a tool id', async () => {
-    // If /:id swallowed /agent, this would 404 as an unknown tool or return a
-    // tool-shaped record. Instead it must resolve against the real agent.
-    const { status } = await getJson(`/tools/agent/${agentId}`);
-    expect(status).not.toBe(404);
-  });
-
   test('add then remove a tool assignment round-trips', async () => {
     const addRes = await fetch(`${API}/tools/agent/${agentId}`, {
       method: 'POST',

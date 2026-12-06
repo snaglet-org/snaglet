@@ -82,30 +82,8 @@ export const AGENT_ID_PREFIX = 'agent';
  * never minted or offered as kinds.
  */
 export const LEGACY_ID_PREFIX = {
-  PAGE: 'page',
-  LIBRARY_NODE: 'library_node',
   PROJECT: 'project',
-  /**
-   * Sketch nodes no longer exist, but `sketch-…` ids may still appear in doc
-   * and message content, so the prefix stays recognized (and renders as an
-   * unresolved workspace item) but is never minted or offered as a live kind.
-   */
-  SKETCH: 'sketch',
-  /**
-   * Board posts and discussions no longer exist; `post-…` ids are handled
-   * like `sketch-…` ids.
-   */
-  POST: 'post',
 } as const;
-
-/**
- * Prefixes of removed features: still parsed so old chips keep a label and a
- * pill, but there is no row to open — the UI shows them as unavailable.
- */
-export const RETIRED_ID_PREFIXES: ReadonlySet<string> = new Set<string>([
-  LEGACY_ID_PREFIX.SKETCH,
-  LEGACY_ID_PREFIX.POST,
-]);
 
 /**
  * Regex alternation for a prefix subset. Order is preserved — put longer

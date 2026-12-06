@@ -1,8 +1,6 @@
 /**
- * Chat tool-call rows show canonical tool ids. A call logged under an alias id
- * (`exec_command`) reads as its canonical id (`shell`) with a
- * "was exec_command" hint. A merged tool's op reads beside the id
- * (`shell(op:run)`).
+ * Chat tool-call rows show the tool name as logged. A merged tool's op reads
+ * beside the id (`shell(op:run)`).
  */
 
 import { render, screen } from '@testing-library/react';
@@ -46,41 +44,18 @@ function renderRun(...steps: Array<ToolStep | (Omit<ToolStep, 'status'> & { stat
 }
 
 describe('ActivityDisclosure — tool names', () => {
-  it('shows a call logged under an old id as its canonical tool, with a hint', () => {
-    renderRun(toolStep('s1', 'exec_command'));
-
-    expect(screen.getByText('shell')).toBeInTheDocument();
-    expect(screen.getByText('was exec_command')).toBeInTheDocument();
-    expect(screen.queryByText('exec_command')).toBeNull();
-  });
-
-  it('maps old ids inside a bundle and behind the action gateway prefix', () => {
-    renderRun(toolStep('s1', 'get_node'), toolStep('s2', 'action__file_read'));
-
-    expect(screen.getByText('node')).toBeInTheDocument();
-    expect(screen.getByText('was get_node')).toBeInTheDocument();
-    expect(screen.getByText('action__file')).toBeInTheDocument();
-    expect(screen.getByText('was file_read')).toBeInTheDocument();
-  });
-
-  it('shows Ask for the historical get_clarification id, with a hint', () => {
-    renderRun(toolStep('s1', 'get_clarification'));
-
-    expect(screen.getByText('ask')).toBeInTheDocument();
-    expect(screen.getByText('was get_clarification')).toBeInTheDocument();
-    expect(screen.queryByText(/^get_clarification$/)).toBeNull();
-  });
-
-  it('leaves canonical, MCP and removed ids as they are', () => {
+  it('shows each name as logged', () => {
     renderRun(
       toolStep('s1', 'shell'),
       toolStep('s2', 'mcp__notion__search'),
-      toolStep('s3', 'sandbox_run')
+      toolStep('s3', 'sandbox_run'),
+      toolStep('s4', 'exec_command')
     );
 
     expect(screen.getByText('shell')).toBeInTheDocument();
     expect(screen.getByText('mcp__notion__search')).toBeInTheDocument();
     expect(screen.getByText('sandbox_run')).toBeInTheDocument();
+    expect(screen.getByText('exec_command')).toBeInTheDocument();
     expect(screen.queryByText(/^was /)).toBeNull();
   });
 });
@@ -117,18 +92,5 @@ describe('ActivityDisclosure — tool ops', () => {
 
     expect(nameCell('file')).toHaveTextContent(/^file\(op:read\)$/);
     expect(nameCell('action__node')).toHaveTextContent(/^action__node\(op:move\)$/);
-  });
-
-  it('shows the op an old id pins, before its "was …" hint', () => {
-    renderRun(toolStep('s1', 'exec_command', { command: 'ls' }));
-
-    expect(nameCell('shell')).toHaveTextContent(/^shell\(op:run\)was exec_command$/);
-    expect(nameCell('shell')).toHaveAttribute('title', 'shell(op:run) (was exec_command)');
-  });
-
-  it("prefers the old id's pinned op over one in its input, as the call ran", () => {
-    renderRun(toolStep('s1', 'memory_forget', { op: 'search' }));
-
-    expect(nameCell('memory')).toHaveTextContent(/^memory\(op:delete\)was memory_forget$/);
   });
 });

@@ -11,10 +11,8 @@ import os from 'os';
 import path from 'path';
 import {
   auditDestructiveOps,
-  auditAliasTargets,
   auditEntries,
 } from '@server/services/ToolService/scripts/audit-tool-registry';
-import { TOOL_ALIASES } from '@snaglet/shared/utils';
 import {
   listToolFolders,
   type ToolFolderEntry,
@@ -124,26 +122,6 @@ describe('audit-tool-registry — handler import validation', () => {
         expect.objectContaining({
           kind: 'definition_id_mismatch',
           toolId: 'different_id',
-        }),
-      ])
-    );
-  });
-
-  it('reports aliases whose canonical target is not registered', () => {
-    const registered = new Set(
-      Object.values(TOOL_ALIASES)
-        .filter(({ removed }) => !removed)
-        .map(({ id }) => id)
-    );
-    registered.delete('search');
-
-    const issues = auditAliasTargets(registered);
-
-    expect(issues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: 'dangling_alias',
-          toolId: 'workspace_search',
         }),
       ])
     );

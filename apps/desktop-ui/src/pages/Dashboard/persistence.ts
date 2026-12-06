@@ -14,34 +14,43 @@ import { selectionFromWorkspaceNode, type DetailSelection } from './selection/ty
 // avoid widening paneTree's public surface for a single migration helper.
 type NonNullableSelection = Exclude<DetailSelection, null>;
 
-/**
- * Selection kinds that have no view. A stored snapshot can still point a pane
- * or a history entry at one; load scrubs them so the pane opens empty instead
- * of crashing selectionDescriptor / DetailRouter. Projects render as
- * containers (`category === 'project'`), so `{ kind: 'project' }` is one of
- * them. Checked as strings because these kinds are not in the
- * `DetailSelection` union.
- */
-const REMOVED_SELECTION_KINDS = new Set<string>([
-  'automation',
-  'project',
-  'logs',
-  'workspace-settings',
-  'mcp',
-  'mcp-server',
-  'board',
-  'prototypes',
-]);
+// Parsed layouts can contain kinds that have no pane in this build.
+const paneKinds = {
+  agent: true,
+  'agent-instructions': true,
+  'automation-create': true,
+  'automation-detail': true,
+  browser: true,
+  calendar: true,
+  cli: true,
+  container: true,
+  dm: true,
+  doc: true,
+  embeddings: true,
+  file: true,
+  'get-started': true,
+  hook: true,
+  'hook-create': true,
+  hub: true,
+  image: true,
+  'mcp-client-connection': true,
+  'mcp-server-connection': true,
+  profile: true,
+  provider: true,
+  providers: true,
+  skill: true,
+  storage: true,
+  table: true,
+  'table-draft': true,
+  theme: true,
+  thread: true,
+  tool: true,
+  'tool-create': true,
+  updates: true,
+} satisfies Record<NonNullableSelection['kind'], true>;
 
 function isRemovedSelection(selection: DetailSelection): boolean {
-  if (!selection) return false;
-  if (REMOVED_SELECTION_KINDS.has(selection.kind)) return true;
-  // Workspace wrapper (`kind: 'library'`): scrub when the wrapped kind has no view.
-  const stored = selection as { kind?: string; node?: { kind?: string } };
-  if (stored.kind === 'library') {
-    return !!stored.node?.kind && REMOVED_SELECTION_KINDS.has(stored.node.kind);
-  }
-  return false;
+  return !!selection && !Object.prototype.hasOwnProperty.call(paneKinds, selection.kind);
 }
 
 /**

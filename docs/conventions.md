@@ -118,11 +118,27 @@ Comments explain why, not what, and describe the code as it is now.
   and agents who wrote the code.
 - No banners, box drawing or ALL-CAPS emphasis. A section label is one line.
 - No commented-out code, and no comment that repeats the next line.
-- Keep doc comments to a few lines. Keep security, data-loss and ordering
-  invariants and real workarounds: state the rule and the reason.
+- Use brief JSDoc on APIs consumed outside their module when the types leave
+  behavior unstated: units, who owns a resource, what cancellation stops, or
+  which side effects callers can expect. Skip obvious JSDoc and tags that
+  repeat TypeScript types.
+- Use inline comments to explain why a workaround is needed or which security,
+  data-loss or ordering invariant the code protects.
 - Test names describe behavior in sentence case.
 - Spelling: American English in code, comments, docs and UI text (color,
   behavior, canceled, gray). `americanSpelling.guard.test.ts` enforces it.
+
+For example, two comments on the same indexing guard:
+
+```ts
+// Bad: Skip indexing if the revision changed.
+if (file.revision !== queuedRevision) return;
+```
+
+```ts
+// Good: An older indexing job must not overwrite a newer revision’s search results.
+if (file.revision !== queuedRevision) return;
+```
 
 ## Test fixtures
 
@@ -137,10 +153,7 @@ Comments explain why, not what, and describe the code as it is now.
 
 ## Commits
 
-- Use [Conventional Commits](https://www.conventionalcommits.org/):
-  `type(scope): message`, for example
-  `fix(socket): release active run lock on abort`. Common types are `feat`,
-  `fix`, `refactor`, `test`, `docs`, `build` and `chore`.
+- Follow the [commit and PR format](../CONTRIBUTING.md#commits-and-pull-requests).
 - Keep commits small and on one theme, and leave the tree green after each one.
 
 ## Check before you push

@@ -5,6 +5,28 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version
 numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Simplified the seeded **Onboarding** folder to six flat guides (`Welcome to Snaglet`, `Features`, `Using AI & Privacy`, `Where Your Data Lives`, `Keyboard Shortcuts`, and `Contributing`), consolidating the 20 feature docs into a single `Features` doc and streamlining Patty's setup into a short conversational intro.
+- Workspace links and saved panes recognize only supported kinds; documents use `doc:` for scheme links; project links are unchanged. Upgrades refuse incompatible node or activity rows without changing stored data.
+- The Google model provider is now named **Gemini** in Providers, the model picker and first-run
+  setup, so it is not mistaken for the Google Workspace integration. Agents and saved keys on it
+  keep working.
+
+### Fixed
+
+- Agents on Google Gemini models failed on every run with "Invalid JSON payload received.
+  Unknown name "additionalProperties"". Snaglet now sends Gemini tool definitions in the format
+  Gemini accepts.
+- Threads now compact at the right time. Snaglet uses the token counts the provider reports with
+  each reply to decide when to compact, where it used to rely on its own estimate, which ran low.
+  The context usage shown for a thread uses the same corrected count.
+- A long thread no longer gets stuck when the model rejects a message as too long. Snaglet now
+  compacts the thread's history and sends the message again, once. If it still does not fit, the
+  error says the thread is too large and what you can do.
+
 ## [1.0.1] - 2026-12-01
 
 A security fix for shell command rules, table links, a simpler first run and smaller agent

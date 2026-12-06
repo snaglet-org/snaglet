@@ -12,7 +12,7 @@ Use this whenever the tool you need is not in your list. Your list holds only th
 5. No match: try other words, then create the tool with `custom_tool`
    (`op: 'create'`) and call the `tool_id` it returns.
 
-Always available: no allow or deny list removes it. `op: search` finds tools by capability; `op: schema` returns one tool's full schema (`name` = id, display name or alias; `tool` is accepted in place of `name`). `search_tools`, `list_tools` and `get_tool_schema` are op-pinned aliases of it.
+Always available: no allow or deny list removes it. `op: search` finds tools by capability; `op: schema` returns one tool's full schema (`name` = id, display name or alias).
 
 ## op: search
 
@@ -75,17 +75,17 @@ omitted when nothing is blocked.
 {
   "tools": [
     {
-      "id": "create_doc",
-      "name": "Workspace Create Doc",
-      "description": "Create a workspace document...",
+      "id": "doc",
+      "name": "Doc",
+      "description": "Read, create and update workspace documents...",
       "score": 5.5
     }
   ],
   "related": [
     {
-      "id": "get_doc",
-      "name": "Get Doc",
-      "description": "Fetch a workspace document...",
+      "id": "node",
+      "name": "Node",
+      "description": "Get, move, rename and archive workspace nodes...",
       "score": 1.5
     }
   ],

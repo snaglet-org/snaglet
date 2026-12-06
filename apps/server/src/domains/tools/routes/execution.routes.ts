@@ -6,13 +6,7 @@ import path from 'path';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
-import {
-  AppError,
-  elapsedMs,
-  resolveToolId,
-  toSnakeCase,
-  transformToolAliasParams,
-} from '@snaglet/shared/utils';
+import { AppError, elapsedMs } from '@snaglet/shared/utils';
 import { Tools } from '@snaglet/db/tables/tools';
 import { Agents } from '@snaglet/db/tables/agents';
 import { toolExecutor } from '@server/services/ToolService/ToolExecutor';
@@ -129,26 +123,14 @@ router.post(
       effectiveAgentId = boundAgentId;
     }
 
-    const exactTool = await Tools.findById(lookup);
-    const aliasResolution = resolveToolId(toSnakeCase(lookup));
-    if (!exactTool && aliasResolution.removed) {
-      throw new AppError(
-        aliasResolution.removed,
-        ErrorCode.VALIDATION_ERROR,
-        HTTP_STATUS.BAD_REQUEST
-      );
-    }
-    const tool =
-      exactTool ?? (aliasResolution.aliasedFrom ? await Tools.findById(aliasResolution.id) : null);
+    const tool = await Tools.findById(lookup);
     if (!tool) {
       throw new AppError(`Tool "${lookup}" not found`, ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
     }
-    const permissionInput = exactTool
-      ? (input ?? {})
-      : transformToolAliasParams(aliasResolution, input ?? {});
+    const permissionInput = input ?? {};
 
     // `action` is the one dispatch-only tool with an executor-level HTTP/SDK
-    // implementation. Interactive get_clarification and any future
+    // implementation. Interactive ask and any future
     // dispatch-only tools remain live-conversation-only.
     const meta = await getToolExecutionMetadata(tool.id);
     if (meta.dispatchOnly && tool.id !== 'action') {

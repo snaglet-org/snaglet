@@ -10,7 +10,7 @@
  * session guards / spawn signal wiring.
  */
 
-import { getErrorMessage, resolveToolId } from '@snaglet/shared/utils';
+import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 
 /**
@@ -55,14 +55,6 @@ const TOOL_TIMEOUT_OVERRIDES_MS: Record<string, number> = {
   ask: 11 * 60_000,
 };
 
-/** The shell tool and its alias ids (aliases resolve to `shell` first). */
-const SHELL_FAMILY: ReadonlySet<string> = new Set([
-  'shell',
-  'exec_command',
-  'write_stdin',
-  'shell_exec',
-]);
-
 /**
  * Executor guard for the shell family: the 4 h shell ceiling
  * (SHELL_TIMEOUT_CEILING_MS in shellGuardrails, which imports this module, so
@@ -89,8 +81,7 @@ export function resolveToolTimeoutMs(
   input: Record<string, unknown>,
   settings: Record<string, unknown>
 ): number {
-  const canonicalToolName = resolveToolId(toolName).id;
-  if (SHELL_FAMILY.has(canonicalToolName)) {
+  if (toolName === 'shell') {
     const fromSettings = Number(settings.timeout_ms);
     if (Number.isFinite(fromSettings) && fromSettings > 0) {
       return Math.max(PER_CALL_TIMEOUT_MIN_MS, Math.min(SHELL_CALL_GUARD_MS, fromSettings));
@@ -105,7 +96,7 @@ export function resolveToolTimeoutMs(
   if (Number.isFinite(fromSettings) && fromSettings > 0) {
     return Math.max(PER_CALL_TIMEOUT_MIN_MS, Math.min(PER_CALL_TIMEOUT_MAX_MS, fromSettings));
   }
-  return TOOL_TIMEOUT_OVERRIDES_MS[canonicalToolName] ?? TOOL_HARD_TIMEOUT_MS;
+  return TOOL_TIMEOUT_OVERRIDES_MS[toolName] ?? TOOL_HARD_TIMEOUT_MS;
 }
 
 export type GuardedOutcome<T> =

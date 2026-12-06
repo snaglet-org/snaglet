@@ -309,21 +309,16 @@ describe('idempotency', () => {
 describe('haltOnSummaryFailure — which outcomes are fatal', () => {
   const ctx = { threadId: THREAD, agentId: AGENT, agentName: 'Nova' };
 
-  it.each([
-    'not-due',
-    'no-new-messages',
-    'in-flight',
-    'debounced',
-    'daily-cap-reached',
-    'quality-floor',
-    'compact-conversations-disabled',
-  ])('%s is a normal outcome and never halts the thread', async (reason) => {
-    const outcome = { status: 'skipped', reason } as GenerateSummaryOutcome;
-    await expect(haltOnSummaryFailure(outcome, ctx)).resolves.toBeNull();
-    expect(isThreadSummaryHalted(THREAD)).toBe(false);
-    expect(abortThread).not.toHaveBeenCalled();
-    expect(createEvent).not.toHaveBeenCalled();
-  });
+  it.each(['no-new-messages', 'in-flight', 'quality-floor', 'compact-conversations-disabled'])(
+    '%s is a normal outcome and never halts the thread',
+    async (reason) => {
+      const outcome = { status: 'skipped', reason } as GenerateSummaryOutcome;
+      await expect(haltOnSummaryFailure(outcome, ctx)).resolves.toBeNull();
+      expect(isThreadSummaryHalted(THREAD)).toBe(false);
+      expect(abortThread).not.toHaveBeenCalled();
+      expect(createEvent).not.toHaveBeenCalled();
+    }
+  );
 
   it('a generated summary never halts', async () => {
     const outcome: GenerateSummaryOutcome = {

@@ -1,6 +1,6 @@
 /**
  * Parse a node-reference URL into `{ kind, id }`. Recognizes the scheme form
- * (`page:uuid`, `thread:uuid`; schemes from the server's LinkNodeType) and the
+ * (`doc:uuid`, `run:uuid`) and the
  * prefixed-id form (`doc-…`, `container-…`; matches `public.node_type`).
  * Returns `null` for other URLs so callers can render a plain `<a>`.
  */
@@ -29,16 +29,7 @@ import {
 export { filePathToChipHref, parseFilePathChipHref, parseFolderPathChipHref };
 
 /** Kinds that can appear as a transclusion (`![](href)`). */
-export const INCLUDABLE_KINDS = new Set(['page', 'doc']);
-
-// Kind vocabularies as alternation strings, so NODE_HREF_SOURCE below can
-// compose them into larger patterns.
-// `run` is a scheme only, not in PREFIXED_KINDS: run ids are bare UUIDs, so
-// `run:<uuid>` is the only form a run chip takes, and bare `run-…` text must
-// not become a chip. Runs aren't `public.nodes` rows, so they form no
-// `links` edge.
-const LEGACY_KINDS_ALT =
-  'page|container|library_node|thread_summary|thread|message|memory|agent|project|tool|doc|image|sketch|post|run';
+export const INCLUDABLE_KINDS = new Set(['doc']);
 
 // Longest prefixes first so `thread_summary` isn't matched as `thread`.
 // Exported for the bare-id remark plugin.
@@ -51,16 +42,14 @@ export const PREFIXED_KINDS = Object.freeze([
   'thread',
   'agent',
   'image',
-  // Retired kinds: `sketch-…` / `post-…` ids in stored content render as an
-  // unavailable pill rather than raw text or a dead link.
-  'sketch',
-  'post',
   'tool',
   'doc',
 ] as const);
 const PREFIXED_KINDS_ALT = PREFIXED_KINDS.join('|');
 
-const LEGACY_SCHEME_RE = new RegExp(`^(${LEGACY_KINDS_ALT}):`, 'i');
+// Runs have a colon scheme but no bare prefixed node IDs.
+const LINK_SCHEMES_ALT = [...PREFIXED_KINDS, 'run'].join('|');
+const LINK_SCHEME_RE = new RegExp(`^(${LINK_SCHEMES_ALT}):`, 'i');
 const PREFIXED_KIND_RE = new RegExp(`^(${PREFIXED_KINDS_ALT})-`, 'i');
 
 // The two id body shapes: `generateId` (timestamp millis + base36) and UUID
@@ -89,7 +78,7 @@ const TABLE_HREF_SOURCE = `${TABLE_HREF_PREFIX}${TABLE_CATALOG_ID_SOURCE}|${BARE
 /** Regex source (no anchors or flags) for a node-shaped href, scheme:body or
  *  kind-body, for embedding in larger patterns. Only valid id bodies match,
  *  so `doc-foo` never becomes a chip. */
-export const NODE_HREF_SOURCE = `(?:${ENTRY_HREF_SOURCE}|${MODEL_HREF_SOURCE}|${TABLE_HREF_SOURCE}|(?:(?:${LEGACY_KINDS_ALT}):|(?:${PREFIXED_KINDS_ALT})-)${NODE_ID_BODY_SOURCE}(?:#(?:${LINE_FRAGMENT_SOURCE}|${HEADING_FRAGMENT_SOURCE}))?)`;
+export const NODE_HREF_SOURCE = `(?:${ENTRY_HREF_SOURCE}|${MODEL_HREF_SOURCE}|${TABLE_HREF_SOURCE}|(?:(?:${LINK_SCHEMES_ALT}):|(?:${PREFIXED_KINDS_ALT})-)${NODE_ID_BODY_SOURCE}(?:#(?:${LINE_FRAGMENT_SOURCE}|${HEADING_FRAGMENT_SOURCE}))?)`;
 
 // Tool ids are name slugs (`weather`, `weather_today`), so a `tool:` href takes
 // the tool id grammar; parseNodeRef applies it to every `[Title](tool:<id>)`.
@@ -108,7 +97,7 @@ export const TOOL_HREF_SOURCE = `(?<![A-Za-z0-9_:/\\[\\-])${TOOL_HREF_PREFIX}${T
 // uuid>)`, the form agents write after reading a table by its SQL name. The
 // canonical entry chip is `entry:<table id>/<uuid>`; this form resolves through
 // the loaded table catalog, so it chips only once the catalog names a custom
-// table. A kind scheme (`page:<uuid>`, `thread:<uuid>`, …) is matched first and
+// table. A kind scheme (`doc:<uuid>`, `thread:<uuid>`, …) is matched first and
 // wins over a table that shares its name.
 // Both letter cases are spelled out, so the sources compose without the `i` flag.
 const TABLE_NAME_SOURCE = '[A-Za-z][A-Za-z0-9_]{0,62}';
@@ -129,7 +118,7 @@ function tableRowByName(href: string): NodeRef | null {
  * as `thread:<uuid>`), so it resolves once the table catalog knows the name.
  */
 export function isTableRowHrefByName(href: string): boolean {
-  return TABLE_ROW_BY_NAME_RE.test(href) && !LEGACY_SCHEME_RE.test(href);
+  return TABLE_ROW_BY_NAME_RE.test(href) && !LINK_SCHEME_RE.test(href);
 }
 
 /**
@@ -194,23 +183,23 @@ export function parseNodeRef(href: string): NodeRef | null {
   if (filePath) return { kind: 'file', id: filePath };
   const folderPath = parseFolderPathChipHref(href);
   if (folderPath) return { kind: 'folder', id: folderPath };
-  const legacy = LEGACY_SCHEME_RE.exec(href);
-  if (legacy) {
-    const id = href.slice(legacy[0].length);
+  const scheme = LINK_SCHEME_RE.exec(href);
+  if (scheme) {
+    const id = href.slice(scheme[0].length);
     // The body is a bare UUID or timestamp id, or a prefixed id of the same
     // kind (`doc:doc-1782…-abc`, as agents write `[Title](kind:id)`). In the
     // prefixed case `id` keeps the prefix, like the prefixed-id branch below.
     if (NODE_ID_BODY_RE.test(id)) {
-      return { kind: legacy[1].toLowerCase(), id };
+      return { kind: scheme[1].toLowerCase(), id };
     }
     const nestedPrefixed = PREFIXED_KIND_RE.exec(id);
     if (nestedPrefixed) {
       const nestedBody = id.slice(nestedPrefixed[0].length);
       if (
         NODE_ID_BODY_RE.test(nestedBody) &&
-        nestedPrefixed[1].toLowerCase() === legacy[1].toLowerCase()
+        nestedPrefixed[1].toLowerCase() === scheme[1].toLowerCase()
       ) {
-        return { kind: legacy[1].toLowerCase(), id };
+        return { kind: scheme[1].toLowerCase(), id };
       }
     }
     return null;

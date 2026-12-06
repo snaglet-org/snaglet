@@ -27,9 +27,7 @@ import { SUBAGENT_DENIED_TOOL_IDS } from '@snaglet/shared/constants';
 import {
   isPlainNameAlias,
   ruleNamesTool,
-  scopeRule,
   TOOL_OP_PARAM,
-  toolIdsEquivalent,
   type ToolRuleSide,
 } from '@snaglet/shared/utils';
 import { isAllowListExemptTool, isAlwaysAvailableTool } from './alwaysAvailableTools';
@@ -48,8 +46,7 @@ export interface ToolVisibilityOptions {
 
 /**
  * Whether a stored entry's tool id names `tool`: its id or display name, read
- * as every access path reads them (ruleNamesTool), or an alias id that
- * resolves to it when no active tool has that id.
+ * as every access path reads them (ruleNamesTool).
  */
 export function identifiersMatch(
   configuredId: string,
@@ -57,11 +54,7 @@ export function identifiersMatch(
   activeToolIds: ReadonlySet<string>,
   side: ToolRuleSide
 ): boolean {
-  if (ruleNamesTool(configuredId, tool, side, { activeToolIds })) return true;
-  // An alias id and its canonical target may both be real, distinct active
-  // tools; an exact active id keeps its own meaning. Alias equivalence applies
-  // only when the alias id is not an active tool.
-  return !activeToolIds.has(configuredId) && toolIdsEquivalent(configuredId, tool.id);
+  return ruleNamesTool(configuredId, tool, side, { activeToolIds });
 }
 
 /** The `op` enum an op tool declares, or [] for single-op tools. */
@@ -108,34 +101,18 @@ export function isToolVisible(
   }
   // All and deny-list mode: the deny list applies in every mode.
   if (access.denyList.length === 0) return true;
-  // Only a bare deny entry removes the tool entirely. A specifier'd deny
-  // (e.g. `shell_exec(rm:*)`) leaves the tool visible and is enforced per-call.
-  // An op-scoped deny (an old id that maps to one op of a tool, e.g.
-  // `memory_forget` → memory(op:delete)) hides the tool only when every op
-  // is denied; otherwise it is enforced per-call by evaluateOpAccess.
-  // A bare entry naming one of the tool's plain definition names (`bash` for
-  // shell) denies the tool too, as chat dispatch and the permission engine do.
-  // An old id that pins only a non-op param (git_push) denies the whole tool:
-  // pins never narrow a deny.
-  const deniedOps = new Set<string>();
-  const wholeToolDenied = access.denyList.some((entry) => {
+  // Only a bare deny entry removes the tool. A specifier'd deny (e.g.
+  // `shell(rm:*)`) leaves the tool visible and is enforced per-call. A bare
+  // entry naming one of the tool's definition names (`bash` for shell) denies
+  // the tool too, as chat dispatch and the permission engine do.
+  return !access.denyList.some((entry) => {
     const { toolId, specifier } = parseRule(entry);
     if (specifier !== null) return false;
-    if (isPlainNameAlias(toolId, tool.aliases, { activeToolIds })) return true;
-    if (!identifiersMatch(toolId, tool, activeToolIds, 'deny')) return false;
-    const scoped = scopeRule(entry, { activeToolIds });
-    if (scoped.ops) {
-      scoped.ops.forEach((op) => deniedOps.add(op));
-      return false;
-    }
-    if (scoped.op === null) return true;
-    deniedOps.add(scoped.op);
-    return false;
+    return (
+      isPlainNameAlias(toolId, tool.aliases, { activeToolIds }) ||
+      identifiersMatch(toolId, tool, activeToolIds, 'deny')
+    );
   });
-  if (wholeToolDenied) return false;
-  if (deniedOps.size === 0) return true;
-  const ops = toolOpEnum(tool);
-  return !(ops.length > 0 && ops.every((op) => deniedOps.has(op)));
 }
 
 /**

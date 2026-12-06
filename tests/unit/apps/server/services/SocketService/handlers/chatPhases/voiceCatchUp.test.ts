@@ -32,7 +32,6 @@ function row(overrides: Partial<MessageRow>): MessageRow {
     usage: null,
     runId: null,
     runError: null,
-    contextPacks: null,
     metadata: null,
     ...overrides,
   };

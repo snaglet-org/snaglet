@@ -177,7 +177,7 @@ describe('type-guards · requireString', () => {
 
 describe('strings · toSnakeCase', () => {
   it('lowercases and replaces whitespace/hyphen runs with single underscores', () => {
-    expect(toSnakeCase('Library Create Page')).toBe('library_create_page');
+    expect(toSnakeCase('Workspace Create Doc')).toBe('workspace_create_doc');
     expect(toSnakeCase('  Hello World  ')).toBe('hello_world');
     expect(toSnakeCase('foo-bar baz')).toBe('foo_bar_baz');
     expect(toSnakeCase('Multiple   Spaces')).toBe('multiple_spaces');

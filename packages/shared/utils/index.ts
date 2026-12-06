@@ -121,40 +121,15 @@ export type { GuardKind, ParsedRule } from './toolRules';
 // Tool id grammar (tool workspace ids and `tool:<id>` references).
 export { TOOL_ID_SOURCE, isToolId } from './toolId';
 
-// Permanent builtin tool-id compatibility aliases.
-export {
-  CALENDAR_READ_OPS,
-  CALENDAR_WRITE_OPS,
-  TOOL_ALIASES,
-  resolveToolId,
-  transformToolAliasParams,
-  toolIdsEquivalent,
-  toolAliasIdsFor,
-  isRetiredToolId,
-  canonicalToolName,
-} from './toolAliases';
-export type {
-  ToolAliasSpec,
-  ToolParamTransform,
-  ToolParams,
-  ToolPins,
-  ToolPinValue,
-  ResolvedToolId,
-} from './toolAliases';
+export { CALENDAR_READ_OPS, CALENDAR_WRITE_OPS } from './calendarOps';
 export {
   TOOL_OP_PARAM,
-  scopeRule,
-  isOpScopedEntry,
-  isPinScoped,
-  allowRuleCoversCall,
-  describeAllowScope,
-  formatAllowScopes,
   isPlainNameAlias,
   ruleNamesTool,
-  evaluateOpAccess,
+  evaluateBareDeny,
   readToolOp,
 } from './toolOpRules';
-export type { ScopedRule, OpRuleOptions, OpVerdict, ToolRuleSide } from './toolOpRules';
+export type { RuleNameOptions, BareDenyVerdict, ToolRuleSide } from './toolOpRules';
 export { formatTableName, RESERVED_FIELD_NAMES, tableNameProblem } from './tableName';
 export {
   normalizeTableFieldDefinition,
@@ -222,11 +197,9 @@ export type {
 } from './tableRecurrence';
 export {
   MONTHS_SHORT,
-  anchorNth,
   fmtClock,
   fmtDay,
   fmtDayIn,
-  fmtRange,
   fmtShort,
   normalizeRepeatDraft,
   ordinal,

@@ -1,6 +1,6 @@
 # custom_tool
 
-One tool, `op` = `create | update`. `create_tool` is an op-pinned alias of `create`.
+One tool, `op` = `create | update`.
 
 - `create` (`name`, `description`, optional `parameters_schema`, `handler_source`): scaffolds a new tool; an existing name is rejected.
 - `update` (`name` + at least one of `description`, `parameters_schema`, `handler_source`): changes an existing custom tool and keeps whatever you omit. The folder is swapped atomically and re-registered immediately; a compile failure is returned and the tool is left disabled until a fixing update. `definition.json` is rewritten with the default category, tier and keywords. Never creates: an unknown name is an error.

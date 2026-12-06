@@ -74,6 +74,5 @@ tests/e2e/__screenshots__/*
 /.cursor
 .playwright-mcp/
 CLAUDE.md
-/AGENTS.md
 /GEMINI.md
 worktrees/

@@ -1,5 +1,5 @@
 /**
- * workspace_project_tree — auto-resolve the project the agent is in
+ * node op:tree, scope current_project — auto-resolve the project the agent is in
  * (via its current thread) and render that subtree.
  *
  * Resolution:
@@ -18,12 +18,12 @@ import workspaceTree from './workspaceTree';
 const tool: ToolHandler = async (input, settings, context) => {
   const threadId = context?.threadId;
   if (!threadId) {
-    return 'workspace_project_tree requires a thread context to resolve the current project. Call workspace_tree with an explicit container_id if you have one.';
+    return 'node op:tree with scope "current_project" requires a thread context to resolve the current project. Call node op:tree with an explicit id if you have one.';
   }
 
   const ancestor = await findProjectAncestor(threadId);
   if (!ancestor) {
-    return 'This thread is not in a project. Use `workspace_tree` to browse the full library, or navigate to a project thread.';
+    return 'This thread is not in a project. Use `node` op `tree` to browse the full library, or navigate to a project thread.';
   }
 
   // Delegate to workspace_tree with the resolved container_id. Pass through

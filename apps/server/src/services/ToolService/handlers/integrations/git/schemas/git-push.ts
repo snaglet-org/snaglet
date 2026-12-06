@@ -4,7 +4,7 @@ const definition: BuiltinToolDefinition = {
   id: 'git_push',
   name: 'Git Push',
   description:
-    'Push the current (or specified) branch to a remote. **Verify the remote exists and the branch is correct before pushing — this writes to a shared remote and cannot be easily undone.** Use `git_status` and `git_log` to confirm local state first. Force pushes use `--force-with-lease` only; plain `--force` is not supported.',
+    'Push the current (or specified) branch to a remote. **Verify the remote exists and the branch is correct before pushing — this writes to a shared remote and cannot be easily undone.** Use `git` subcommands `status` and `log` to confirm local state first. Force pushes use `--force-with-lease` only; plain `--force` is not supported.',
   type: 'builtin',
   tier: 'standard',
   // Writes to a shared remote and cannot be easily undone — panel
@@ -22,7 +22,7 @@ const definition: BuiltinToolDefinition = {
       branch: {
         type: 'string',
         description:
-          'Branch to push. Defaults to the current HEAD branch. Verify intended branch with `git_status` first.',
+          'Branch to push. Defaults to the current HEAD branch. Verify intended branch with `git` subcommand `status` first.',
       },
       setUpstream: {
         type: 'boolean',

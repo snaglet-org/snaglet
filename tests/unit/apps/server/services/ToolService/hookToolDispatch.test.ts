@@ -20,7 +20,6 @@ jest.mock('@server/services/ToolService/handlers/hooks/hook-manage', () => ({
 }));
 
 import hook from '@server/services/ToolService/tools/hooks/hook/tool';
-import { resolveToolId } from '@snaglet/shared/utils/toolAliases';
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -64,22 +63,5 @@ describe('hook(op) dispatcher', () => {
     );
     await expect(hook({ op: 'run' }, {}, undefined)).rejects.toThrow('hook_id_or_name');
     expect(enableHook).not.toHaveBeenCalled();
-  });
-
-  it('legacy ids route through the pinned alias to the same handlers', async () => {
-    const run = resolveToolId('run_hook').transformParams?.({
-      hook_id_or_name: 'a-hook',
-      op: 'disable',
-    });
-    await hook(run as Record<string, unknown>, {}, undefined);
-    expect(runHandler).toHaveBeenCalledTimes(1);
-    expect(disableHook).not.toHaveBeenCalled();
-    const create = resolveToolId('create_hook').transformParams?.({
-      name: 'a-hook',
-      description: 'd',
-      events: ['message:create'],
-    });
-    await hook(create as Record<string, unknown>, {}, undefined);
-    expect(createHandler).toHaveBeenCalledTimes(1);
   });
 });

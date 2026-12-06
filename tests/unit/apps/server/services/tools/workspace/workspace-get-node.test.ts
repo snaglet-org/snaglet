@@ -33,7 +33,6 @@ function nodeRow(overrides: Record<string, unknown>) {
     folder_path: null,
     github_url: null,
     description: null,
-    revision: null,
     ...overrides,
   };
 }
@@ -43,12 +42,12 @@ describe('get_node — generic node', () => {
     mockPoolQuery.mockReset();
   });
 
-  it('reports revision as null for a node without a revision', async () => {
+  it('reports the identity and title of a document', async () => {
     mockPoolQuery.mockResolvedValue({
       rows: [nodeRow({ id: 'doc-1', type: 'doc', title: 'Notes' })],
     });
 
     const result = await executeGetNode({ node_id: 'doc-1' });
-    expect(result.rawContent.revision).toBeNull();
+    expect(result.rawContent).toMatchObject({ id: 'doc-1', type: 'doc', title: 'Notes' });
   });
 });

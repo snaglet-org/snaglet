@@ -175,7 +175,6 @@ describe('buildReplayPayload applies the newest compaction for the agent', () =>
     spy(Messages, 'listByThreadId', async () => [row(1), row(2), row(3)]);
     spy(AgentActivityLog, 'query', async () => []);
     spy(ThreadSummaries, 'getLatestCompaction', async () => null);
-    spy(AgentActivityLog, 'getLatestByTool', async () => null);
     const payload = await buildReplayPayload(THREAD, 'test-agent-a');
     expect(payload.messages).toHaveLength(3);
     expect(payload.units.map((u) => u.end)).toEqual([1, 2, 3]);
@@ -184,8 +183,6 @@ describe('buildReplayPayload applies the newest compaction for the agent', () =>
   it('starts with a fold saved as a thread summary and leaves out exactly the folded units', async () => {
     spy(Messages, 'listByThreadId', async () => [row(1), row(2), row(3)]);
     spy(AgentActivityLog, 'query', async () => []);
-    const legacy = jest.fn(async () => null);
-    spy(AgentActivityLog, 'getLatestByTool', legacy);
     spy(ThreadSummaries, 'getLatestCompaction', async (_t: string, agentId: string) => {
       expect(agentId).toBe('test-agent-a');
       return {
@@ -207,41 +204,15 @@ describe('buildReplayPayload applies the newest compaction for the agent', () =>
     expect(text).not.toContain('user line 1');
     expect(text).toContain('user line 2');
     expect(payload.units.map((u) => u.key.sortId)).toEqual(['message-2', 'message-3']);
-    expect(legacy).not.toHaveBeenCalled();
-  });
-
-  it('still applies a fold saved in the activity log before summaries held them', async () => {
-    spy(Messages, 'listByThreadId', async () => [row(1), row(2), row(3)]);
-    spy(AgentActivityLog, 'query', async () => []);
-    spy(ThreadSummaries, 'getLatestCompaction', async () => null);
-    spy(AgentActivityLog, 'getLatestByTool', async (_t: string, agentId: string) => {
-      expect(agentId).toBe('test-agent-a');
-      return {
-        toolOutput: {
-          through: {
-            effectiveStart: '2026-06-27T10:00:01.000Z',
-            startAt: '2026-06-27T10:00:01.000Z',
-            sortId: 'message-1',
-          },
-          summary: 'Line one was folded.',
-          folded_units: 1,
-        },
-      };
-    });
-    const payload = await buildReplayPayload(THREAD, 'test-agent-a');
-    const text = JSON.stringify(payload.messages);
-    expect(text).toContain('Line one was folded.');
-    expect(text).not.toContain('user line 1');
-    expect(text).toContain('user line 2');
-    expect(text).toContain('user line 3');
-    expect(payload.units.map((u) => u.key.sortId)).toEqual(['message-2', 'message-3']);
   });
 
   it('ignores a malformed record rather than failing the turn', async () => {
     spy(Messages, 'listByThreadId', async () => [row(1)]);
     spy(AgentActivityLog, 'query', async () => []);
-    spy(ThreadSummaries, 'getLatestCompaction', async () => null);
-    spy(AgentActivityLog, 'getLatestByTool', async () => ({ toolOutput: { summary: '' } }));
+    spy(ThreadSummaries, 'getLatestCompaction', async () => ({
+      summaryText: 'Folded.',
+      compaction: { folded_units: 1 },
+    }));
     const payload = await buildReplayPayload(THREAD, 'test-agent-a');
     expect(JSON.stringify(payload.messages)).toContain('user line 1');
   });
@@ -249,7 +220,7 @@ describe('buildReplayPayload applies the newest compaction for the agent', () =>
   it('replays in full when the compaction lookup fails', async () => {
     spy(Messages, 'listByThreadId', async () => [row(1)]);
     spy(AgentActivityLog, 'query', async () => []);
-    spy(AgentActivityLog, 'getLatestByTool', async () => {
+    spy(ThreadSummaries, 'getLatestCompaction', async () => {
       throw new Error('db down');
     });
     const payload = await buildReplayPayload(THREAD, 'test-agent-a');

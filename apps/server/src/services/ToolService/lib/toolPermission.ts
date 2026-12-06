@@ -20,12 +20,8 @@ import {
   guardKindFor,
   parseRule,
   formatRule,
-  resolveToolId,
-  transformToolAliasParams,
-  evaluateOpAccess,
+  evaluateBareDeny,
   readToolOp,
-  scopeRule,
-  allowRuleCoversCall,
   isPlainNameAlias,
   ruleNamesTool,
   type GuardKind,
@@ -42,7 +38,7 @@ export { isGuardedTool, parseRule, formatRule } from '@snaglet/shared/utils';
 type PermissionDecision = 'allow' | 'deny' | 'ask';
 
 /** Tools that run shell commands and share the git command-specifier namespace. */
-const SHELL_TOOL_IDS: ReadonlySet<string> = new Set(['shell', 'shell_exec', 'exec_command']);
+const SHELL_TOOL_IDS: ReadonlySet<string> = new Set(['shell']);
 
 /**
  * The `shell` settings whose syntax command deny rules read: sh or bash, by
@@ -77,9 +73,7 @@ function str(value: unknown): string {
  * and the apply itself still runs under the same agent cwd.
  */
 function extractPatchPaths(input: Record<string, unknown>): string[] {
-  // Mirror apply-patch's own input resolution (patch ?? input ?? content) so a
-  // patch passed via any accepted field is still authorized.
-  const patch = str(input.patch ?? input.input ?? input.content);
+  const patch = str(input.patch);
   const workdir = str(input.workdir);
   const out: string[] = [];
   const re = /^\*\*\*\s+(Add|Update|Delete|Move)\s+File:\s+(.+?)\s*$/gim;
@@ -140,12 +134,10 @@ function shellScripts(toolId: string, i: Record<string, unknown>): string[] {
  * for each guarded tool. Which tools are guarded and their specifier kind live
  * in GUARDED_TOOL_KINDS (shared with the UI); this map adds the runtime
  * extraction the engine needs. Returns one string per thing to authorize
- * (usually one; apply_patch yields one per file it touches).
+ * (usually one; a file patch yields one per file it touches).
  */
 const EXTRACTORS: Record<string, (input: Record<string, unknown>) => string[]> = {
   shell: shellTargets,
-  shell_exec: (i) => [str(i.command).trim()],
-  exec_command: (i) => [str(i.cmd ?? i.command).trim()],
   // file(op): guard everything the call could write, whatever the op: `path`
   // when present, plus every file a `patch` touches. Op-independent on purpose,
   // so a decoy field can never steer the guard away from what the handler
@@ -158,9 +150,6 @@ const EXTRACTORS: Record<string, (input: Record<string, unknown>) => string[]> =
     }
     return out;
   },
-  file_write: (i) => [str(i.path)],
-  file_edit: (i) => [str(i.path)],
-  apply_patch: extractPatchPaths,
   database_execute: (i) => [str(i.sql).trim()],
   // database_query runs raw SQL too (as the read-only snaglet_workspace_reader role);
   // it sits under the same SQL policy so one rule can govern both tools.
@@ -178,7 +167,7 @@ const EXTRACTORS: Record<string, (input: Record<string, unknown>) => string[]> =
 /**
  * Shell control operators that let a command chain into a second command. A
  * prefix allow rule must not authorize a command that contains any of these,
- * otherwise `shell_exec(git:*)` would green-light `git log && rm -rf ~`.
+ * otherwise `shell(git:*)` would green-light `git log && rm -rf ~`.
  */
 const SHELL_CHAIN_RE = /(\|\||&&|;|\||`|\$\(|\n|\r|>|<|&)/;
 
@@ -475,8 +464,8 @@ export interface ToolPermissionOptions {
   activeToolIds?: ReadonlySet<string>;
   /**
    * The tool's own definition names (`ToolRow.aliases`, e.g. shell's `bash`).
-   * A deny entry naming one that is not an old id denies this tool; an allow
-   * entry naming one never grants it (isPlainNameAlias).
+   * A deny entry naming one denies this tool; an allow entry naming one never
+   * grants it (isPlainNameAlias).
    */
   toolAliases?: readonly string[] | null;
   /**
@@ -532,30 +521,21 @@ export function evaluateToolPermission(
 ): PermissionVerdict {
   // Mode 'all' applies the deny list and nothing else.
   if (baseAccess.mode === 'all' && baseAccess.denyList.length === 0) return { decision: 'allow' };
-  const resolveForActiveCatalog = (id: string) =>
-    options?.activeToolIds?.has(id) ? { id } : resolveToolId(id);
-  const toolResolution = resolveForActiveCatalog(toolId);
-  const canonicalToolId = toolResolution.id;
+  const canonicalToolId = toolId;
   // Search and the clock are safe platform primitives: no allow or deny rule
   // gates them (AgentToolResolver and chat dispatch agree).
   if (isAlwaysAvailableTool(canonicalToolId)) return { decision: 'allow' };
   const access = canonicalizeToolNames(baseAccess, canonicalToolId, options);
-  // Alias-scoped rules (old ids that pin an op or another routing param) and
-  // bare denies run first and apply to every tool, guarded or not: narrow
-  // allow (every pin must match), broad deny (whole tool, or the pinned op).
-  const transformedInput = transformToolAliasParams(toolResolution, input);
-  const callOp = readToolOp(transformedInput);
-  const opVerdict = evaluateOpAccess(access, canonicalToolId, callOp, {
-    activeToolIds: options?.activeToolIds,
-    callParams: transformedInput,
-  });
-  if (opVerdict.decision !== 'allow') return opVerdict;
+  // A bare deny applies to every tool, guarded or not.
+  const bareDeny = evaluateBareDeny(access.denyList, canonicalToolId);
+  if (bareDeny.decision !== 'allow') return bareDeny;
+  const callOp = readToolOp(input);
   if (callOp !== null && UNGUARDED_OPS[canonicalToolId]?.has(callOp)) return { decision: 'allow' };
   const kind = guardKindFor(canonicalToolId);
   const extract = EXTRACTORS[canonicalToolId];
   if (!kind || !extract) return { decision: 'allow' };
 
-  const args = extract(transformedInput);
+  const args = extract(input);
   // shell(op:write) with nothing to submit (a poll / output read) carries no
   // command, so there is nothing to authorize.
   if (canonicalToolId === 'shell' && callOp === 'write' && args.length === 0) {
@@ -563,33 +543,16 @@ export function evaluateToolPermission(
   }
   const targets = args.length > 0 ? args : [''];
 
-  const ruleTargetsTool = (rule: ParsedRule, forDeny = false): boolean => {
-    const ruleToolId = resolveForActiveCatalog(rule.toolId).id;
-    if (ruleToolId === canonicalToolId) {
-      const scoped = scopeRule(formatRule(rule), { activeToolIds: options?.activeToolIds });
-      // An old id only allows the calls it could make itself: a bare
-      // `write_stdin` is no bare allow for shell(op:run), and a bare
-      // `git_status` is no bare allow for `git push`.
-      if (!forDeny) return allowRuleCoversCall(scoped, callOp, transformedInput);
-      // A deny speaks for its op (or the whole tool); other pins never narrow it.
-      if (
-        scoped.ops
-          ? callOp !== null && scoped.ops.includes(callOp)
-          : scoped.op === null || scoped.op === callOp
-      )
-        return true;
-      // A command deny (`shell_exec(rm:*)`, `exec_command(rm:*)`) is about the
-      // command, not the op that carries it: it also blocks that command typed
-      // into a session with op:write. Deny-only, so this can only narrow.
-      return rule.specifier !== null && canonicalToolId === 'shell';
-    }
+  const ruleTargetsTool = (rule: ParsedRule): boolean => {
+    const ruleToolId = rule.toolId;
+    if (ruleToolId === canonicalToolId) return true;
 
     // The bounded git capability and shell surfaces share the same command
-    // specifier namespace. A scoped shell_exec(git:*) rule therefore cannot be
+    // specifier namespace. A scoped shell(git:*) rule therefore cannot be
     // bypassed with git({subcommand: ...}), and a scoped git rule cannot be
     // bypassed by spelling the same command through a shell tool. Bare rules
     // stay tool-specific: a bare `git` rule must not match every shell command,
-    // and a bare `shell_exec` rule must not silently widen to the git tool.
+    // and a bare `shell` rule must not silently widen to the git tool.
     if (rule.specifier === null) return false;
     if (canonicalToolId === 'git') {
       return SHELL_TOOL_IDS.has(ruleToolId);
@@ -600,7 +563,7 @@ export function evaluateToolPermission(
     return false;
   };
 
-  const denyRules = access.denyList.map(parseRule).filter((r) => ruleTargetsTool(r, true));
+  const denyRules = access.denyList.map(parseRule).filter((r) => ruleTargetsTool(r));
   const allowRules = access.allowList.map(parseRule).filter((r) => ruleTargetsTool(r));
 
   const ruleMatches = (rule: ParsedRule, target: string, allowContext: boolean): boolean => {
@@ -623,7 +586,7 @@ export function evaluateToolPermission(
   // A command deny rule also reads each shell line whole: every command in it.
   if (kind === 'command' && SHELL_TOOL_IDS.has(canonicalToolId)) {
     const commandRules = denyRules.filter((r) => r.specifier !== null);
-    const refusal = commandRuleRefusal(commandRules, canonicalToolId, transformedInput, callOp);
+    const refusal = commandRuleRefusal(commandRules, canonicalToolId, input, callOp);
     if (refusal) return refusal;
   }
   // Mode 'all' reads the deny list only.

@@ -186,15 +186,15 @@ function makeInput(overrides: Partial<DispatchToolCallsInput> = {}): DispatchToo
 
 describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
   it('asks for an allow-list miss before executing the hidden tool', async () => {
-    const tool = makeTool('file_read');
+    const tool = makeTool('file');
     executeMock.mockResolvedValue({ success: true, output: 'contents', durationMs: 1 });
     const input = makeInput({
-      toolMap: new Map([['file_read', tool]]),
+      toolMap: new Map([['file', tool]]),
       visibleToolIds: new Set(),
       toolAccess: { mode: 'allow_list', allowList: ['action'], denyList: [] },
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-allow', name: 'file_read', input: { path: '/tmp/a' } }],
+        toolCalls: [{ id: 'call-allow', name: 'file', input: { op: 'read', path: '/tmp/a' } }],
       },
     });
 
@@ -203,7 +203,7 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
     expect(waitForConfirmation).toHaveBeenCalledWith(
       expect.objectContaining({
         callId: 'call-allow',
-        toolName: 'file_read',
+        toolName: 'file',
         mode: 'allow_list',
         allowListSnapshot: ['action'],
       })
@@ -212,7 +212,7 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
   });
 
   it('still asks when a trusted top-level agent misses its allow list', async () => {
-    const tool = makeTool('file_read');
+    const tool = makeTool('file');
     executeMock.mockResolvedValue({ success: true, output: 'contents', durationMs: 1 });
     (waitForConfirmation as jest.MockedFunction<typeof waitForConfirmation>).mockResolvedValue({
       approved: false,
@@ -222,13 +222,13 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
     const input = makeInput({
       agent: trustedTopLevel,
       runtimeAgent: trustedTopLevel,
-      toolMap: new Map([['file_read', tool]]),
+      toolMap: new Map([['file', tool]]),
       visibleToolIds: new Set(),
       toolAccess: { mode: 'allow_list', allowList: ['action'], denyList: [] },
       result: {
         reply: '',
         toolCalls: [
-          { id: 'call-trusted-allow-miss', name: 'file_read', input: { path: '/tmp/a' } },
+          { id: 'call-trusted-allow-miss', name: 'file', input: { op: 'read', path: '/tmp/a' } },
         ],
       },
     });
@@ -269,18 +269,18 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
   });
 
   it('hard-denies a matching deny-list rule without asking', async () => {
-    const tool = makeTool('shell_exec');
+    const tool = makeTool('shell');
     const input = makeInput({
-      toolMap: new Map([['shell_exec', tool]]),
-      visibleToolIds: new Set(['shell_exec']),
+      toolMap: new Map([['shell', tool]]),
+      visibleToolIds: new Set(['shell']),
       toolAccess: {
         mode: 'deny_list',
         allowList: [],
-        denyList: ['shell_exec(rm:*)'],
+        denyList: ['shell(rm:*)'],
       },
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-deny', name: 'shell_exec', input: { command: 'rm -rf /tmp/a' } }],
+        toolCalls: [{ id: 'call-deny', name: 'shell', input: { op: 'run', cmd: 'rm -rf /tmp/a' } }],
       },
     });
 
@@ -341,15 +341,15 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
     }
   );
 
-  it('canonicalizes alias-named deny rules before gateway execution', async () => {
-    const tool = makeTool('exec_command');
+  it('canonicalizes deny rules written under a definition name before gateway execution', async () => {
+    const tool = makeTool('shell');
     tool.tool.aliases = ['terminal'];
     const input = makeInput({
       toolMap: new Map([
-        ['exec_command', tool],
+        ['shell', tool],
         ['terminal', tool],
       ]),
-      visibleToolIds: new Set(['exec_command']),
+      visibleToolIds: new Set(['shell']),
       toolAccess: {
         mode: 'deny_list',
         allowList: [],
@@ -361,7 +361,7 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
           {
             id: 'call-alias-deny',
             name: 'action',
-            input: { tool: 'terminal', params: { cmd: 'rm -rf /tmp/a' } },
+            input: { tool: 'terminal', params: { op: 'run', cmd: 'rm -rf /tmp/a' } },
           },
         ],
       },
@@ -381,7 +381,7 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
   });
 
   it('reuses a persisted allow decision for later calls in the same turn', async () => {
-    const tool = makeTool('file_read');
+    const tool = makeTool('file');
     (waitForConfirmation as jest.MockedFunction<typeof waitForConfirmation>).mockResolvedValue({
       approved: true,
       timedOut: false,
@@ -390,14 +390,14 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
     executeMock.mockResolvedValue({ success: true, output: 'contents', durationMs: 1 });
     const toolAccess = { mode: 'allow_list' as const, allowList: ['action'], denyList: [] };
     const input = makeInput({
-      toolMap: new Map([['file_read', tool]]),
+      toolMap: new Map([['file', tool]]),
       visibleToolIds: new Set(),
       toolAccess,
       result: {
         reply: '',
         toolCalls: [
-          { id: 'call-1', name: 'file_read', input: { path: '/tmp/a' } },
-          { id: 'call-2', name: 'file_read', input: { path: '/tmp/b' } },
+          { id: 'call-1', name: 'file', input: { op: 'read', path: '/tmp/a' } },
+          { id: 'call-2', name: 'file', input: { op: 'read', path: '/tmp/b' } },
         ],
       },
     });
@@ -406,7 +406,7 @@ describe('dispatchToolCalls — allow/deny-list confirmation policy', () => {
 
     expect(waitForConfirmation).toHaveBeenCalledTimes(1);
     expect(executeMock).toHaveBeenCalledTimes(2);
-    expect(toolAccess.allowList).toEqual(['action', 'file_read']);
+    expect(toolAccess.allowList).toEqual(['action', 'file']);
   });
 
   it('terminates the tool batch when the run is aborted during confirmation', async () => {
@@ -574,17 +574,17 @@ describe('dispatchToolCalls — guarded-by-default agents (per-tool requiresConf
   // .requiresConfirmation:true, which AgentToolResolver surfaces as
   // ResolvedAgentTool.requiresConfirmation — the exact field dispatch reads.
   // Mode 'all' (the default access mode) must still ask before running.
-  it('asks (approval mode) before running shell_exec for a guarded agent in mode all', async () => {
-    const tool = makeTool('shell_exec');
+  it('asks (approval mode) before running shell for a guarded agent in mode all', async () => {
+    const tool = makeTool('shell');
     tool.requiresConfirmation = true;
     executeMock.mockResolvedValue({ success: true, output: 'ok', durationMs: 1 });
     const input = makeInput({
-      toolMap: new Map([['shell_exec', tool]]),
-      visibleToolIds: new Set(['shell_exec']),
+      toolMap: new Map([['shell', tool]]),
+      visibleToolIds: new Set(['shell']),
       toolAccess: { mode: 'all', allowList: [], denyList: [] },
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-guarded', name: 'shell_exec', input: { command: 'ls' } }],
+        toolCalls: [{ id: 'call-guarded', name: 'shell', input: { op: 'run', cmd: 'ls' } }],
       },
     });
 
@@ -600,26 +600,26 @@ describe('dispatchToolCalls — guarded-by-default agents (per-tool requiresConf
     );
     // …parked on the one-time approval gate (not the allow-list policy flow)…
     expect(waitForConfirmation).toHaveBeenCalledWith(
-      expect.objectContaining({ callId: 'call-guarded', toolName: 'shell_exec', mode: 'approval' })
+      expect.objectContaining({ callId: 'call-guarded', toolName: 'shell', mode: 'approval' })
     );
     // …and executed only after approval.
     expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
   it('does not execute when the guarded confirmation is denied', async () => {
-    const tool = makeTool('shell_exec');
+    const tool = makeTool('shell');
     tool.requiresConfirmation = true;
     (waitForConfirmation as jest.MockedFunction<typeof waitForConfirmation>).mockResolvedValueOnce({
       approved: false,
       timedOut: false,
     });
     const input = makeInput({
-      toolMap: new Map([['shell_exec', tool]]),
-      visibleToolIds: new Set(['shell_exec']),
+      toolMap: new Map([['shell', tool]]),
+      visibleToolIds: new Set(['shell']),
       toolAccess: { mode: 'all', allowList: [], denyList: [] },
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-denied', name: 'shell_exec', input: { command: 'ls' } }],
+        toolCalls: [{ id: 'call-denied', name: 'shell', input: { op: 'run', cmd: 'ls' } }],
       },
     });
 
@@ -636,15 +636,15 @@ describe('dispatchToolCalls — guarded-by-default agents (per-tool requiresConf
   });
 
   it('an unguarded tool on the same agent still runs without asking (pin: mode all, no override)', async () => {
-    const tool = makeTool('file_read');
+    const tool = makeTool('file');
     executeMock.mockResolvedValue({ success: true, output: 'contents', durationMs: 1 });
     const input = makeInput({
-      toolMap: new Map([['file_read', tool]]),
-      visibleToolIds: new Set(['file_read']),
+      toolMap: new Map([['file', tool]]),
+      visibleToolIds: new Set(['file']),
       toolAccess: { mode: 'all', allowList: [], denyList: [] },
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-free', name: 'file_read', input: { path: '/tmp/a' } }],
+        toolCalls: [{ id: 'call-free', name: 'file', input: { op: 'read', path: '/tmp/a' } }],
       },
     });
 
@@ -1040,14 +1040,14 @@ describe('dispatchToolCalls — activity-log output cap', () => {
     settingsValues.activityLogMaxOutputChars = 50; // log bound: tiny, forces condensing
 
     const bigText = 'x'.repeat(500);
-    const toolMap = new Map([['file_read', makeTool('file_read')]]);
+    const toolMap = new Map([['file', makeTool('file')]]);
     executeMock.mockResolvedValue({ success: true, output: bigText, durationMs: 1 });
 
     const input = makeInput({
       toolMap,
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-1', name: 'file_read', input: { path: '/x' } }],
+        toolCalls: [{ id: 'call-1', name: 'file', input: { op: 'read', path: '/x' } }],
       },
     });
 
@@ -1070,10 +1070,10 @@ describe('dispatchToolCalls — ingest ceiling scales with free context', () => 
   const run = async (budget?: DispatchToolCallsInput['contextBudget'], history: string[] = []) => {
     executeMock.mockResolvedValue({ success: true, output: page, durationMs: 1 });
     const input = makeInput({
-      toolMap: new Map([['file_read', makeTool('file_read')]]),
+      toolMap: new Map([['file', makeTool('file')]]),
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-1', name: 'file_read', input: { path: '/x' } }],
+        toolCalls: [{ id: 'call-1', name: 'file', input: { op: 'read', path: '/x' } }],
       },
     });
     for (const text of history) input.agentMessages.push({ role: 'user', content: text } as never);
@@ -1293,16 +1293,17 @@ describe('dispatchToolCalls — a tool the run did not load', () => {
     expect(String(resultText(input).content)).toMatch(/^No tool named 'nope' is loaded for you\./);
   });
 
-  it('a removed tool id says what replaced it', async () => {
+  it('a removed old tool id is unknown like any other name', async () => {
     const input = makeInput({
       toolMap: new Map(),
+      lookupMissingTool: jest.fn().mockResolvedValue({ kind: 'unknown' }),
       result: { reply: '', toolCalls: [call('sandbox_run')] },
     });
 
     await dispatchToolCalls(input);
 
-    expect(String(resultText(input).content)).toBe(
-      "This tool was intentionally removed from Snaglet's builtin catalog. Use the guarded shell tool (op: 'run') instead."
+    expect(String(resultText(input).content)).toMatch(
+      /^No tool named 'sandbox_run' is loaded for you\./
     );
   });
 
@@ -1346,10 +1347,10 @@ describe('dispatchToolCalls — tool-error hardening', () => {
       durationMs: 1,
     });
     const input = makeInput({
-      toolMap: new Map([['file_read', makeTool('file_read')]]),
+      toolMap: new Map([['file', makeTool('file')]]),
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-1', name: 'file_read', input: { path: '/x' } }],
+        toolCalls: [{ id: 'call-1', name: 'file', input: { op: 'read', path: '/x' } }],
       },
     });
 
@@ -1373,10 +1374,10 @@ describe('dispatchToolCalls — tool-error hardening', () => {
       durationMs: 1,
     });
     const input = makeInput({
-      toolMap: new Map([['file_read', makeTool('file_read')]]),
+      toolMap: new Map([['file', makeTool('file')]]),
       result: {
         reply: '',
-        toolCalls: [{ id: 'call-1', name: 'file_read', input: { path: '/x' } }],
+        toolCalls: [{ id: 'call-1', name: 'file', input: { op: 'read', path: '/x' } }],
       },
     });
 
@@ -1653,12 +1654,12 @@ describe('dispatchToolCalls — unattended runs (automation and hook wakes)', ()
     it('still asks for an allow-list miss', async () => {
       executeMock.mockResolvedValue({ success: true, output: 'ok', durationMs: 1 });
       const input = makeInput({
-        toolMap: new Map([['file_read', makeTool('file_read')]]),
+        toolMap: new Map([['file', makeTool('file')]]),
         visibleToolIds: new Set(),
         toolAccess: { mode: 'allow_list', allowList: ['action'], denyList: [] },
         result: {
           reply: '',
-          toolCalls: [{ id: 'call-ask', name: 'file_read', input: { path: '/tmp/a' } }],
+          toolCalls: [{ id: 'call-ask', name: 'file', input: { op: 'read', path: '/tmp/a' } }],
         },
       });
 
@@ -1778,15 +1779,15 @@ describe('dispatchToolCalls — unattended runs (automation and hook wakes)', ()
       const input = makeInput({
         toolMap: new Map([
           ['shell', guarded],
-          ['file_read', makeTool('file_read')],
+          ['file', makeTool('file')],
         ]),
-        visibleToolIds: new Set(['shell', 'file_read']),
+        visibleToolIds: new Set(['shell', 'file']),
         unattended: automationWake('skip'),
         result: {
           reply: '',
           toolCalls: [
             { id: 'call-1', name: 'shell', input: { op: 'run', command: 'ls' } },
-            { id: 'call-2', name: 'file_read', input: { path: '/tmp/a' } },
+            { id: 'call-2', name: 'file', input: { op: 'read', path: '/tmp/a' } },
           ],
         },
       });
@@ -1829,13 +1830,13 @@ describe('dispatchToolCalls — unattended runs (automation and hook wakes)', ()
 
     it('still skips an allow-list miss: approving it would widen access', async () => {
       const input = makeInput({
-        toolMap: new Map([['file_read', makeTool('file_read')]]),
+        toolMap: new Map([['file', makeTool('file')]]),
         visibleToolIds: new Set(),
         toolAccess: { mode: 'allow_list', allowList: ['action'], denyList: [] },
         unattended: hookWake('auto-approve-allowed'),
         result: {
           reply: '',
-          toolCalls: [{ id: 'call-miss', name: 'file_read', input: { path: '/tmp/a' } }],
+          toolCalls: [{ id: 'call-miss', name: 'file', input: { op: 'read', path: '/tmp/a' } }],
         },
       });
 
@@ -1844,23 +1845,23 @@ describe('dispatchToolCalls — unattended runs (automation and hook wakes)', ()
       expect(waitForConfirmation).not.toHaveBeenCalled();
       expect(executeMock).not.toHaveBeenCalled();
       expect(String(resultContent(input)[0]!.content)).toContain(
-        "'file_read' is not on your tool allow list"
+        "'file' is not on your tool allow list"
       );
       expect(emitUnattendedMock).toHaveBeenCalledWith(
         'thread-1',
-        'skipped file_read · TestAgent · hook "test-hook" · not allowed outright by tool access'
+        'skipped file (read) · TestAgent · hook "test-hook" · not allowed outright by tool access'
       );
     });
 
     it('still skips a command no allow rule covers (an ask verdict)', async () => {
       const input = makeInput({
-        toolMap: new Map([['shell_exec', makeTool('shell_exec')]]),
-        visibleToolIds: new Set(['shell_exec']),
-        toolAccess: { mode: 'allow_list', allowList: ['shell_exec(git:*)'], denyList: [] },
+        toolMap: new Map([['shell', makeTool('shell')]]),
+        visibleToolIds: new Set(['shell']),
+        toolAccess: { mode: 'allow_list', allowList: ['shell(git:*)'], denyList: [] },
         unattended: automationWake('auto-approve-allowed'),
         result: {
           reply: '',
-          toolCalls: [{ id: 'call-rm', name: 'shell_exec', input: { command: 'rm -rf /tmp/a' } }],
+          toolCalls: [{ id: 'call-rm', name: 'shell', input: { op: 'run', cmd: 'rm -rf /tmp/a' } }],
         },
       });
 
@@ -1900,15 +1901,15 @@ describe('dispatchToolCalls — unattended runs (automation and hook wakes)', ()
     });
 
     it('never turns a deny rule into a run', async () => {
-      const guarded = { ...makeTool('shell_exec'), requiresConfirmation: true };
+      const guarded = { ...makeTool('shell'), requiresConfirmation: true };
       const input = makeInput({
-        toolMap: new Map([['shell_exec', guarded]]),
-        visibleToolIds: new Set(['shell_exec']),
-        toolAccess: { mode: 'deny_list', allowList: [], denyList: ['shell_exec(rm:*)'] },
+        toolMap: new Map([['shell', guarded]]),
+        visibleToolIds: new Set(['shell']),
+        toolAccess: { mode: 'deny_list', allowList: [], denyList: ['shell(rm:*)'] },
         unattended: automationWake('auto-approve-allowed'),
         result: {
           reply: '',
-          toolCalls: [{ id: 'call-deny', name: 'shell_exec', input: { command: 'rm -rf /x' } }],
+          toolCalls: [{ id: 'call-deny', name: 'shell', input: { op: 'run', cmd: 'rm -rf /x' } }],
         },
       });
 
@@ -1921,12 +1922,9 @@ describe('dispatchToolCalls — unattended runs (automation and hook wakes)', ()
   });
 });
 
-describe('dispatchToolCalls — alias ids never widen an allow rule', () => {
-  // Chat dispatch matches rules through the tool's definition `aliases` too.
-  // Several of those names are alias ids pinned to one op (table_read,
-  // get_doc) or one param (git_status), so an allow naming them must keep
-  // that scope here exactly as in every other path: no human prompt only
-  // for the calls the alias itself could make.
+describe('dispatchToolCalls — definition names never widen an allow rule', () => {
+  // Chat dispatch matches rules through the tool's definition `aliases` too:
+  // such a name denies the tool and never allows it.
   const withAliases = (id: string, aliases: string[]): ResolvedAgentTool => {
     const tool = makeTool(id);
     tool.tool.aliases = aliases;
@@ -1954,45 +1952,14 @@ describe('dispatchToolCalls — alias ids never widen an allow rule', () => {
     allowList,
     denyList: [],
   });
-  const TABLE_ALIASES = ['table_read', 'table_write', 'table_schema', 'table_delete'];
-  const DOC_ALIASES = ['get_doc', 'create_doc', 'edit_doc', 'delete_doc'];
 
-  it('allow table_read runs a read without asking but asks before a delete', async () => {
-    const table = withAliases('table', TABLE_ALIASES);
-    await run(table, allowOnly('table_read'), { op: 'read', table: 'tasks' });
-    expect(waitForConfirmation).not.toHaveBeenCalled();
-    expect(executeMock).toHaveBeenCalledTimes(1);
-
-    jest.clearAllMocks();
-    await run(table, allowOnly('table_read'), { op: 'delete', table: 'tasks', ids: ['1'] });
-    expect(waitForConfirmation).toHaveBeenCalledTimes(1);
-  });
-
-  it('allow get_doc asks before doc(op:delete)', async () => {
-    await run(withAliases('doc', DOC_ALIASES), allowOnly('get_doc'), {
-      op: 'delete',
-      id: 'doc-1111111111111-aaaaaaaaa',
-    });
-    expect(waitForConfirmation).toHaveBeenCalledTimes(1);
-  });
-
-  it('allow git_status runs status without asking but asks before a push', async () => {
-    const git = makeTool('git');
-    await run(git, allowOnly('git_status'), { subcommand: 'status' });
-    expect(waitForConfirmation).not.toHaveBeenCalled();
-
-    jest.clearAllMocks();
-    await run(git, allowOnly('git_status'), { subcommand: 'push', remote: 'origin' });
-    expect(waitForConfirmation).toHaveBeenCalledTimes(1);
-  });
-
-  it('a plain definition alias (bash) never grants the tool it names', async () => {
+  it('a definition name (bash) never grants the tool it names', async () => {
     const shell = withAliases('shell', ['terminal', 'bash']);
     await run(shell, allowOnly('shell(ls:*)', 'bash(git:*)'), { op: 'run', cmd: 'git status' });
     expect(waitForConfirmation).toHaveBeenCalledTimes(1);
   });
 
-  it('a plain definition alias still denies the tool it names', async () => {
+  it('a definition name still denies the tool it names', async () => {
     const shell = withAliases('shell', ['terminal', 'bash']);
     await run(
       shell,
@@ -2001,24 +1968,6 @@ describe('dispatchToolCalls — alias ids never widen an allow rule', () => {
         op: 'run',
         cmd: 'ls',
       }
-    );
-    expect(executeMock).not.toHaveBeenCalled();
-  });
-
-  it('deny delete_doc blocks every doc call in chat (never narrowed)', async () => {
-    await run(
-      withAliases('doc', DOC_ALIASES),
-      { mode: 'deny_list', allowList: [], denyList: ['delete_doc'] },
-      { op: 'get', id: 'doc-1111111111111-aaaaaaaaa' }
-    );
-    expect(executeMock).not.toHaveBeenCalled();
-  });
-
-  it('deny google_gmail_send blocks the whole gmail tool even in allow-list mode', async () => {
-    await run(
-      makeTool('google_gmail'),
-      { mode: 'allow_list', allowList: ['google_gmail'], denyList: ['google_gmail_send'] },
-      { operation: 'list' }
     );
     expect(executeMock).not.toHaveBeenCalled();
   });

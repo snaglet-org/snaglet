@@ -11,7 +11,7 @@ export async function assertHelperParticipantEdit(
   const sub = await Subagents.findLiveByThreadId(thread.id);
   if (sub?.orchestratorAgentId !== callingAgentId) {
     throw new AppError(
-      "thread_update: this is a subagent's thread; only the agent that started that subagent can change its settings.",
+      "thread op:update: this is a subagent's thread; only the agent that started that subagent can change its settings.",
       ErrorCode.FORBIDDEN,
       HTTP_STATUS.FORBIDDEN
     );

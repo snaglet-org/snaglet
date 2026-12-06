@@ -650,36 +650,6 @@ describe('thread history trimming', () => {
   });
 
   describe('POST /:id/trim/apply — persisted compactions', () => {
-    it('drops a compaction when history is removed, and keeps the other tool rows', async () => {
-      // 0 user | 1,2 run-a (1 activity) | 3 user | 4,5 run-b (1 activity)
-      const { threadId, ids, runIds } = await seedThread('compaction', [
-        { kind: 'user' },
-        { kind: 'run', runId: 'a', replies: 2, activity: 1 },
-        { kind: 'user' },
-        { kind: 'run', runId: 'b', replies: 2, activity: 1 },
-      ]);
-      // A compaction recorded on the run that is kept: its summary describes turns that go.
-      await AgentActivityLog.logActivity({
-        agentId: AGENT_ID,
-        runId: runIds[1]!,
-        actionType: 'tool_call',
-        triggerType: 'cron',
-        tool: 'compaction_summary',
-        toolOutput: { summary: 'Describes the removed turns.' },
-      });
-      const rowsOf = async (tool: string) =>
-        (await AgentActivityLog.getByThreadId(threadId)).filter((r) => r.tool === tool).length;
-      expect(await rowsOf('compaction_summary')).toBe(1);
-
-      const p = await preview(threadId, { firstRetainedIndex: 3, removeSummaries: false });
-      const res = await applyFrom(threadId, p);
-      expect(res.status).toBe(200);
-
-      expect(await orderedMessageIds(threadId)).toEqual([ids[3], ids[4], ids[5]]);
-      expect(await rowsOf('compaction_summary')).toBe(0);
-      expect(await rowsOf('workspace_search')).toBe(1);
-    });
-
     it('stops applying a fold saved as a thread summary when history is removed, and keeps its text', async () => {
       const { threadId, ids, runIds } = await seedThread('fold-summary', [
         { kind: 'user' },
@@ -715,28 +685,6 @@ describe('thread history trimming', () => {
       // Folded units are not messages; the digest's watermark must not read them as such.
       expect(kept?.messagesCovered).toBe(0);
       expect(kept?.lastMessageId).toBeNull();
-    });
-
-    it('leaves a compaction alone when nothing is removed', async () => {
-      const { threadId, runIds } = await seedThread('compaction-keep', [
-        { kind: 'user' },
-        { kind: 'run', runId: 'a', replies: 1, activity: 0 },
-      ]);
-      await AgentActivityLog.logActivity({
-        agentId: AGENT_ID,
-        runId: runIds[0]!,
-        actionType: 'tool_call',
-        triggerType: 'cron',
-        tool: 'compaction_summary',
-        toolOutput: { summary: 'Still valid.' },
-      });
-      const p = await preview(threadId, { firstRetainedIndex: 0, removeSummaries: false });
-      expect(p.removed.messages).toBe(0);
-      expect(
-        (await AgentActivityLog.getByThreadId(threadId)).filter(
-          (r) => r.tool === 'compaction_summary'
-        )
-      ).toHaveLength(1);
     });
   });
 
@@ -996,9 +944,8 @@ describe('thread history trimming', () => {
 
       expect((await applyFrom(threadId, p)).status).toBe(200);
       expect(await summaryState(keptId)).toEqual({
-        // Zero, not the stale 7: `shouldSummarize` subtracts this from the live
-        // message count, and a value larger than the thread would freeze
-        // summarization until it grew back past the stale value.
+        // Zero, not the stale 7: the next Compact adds what it covers to this
+        // count, and none of the remaining messages are covered.
         messagesCovered: 0,
         // The anchor pointed at a deleted message. There is no honest
         // replacement for it — the summary is anchored nowhere now.

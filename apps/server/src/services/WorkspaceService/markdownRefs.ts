@@ -37,7 +37,7 @@ export const MARKDOWN_REF_REGEX = new RegExp(
 );
 
 /** Match the shape of a node id like `doc-abcdef`. Tolerates any suffix chars. */
-const NODE_ID_PREFIX = /^(doc|container|page|block|thread|message|agent|memory|post)-/;
+const NODE_ID_PREFIX = /^(doc|container|thread|message|agent|memory)-/;
 
 type MarkdownRefKind = 'transclusion' | 'link';
 

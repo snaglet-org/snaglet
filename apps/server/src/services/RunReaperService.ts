@@ -42,10 +42,10 @@ export interface RunReaperConfig {
  * Env: SNAGLET_RUN_REAPER_STALL_MS (default 15 min; clamp 1min..2h).
  *
  * The default sits comfortably above the longest sanctioned tool hard-timeout
- * (get_clarification's 11 min in executionGuards) plus margin. The reaper is a
+ * (ask's 11 min in executionGuards) plus margin. The reaper is a
  * failsafe for runs that ignore their own timeouts — it must never fire before
  * a legitimate tool wait resolves (or that tool's own hard timeout does).
- * Human-interactive waits (get_clarification / tool confirmation) additionally
+ * Human-interactive waits (ask / tool confirmation) additionally
  * stamp noteProgress on issue and periodically while parked, so a user who
  * steps away to answer a question never counts against this clock at all.
  * So do long shell waits (runKeepAlive), which may legitimately block for

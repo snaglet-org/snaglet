@@ -39,6 +39,19 @@ export interface ToolUseBlock {
   id: string;
   name: string;
   input: Record<string, unknown>;
+  /**
+   * Set on a call a Gemini model made in this run: the function call id and
+   * thought signature its part arrived with, either of which may be absent.
+   * The Gemini provider sends them back on the same part, unchanged. Held in
+   * memory for that model attempt only, never persisted.
+   */
+  gemini?: GeminiCallState;
+}
+
+/** What Gemini attached to one function call part. The signature is opaque. */
+export interface GeminiCallState {
+  id?: string;
+  thoughtSignature?: string;
 }
 
 /**
@@ -145,7 +158,8 @@ export interface ProviderChatResult {
   /**
    * The response's blocks in order, thinking blocks included, when the run
    * continues from this turn (tool use, or a reply cut off at the output
-   * limit) and it carries thinking that must go back with it (Anthropic).
+   * limit) and it carries provider state that must go back with it:
+   * Anthropic's thinking blocks, or Gemini's thought signatures on its tool calls.
    * Absent otherwise; the loop then rebuilds the turn from `reply` and `toolCalls`.
    */
   assistantContent?: AssistantTurnBlock[];

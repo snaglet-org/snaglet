@@ -16,11 +16,11 @@
  *
  * ID resolution:
  *   • Exact match wins. Kebab-case is auto-converted to snake_case
- *     (`workspace-get-doc` → `workspace_get_doc`).
+ *     (`get-current-datetime` → `get_current_datetime`).
  *   • Bare names without an ID prefix resolve if unambiguous —
- *     `pnpm tool get-doc` finds `workspace_get_doc` only because no other
- *     tool ends in `_get_doc`. If two tools expose the same short
- *     name, use the full id.
+ *     `pnpm tool current-datetime` finds `get_current_datetime` only because
+ *     no other tool ends in `_current_datetime`. If two tools expose the same
+ *     short name, use the full id.
  *
  * Flag parsing:
  *   • `--kebab-case` flags are converted to `snake_case` keys to match the

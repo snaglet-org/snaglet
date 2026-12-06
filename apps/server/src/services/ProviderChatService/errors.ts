@@ -65,6 +65,47 @@ export function isTransientProviderError(raw: unknown): boolean {
   return TRANSIENT_MESSAGE_RE.test(combinedMessage);
 }
 
+/** Wording providers use when a prompt exceeds the model's context window. */
+const CONTEXT_OVERFLOW_MESSAGE_RE = new RegExp(
+  [
+    String.raw`context[_ ]length[_ ]exceeded`,
+    String.raw`context[_ ]window[_ ]exceeded`,
+    String.raw`context (?:the )?overflows?`,
+    String.raw`maximum context length`,
+    String.raw`maximum prompt length`,
+    String.raw`exceeds? (?:the )?(?:available |maximum |model'?s? )?context (?:length|window|limit|size)`,
+    String.raw`exceeds? the context window`,
+    String.raw`context (?:length|window|limit|size)[^.]{0,60}exceeded`,
+    String.raw`(?:prompt|input) (?:is )?too long`,
+    String.raw`input token count[^.]{0,40}exceeds`,
+    String.raw`too many (?:input |prompt )?tokens`,
+  ].join('|'),
+  'i'
+);
+
+/** Rate limits also mention tokens, and are not overflows. */
+const TOKEN_RATE_LIMIT_RE = /rate[_ -]?limit|per[_ -]min|\bTPM\b|quota/i;
+
+/** Returns whether a provider error means the prompt exceeded the model's context window. */
+export function isContextOverflowError(raw: unknown): boolean {
+  const chain = collectErrorChain(raw);
+  if (chain.length === 0 || chain.some(isAbortError)) return false;
+
+  const combinedMessage = chain
+    .map(readMessage)
+    .filter((value) => value.length > 0)
+    .join(' | ');
+  const hasOverflowCode = chain.some((value) => {
+    const code = readCode(value);
+    return code === 'CONTEXT_LENGTH_EXCEEDED' || code === 'CONTEXT_WINDOW_EXCEEDED';
+  });
+  if (!hasOverflowCode && !CONTEXT_OVERFLOW_MESSAGE_RE.test(combinedMessage)) return false;
+  return (
+    !chain.some((value) => readStatuses(value).includes(429)) &&
+    !TOKEN_RATE_LIMIT_RE.test(combinedMessage)
+  );
+}
+
 function collectErrorChain(raw: unknown): unknown[] {
   const chain: unknown[] = [];
   const seen = new Set<unknown>();

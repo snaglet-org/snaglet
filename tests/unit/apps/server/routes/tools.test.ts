@@ -247,14 +247,14 @@ describe('Tools Routes', () => {
 
       const res = await request(app)
         .post('/api/tools/agent/a1')
-        .send({ toolId: 'file_read', settings: { maxDepth: 5 }, requiresConfirmation: true });
+        .send({ toolId: 'file', settings: { maxDepth: 5 }, requiresConfirmation: true });
 
       expect(res.status).toBe(201);
       expect(mockUpdateAgent).toHaveBeenCalledWith(
         'a1',
         expect.objectContaining({
           toolOverrides: {
-            file_read: { settings: { maxDepth: 5 }, requiresConfirmation: true },
+            file: { settings: { maxDepth: 5 }, requiresConfirmation: true },
           },
         })
       );
@@ -267,11 +267,11 @@ describe('Tools Routes', () => {
       );
       mockUpdateAgent.mockResolvedValue(baseAgent());
 
-      const res = await request(app).post('/api/tools/agent/a1').send({ toolId: 'file_read' });
+      const res = await request(app).post('/api/tools/agent/a1').send({ toolId: 'file' });
 
       expect(res.status).toBe(201);
       const next = mockUpdateAgent.mock.calls[0][1];
-      expect(next.toolAccessAllowList).toContain('file_read');
+      expect(next.toolAccessAllowList).toContain('file');
       expect(next.toolAccessAllowList).toContain('existing_tool');
     });
 
@@ -297,14 +297,14 @@ describe('Tools Routes', () => {
 
       const res = await request(app)
         .put('/api/tools/agent/a1')
-        .send({ toolIds: ['file_read', 'file_write'] });
+        .send({ toolIds: ['file', 'shell'] });
 
       expect(res.status).toBe(200);
       expect(mockUpdateAgent).toHaveBeenCalledWith(
         'a1',
         expect.objectContaining({
           toolAccessMode: 'allow_list',
-          toolAccessAllowList: ['file_read', 'file_write'],
+          toolAccessAllowList: ['file', 'shell'],
         })
       );
     });
@@ -340,18 +340,18 @@ describe('Tools Routes', () => {
       mockFindAgentById.mockResolvedValue(
         baseAgent({
           toolAccessMode: 'allow_list',
-          toolAccessAllowList: ['file_read', 'file_write'],
-          toolOverrides: { file_read: { requiresConfirmation: true } },
+          toolAccessAllowList: ['file', 'shell'],
+          toolOverrides: { file: { requiresConfirmation: true } },
         })
       );
       mockUpdateAgent.mockResolvedValue(baseAgent());
 
-      const res = await request(app).delete('/api/tools/agent/a1/file_read');
+      const res = await request(app).delete('/api/tools/agent/a1/file');
 
       expect(res.status).toBe(200);
       const next = mockUpdateAgent.mock.calls[0][1];
-      expect(next.toolAccessAllowList).toEqual(['file_write']);
-      expect(next.toolOverrides).not.toHaveProperty('file_read');
+      expect(next.toolAccessAllowList).toEqual(['shell']);
+      expect(next.toolOverrides).not.toHaveProperty('file');
     });
 
     it('should return 404 when nothing to remove', async () => {
@@ -367,18 +367,18 @@ describe('Tools Routes', () => {
     it('should update an existing tool override', async () => {
       mockFindAgentById.mockResolvedValue(
         baseAgent({
-          toolOverrides: { file_read: { settings: { old: true } } },
+          toolOverrides: { file: { settings: { old: true } } },
         })
       );
       mockUpdateAgent.mockResolvedValue(baseAgent());
 
       const res = await request(app)
-        .patch('/api/tools/agent/a1/file_read')
+        .patch('/api/tools/agent/a1/file')
         .send({ settings: { maxLines: 100 }, requiresConfirmation: true });
 
       expect(res.status).toBe(200);
       const next = mockUpdateAgent.mock.calls[0][1];
-      expect(next.toolOverrides.file_read).toEqual({
+      expect(next.toolOverrides.file).toEqual({
         settings: { maxLines: 100 },
         requiresConfirmation: true,
       });
@@ -431,82 +431,6 @@ describe('Tools Routes', () => {
         success: true,
         timestamp: expect.any(String),
       });
-    });
-  });
-
-  describe('canonical ids only (old ids stay resolve-only)', () => {
-    // Alias ids keep soft-retired rows (enabled=false): they resolve as
-    // aliases but are never offered.
-    const retired = (id: string) => ({ ...sampleTool, id, name: id, enabled: false });
-    const shell = { ...sampleTool, id: 'shell', name: 'Shell' };
-    const rows = [
-      shell,
-      retired('exec_command'),
-      retired('sketch_create'),
-      retired('sandbox_run'),
-      sampleTool,
-    ];
-    const ids = (res: request.Response) => res.body.data.map((t: { id: string }) => t.id);
-
-    it('GET /api/tools drops retired old ids (aliases and tombstones)', async () => {
-      mockListTools.mockResolvedValue(rows);
-
-      const res = await request(app).get('/api/tools');
-
-      expect(res.status).toBe(200);
-      expect(ids(res)).toEqual(['shell', 'file']);
-    });
-
-    it('drops them from ?active=true and ?includeMcp=true lists too', async () => {
-      mockListResolvableTools.mockResolvedValue(rows);
-      mockListTools.mockResolvedValue(rows);
-
-      expect(ids(await request(app).get('/api/tools?active=true'))).toEqual(['shell', 'file']);
-      expect(ids(await request(app).get('/api/tools?includeMcp=true'))).toEqual(['shell', 'file']);
-    });
-
-    it('keeps an old id that still has a live definition of its own', async () => {
-      mockListTools.mockResolvedValue(rows);
-      mockGetToolIds.mockReturnValueOnce(['shell', 'file', 'exec_command']);
-
-      const res = await request(app).get('/api/tools');
-
-      expect(ids(res)).toEqual(['shell', 'exec_command', 'file']);
-    });
-
-    it('GET /api/tools/agent/:agentId lists no old ids', async () => {
-      mockResolveAgentTools.mockResolvedValue(
-        rows.map((tool) => ({ agentId: 'a1', tool, settings: {}, requiresConfirmation: false }))
-      );
-
-      const res = await request(app).get('/api/tools/agent/a1');
-
-      expect(res.body.data.map((t: { tool: { id: string } }) => t.tool.id)).toEqual([
-        'shell',
-        'file',
-      ]);
-    });
-
-    it('GET /api/tools/:id answers an old id with the tool it now names', async () => {
-      mockFindToolById.mockImplementation(async (id: string) =>
-        id === 'shell' ? shell : id === 'exec_command' ? retired('exec_command') : null
-      );
-
-      const res = await request(app).get('/api/tools/exec_command');
-
-      expect(res.status).toBe(200);
-      expect(res.body.data.id).toBe('shell');
-    });
-
-    it('GET /api/tools/:id keeps a removal tombstone on its own row', async () => {
-      mockFindToolById.mockImplementation(async (id: string) =>
-        id === 'sandbox_run' ? retired('sandbox_run') : null
-      );
-
-      const res = await request(app).get('/api/tools/sandbox_run');
-
-      expect(res.status).toBe(200);
-      expect(res.body.data.id).toBe('sandbox_run');
     });
   });
 

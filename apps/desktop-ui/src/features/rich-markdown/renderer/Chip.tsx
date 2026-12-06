@@ -14,7 +14,6 @@ import {
   setChipDragPayload,
   fallbackTitleForKind,
   isChipKind,
-  isRetiredKind,
   nodeToChipMarkdown,
   parseEntryChipId,
 } from '@desktop/utils/nodeChip';
@@ -47,8 +46,7 @@ interface ChipProps {
   title: ReactNode;
   /** Partial-doc link: the lines or heading section this chip points at. */
   anchor?: DocAnchor;
-  /** True when the source used the `![]()` form. Only meaningful for
-   *  doc/page kinds; ignored otherwise. */
+  /** True when the source used the `![]()` form. Only meaningful for docs. */
   include?: boolean;
   /** Render the link/include toggle, for a host that owns the markdown.
    *  Default false: read-only surfaces (chat messages, previews) show none. */
@@ -74,13 +72,9 @@ interface ChipProps {
  * kinds the modal can't render.
  */
 function toWikiKind(kind: string): WikiNodeKind | null {
-  // Workspace nodes use `doc`; markdown links and the preview modal use the
-  // `page` scheme.
-  if (kind === 'doc') return 'page';
   const allowed: WikiNodeKind[] = [
-    'page',
+    'doc',
     'container',
-    'library_node',
     'thread',
     'thread_summary',
     'message',
@@ -132,15 +126,10 @@ export const Chip: FC<ChipProps> = ({
   // An archived table keeps its name and opens its (archived) pane.
   const liveTable = useLiveTableName(isTable ? nodeId : null);
   const tableUnavailable = isTable && liveTable.unavailable;
-  // A retired kind (`sketch-…`, `post-…`) has no row to open: it keeps its
-  // label and renders as unavailable.
-  const retired = isRetiredKind(kind);
-  const itemUnavailable = availability === 'unavailable' || retired;
+  const itemUnavailable = availability === 'unavailable';
   const itemArchived = availability === 'archived';
   const unavailable = tableUnavailable || liveEntry.unavailable || itemUnavailable;
   const entryName = liveEntry.name ?? (typeof title === 'string' ? title : '');
-  // A chip written with no label (`![](sketch-…)`, `[](doc-…)`) shows the
-  // kind's default title instead of an empty pill.
   const titleIsBlank = title == null || (typeof title === 'string' && title.trim() === '');
   // The link label as written, so a copied chip pastes back with it whole
   // (the shown title may drop a trailing range, see chipTitleWithoutRange).
@@ -170,7 +159,7 @@ export const Chip: FC<ChipProps> = ({
       ? `${baseClasses} md-chip-archived`
       : baseClasses;
   const stateTitle = itemUnavailable
-    ? `This ${retired ? kind : itemNoun} no longer exists`
+    ? `This ${itemNoun} no longer exists`
     : itemArchived
       ? `This ${itemNoun} is archived`
       : unavailable
@@ -181,7 +170,7 @@ export const Chip: FC<ChipProps> = ({
   const canDrag = draggable && !unavailable && !itemArchived;
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>) => {
-    // Chip hrefs (`doc-…`, `page:uuid`) aren't real URLs; never navigate.
+    // Chip hrefs (`doc-…`, `doc:uuid`) aren't real URLs; never navigate.
     e.preventDefault();
     // Remove button. Stop propagation so the host's toggle handler doesn't
     // also fire.

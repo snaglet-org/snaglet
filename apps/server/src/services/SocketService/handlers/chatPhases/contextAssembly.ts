@@ -38,7 +38,7 @@ import { toolSettings } from '@server/services/settings/categories/tool';
 import { buildReplayPayload, type ReplayWatermark } from './replayLoader';
 import { buildMemoryRecallSegment } from '@server/services/summary/memoryRecallSegment';
 import { saveCompaction } from '@server/services/summary/compactionRecord';
-import { flattenTextBlocks, toolAliasIdsFor } from '@snaglet/shared/utils';
+import { flattenTextBlocks } from '@snaglet/shared/utils';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { buildModelCandidates, type ModelCandidate } from '../modelCandidates';
 import { makeCredentialResolver } from './makeCredentialResolver';
@@ -459,9 +459,6 @@ export async function prepareModelAttemptContext({
     for (const alias of at.tool.aliases ?? []) {
       if (!toolMap.has(alias)) toolMap.set(alias, at);
     }
-    for (const alias of toolAliasIdsFor(at.tool.id)) {
-      if (!toolMap.has(alias)) toolMap.set(alias, at);
-    }
   }
 
   // Advertised-but-thread-blocked tools resolve here so dispatch can name the
@@ -640,7 +637,6 @@ function indexResolvedTools(tools: ResolvedAgentTool[]): Map<string, ResolvedAge
   }
   for (const at of tools) {
     for (const alias of at.tool.aliases ?? []) if (!map.has(alias)) map.set(alias, at);
-    for (const alias of toolAliasIdsFor(at.tool.id)) if (!map.has(alias)) map.set(alias, at);
   }
   return map;
 }

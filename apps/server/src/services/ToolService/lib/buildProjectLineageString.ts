@@ -4,7 +4,7 @@ import { expandPromptIncludes } from '@server/services/SystemPromptComposer/expa
 
 /**
  * buildProjectLineageString: the one builder for the project-section string
- * used by workspace_orient and by the injection stamped onto the first message
+ * used by orient and by the injection stamped onto the first message
  * of an empty thread, so the two can never drift. Nested projects get the full
  * lineage (root → subproject) framed with a path line, `Level N of M` labels,
  * `YOUR DIRECT FOCUS` / `inherited context` roles and a directive to prioritize
@@ -36,7 +36,7 @@ export async function buildProjectLineageString(threadId: string): Promise<strin
     const rawOverview = project?.projectDescription?.trim() ?? '';
     // Expand inline `![](doc-…)` includes so a description that inline-links an
     // overview doc injects the doc's text, not the bare link, into both the
-    // first-message project injection and workspace_orient. Mirrors the project
+    // first-message project injection and orient. Mirrors the project
     // embedding treatment so what the agent reads at thread start matches what
     // retrieval indexes. Empty/no-include descriptions pass through unchanged.
     const overview = rawOverview ? await expandPromptIncludes(rawOverview) : '';
@@ -62,7 +62,7 @@ export async function buildProjectLineageString(threadId: string): Promise<strin
   }
 
   // Renders one project block from the shared formatProjectSection, the same
-  // format workspace_orient uses, so the two surfaces can never drift. The
+  // format orient uses, so the two surfaces can never drift. The
   // nesting framing (Level N of M, YOUR DIRECT FOCUS) is added around this
   // body below; here we use a plain 'Project:' heading to sit inside that frame.
   const renderBody = (level: {
@@ -81,7 +81,7 @@ export async function buildProjectLineageString(threadId: string): Promise<strin
       { heading: 'Project:' }
     );
 
-  // Single project (no nesting): emit the EXACT same block workspace_orient
+  // Single project (no nesting): emit the EXACT same block orient
   // emits — same shared formatter, same DEFAULT heading ('**Project:**'),
   // same fields, same source (projects table via findProjectAncestor). For a
   // root thread this is byte-identical to orient's project section.

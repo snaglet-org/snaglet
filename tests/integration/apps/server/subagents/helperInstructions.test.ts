@@ -292,7 +292,7 @@ describe('helper instructions (real DB, through ToolExecutor)', () => {
       expect(refused.body.error).toMatchObject({
         code: 'FORBIDDEN',
         message:
-          "thread_update: this is a subagent's thread; only the agent that started that subagent can change its settings.",
+          "thread op:update: this is a subagent's thread; only the agent that started that subagent can change its settings.",
       });
       expect(await storedInstructions(helper)).toBe(before);
     }
@@ -360,22 +360,6 @@ describe('op:start tools read by name (real catalog)', () => {
     const ids = (await resolveAgentTools(fetcher.agentId)).map((entry) => entry.tool.id);
     expect(ids).toContain('web_fetch');
     expect(ids).not.toContain('doc');
-  });
-
-  it('keeps an old id pinned inside a tool-wide orchestrator entry', async () => {
-    await callAs(ORCH, PARENT, 'subagent', {
-      op: 'start',
-      name: 'Reader',
-      model,
-      brief: 'Read the doc.',
-      tools: ['get_doc'],
-    });
-    const reader = (await Subagents.findLiveByName(PARENT, 'Reader'))!;
-    const policy = await resolveHelperToolPolicy(reader.agentId);
-    expect(policy?.access.allowList).toEqual(['get_doc']);
-    expect((await resolveAgentTools(reader.agentId)).map((entry) => entry.tool.id)).toContain(
-      'doc'
-    );
   });
 
   it('refuses a list that names nothing the orchestrator has', async () => {

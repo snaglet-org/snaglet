@@ -8,18 +8,14 @@ import {
 
 describe('toolCallHash / canonicalizeInput', () => {
   it('is stable regardless of key order', () => {
-    const a = toolCallHash('file_read', { path: '/x', start_line: 1 });
-    const b = toolCallHash('file_read', { start_line: 1, path: '/x' });
+    const a = toolCallHash('file', { op: 'read', path: '/x', start_line: 1 });
+    const b = toolCallHash('file', { start_line: 1, path: '/x', op: 'read' });
     expect(a).toBe(b);
   });
 
   it('differs on different args or tool', () => {
-    expect(toolCallHash('file_read', { path: '/x' })).not.toBe(
-      toolCallHash('file_read', { path: '/y' })
-    );
-    expect(toolCallHash('file_read', { path: '/x' })).not.toBe(
-      toolCallHash('get_doc', { path: '/x' })
-    );
+    expect(toolCallHash('file', { path: '/x' })).not.toBe(toolCallHash('file', { path: '/y' }));
+    expect(toolCallHash('file', { path: '/x' })).not.toBe(toolCallHash('doc', { path: '/x' }));
   });
 
   it('canonicalizes nested objects/arrays deterministically', () => {
@@ -29,7 +25,7 @@ describe('toolCallHash / canonicalizeInput', () => {
 
 describe('classifyToolCall', () => {
   it('classifies a whole-file read', () => {
-    const c = classifyToolCall('file_read', { path: '/x' });
+    const c = classifyToolCall('file', { op: 'read', path: '/x' });
     expect(c.role).toBe('read');
     expect(c.subject).toBe('/x');
     expect(c.fullCoverage).toBe(true);
@@ -37,35 +33,36 @@ describe('classifyToolCall', () => {
   });
 
   it('marks a range read as not full coverage', () => {
-    const c = classifyToolCall('file_read', { path: '/x', start_line: 1, end_line: 5 });
+    const c = classifyToolCall('file', { op: 'read', path: '/x', start_line: 1, end_line: 5 });
     expect(c.role).toBe('read');
     expect(c.fullCoverage).toBe(false);
   });
 
   it('classifies file/doc mutations as subject-scoped', () => {
-    expect(classifyToolCall('file_edit', { path: '/x' }).mutation).toEqual({
-      scope: 'subject',
-      subject: '/x',
-    });
-    expect(classifyToolCall('edit_doc', { doc_id: 'doc-1' }).mutation).toEqual({
+    for (const op of ['create', 'update']) {
+      expect(classifyToolCall('file', { op, path: '/x' }).mutation).toEqual({
+        scope: 'subject',
+        subject: '/x',
+      });
+    }
+    expect(classifyToolCall('doc', { op: 'update', doc_id: 'doc-1' }).mutation).toEqual({
       scope: 'subject',
       subject: 'doc-1',
     });
-    // edit_doc via the `id` alias still resolves a subject.
-    expect(classifyToolCall('edit_doc', { id: 'doc-9' }).mutation).toEqual({
+    expect(classifyToolCall('doc', { op: 'update', id: 'doc-9' }).mutation).toEqual({
       scope: 'subject',
       subject: 'doc-9',
     });
   });
 
-  it('classifies doc(op) like the tool each op replaced', () => {
-    // get = get_doc (a full-coverage read of its subject)
+  it('classifies doc(op) per op', () => {
+    // get is a full-coverage read of its subject
     expect(classifyToolCall('doc', { op: 'get', id: 'doc-1' })).toMatchObject({
       role: 'read',
       subject: 'doc-1',
       fullCoverage: true,
     });
-    // update = edit_doc, delete = delete_doc (subject-scoped mutations)
+    // subject-scoped mutations
     for (const op of [
       'update',
       'delete',
@@ -80,7 +77,7 @@ describe('classifyToolCall', () => {
         subject: 'doc-1',
       });
     }
-    // create = create_doc (no prior subject; deduped only on exact input)
+    // create has no prior subject; deduped only on exact input
     expect(classifyToolCall('doc', { op: 'create', title: 'T' })).toMatchObject({
       role: 'other',
       mutation: null,
@@ -88,28 +85,32 @@ describe('classifyToolCall', () => {
   });
 
   it('classifies exec-family tools as all-scope mutations', () => {
-    expect(classifyToolCall('exec_command', { command: 'ls' }).mutation).toEqual({ scope: 'all' });
-    expect(classifyToolCall('shell_exec', { command: 'ls' }).mutation).toEqual({ scope: 'all' });
+    expect(classifyToolCall('shell', { op: 'run', cmd: 'ls' }).mutation).toEqual({ scope: 'all' });
+    expect(
+      classifyToolCall('shell', { op: 'write', session_id: 1, chars: 'ls\n' }).mutation
+    ).toEqual({ scope: 'all' });
+    expect(classifyToolCall('git', { subcommand: 'status' }).mutation).toEqual({ scope: 'all' });
+    // a patch can touch any file
+    expect(classifyToolCall('file', { op: 'update', patch: '*** Begin Patch' }).mutation).toEqual({
+      scope: 'all',
+    });
   });
 
   it('makes database writes invalidate database reads, which never supersede each other', () => {
-    const read = classifyToolCall('table_read', { sql: 'select 1' });
+    const read = classifyToolCall('database_query', { sql: 'select 1' });
     expect(read).toEqual({
       role: 'read',
       subject: 'database',
       fullCoverage: false,
       mutation: null,
     });
-    expect(classifyToolCall('database_query', { sql: 'select 1' }).subject).toBe('database');
-    for (const tool of ['table_write', 'table_schema', 'table_delete', 'database_execute']) {
-      expect(classifyToolCall(tool, { table: 'companies' }).mutation).toEqual({
-        scope: 'subject',
-        subject: 'database',
-      });
-    }
+    expect(classifyToolCall('database_execute', { sql: 'delete from x' }).mutation).toEqual({
+      scope: 'subject',
+      subject: 'database',
+    });
   });
 
-  it('classifies table(op) like the tool each op replaced', () => {
+  it('classifies table(op) per op', () => {
     expect(classifyToolCall('table', { op: 'read', sql: 'select 1' })).toEqual({
       role: 'read',
       subject: 'database',
@@ -168,11 +169,11 @@ describe('classifyToolCall', () => {
   });
 
   it('falls back to all-scope when a known mutation has no determinable subject', () => {
-    expect(classifyToolCall('file_edit', {}).mutation).toEqual({ scope: 'all' });
+    expect(classifyToolCall('file', { op: 'update' }).mutation).toEqual({ scope: 'all' });
   });
 
   it('treats unknown tools as other/no-subject (deduped only on exact input)', () => {
-    const c = classifyToolCall('workspace_search', { query: 'x' });
+    const c = classifyToolCall('some_unknown_tool', { query: 'x' });
     expect(c.role).toBe('other');
     expect(c.subject).toBeNull();
     expect(c.mutation).toBeNull();

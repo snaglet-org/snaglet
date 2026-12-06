@@ -53,12 +53,12 @@ describe('project file-indexing switch', () => {
   beforeEach(() => jest.clearAllMocks());
   afterAll(cleanup);
 
-  it('starts on, and project and container rows expose it without a configJson', async () => {
+  it('starts off, and project and container rows expose it without a configJson', async () => {
     const res = await request(app).get(`/api/projects/${PROJECT_ID}`).expect(200);
-    expect(res.body.data.fileIndexingEnabled).toBe(true);
+    expect(res.body.data.fileIndexingEnabled).toBe(false);
     expect(res.body.data).not.toHaveProperty('configJson');
     const container = await Containers.findById(PROJECT_ID);
-    expect(container?.fileIndexingEnabled).toBe(true);
+    expect(container?.fileIndexingEnabled).toBe(false);
     expect(container).not.toHaveProperty('configJson');
   });
 

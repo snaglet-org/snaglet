@@ -25,8 +25,6 @@ export interface SettingDef<T = unknown> {
   category: string;
   /** Dotted key path within the category (e.g. 'preferences', 'node.doc.settings'). */
   key: string;
-  /** Read-only fallback for a renamed key; writes always use `key`. */
-  legacyKey?: string;
   schema: z.ZodType<T>;
   default: T;
   description: string;

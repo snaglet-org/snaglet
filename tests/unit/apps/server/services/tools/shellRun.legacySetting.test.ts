@@ -1,7 +1,7 @@
 import { describe, expect, it, jest, beforeEach } from '@jest/globals';
 
-// The system-wide `shell_exec` setting (timeoutMs / maxBufferKb) carries over
-// to shell(op:run) when a user has set it, and is ignored otherwise.
+// The older `tool.shell` setting keys (timeoutMs / maxBufferKb) apply to
+// shell(op:run) when a user has set them, and are ignored otherwise.
 const readOptional = jest.fn<(...args: unknown[]) => Promise<unknown>>();
 jest.mock('@server/services/settings', () => ({
   settingsService: { readOptional: (...args: unknown[]) => readOptional(...args) },
@@ -11,7 +11,7 @@ import shellRun from '@server/services/ToolService/tools/shell/shellRun';
 
 const node = `"${process.execPath}"`;
 
-describe('shell(op:run) honors the legacy shell_exec setting', () => {
+describe('shell(op:run) honors the older tool.shell setting keys', () => {
   beforeEach(() => readOptional.mockReset());
 
   it('uses session defaults when the setting is unset', async () => {
@@ -29,7 +29,7 @@ describe('shell(op:run) honors the legacy shell_exec setting', () => {
   it('caps output at maxBufferKb when set', async () => {
     readOptional.mockResolvedValue({ timeoutMs: 30_000, maxBufferKb: 1 });
     const out = String(await shellRun({ cmd: `${node} -e "console.log('x'.repeat(3000))"` }, {}));
-    expect(out).toContain('[output truncated at the shell_exec maxBufferKb setting]');
+    expect(out).toContain('[output truncated at the shell maxBufferKb setting]');
   });
 
   it('bounds the blocking wait and process lifetime by timeoutMs when set', async () => {

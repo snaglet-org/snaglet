@@ -490,8 +490,10 @@ describe('capture_user_screen pixels — provider wire formats', () => {
     );
     expect(responseIdx).toBeGreaterThan(0);
     expect(contents[responseIdx].parts[0]).toEqual({
+      // Gemini matches a functionResponse to its call by function name, not
+      // by the internal tool-use id.
       functionResponse: {
-        name: TOOL_USE_ID,
+        name: 'capture_user_screen',
         response: { content: expect.stringContaining(FRAME_ID) },
       },
     });

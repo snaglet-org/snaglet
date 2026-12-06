@@ -1,8 +1,8 @@
 /**
- * Clarification — the wire schema for the `get_clarification` tool, shared by the
+ * Clarification — the wire schema for the `ask` tool, shared by the
  * tool handler (server), the socket layer, and the UI form renderer.
  *
- * An agent calls `get_clarification` with one or more questions; the run blocks
+ * An agent calls `ask` with one or more questions; the run blocks
  * while the user answers an interactive form rendered in the thread; the answers
  * flow back as the tool result.
  */

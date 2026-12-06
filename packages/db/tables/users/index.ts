@@ -6,4 +6,3 @@ export type {
   UpdateUserInput,
   UpsertUserParams,
 } from './UserModel';
-export { UserView, userView } from './UserView';

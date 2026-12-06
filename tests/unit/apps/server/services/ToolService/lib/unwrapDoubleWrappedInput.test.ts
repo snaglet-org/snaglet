@@ -53,7 +53,7 @@ describe('unwrapDoubleWrappedInput', () => {
     it('matches any of the provided invoked-id candidates, ignoring undefined entries', () => {
       const result = unwrapDoubleWrappedInput(
         { function_name: 'create_doc', arguments: { title: 'T' } },
-        ['workspace_create_doc', undefined, 'create_doc']
+        ['doc', undefined, 'create_doc']
       );
       expect(result).not.toBeNull();
     });

@@ -9,8 +9,6 @@ const mockHandlers = {
   messageContext: jest.fn().mockResolvedValue('window'),
   getAgent: jest.fn().mockResolvedValue('agent'),
   selfInspect: jest.fn().mockResolvedValue('runtime'),
-  getCurrentDatetime: jest.fn().mockResolvedValue('clock'),
-  dateTime: jest.fn().mockResolvedValue('legacy-clock'),
 };
 
 jest.mock('@server/services/ToolService/handlers/trivial/filesystemResolvePath', () => ({
@@ -53,21 +51,12 @@ jest.mock('@server/services/ToolService/handlers/trivial/selfInspect', () => ({
   __esModule: true,
   default: mockHandlers.selfInspect,
 }));
-jest.mock('@server/services/ToolService/handlers/trivial/getCurrentDatetime', () => ({
-  __esModule: true,
-  default: mockHandlers.getCurrentDatetime,
-}));
-jest.mock('@server/services/ToolService/handlers/trivial/dateTime', () => ({
-  __esModule: true,
-  default: mockHandlers.dateTime,
-}));
 
 import resolvePath from '@server/services/ToolService/tools/shell/resolve-path/tool';
 import orient from '@server/services/ToolService/tools/workspace/orient/tool';
 import workspaceTree from '@server/services/ToolService/handlers/workspace/workspaceTreeOp';
 import threadRead from '@server/services/ToolService/handlers/threads/threadReadOp';
 import getAgent from '@server/services/ToolService/handlers/agents/agentGet';
-import getCurrentDatetime from '@server/services/ToolService/tools/system/get-current-datetime/tool';
 
 describe('trivial consolidation routers', () => {
   beforeEach(() => {
@@ -111,14 +100,6 @@ describe('trivial consolidation routers', () => {
     ['record', mockHandlers.getAgent, 'agent'],
   ])('routes get_agent view=%s', async (view, expected, output) => {
     await expect(getAgent({ view }, {}, undefined)).resolves.toBe(output);
-    expect(expected).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ['date_time', mockHandlers.dateTime, 'legacy-clock'],
-    ['standard', mockHandlers.getCurrentDatetime, 'clock'],
-  ])('routes get_current_datetime compat=%s', async (compat, expected, output) => {
-    await expect(getCurrentDatetime({ compat }, {}, undefined)).resolves.toBe(output);
     expect(expected).toHaveBeenCalledTimes(1);
   });
 });

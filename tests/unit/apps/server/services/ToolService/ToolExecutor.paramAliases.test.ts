@@ -111,13 +111,13 @@ describe('ToolExecutor — param_aliases normalization chokepoint', () => {
     expect(handler.mock.calls[0][0]).toEqual({ foo: 'bar' });
   });
 
-  it('does not aliasing across the destination/secondary param (workspace_restore_node keeps container_id distinct from id)', async () => {
+  it('does not aliasing across the destination/secondary param (restore_node keeps container_id distinct from id)', async () => {
     const handler = jest.fn().mockResolvedValue('ok');
     mockGetHandler.mockReturnValue(handler);
     mockGetDefinition.mockReturnValue({ param_aliases: { node_id: ['id'] } });
 
     await toolExecutor.execute(
-      { name: 'workspace_restore_node', input: { id: 'node-1', container_id: 'container-2' } },
+      { name: 'restore_node', input: { id: 'node-1', container_id: 'container-2' } },
       makeAgentTool()
     );
 

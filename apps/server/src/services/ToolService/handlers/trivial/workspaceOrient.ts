@@ -1,17 +1,17 @@
 /**
- * workspace_orient — the agent's cold-start "where am I" tool.
+ * orient (mode workspace) — the agent's cold-start "where am I" tool.
  *
  * Returns one compact orientation block composed of:
  *   - Project name + description (the thread's project, via `nodes.project_id`)
  *   - Location (the project lineage, or "workspace (no project)" when flat)
- *   - The full project subtree (delegated to workspace_project_tree)
+ *   - The full project subtree (delegated to workspaceProjectTree)
  *   - Most-recently-touched nodes in scope (last N by updated_at)
  *   - Thread participants (agents + human)
  *
  * Designed so an agent can call this ONCE on wake-up instead of stringing
  * together workspace_tree + thread metadata + activity queries by hand.
  *
- * Resolution logic mirrors workspace_project_tree — findProjectAncestor reads
+ * Resolution logic mirrors workspaceProjectTree — findProjectAncestor reads
  * the thread's project and walks up from there for nested projects. A flat
  * thread gets a slimmer block (location + thread participants only).
  */
@@ -87,7 +87,7 @@ const TYPE_GLYPH: Record<string, string> = {
 const tool: ToolHandler = async (input, settings, context) => {
   const threadId = context?.threadId;
   if (!threadId) {
-    return 'workspace_orient requires a thread context. Call from within an agent run.';
+    return 'orient requires a thread context. Call from within an agent run.';
   }
 
   const rawLimit = typeof input.recent_limit === 'number' ? input.recent_limit : 5;
@@ -144,7 +144,7 @@ const tool: ToolHandler = async (input, settings, context) => {
     lines.push(subtreeText);
   } else {
     lines.push(
-      '_This thread is not in a project — no project tree section. Use `workspace_tree` to browse the full library._'
+      '_This thread is not in a project — no project tree section. Use `node` op `tree` to browse the full library._'
     );
   }
 

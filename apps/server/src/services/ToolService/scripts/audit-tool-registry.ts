@@ -20,7 +20,7 @@ import {
   folderNameToToolId,
   type ToolFolderEntry,
 } from './lib/tool-metadata';
-import { getErrorMessage, TOOL_ALIASES, TOOL_OP_PARAM } from '@snaglet/shared/utils';
+import { getErrorMessage, TOOL_OP_PARAM } from '@snaglet/shared/utils';
 
 interface AuditIssue {
   kind:
@@ -28,7 +28,6 @@ interface AuditIssue {
     | 'handler_failed'
     | 'duplicate_id'
     | 'definition_id_mismatch'
-    | 'dangling_alias'
     | 'invalid_category'
     | 'invalid_provider'
     | 'invalid_execution_metadata';
@@ -204,20 +203,6 @@ function auditDestructiveOps(
   return issues;
 }
 
-function auditAliasTargets(registeredIds: ReadonlySet<string>): AuditIssue[] {
-  const issues: AuditIssue[] = [];
-  for (const [oldId, alias] of Object.entries(TOOL_ALIASES)) {
-    if (alias.removed || registeredIds.has(alias.id)) continue;
-    issues.push({
-      kind: 'dangling_alias',
-      path: 'packages/shared/utils/toolAliases.ts',
-      toolId: oldId,
-      reason: `Alias target "${alias.id}" is not a registered builtin definition`,
-    });
-  }
-  return issues;
-}
-
 function formatHuman(issues: AuditIssue[], discoveredCount: number): string {
   if (issues.length === 0) {
     return `tool-registry clean - ${discoveredCount}/${discoveredCount} tools loaded, 0 failures.`;
@@ -232,7 +217,6 @@ async function main(): Promise<void> {
   const args = new Set(process.argv.slice(2));
   const entries = listToolFolders();
   const issues = await auditEntries(entries);
-  issues.push(...auditAliasTargets(new Set(entries.map(({ toolId }) => toolId))));
   if (args.has('--json')) {
     console.log(JSON.stringify({ discovered: entries.length, issues }, null, 2));
   } else {
@@ -249,4 +233,4 @@ if (isDirectEntry) {
   });
 }
 
-export { auditAliasTargets, auditDestructiveOps, auditEntries, formatHuman, folderNameToToolId };
+export { auditDestructiveOps, auditEntries, formatHuman, folderNameToToolId };

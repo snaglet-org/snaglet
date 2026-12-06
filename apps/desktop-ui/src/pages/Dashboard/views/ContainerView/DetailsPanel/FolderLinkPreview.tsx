@@ -69,7 +69,10 @@ export function FolderLinkPreview({
               {warning}
             </p>
           ))}
-          <p>Linking allows Snaglet to index this folder using its indexing rules.</p>
+          <p>
+            If this folder has no indexing settings, indexing stays off until you enable it in
+            project Properties. Linking keeps existing settings.
+          </p>
           {impact.replacingFolder && (
             <label>
               <input

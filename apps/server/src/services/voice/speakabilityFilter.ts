@@ -47,12 +47,11 @@ const EMPTY: SpeakableResult = { speak: '', kind: 'empty' };
  * a chip. The point is that a wikilink SPEAKS its human title (or a generic
  * noun), never a raw id like "doc-1111111111111-aaaaaaaaa".
  */
-const NODE_KIND_ALT =
-  'thread_summary|library_node|container|message|project|memory|sketch|thread|agent|image|tool|post|doc|page';
+const NODE_KIND_ALT = 'thread_summary|container|message|project|memory|thread|agent|image|tool|doc';
 // A node id body is `<timestamp-millis>-<base36>` (generateId) or a UUID.
 const NODE_ID_BODY =
   '(?:\\d{10,}-[A-Za-z0-9]+|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})';
-// A whole href/token: `kind:uuid` (still found in older content) or prefixed-id `kind-body`.
+// A whole href/token: `kind:uuid` or prefixed-id `kind-body`.
 const NODE_HREF_RE = new RegExp(
   `^(?:(${NODE_KIND_ALT}):|(${NODE_KIND_ALT})-)${NODE_ID_BODY}$`,
   'i'
@@ -74,16 +73,12 @@ const KNOWN_NOUN_KINDS = new Set([
   'project',
   'agent',
   'image',
-  'sketch',
-  'post',
 ]);
 
 /** Speak a node kind as a plain noun ("doc", "thread", …); "link" if unknown. */
 function nodeKindNoun(kind: string): string {
   const k = kind.toLowerCase();
-  if (k === 'page') return 'doc'; // older kind name → doc
   if (k === 'thread_summary') return 'thread summary';
-  if (k === 'library_node') return 'reference';
   return KNOWN_NOUN_KINDS.has(k) ? k : 'link';
 }
 
@@ -160,8 +155,8 @@ export function cleanProseForSpeech(input: string): string {
   // Bare node ids still sitting in prose ("see doc-1784…-abc for details") ->
   // the kind noun. Runs after link handling so it only catches ids that were
   // never wrapped in a chip/link.
-  s = s.replace(NODE_ID_TOKEN_RE, (_m, pre: string, legacy?: string, prefixed?: string) => {
-    return `${pre}${nodeKindNoun(legacy ?? prefixed ?? '')}`;
+  s = s.replace(NODE_ID_TOKEN_RE, (_m, pre: string, scheme?: string, prefixed?: string) => {
+    return `${pre}${nodeKindNoun(scheme ?? prefixed ?? '')}`;
   });
   // Collapse whitespace.
   s = s.replace(/\s+/g, ' ').trim();

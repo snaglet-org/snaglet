@@ -5,9 +5,7 @@ import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
  * live on `node`.
  *
  * Schema is flat (like `doc`/`node`): each property says which op reads it.
- * The old ids create_container and update_container are op-pinned aliases in
- * toolAliases.ts, so an access rule naming one covers exactly its op (allow:
- * create_container never grants update). `container_id` / `container_path`
+ * `container_id` / `container_path`
  * are not schema fields (the schema shows only `id` / `path`): they are
  * op-specific alias names (create: the parent; update: the target), mapped in
  * tool.ts.
@@ -22,11 +20,7 @@ const definition: BuiltinToolDefinition = {
     'Rename, move and archive a container with `node`.',
   type: 'builtin',
   tier: 'core',
-  // Neither create_container nor update_container was destructive.
   destructiveOps: [],
-  // Old ids stay findable via tool(op:search/schema); each is also an
-  // op-pinned alias in toolAliases.ts.
-  aliases: ['create_container', 'update_container'],
   keywords: [
     'workspace',
     'container',

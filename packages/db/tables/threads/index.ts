@@ -5,7 +5,6 @@ export type {
   ThreadPlacementInput,
   UpdateThreadInput,
 } from './ThreadModel';
-export { ThreadView, threadView } from './ThreadView';
 export {
   hiddenThreadRowSql,
   visibleThreadRowSql,

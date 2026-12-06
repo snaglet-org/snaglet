@@ -136,14 +136,11 @@ describe('scheduleCompactionMemoryExtraction', () => {
 
   describe('only on a written summary', () => {
     const skips: Array<GenerateSummaryOutcome> = [
-      { status: 'skipped', reason: 'not-due' },
       { status: 'skipped', reason: 'no-new-messages' },
       { status: 'skipped', reason: 'in-flight' },
-      { status: 'skipped', reason: 'debounced' },
       { status: 'skipped', reason: 'quality-floor' },
       { status: 'skipped', reason: 'generation-failed' },
       { status: 'skipped', reason: 'compact-conversations-disabled' },
-      { status: 'skipped', reason: 'daily-cap-reached' } as GenerateSummaryOutcome,
       { status: 'skipped', reason: 'no-credentials' } as GenerateSummaryOutcome,
     ];
 

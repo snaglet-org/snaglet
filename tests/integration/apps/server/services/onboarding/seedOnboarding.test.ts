@@ -50,11 +50,7 @@ import { resolveThreadRuntimeConfig } from '@server/services/ConfigResolverServi
 import { composeSystemPrompt } from '@server/services/SystemPromptComposer';
 import { PERSONA_LEAD } from '@server/services/SystemPromptComposer/blocks/identityBlock';
 import { listTableEntries } from '@server/domains/tables/tableEntries';
-import {
-  ONBOARDING_DOCS,
-  ONBOARDING_FOLDERS,
-  SAMPLE_PROJECT_DOCS,
-} from '@server/services/onboarding/content';
+import { ONBOARDING_DOCS, SAMPLE_PROJECT_DOCS } from '@server/services/onboarding/content';
 import { AGENT_INSTRUCTION_DOCS } from '@server/services/onboarding/content/agentInstructions';
 import { seedOnboardingOnce } from '@server/services/onboarding/seedOnboarding';
 import { loadThreadCoordinates } from '@server/services/ToolService/lib/threadCoordinates';
@@ -65,8 +61,6 @@ import type { OnboardingSeedRecord } from '@server/services/settings/categories/
 
 const ALL_DOCS = [...ONBOARDING_DOCS, ...SAMPLE_PROJECT_DOCS, ...AGENT_INSTRUCTION_DOCS];
 const DOC_LINK = /\]\((doc-[^)#\s]+)(?:#[^)\s]*)?\)/g;
-/** The one doc another doc transcludes whole: it reads in place, with no H1. */
-const TRANSCLUDED = 'transclusion-example';
 
 let record: OnboardingSeedRecord;
 
@@ -117,39 +111,9 @@ describe('seedOnboardingOnce on a new install', () => {
     expect(await Projects.findById(id(record.folders, 'onboarding'))).toBeNull();
 
     expect(Object.keys(record.folders ?? {}).sort()).toEqual(
-      [
-        'agent-clio',
-        'agent-patty',
-        'agents',
-        'etc',
-        'features',
-        'onboarding',
-        'reference',
-        'responsible-ai',
-        'sample-project',
-        'start',
-      ].sort()
+      ['agent-clio', 'agent-patty', 'agents', 'onboarding', 'sample-project'].sort()
     );
-    // Start here, Features, Reference and etc; Using AI Responsibly sits inside Reference.
-    const top = await Containers.listByParent(onboarding!.id);
-    expect(top.map((folder) => folder.name)).toEqual([
-      'Start here',
-      'Features',
-      'Reference',
-      'etc',
-    ]);
-    const folders = await Promise.all(
-      ONBOARDING_FOLDERS.map((folder) => Containers.findById(id(record.folders, folder.key)))
-    );
-    expect(folders.map((folder) => folder?.name)).toEqual(ONBOARDING_FOLDERS.map((f) => f.name));
-    for (const [index, folder] of ONBOARDING_FOLDERS.entries()) {
-      expect(folders[index]?.parentId).toBe(id(record.folders, folder.parent ?? 'onboarding'));
-    }
-    const orders = top.map((folder) => folder.sortOrder);
-    expect([...orders].sort((a, b) => a - b)).toEqual(orders);
-    expect(
-      (await Containers.listByParent(id(record.folders, 'reference'))).map((folder) => folder.name)
-    ).toEqual(['Using AI Responsibly']);
+    expect(await Containers.listByParent(onboarding!.id)).toEqual([]);
 
     const sample = await Containers.findById(id(record.folders, 'sample-project'));
     expect(sample).toMatchObject({ name: 'My First Project (Sample)', category: 'project' });
@@ -178,16 +142,11 @@ describe('seedOnboardingOnce on a new install', () => {
       expect(doc?.title).toBe(source.title);
       expect(doc?.containerId).toBe(id(record.folders, source.folder));
       const content = doc?.content ?? '';
-      if (source.slug === TRANSCLUDED) expect(content).toBe(source.body);
-      else expect(content.split('\n')[0]).toBe(`# ${source.title}`);
+      expect(content.split('\n')[0]).toBe(`# ${source.title}`);
       // Every placeholder was resolved; none is left for the reader.
       expect(content).not.toMatch(/\]\(onboarding/);
       for (const [, target] of content.matchAll(DOC_LINK)) expect(docIds.has(target!)).toBe(true);
     }
-    // Docs and the editor shows the example doc in place.
-    expect((await Docs.findById(id(record.docs, 'docs-and-the-editor')))?.content).toContain(
-      `\n![](${id(record.docs, TRANSCLUDED)})\n`
-    );
   });
 
   it("keeps each doc's links to its own headings as written, each landing on a heading", async () => {
@@ -202,34 +161,22 @@ describe('seedOnboardingOnce on a new install', () => {
     }
   });
 
-  it('lists each Onboarding folder in source order, the Features index first, linking every guide', async () => {
-    for (const folder of ONBOARDING_FOLDERS) {
-      const listed = await Docs.listByContainer(id(record.folders, folder.key));
-      expect(listed.map((doc) => doc.title)).toEqual(
-        ONBOARDING_DOCS.filter((doc) => doc.folder === folder.key).map((doc) => doc.title)
-      );
-    }
-
-    const features = await Docs.listByContainer(id(record.folders, 'features'));
-    expect(features).toHaveLength(21);
-    expect(features[0]).toMatchObject({ id: id(record.docs, 'features-index'), title: 'Features' });
-    // The transcluded example comes last and is not a guide.
-    expect(features[features.length - 1]?.id).toBe(id(record.docs, TRANSCLUDED));
-    const index = features[0]!.content ?? '';
-    for (const guide of features.slice(1, -1)) expect(index).toContain(`](${guide.id})`);
-    expect(index).not.toContain(`](${id(record.docs, TRANSCLUDED)})`);
+  it('lists the Onboarding folder in source order with a single Features doc', async () => {
+    const listed = await Docs.listByContainer(id(record.folders, 'onboarding'));
+    expect(listed.map((doc) => doc.title)).toEqual(ONBOARDING_DOCS.map((doc) => doc.title));
+    expect(listed.filter((doc) => doc.title === 'Features')).toHaveLength(1);
   });
 
   it('records backlinks between the docs', async () => {
     const welcome = id(record.docs, 'welcome-to-snaglet');
-    const worksheet = id(record.docs, 'getting-started-worksheet');
+    const features = id(record.docs, 'features');
     // Link writes are fire-and-forget; give them a moment to land.
     let links = 0;
     for (let attempt = 0; attempt < 50 && links === 0; attempt += 1) {
       links = await count(
         `SELECT count(*) AS n FROM public.links
           WHERE source_id = $1 AND target_id = $2 AND relation = 'references'`,
-        [welcome, worksheet]
+        [welcome, features]
       );
       if (links === 0) await new Promise((resolve) => setTimeout(resolve, 100));
     }

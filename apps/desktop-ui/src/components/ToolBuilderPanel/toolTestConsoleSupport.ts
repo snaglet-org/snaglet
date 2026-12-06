@@ -73,7 +73,7 @@ export function explainNestedToolRefusal(text: string): string | null {
   if (!NESTED_REFUSAL_PATTERNS.some((pattern) => pattern.test(text))) return null;
   return (
     'Test runs act as the ghost system actor, so tool calls made through @snaglet/sdk ' +
-    '(snaglet.tools.execute, snaglet.tables.read) may only use table, thread_send, thread_read and ' +
+    '(snaglet.tools.execute, snaglet.tables.read) may only use table, thread (send and read) and ' +
     'database_query (plus tool search and get_current_datetime, which every allow list ' +
     'keeps). A saved tool runs the same way when a person runs it; when an agent calls it, ' +
     "it uses that agent's own tool access instead."

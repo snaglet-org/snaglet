@@ -1,10 +1,8 @@
 /**
- * container(op) — one tool for create_container / update_container. Each op
- * hands its handler exactly the input that alias validates, and a field that
- * belongs only to the other op is refused before any handler runs.
- * `container_id` / `container_path` keep their op-specific meanings (create:
- * the parent; update: the target). The permission block uses the real alias
- * registry: each alias id pins exactly one op.
+ * container(op) — each op hands its handler exactly the input it validates,
+ * and a field that belongs only to the other op is refused before any handler
+ * runs. `container_id` / `container_path` keep their op-specific meanings
+ * (create: the parent; update: the target).
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -24,7 +22,6 @@ jest.mock('@server/services/ToolService/handlers/containers/updateContainer', ()
 
 import containerTool from '@server/services/ToolService/tools/containers/container/tool';
 import definition from '@server/services/ToolService/tools/containers/container/definition';
-import { evaluateOpAccess, resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => containerTool(input, {}, undefined);
 
@@ -106,48 +103,6 @@ describe('container(op) dispatch', () => {
       new RegExp(`\`${field}\` belongs to op .*Nothing was changed`)
     );
     expect(calls).toEqual({});
-  });
-});
-
-describe('container access rules stay op-level (real alias registry)', () => {
-  const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-  const denyOnly = (entry: string) => ({ mode: 'deny_list', allowList: [], denyList: [entry] });
-  const verdict = (access: ReturnType<typeof allowOnly>, op: string) =>
-    evaluateOpAccess(access as never, 'container', op).decision;
-
-  it.each([
-    ['create_container', 'create'],
-    ['workspace_create_container', 'create'],
-    ['update_container', 'update'],
-    ['workspace_update_container', 'update'],
-  ])('%s pins container op %s (a conflicting op cannot be smuggled)', (oldId, op) => {
-    const resolution = resolveToolId(oldId);
-    expect(resolution.id).toBe('container');
-    expect(resolution.op).toBe(op);
-    const other = op === 'create' ? 'update' : 'create';
-    expect(transformToolAliasParams(resolution, { op: other }).op).toBe(op);
-  });
-
-  it('allow create_container refuses update', () => {
-    expect(verdict(allowOnly('create_container'), 'create')).toBe('allow');
-    expect(verdict(allowOnly('create_container'), 'update')).not.toBe('allow');
-  });
-
-  it('allow update_container refuses create', () => {
-    expect(verdict(allowOnly('update_container'), 'update')).toBe('allow');
-    expect(verdict(allowOnly('update_container'), 'create')).not.toBe('allow');
-  });
-
-  it('deny either leaves the other working', () => {
-    expect(verdict(denyOnly('create_container'), 'create')).toBe('deny');
-    expect(verdict(denyOnly('create_container'), 'update')).toBe('allow');
-    expect(verdict(denyOnly('update_container'), 'update')).toBe('deny');
-    expect(verdict(denyOnly('update_container'), 'create')).toBe('allow');
-  });
-
-  it('move/archive of containers stay on node', () => {
-    expect(resolveToolId('move_container')).toMatchObject({ id: 'node', op: 'move' });
-    expect(resolveToolId('archive_container')).toMatchObject({ id: 'node', op: 'archive' });
   });
 });
 

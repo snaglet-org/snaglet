@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { Containers, Projects, getDb } from '@snaglet/db';
 import { Files } from '@snaglet/db/tables/files';
-import { ensureWatchConfig, getFileSearchScope, reindexAll } from '@server/services/fileIndexing';
+import { writeIndexConfig, getFileSearchScope, reindexAll } from '@server/services/fileIndexing';
 import { searchLexicalWorkspace } from '@server/services/ToolService/handlers/search/workspaceSearch/lexical';
 import type { SearchableKind } from '@server/services/ToolService/handlers/search/workspaceSearch/types';
 
@@ -27,7 +27,11 @@ const tmpDirs: string[] = [];
 const containerIds: string[] = [];
 
 async function makeProject(name: string, folderPath: string) {
-  const container = await Containers.create({ name: `${name}-c`, category: 'project' });
+  const container = await Containers.create({
+    name: `${name}-c`,
+    category: 'project',
+    fileIndexingEnabled: true,
+  });
   containerIds.push(container.id);
   return Projects.create({ name, containerId: container.id, folderPath });
 }
@@ -71,8 +75,8 @@ describe('file indexing — single owner per folder tree', () => {
     const sub = path.join(root, 'apps', 'server');
     await mkdir(sub, { recursive: true });
     await writeFile(path.join(sub, 'walrussub'), 'walrus sub content');
-    await ensureWatchConfig(root); // gate on at the root
-    await ensureWatchConfig(sub); // gate on at the subfolder (so it's index-eligible)
+    await writeIndexConfig(root, { enabled: true }); // gate on at the root
+    await writeIndexConfig(sub, { enabled: true }); // gate on at the subfolder (so it's index-eligible)
 
     const rootProj = await makeProject('own-root', root);
     const subProj = await makeProject('own-sub', sub);
@@ -116,7 +120,7 @@ describe('file indexing — single owner per folder tree', () => {
     const shared = await mkdtemp(path.join(tmpdir(), 'snaglet-own-shared-'));
     tmpDirs.push(shared);
     await writeFile(path.join(shared, 'sharedfile'), 'shared content');
-    await ensureWatchConfig(shared);
+    await writeIndexConfig(shared, { enabled: true });
 
     const projA = await makeProject('own-shared-a', shared);
     const projB = await makeProject('own-shared-b', shared);

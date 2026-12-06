@@ -2,8 +2,7 @@
  * Link type-constraint matrix — must stay in sync with the SQL validator
  * `public.link_triple_is_valid`. The SQL validator is deliberately broader
  * than this matrix; keep the deltas in lockstep but do not chase
- * byte-equivalence. Kinds such as 'project', 'agent', 'block',
- * 'sketch', 'post' and 'discussion' appear in neither.
+ * byte-equivalence.
  *
  * Each entry maps a relation to the (source_type -> allowed target_types) set.
  * Anything not in the matrix is rejected.

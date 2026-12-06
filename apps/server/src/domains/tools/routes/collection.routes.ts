@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { asyncHandler } from '@server/middleware';
 import { sendOk, sendCreated } from '@server/utils/http';
+import { liveToolRows } from '@server/services/ToolService/lib/liveToolRows';
 import { Tools } from '@snaglet/db/tables/tools';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
 import { logger } from '@server/config/logger';
 import { mcpService } from '@server/services/McpService';
 import { mcpToolDefToToolRow } from '@server/services/McpService/mcpToolRow';
-import { canonicalToolRows } from '@server/services/ToolService/lib/canonicalToolRows';
 import { decorateToolRow } from './helpers';
 
 const router = Router();
@@ -21,16 +21,12 @@ const router = Router();
 // server's live tools, so agents' native + MCP tools appear in one grouped
 // list (MCP tools group under `integrations/<serverId>`, their availability is
 // per-server, never a persisted `enabled` flag).
-//
-// Every list is canonical: alias ids (`exec_command`, `get_node`) stay
-// callable, but the rows still stored under them are never offered (see
-// canonicalToolRows).
 router.get(
   '/',
   asyncHandler(async (req, res) => {
     const activeOnly = req.query.active === 'true';
     const includeMcp = req.query.includeMcp === 'true';
-    const persisted = canonicalToolRows(
+    const persisted = liveToolRows(
       activeOnly ? await Tools.listResolvable() : await Tools.listAll()
     );
     // Two read-time decorations per row: credential/provider availability, then

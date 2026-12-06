@@ -5,9 +5,10 @@ jest.mock('@server/services/subagents/helperInheritance', () => ({
 }));
 
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
-import type { AgentRow } from '@snaglet/db/tables/agents';
+import { Agents, type AgentRow } from '@snaglet/db/tables/agents';
 import {
   GHOST_TOOL_ACCESS,
+  evaluateAgentHeadlessToolCall,
   resolveAgentToolPolicy,
 } from '@server/services/ToolService/lib/agentToolPolicy';
 
@@ -40,5 +41,32 @@ describe('ghost tool policy', () => {
   it('leaves every other agent on its own row (null mode still reads as all)', async () => {
     const policy = await resolveAgentToolPolicy(row({ id: 'echo', toolAccessMode: null }));
     expect(policy.access.mode).toBe('all');
+  });
+
+  it('limits ghost to thread send and read', async () => {
+    const find = jest
+      .spyOn(Agents, 'findById')
+      .mockResolvedValue(row({ id: GHOST_AGENT_ID }) as never);
+    const thread = {
+      id: 'thread',
+      name: 'Thread',
+      type: 'builtin',
+      aliases: [],
+      parametersSchema: {},
+    } as never;
+    const call = (input: Record<string, unknown>) =>
+      evaluateAgentHeadlessToolCall(GHOST_AGENT_ID, thread, input, {
+        activeToolIds: new Set(['thread', 'table', 'database_query']),
+      });
+    try {
+      expect((await call({ op: 'send' })).decision).toBe('allow');
+      expect((await call({ op: 'read' })).decision).toBe('allow');
+      for (const op of ['create', 'update', 'delete', 'add_agents']) {
+        expect((await call({ op })).decision).toBe('deny');
+      }
+      expect((await call({})).decision).toBe('deny');
+    } finally {
+      find.mockRestore();
+    }
   });
 });

@@ -16,9 +16,18 @@
 import type { SnagletAgent } from '../AgentService';
 import type { SkillCatalogEntry } from '../skills/skillCatalog';
 import type { ResolvedAgentTool } from '../AgentToolResolver';
-import type { MentionContext } from '../PerceptionService';
 import type { ThreadRuntimeConfig, ThreadAgentRuntimeConfig } from '../ConfigResolverService';
 import type { SystemContentBlock } from '../ProviderChatService';
+
+/** Who the triggering message @mentioned, as one agent sees it. */
+export interface MentionContext {
+  /** Whether this agent was @mentioned */
+  isMentioned: boolean;
+  /** Names of all @mentioned agents */
+  mentionedAgentNames: string[];
+  /** True when no @mentions were found (open floor) */
+  isOpenFloor: boolean;
+}
 
 export type { SystemContentBlock };
 

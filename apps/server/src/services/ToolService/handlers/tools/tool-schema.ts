@@ -1,12 +1,10 @@
 import { Tools } from '@snaglet/db';
-import { resolveToolId, toSnakeCase } from '@snaglet/shared/utils';
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { mcpService } from '@server/services/McpService';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
 
 const tool: ToolHandler = async (input) => {
-  // `name` is canonical; `tool` is the get_tool_schema alias spelling.
-  const requested = input.name ?? input.tool;
+  const requested = input.name;
   const raw = requested ? String(requested).trim() : '';
   if (!raw) {
     return JSON.stringify({ error: "Missing required parameter: 'name' (tool id or name)" });
@@ -49,16 +47,6 @@ const tool: ToolHandler = async (input) => {
       [raw]
     );
     if (byName.length > 0) row = await Tools.findById(byName[0].id);
-  }
-
-  // Permanent catalog aliases apply only after the exact row, definition
-  // alias, and display name have all missed.
-  if (!row) {
-    const resolution = resolveToolId(toSnakeCase(raw));
-    if (resolution.removed) {
-      return JSON.stringify({ error: resolution.removed });
-    }
-    if (resolution.aliasedFrom) row = await Tools.findById(resolution.id);
   }
 
   if (!row) {

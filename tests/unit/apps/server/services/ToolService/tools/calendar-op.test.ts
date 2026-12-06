@@ -1,9 +1,8 @@
 /**
  * calendar(op) — dispatch, the CALENDAR_OP_FIELDS refusal (a field that
  * belongs only to another op, or to no op, is refused before any handler
- * runs), the calendar_read / calendar_write family aliases through the real
- * alias registry and op rules, and the definition's shape (standard tier,
- * only delete_event confirm-gated).
+ * runs), and the definition's shape (standard tier, only delete_event
+ * confirm-gated).
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -56,13 +55,7 @@ import calendarTool, {
   CALENDAR_OP_FIELDS,
 } from '@server/services/ToolService/tools/calendar/calendar/tool';
 import definition from '@server/services/ToolService/tools/calendar/calendar/definition';
-import {
-  CALENDAR_READ_OPS,
-  CALENDAR_WRITE_OPS,
-  evaluateOpAccess,
-  resolveToolId,
-  transformToolAliasParams,
-} from '@snaglet/shared/utils';
+import { CALENDAR_READ_OPS, CALENDAR_WRITE_OPS } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => calendarTool(input, {}, undefined);
 const schema = definition.parameters_schema as {
@@ -144,62 +137,11 @@ describe('calendar(op) dispatch', () => {
   });
 });
 
-describe('calendar_read / calendar_write family aliases (real alias registry)', () => {
-  const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-  const denyOnly = (entry: string) => ({ mode: 'deny_list', allowList: [], denyList: [entry] });
-  const verdict = (access: ReturnType<typeof allowOnly>, op: string) =>
-    evaluateOpAccess(access as never, 'calendar', op).decision;
-  const opVia = (alias: string, params: Record<string, unknown>) =>
-    transformToolAliasParams(resolveToolId(alias), params).op;
-
-  it('the two families split the op enum exactly', () => {
-    expect([...CALENDAR_READ_OPS, ...CALENDAR_WRITE_OPS].sort()).toEqual([...OPS].sort());
-    expect(definition.aliases).toEqual(['calendar_read', 'calendar_write']);
-  });
-
-  it('both resolve to calendar with their op family', () => {
-    expect(resolveToolId('calendar_read')).toMatchObject({
-      id: 'calendar',
-      ops: CALENDAR_READ_OPS,
-    });
-    expect(resolveToolId('calendar_write')).toMatchObject({
-      id: 'calendar',
-      ops: CALENDAR_WRITE_OPS,
-    });
-  });
-
-  it('a call through an alias keeps an op of its family and cannot be steered out of it', () => {
-    expect(opVia('calendar_read', {})).toBe('query');
-    expect(opVia('calendar_read', { op: 'list' })).toBe('list');
-    expect(opVia('calendar_read', { op: 'delete_event' })).not.toBe('delete_event');
-    expect(opVia('calendar_write', { op: 'update_event' })).toBe('update_event');
-    expect(opVia('calendar_write', {})).not.toMatch(/^(list|query|create_event)$/);
-    expect(opVia('calendar_write', { op: 'query' })).not.toBe('query');
-  });
-
-  it('an op steered out of its family fails at the tool’s op check', async () => {
-    const input = transformToolAliasParams(resolveToolId('calendar_read'), { op: 'delete_event' });
-    await expect(run(input)).rejects.toThrow('op is required');
-    expect(calls).toEqual([]);
-  });
-
-  it.each([
-    ['calendar_read', CALENDAR_READ_OPS],
-    ['calendar_write', CALENDAR_WRITE_OPS],
-  ])('%s: an allow grants only its family, a deny blocks only its family', (alias, family) => {
-    for (const op of OPS) {
-      const inFamily = (family as readonly string[]).includes(op);
-      expect(verdict(allowOnly(alias), op) === 'allow').toBe(inFamily);
-      expect(verdict(denyOnly(alias), op)).toBe(inFamily ? 'deny' : 'allow');
-    }
-  });
-
-  it('allow calendar (the canonical id) grants every op', () => {
-    for (const op of OPS) expect(verdict(allowOnly('calendar'), op)).toBe('allow');
-  });
-});
-
 describe('calendar definition', () => {
+  it('the read and write op families split the op enum exactly', () => {
+    expect([...CALENDAR_READ_OPS, ...CALENDAR_WRITE_OPS].sort()).toEqual([...OPS].sort());
+  });
+
   it('is a standard tool (found through search_tools), usable with or without an agent', () => {
     expect(definition.id).toBe('calendar');
     expect(definition.tier).toBe('standard');

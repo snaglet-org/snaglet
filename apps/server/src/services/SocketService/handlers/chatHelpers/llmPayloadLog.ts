@@ -119,7 +119,7 @@ function labelSystemBlock(
   isGroup: boolean,
   totalBuiltIn: number
 ): string {
-  // Built-in blocks (from PerceptionService) get positional labels
+  // Built-in blocks get positional labels
   if (idx < totalBuiltIn) {
     const labels = isGroup ? GROUP_BLOCK_LABELS : DIRECT_BLOCK_LABELS;
     return labels[idx] ?? `block ${idx}`;

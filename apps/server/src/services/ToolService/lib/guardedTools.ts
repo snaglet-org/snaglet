@@ -8,6 +8,9 @@
  * `destructive: true`. Both halves are DERIVED from their single sources of
  * truth (the shared rule grammar and each tool's definition.ts via the
  * registry) — there is deliberately no hand-maintained id list here to drift.
+ * Old ids among the guarded kinds (`exec_command`, `file_write`, ...) are left
+ * out: the flag under the tool's own id (`shell`, `file`) already covers the
+ * same calls, so a second copy under an old id would be redundant.
  *
  * NEW agents (UI create route, the create_agent tool, and default seeding —
  * all of which funnel through AgentService) start with a per-tool
@@ -16,7 +19,7 @@
  * destructive call. This is data written AT CREATION TIME only: existing agent
  * rows (null/absent overrides) resolve exactly as before, and the existing
  * AgentToolResolver / toolDispatch confirmation machinery consumes the
- * overrides unchanged — no migration, no new resolution surface.
+ * overrides unchanged — no new resolution surface.
  */
 
 import type { ToolOverride } from '@snaglet/shared/types';

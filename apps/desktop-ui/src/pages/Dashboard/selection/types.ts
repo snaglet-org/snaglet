@@ -96,12 +96,6 @@ export type DetailSelection =
       node?: Extract<LibraryTreeChild, { kind: 'image' }>;
     }
   /**
-   * A `sketch-…` id from a restored layout or a stale chip. There is no Sketch
-   * view: it carries only the id and renders through the generic
-   * unresolved-item pane.
-   */
-  | { kind: 'sketch'; sketch_id: string }
-  /**
    * The Calendar pane, one per window, opened from the activity bar. `view` is
    * the zoom and day shown: changing the zoom pushes a history entry, moving
    * between days only updates the current one. Absent until the pane reports
@@ -257,8 +251,6 @@ export function workspaceNodeId(selection: DetailSelection): string | null {
       return selection.thread_id;
     case 'container':
       return selection.container_id;
-    case 'sketch':
-      return selection.sketch_id;
     case 'image':
       return selection.image_id;
     default:
@@ -276,8 +268,6 @@ export function unresolvedWorkspaceNodeId(selection: DetailSelection): string | 
       return selection.node ? null : selection.thread_id;
     case 'container':
       return selection.node ? null : selection.container_id;
-    case 'sketch':
-      return selection.sketch_id;
     case 'image':
       return selection.node ? null : selection.image_id;
     default:
@@ -369,8 +359,6 @@ export function sidebarRevealTarget(
       return { view: 'library', id: selection.thread_id };
     case 'container':
       return { view: 'library', id: selection.container_id };
-    case 'sketch':
-      return { view: 'library', id: selection.sketch_id };
     case 'image':
       return { view: 'library', id: selection.image_id };
     case 'calendar':

@@ -22,6 +22,3 @@ same as "add custom model" in the Providers UI (`POST /api/models`).
   out keep their values, metadata you pass replaces the old metadata, and a
   model the user removed is restored.
 - Built-in local (runtime) and integration providers are rejected.
-
-Old tool names still work: `list_models` → list, `add_model` → add,
-`get_providers` / `get_provider_models` → list with that `operation`.

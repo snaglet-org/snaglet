@@ -25,11 +25,9 @@ Install Snaglet, connect a model, and say hello to your first agent.
    connected provider, and **Use for Patty and Clio** saves it on both. To give one its own
    model, open the agent's **Overview** tab, under **Model**.
 4. **Say hello to Patty.** This opens her Onboarding thread with the Welcome guide beside it.
-   Tell her what you want to build. If you’re unsure, she can ask a follow-up or offer the optional
-   **Getting Started Worksheet**. In a new workspace, Patty can fill in its five optional answers
-   as you talk. She leaves existing answers alone unless you correct them. Ask her to skip the
-   worksheet if you prefer. She stops updating it after onboarding; it stays available as a doc.
-   Patty drafts a plan in **Recommended setup** and builds only what you approve.
+   Tell her what you want to work on or ask for a quick tour. She keeps setup brief — proposing
+   a small concrete structure (a project, table, or specialist agent) and building only what you
+   approve.
 5. **Create a thread** from the Workspace **+** menu and add an agent to it.
 6. Optionally create a project and link a folder on your computer.
 
@@ -42,14 +40,14 @@ Setup for each provider is in [Providers](./providers.md).
 Snaglet opens **Home** with **Get started** beside it. The starter content is created once.
 Deleting it never brings it back.
 
-| What                          | Where                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| **Patty** and **Clio**        | Two starter agents: a librarian who helps you set up, and a planner                         |
-| **Onboarding** folder         | Short guides under **Docs & context**: Start here, Features, Reference, etc                 |
-| **My First Project (Sample)** | A sample project with three docs and its own task table                                     |
-| **Agents** folder             | A folder per starter agent: its design doc and Context Index, plus Patty's Onboarding Guide |
-| Four tables                   | **ideas**, **tasks** and **events** (empty), **reminders** (one example)                    |
-| Two threads                   | Patty's **Onboarding** and Clio's **Plan my week**, both empty                              |
+| What                          | Where                                                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Patty** and **Clio**        | Two starter agents: a librarian who helps you set up, and a planner                                                  |
+| **Onboarding** folder         | Concise guides under **Docs & context**: Welcome, Features, Using AI & Privacy, storage, shortcuts, and contributing |
+| **My First Project (Sample)** | A sample project with three docs and its own task table                                                              |
+| **Agents** folder             | A folder per starter agent: its design doc and Context Index, plus Patty's Onboarding Guide                          |
+| Four tables                   | **ideas**, **tasks** and **events** (empty), **reminders** (one example)                                             |
+| Two threads                   | Patty's **Onboarding** and Clio's **Plan my week**, both empty                                                       |
 
 Each agent's design doc holds its identity and its instructions (the system prompt). The agent's
 **Identity** and **System prompt** fields transclude those two sections, so editing the doc changes
@@ -78,7 +76,8 @@ notification says it is waiting for you, answer or approve there.
 **Overview** tab, then pick a provider and a model under **Model**. If no provider is connected,
 connect one in **Providers** first. Then send your message again.
 
-**Project files don't show up in search.** Check the project's folder path, that
+**Project files don't show up in search.** Choose **Enable background indexing** in the project’s
+**Properties**. Check the folder path, that
 `snaglet.config.json` in the folder has `"enabled": true`, and that background workers are on
 (**Workers** in the status bar). **Settings → Embeddings** shows indexing progress.
 

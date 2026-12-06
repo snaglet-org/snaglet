@@ -9,7 +9,7 @@ export function isTableReferenceKind(value: unknown): value is TableReferenceKin
   return TABLE_REFERENCE_KINDS.some((kind) => kind === value);
 }
 
-/** `doc` / `docs`, `Board post` / `Board posts`, … */
+/** `doc` / `docs`, `image` / `images`, … */
 export function tableReferenceKindName(kind: TableReferenceKind, plural = false): string {
   const names = TABLE_REFERENCE_KIND_NAMES[kind];
   return plural ? names.plural : names.singular;
@@ -21,8 +21,8 @@ export function tableReferenceKindArticle(kind: TableReferenceKind): string {
   return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
-/** Chip href schemes that may wrap a Snaglet item id (`project:container-…`, `page:<uuid>`). */
-const ITEM_SCHEMES = /^(?:page|doc|project|container|thread|image|post|agent):(.+)$/;
+/** Chip href schemes that may wrap a Snaglet item id (`project:container-…`, `doc:<uuid>`). */
+const ITEM_SCHEMES = /^(?:doc|project|container|thread|image|agent):(.+)$/;
 
 /** A chip: `[label](href)`, the label's brackets and backslashes escaped. */
 const CHIP = /\[((?:\\.|[^\]\\])*)\]\(([^()\s]+)\)/y;

@@ -19,7 +19,6 @@
  */
 
 import type { ToolDefinition } from '@server/services/ToolService/types';
-import { resolveToolId, type ResolvedToolId } from '@snaglet/shared/utils';
 
 export const MCP_TOOL_PREFIX = 'snaglet_';
 
@@ -34,7 +33,7 @@ export const CURATED_TOOL_IDS: readonly string[] = [
   'agent',
   // orchestration
   // thread(op): curated to send/read/create/update/add_agents via
-  // CURATED_TOOL_OPS (the alias id snaglet_thread_send resolves to op send).
+  // CURATED_TOOL_OPS.
   'thread',
   // model(op): curated to list only (no add).
   'model',
@@ -49,7 +48,7 @@ export const CURATED_TOOL_IDS: readonly string[] = [
   // write (create_image stays app-local)
   // container(op): curated to create/update via CURATED_TOOL_OPS. Project
   // folders and GitHub links are left out of EXTERNAL_OP_PARAMS, so the
-  // gateway refuses them under every name after alias resolution.
+  // gateway refuses them.
   'container',
   // table(op): read, write and schema via CURATED_TOOL_OPS; delete (entries)
   // is not curated, and the gateway runs only the schema ops in
@@ -133,9 +132,9 @@ export interface McpToolProjection {
 
 /**
  * Per-op curation for `tool(op)` tools. The curated tier is per-tool, so
- * curating `thread` must not silently expose `thread(op:'delete')`. A
- * canonical id listed here exposes only the listed ops, both via its own name
- * and via any old-id alias. Tools absent from this map are op-unrestricted.
+ * curating `thread` must not silently expose `thread(op:'delete')`. An id
+ * listed here exposes only the listed ops. Tools absent from this map are
+ * op-unrestricted.
  */
 export const CURATED_TOOL_OPS: Readonly<Record<string, readonly string[]>> = {
   // add_agents adds agents; remove_agents, leave and delete stay app-local.
@@ -580,8 +579,8 @@ function aliasGroups(def: Pick<ToolDefinition, 'param_aliases'>): string[][] {
 }
 
 /**
- * Older names a tool's own handler maps per op (not param_aliases, not an old
- * id's rename): accepted where the param they stand for is.
+ * Older names a tool's own handler maps per op (not param_aliases): accepted
+ * where the param they stand for is.
  * - container: container_id / container_path are the parent on create and
  *   the target on update.
  */
@@ -599,16 +598,14 @@ const EXTERNAL_LEGACY_PARAMS: Readonly<
  * fits: a param the op does not take externally (EXTERNAL_OP_PARAMS), a field
  * of an object param it does not take, or an enum value outside
  * EXTERNAL_ENUM_VALUES. `args` are the final execution args. A param may
- * arrive under another name for an allowed one: its param_aliases group, a
- * handler's legacy name (EXTERNAL_LEGACY_PARAMS), or a name an old tool id
- * renames (`renamedTo`, which the gateway reads off the alias's transform).
+ * arrive under another name for an allowed one: its param_aliases group or a
+ * handler's legacy name (EXTERNAL_LEGACY_PARAMS).
  */
 export function externalArgsError(
   def: Pick<ToolDefinition, 'id' | 'param_aliases'>,
   op: string | null,
   args: Record<string, unknown>,
-  mcpName: string,
-  renamedTo: (name: string) => readonly string[] = () => []
+  mcpName: string
 ): string | null {
   const where = op === null ? mcpName : `${mcpName} op ${op}`;
   const allowed = allowedParams(def.id, op);
@@ -623,7 +620,7 @@ export function externalArgsError(
     }
     for (const [name, value] of Object.entries(args)) {
       if (name === 'op' || value === undefined) continue;
-      if (!accepted.has(name) && !renamedTo(name).some((target) => accepted.has(target))) {
+      if (!accepted.has(name)) {
         const takes = allowed.top.size > 0 ? [...allowed.top].join(', ') : 'no parameters';
         return (
           `\`${name}\` is not a parameter of ${where} for MCP clients; it takes ${takes}. ` +
@@ -644,8 +641,6 @@ export function externalArgsError(
 
 export interface ExternalNameOptions {
   curatedIds?: readonly string[];
-  curatedOps?: Readonly<Record<string, readonly string[]>>;
-  resolve?: (id: string) => ResolvedToolId;
 }
 
 /** True when an external caller may run `op` of canonical `toolId`. */
@@ -666,42 +661,13 @@ export function toMcpToolName(toolId: string): string {
 
 /**
  * Boundary name -> internal id, or null when the name is not a valid external
- * name: wrong prefix, the bare id is not in the curated tier, or it is an old
- * id whose pinned op or params MCP clients cannot use.
+ * name: wrong prefix, or the bare id is not in the curated tier.
  */
 export function fromMcpToolName(mcpName: string, options: ExternalNameOptions = {}): string | null {
   const curatedIds = options.curatedIds ?? CURATED_TOOL_IDS;
   if (!mcpName.startsWith(MCP_TOOL_PREFIX)) return null;
   const bare = mcpName.slice(MCP_TOOL_PREFIX.length);
-  if (curatedIds.includes(bare)) return bare;
-  const resolution = (options.resolve ?? resolveToolId)(bare);
-  if (!curatedIds.includes(resolution.id)) return null;
-  // An alias id that pins an op is external only if that op is.
-  if (resolution.op && !isExternalOpAllowed(resolution.id, resolution.op, options.curatedOps)) {
-    return null;
-  }
-  // An alias id that maps to a family of ops is external only if one of them is.
-  if (
-    resolution.ops &&
-    !resolution.ops.some((op) => isExternalOpAllowed(resolution.id, op, options.curatedOps))
-  ) {
-    return null;
-  }
-  if (pinsOutsideShape(resolution)) return null;
-  return bare;
-}
-
-/**
- * True when an old id pins a param value outside the external shape, so no
- * call through it could succeed for an MCP client (update_identity pins scope
- * self, database_search pins kind database).
- */
-function pinsOutsideShape(resolution: ResolvedToolId): boolean {
-  const pins = Object.fromEntries(
-    Object.entries(resolution.pins ?? {}).filter(([name]) => name !== 'op')
-  );
-  if (Object.keys(pins).length === 0) return false;
-  return externalArgsError({ id: resolution.id }, resolution.op ?? null, pins, '') !== null;
+  return curatedIds.includes(bare) ? bare : null;
 }
 
 /**

@@ -4,7 +4,7 @@ const definition: BuiltinToolDefinition = {
   id: 'git_commit',
   name: 'Git Commit',
   description:
-    'Stage files and create a git commit in the current repository. **Destructive — cannot be undone without a revert commit.** Omitting `files` stages ALL tracked changes. Always verify staged state with `git_status` before committing.',
+    'Stage files and create a git commit in the current repository. **Destructive — cannot be undone without a revert commit.** Omitting `files` stages ALL tracked changes. Always verify staged state with `git` subcommand `status` before committing.',
   type: 'builtin',
   tier: 'standard',
   keywords: ['git', 'commit', 'save', 'version', 'push', 'stage', 'vcs'],

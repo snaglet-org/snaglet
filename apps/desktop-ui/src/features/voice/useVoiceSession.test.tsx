@@ -897,16 +897,6 @@ describe('useVoiceSession — Esc bail-out', () => {
 });
 
 describe('useVoiceSession — dictate/speak split', () => {
-  it('omits dictate/speak from session:start when the caller never passes them (back-compat wire shape)', () => {
-    const h = makeHarness();
-    const { result } = renderHook(() => useVoiceSession(THREAD, { deps: h.deps }));
-    act(() => result.current.start());
-    expect(wsHolder.send).toHaveBeenCalledWith({
-      type: 'voice:session:start',
-      payload: { threadId: THREAD, mode: 'ptt', requestId: expect.any(String) },
-    });
-  });
-
   it('carries explicit dictate/speak flags on session:start', () => {
     const h = makeHarness();
     const { result } = renderHook(() =>

@@ -2,14 +2,8 @@ import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
 
 /**
  * node(op): get, tree, move, rename, archive and restore for workspace nodes.
- * Old ids map to ops: get_node and verify_ids (get), workspace_tree (tree),
- * move, rename, archive_node (archive), restore_node (restore). move and
- * rename are separate ops so each old id pins exactly one op and access rules
- * stay op-level (allow: move never grants a rename).
  *
- * Schema is flat (like `thread`): each property says which op reads it. Old
- * ids are op-pinned aliases in toolAliases.ts and map their parameter names
- * (new_parent_id → parent_id, new_title → title, node_id → id, …).
+ * Schema is flat (like `thread`): each property says which op reads it.
  * No op is confirm-gated: archive is reversible for 30 days.
  */
 const definition: BuiltinToolDefinition = {
@@ -29,15 +23,6 @@ const definition: BuiltinToolDefinition = {
   type: 'builtin',
   tier: 'core',
   destructiveOps: [],
-  aliases: [
-    'get_node',
-    'verify_ids',
-    'workspace_tree',
-    'move',
-    'rename',
-    'archive_node',
-    'restore_node',
-  ],
   keywords: [
     'node',
     'get node',
@@ -131,8 +116,6 @@ const definition: BuiltinToolDefinition = {
     },
     allow_archived: { type: 'boolean', description: 'move/rename: allow an archived node.' },
   },
-  // Alias parameter names work on node itself (the old ids also map them in
-  // toolAliases.ts, including the op-specific container_id).
   param_aliases: {
     id: ['node_id'],
     parent_id: ['new_parent_id'],

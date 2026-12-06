@@ -1,6 +1,6 @@
 {
   "name": "@snaglet/db",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "license": "MIT",
   "description": "Type-safe SQL data layer for managed and external PostgreSQL",
@@ -11,7 +11,6 @@
     ".": "./index.ts",
     "./db": "./db.ts",
     "./Model": "./Model.ts",
-    "./View": "./View.ts",
     "./sql-utils": "./sql-utils.ts",
     "./tables/*": "./tables/*/index.ts",
     "./adapters": "./adapters/index.ts",

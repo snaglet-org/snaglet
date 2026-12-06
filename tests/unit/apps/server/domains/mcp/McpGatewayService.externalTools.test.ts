@@ -1,8 +1,7 @@
 /**
  * External MCP tools at the MCP boundary: the decided allow / deny of every op of
  * the newly exposed tools (table, calendar, automation, agent update) and the
- * doc unknown-op message, through the real tool definitions, alias registry
- * and curation map. A denied call never reaches the executor.
+ * doc unknown-op message, through the real tool definitions and curation map. A denied call never reaches the executor.
  */
 const getDefinitionMock = jest.fn();
 const executeMock = jest.fn();
@@ -88,7 +87,7 @@ beforeEach(() => {
 });
 
 describe('doc: an op the tool does not have is named as such', () => {
-  it('op read is not an op of snaglet_doc and lists the external ops (no alias to get)', async () => {
+  it('op read is not an op of snaglet_doc and lists the external ops', async () => {
     await expectDenied(
       'snaglet_doc',
       { op: 'read', id: 'doc-1' },
@@ -182,16 +181,11 @@ describe('table', () => {
     }
   );
 
-  it('denies delete (entries), by op and by its old name', async () => {
+  it('denies delete (entries)', async () => {
     await expectDenied(
       'snaglet_table',
       { op: 'delete', table: 'tasks', ids: ['e1'] },
       /^Denied: op `delete` of snaglet_table is not available to external MCP clients\.$/
-    );
-    await expectDenied(
-      'snaglet_table_delete',
-      { table: 'tasks', ids: ['e1'] },
-      /^Denied: snaglet_table_delete is not available to external MCP clients; it stays in the Snaglet app\./
     );
   });
 });
@@ -232,23 +226,12 @@ describe('agent update', () => {
     );
   });
 
-  it('denies scope self; update_identity (which pins it) is app-local', async () => {
+  it('denies scope self', async () => {
     await expectDenied(
       'snaglet_agent',
       { op: 'update', scope: 'self', name: 'x' },
       /^Denied: `scope` must be one of agent for MCP clients/
     );
-    // An old id that pins what MCP clients cannot use is named as app-local,
-    // not refused for a param the caller never sent.
-    for (const name of ['snaglet_update_identity', 'snaglet_self_inspect']) {
-      await expectDenied(
-        name,
-        { name: 'x' },
-        new RegExp(
-          `^Denied: ${name} is not available to external MCP clients; it stays in the Snaglet app\\.`
-        )
-      );
-    }
   });
 
   it.each(['archive', 'restore', 'activity'])('keeps %s denied', async (op) => {
@@ -317,16 +300,11 @@ describe('calendar', () => {
     await expectRuns('snaglet_calendar', { op });
   });
 
-  it('denies delete_event, by name and through calendar_write', async () => {
+  it('denies delete_event', async () => {
     await expectDenied(
       'snaglet_calendar',
       { op: 'delete_event', id: 'event-1', rev: '1' },
       /^Denied: op `delete_event` of snaglet_calendar is not available to external MCP clients\.$/
-    );
-    await expectDenied(
-      'snaglet_calendar_write',
-      { op: 'delete_event', id: 'event-1', rev: '1' },
-      /`delete_event` of snaglet_calendar_write is not available/
     );
   });
 });
@@ -422,22 +400,6 @@ describe('external tool edge cases', () => {
       before: ['15m'],
     });
     expect(findAutomation).not.toHaveBeenCalled();
-  });
-
-  it('a family alias names the op the caller sent and lists only its own ops', async () => {
-    const read = await call('snaglet_calendar_read', { op: 'delete_event', id: 'event-1' });
-    expect(text(read)).toBe(
-      '`delete_event` is not an op of snaglet_calendar_read; external ops: list, query, focus, dates, get_event, get_reminders.'
-    );
-    const write = await call('snaglet_calendar_write', {});
-    expect(text(write)).toBe(
-      'snaglet_calendar_write needs an op; external ops: create_calendar, create_event, update_event, restore_event, move_occurrence, complete_occurrence, skip_occurrence, set_reminders.'
-    );
-    for (const result of [read, write]) {
-      expect(result.isError).toBe(true);
-      expect(text(result)).not.toMatch(/__not_a/);
-    }
-    expect(executeMock).not.toHaveBeenCalled();
   });
 });
 

@@ -25,7 +25,7 @@ function row(
     key: 'row:f1:e1:2026-10-12',
     calendarId: 'c',
     title: 'Gym',
-    time: { kind: 'all_day', startDate: '2026-10-12', endDate: '2026-10-19' },
+    time: { kind: 'all_day', startDate: '2026-10-12', endDate: '2026-10-13' },
     status: 'upcoming',
     canMove: false,
     canResize: false,
@@ -43,7 +43,7 @@ function row(
           repeat: {
             occurrence: '2026-10-12',
             isCurrent: true,
-            summary: '3 times a week',
+            summary: 'Every week on Monday',
             ...repeat,
           },
         }

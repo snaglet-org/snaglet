@@ -414,7 +414,7 @@ Agents are not tree nodes, so they have their own event: `agent.updated`
 changed, `skills` for the agent's general skills, or `created` / `deleted`) and `updatedAt`, the
 agent row's revision after the write. It carries no field values: receivers refetch the agent.
 Every write that changes an agent sends it, whichever path made it: the agent pane, the
-`update_agent` tool, the tool assignment routes, an "Always allow" answer
+`agent` tool, the tool assignment routes, an "Always allow" answer
 (`services/agentToolAllowList.ts`), credential and MCP server changes, and skill assignments. A
 new agent write path must send it too. Use `emitAgentRowChanges` with the row read back after the
 write, so the revision is the new one; leave the revision out when the write does not bump
@@ -458,8 +458,8 @@ below apply to all three.
   relevance floor that needs reranker scores does not apply
   (`services/reranking/reorderByRerank.ts`).
 - Callers pass kinds, scope, time range and ordering as parameters. A few fixed parsers read the
-  query text: time phrases ("next month") in table-row search, a trailing `in "Project"` scope in
-  the palette, and a thread-recall trigger in the agent's semantic lane.
+  query text: time phrases ("next month") in table-row search and a trailing `in "Project"` scope
+  in the palette.
 - Table rows are searched by keyword across custom tables
   (`packages/db/tables/table_entries/entrySearch.ts`) and, for tables with it on, by meaning
   (`table_semantic_search`, `table_entry_embeddings`). It is on by default up to 10,000 rows

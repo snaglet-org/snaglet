@@ -17,7 +17,7 @@ import {
 import type { ThreadDeleteInputType } from '@server/services/ToolService/handlers/threads/threadDeleteInput';
 
 // threadDelete returns a plain object; stringify it here so the output is the
-// same JSON text the thread_delete alias has always returned.
+// same JSON text op delete has always returned.
 const remove: ToolHandler = async (input) =>
   JSON.stringify(await threadDelete(input as unknown as ThreadDeleteInputType));
 

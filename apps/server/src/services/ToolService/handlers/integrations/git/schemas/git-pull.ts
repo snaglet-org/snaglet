@@ -4,7 +4,7 @@ const definition: BuiltinToolDefinition = {
   id: 'git_pull',
   name: 'Git Pull',
   description:
-    'Fetch and integrate changes from a remote into the current branch. Supports merge or rebase strategies. **Verify the remote exists and you are on the correct local branch before pulling** — an unexpected merge can introduce conflicts or overwrite local work. Use `git_status` to confirm clean state before pulling.',
+    'Fetch and integrate changes from a remote into the current branch. Supports merge or rebase strategies. **Verify the remote exists and you are on the correct local branch before pulling** — an unexpected merge can introduce conflicts or overwrite local work. Use `git` subcommand `status` to confirm clean state before pulling.',
   type: 'builtin',
   tier: 'standard',
   keywords: ['git', 'pull', 'fetch', 'remote', 'rebase', 'vcs'],

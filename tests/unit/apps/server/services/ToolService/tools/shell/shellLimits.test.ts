@@ -88,16 +88,14 @@ describe('the tool.shell setting schema', () => {
   });
 });
 
-describe('executor guard for the shell family', () => {
+describe('executor guard for the shell tool', () => {
   it('sits above the 4 h ceiling, so the session lifetime is always the real limit', () => {
     expect(SHELL_CALL_GUARD_MS).toBeGreaterThan(SHELL_TIMEOUT_CEILING_MS);
   });
 
   it('ignores a shell call timeout_ms (a process lifetime, not a call duration)', () => {
-    for (const name of ['shell', 'exec_command', 'write_stdin', 'shell_exec']) {
-      expect(resolveToolTimeoutMs(name, {}, {})).toBe(SHELL_CALL_GUARD_MS);
-      expect(resolveToolTimeoutMs(name, { timeout_ms: 2 * HOUR }, {})).toBe(SHELL_CALL_GUARD_MS);
-    }
+    expect(resolveToolTimeoutMs('shell', {}, {})).toBe(SHELL_CALL_GUARD_MS);
+    expect(resolveToolTimeoutMs('shell', { timeout_ms: 2 * HOUR }, {})).toBe(SHELL_CALL_GUARD_MS);
     // An operator's per-tool setting still wins.
     expect(resolveToolTimeoutMs('shell', {}, { timeout_ms: 90_000 })).toBe(90_000);
     // Every other tool keeps the generic rules.

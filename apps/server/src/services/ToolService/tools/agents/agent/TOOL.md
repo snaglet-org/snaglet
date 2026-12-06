@@ -45,7 +45,3 @@ returns their full schemas as `unlisted_parameters`. The `activity` filters:
   default 2000; view `self_history`): the tool outputs and how much of each.
 - `all_threads` is accepted for older callers and changes nothing: pass
   `thread_id: null` to read every thread (the default is the current one).
-
-Old tool names still work and each one maps to exactly one op: `create_agent`
-→ create, `get_agent` → get, `update_agent` → update, `abort_agent_run` →
-abort, `agent_activity` → activity.

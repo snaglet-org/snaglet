@@ -34,29 +34,29 @@ const WIDGET_FAMILY: Seed[] = [
   {
     id: 'widget_get',
     name: 'Get Widget',
-    description: 'Read a widget by id: title, placement, the full editable state.',
+    description: 'Read a widget by id: name and current gadget settings.',
     keywords: ['widget', 'gadget', 'get', 'read', 'state', 'revision'],
     categoryPath: 'widgets',
   },
   {
-    id: 'widget_apply_operations',
-    name: 'Apply Widget Operations',
-    description: 'Edit a widget with optimistic concurrency: add, update or remove elements.',
+    id: 'widget_edit',
+    name: 'Edit Widget',
+    description: 'Edit the settings of an existing widget.',
     keywords: ['widget', 'gadget', 'edit', 'update', 'add', 'remove'],
     categoryPath: 'widgets',
   },
   {
     id: 'widget_create',
     name: 'Create Widget',
-    description: 'Create a new widget — an editable gadget stored as a workspace node.',
+    description: 'Create a widget with default gadget settings.',
     keywords: ['widget', 'gadget', 'create', 'new'],
     categoryPath: 'widgets',
   },
   {
-    id: 'widget_export_svg',
-    name: 'Export Widget as SVG',
-    description: 'Render a widget to standalone SVG and return the source.',
-    keywords: ['widget', 'gadget', 'export', 'svg', 'render'],
+    id: 'widget_export_json',
+    name: 'Export Widget as JSON',
+    description: 'Export the widget settings as JSON.',
+    keywords: ['widget', 'gadget', 'export', 'json', 'settings'],
     categoryPath: 'widgets',
   },
 ];
@@ -93,7 +93,7 @@ describe('rankToolCandidates', () => {
       // Same family, different verb → related, never a primary slot.
       const relatedIds = related.map((t) => t.id);
       expect(relatedIds).toContain('widget_get');
-      expect(relatedIds).toContain('widget_apply_operations');
+      expect(relatedIds).toContain('widget_edit');
       expect(primary.map((t) => t.id)).not.toContain('widget_get');
       // Provider tools with only incidental prose hits sit below the winner
       // by a margin no retrieval tie could close.
@@ -111,18 +111,18 @@ describe('rankToolCandidates', () => {
       expect(primary[0].reasons).toContain('verb:read');
     });
 
-    it('verb decides within the family: edit → widget_apply_operations', () => {
+    it('verb decides within the family: edit → widget_edit', () => {
       const { primary, related } = rankToolCandidates(
         pool(WIDGET_FAMILY),
-        'edit an existing widget add an element'
+        'edit an existing widget update its settings'
       );
-      expect(primary[0].id).toBe('widget_apply_operations');
+      expect(primary[0].id).toBe('widget_edit');
       expect(related.map((t) => t.id)).toContain('widget_create');
     });
 
-    it('verb decides within the family: export → widget_export_svg', () => {
-      const { primary } = rankToolCandidates(pool(WIDGET_FAMILY), 'export a widget to svg');
-      expect(primary[0].id).toBe('widget_export_svg');
+    it('verb decides within the family: export → widget_export_json', () => {
+      const { primary } = rankToolCandidates(pool(WIDGET_FAMILY), 'export a widget to json');
+      expect(primary[0].id).toBe('widget_export_json');
     });
   });
 

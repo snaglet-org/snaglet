@@ -521,13 +521,6 @@
   font-weight: 400;
 }
 
-// "was exec_command": the alias id the call was logged under.
-.toolNameWas {
-  margin-left: 6px;
-  color: var(--color-text-muted);
-  font-weight: 400;
-}
-
 // Pre-formatted block for tool input / output / error JSON. The outer
 // activity body owns vertical scrolling, so individual payloads render
 // at their natural height instead of creating nested scroll regions.

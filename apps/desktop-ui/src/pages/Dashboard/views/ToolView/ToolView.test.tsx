@@ -241,8 +241,8 @@ describe('ToolView act-as agent picker', () => {
     agentListMock.mockResolvedValue(sampleAgents);
     executeMock.mockResolvedValue({ success: true, output: 'ok', durationMs: 1 });
     const tool = makeTool({
-      id: 'my_activity',
-      name: 'my-activity',
+      id: 'orient',
+      name: 'orient',
       contextRequirement: 'agent-optional',
     });
     render(<ToolView tool={tool} />);
@@ -252,7 +252,7 @@ describe('ToolView act-as agent picker', () => {
     expect(run).not.toBeDisabled();
 
     await userEvent.setup().click(run);
-    expect(executeMock).toHaveBeenCalledWith('my_activity', {}, undefined);
+    expect(executeMock).toHaveBeenCalledWith('orient', {}, undefined);
   });
 });
 

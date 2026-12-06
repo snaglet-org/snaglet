@@ -10,11 +10,10 @@
  */
 
 import { toolCallHash, type MutationScope, type ToolCallClassification } from './toolCallTargeting';
-import { resolveToolId } from '@snaglet/shared/utils';
 
 /** Interactive tools that must always run — never suppressed (returning a
  * cached "answer" for an interactive prompt would break its semantics). */
-const EXCLUDED_TOOLS: ReadonlySet<string> = new Set(['ask', 'get_clarification']);
+const EXCLUDED_TOOLS: ReadonlySet<string> = new Set(['ask']);
 
 /** Number of prior identical executions after which we stop executing. Calls
  * #1 and #2 run (with #2 advised); #3 onward are suppressed. */
@@ -91,15 +90,14 @@ export function createRepeatCallGuard(): RepeatCallGuard {
   let pendingNudge = false;
 
   const trackable = (toolName: string, classification: ToolCallClassification): boolean =>
-    classification.role !== 'mutation' && !EXCLUDED_TOOLS.has(resolveToolId(toolName).id);
+    classification.role !== 'mutation' && !EXCLUDED_TOOLS.has(toolName);
 
   return {
     evaluate(toolName, input, classification) {
-      const canonicalToolName = resolveToolId(toolName).id;
       // Mutations + interactive tools always execute; never suppressed.
       if (!trackable(toolName, classification)) return { kind: 'execute' };
 
-      const key = toolCallHash(canonicalToolName, input);
+      const key = toolCallHash(toolName, input);
       const entry = map.get(key);
       const priorCount = entry?.count ?? 0;
       const callNumber = priorCount + 1;
@@ -127,7 +125,7 @@ export function createRepeatCallGuard(): RepeatCallGuard {
     },
 
     recordResult(toolName, input, resultText) {
-      const key = toolCallHash(resolveToolId(toolName).id, input);
+      const key = toolCallHash(toolName, input);
       const entry = map.get(key);
       // Only record for entries evaluate() is tracking; a missing entry means
       // the call was untracked (mutation/interactive) — nothing to cache.

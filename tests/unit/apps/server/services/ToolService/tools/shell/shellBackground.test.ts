@@ -236,12 +236,6 @@ describe('shell(op:run) background: true', () => {
     );
     expect(recorded.starts).toEqual([]);
   });
-
-  it('the legacy shell_exec contract refuses background', async () => {
-    await expect(
-      shellRun({ cmd: 'echo x', background: true, legacy_output: 'shell_exec' }, {}, ctx)
-    ).rejects.toThrow(/use shell op:"run" for background/);
-  });
 });
 
 describe('shell(op:run) foreground limits', () => {

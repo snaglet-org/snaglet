@@ -17,7 +17,7 @@ const tool: ToolHandler = async (input, _settings, context) => {
   // attributed to the user by the actor-context middleware. Pinned by
   // tests/unit/apps/server/services/tools/update-identity-tool.test.ts.
   if (contextAgentId && requestedAgentId && requestedAgentId !== contextAgentId) {
-    throw new Error('update_identity may only update the current agent');
+    throw new Error('agent op:update with scope "self" may only update the current agent');
   }
 
   const agent = await Agents.findById(agentId);

@@ -1,9 +1,7 @@
 import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
 
 /**
- * pane(op): layout and navigate. The old ids get_user_pane_layout (layout) and
- * navigate_user_pane (navigate) are op-pinned aliases in toolAliases.ts.
- * Neither op is destructive.
+ * pane(op): layout and navigate. Neither op is destructive.
  */
 const definition: BuiltinToolDefinition = {
   id: 'pane',
@@ -11,7 +9,6 @@ const definition: BuiltinToolDefinition = {
   type: 'builtin',
   tier: 'core',
   sort_order: 910,
-  aliases: ['get_user_pane_layout', 'navigate_user_pane'],
   description:
     "The user's split-pane UI. op layout: each pane's key, what it shows and its ratio, read live from the client; it is NOT in your context, so call it to see what the user is looking at. " +
     "op navigate: open a node in a pane. Default split keeps the user's chat visible; replace only a non-chat pane, or when asked.",

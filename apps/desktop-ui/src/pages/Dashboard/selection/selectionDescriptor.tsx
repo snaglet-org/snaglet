@@ -37,7 +37,6 @@ export type SelectionKind =
   | 'thread'
   | 'dm'
   | 'image'
-  | 'sketch'
   | 'calendar'
   | 'project'
   | 'profile'
@@ -300,15 +299,6 @@ function selectionDescriptor(
       icon: <BoxIcon />,
     };
   }
-  // There is no Sketch view; a stray `sketch-…` id renders through the
-  // unresolved-item pane, so it only needs a neutral descriptor.
-  if (selection.kind === 'sketch')
-    return {
-      kind: 'sketch',
-      id: selection.sketch_id,
-      title: 'Sketch',
-      icon: <DocIcon />,
-    };
   if (selection.kind === 'calendar') {
     return { kind: 'calendar', id: 'calendar', title: 'Calendar', icon: <CalendarIcon /> };
   }

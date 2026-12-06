@@ -235,20 +235,261 @@ export function toOpenAITools(tools: ToolRow[], opts?: { flattenSchemas?: boolea
 interface GeminiToolDeclaration {
   name: string;
   description: string;
-  parameters: Record<string, unknown>;
+  /** Omitted for a tool that takes no parameters. */
+  parameters?: Record<string, unknown>;
 }
 
 export interface GeminiTools {
   functionDeclarations: GeminiToolDeclaration[];
 }
 
+/**
+ * Every field of the Gemini API `Schema` message (v1beta), the type of
+ * `FunctionDeclaration.parameters`. It is a typed message, not free-form JSON
+ * Schema: any other key, at any depth, fails the whole request with
+ * `Unknown name "..." ... Cannot find field`.
+ *
+ * Source: https://ai.google.dev/api/caching#Schema and
+ * google/ai/generativelanguage/v1beta/content.proto in googleapis/googleapis.
+ */
+export const GEMINI_SCHEMA_FIELDS: ReadonlySet<string> = new Set([
+  'type',
+  'format',
+  'title',
+  'description',
+  'nullable',
+  'enum',
+  'items',
+  'maxItems',
+  'minItems',
+  'properties',
+  'required',
+  'minProperties',
+  'maxProperties',
+  'minimum',
+  'maximum',
+  'minLength',
+  'maxLength',
+  'pattern',
+  'example',
+  'anyOf',
+  'propertyOrdering',
+  'default',
+]);
+
+const GEMINI_TYPES = new Set(['string', 'number', 'integer', 'boolean', 'array', 'object', 'null']);
+
+/** Fields copied as they are when the value has the type the message declares. */
+const GEMINI_STRING_FIELDS = ['format', 'title', 'pattern'] as const;
+
+/** Count constraints (int64 in the message), each valid for one type only. */
+const GEMINI_COUNT_FIELDS: Record<string, readonly string[]> = {
+  string: ['minLength', 'maxLength'],
+  array: ['minItems', 'maxItems'],
+  object: ['minProperties', 'maxProperties'],
+};
+
+function isSchemaObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isObjectShaped(schema: Record<string, unknown>): boolean {
+  return schema.type === undefined
+    ? !('enum' in schema || 'const' in schema)
+    : schema.type === 'object';
+}
+
+/**
+ * Fold `allOf` branches and object-level `oneOf`/`anyOf` alternatives into
+ * `schema`, and return the value alternatives that are left for `anyOf`.
+ *
+ * Gemini has no `oneOf` or `allOf`. Alternatives of an object that only
+ * constrain its own properties (`anyOf: [{required:['patch']}, ...]`) cannot
+ * be said in Gemini's `anyOf`, which must stand alone in its schema, so they
+ * are merged the way `normalizeAnthropicInputSchema` merges them: every
+ * property is kept and only requirements shared by all branches stay.
+ */
+function mergeGeminiCombinators(source: Record<string, unknown>): {
+  schema: Record<string, unknown>;
+  alternatives: Record<string, unknown>[];
+} {
+  const schema: Record<string, unknown> = { ...source };
+  const properties = { ...schemaProperties(source) };
+  const required = new Set(requiredProperties(source));
+
+  const types = Array.isArray(source.type) ? source.type : [];
+  if (types.includes('null')) schema.nullable = true;
+  const realTypes = types.filter((type) => type !== 'null');
+  if (Array.isArray(source.type)) schema.type = realTypes.length === 1 ? realTypes[0] : undefined;
+
+  for (const branch of schemaObjects(source.allOf)) {
+    for (const [key, value] of Object.entries(branch)) {
+      if (key === 'properties' || key === 'required') continue;
+      if (schema[key] === undefined) schema[key] = value;
+    }
+    for (const [name, value] of Object.entries(schemaProperties(branch))) {
+      if (!(name in properties)) properties[name] = value;
+    }
+    for (const name of requiredProperties(branch)) required.add(name);
+  }
+
+  let alternatives = [
+    ...(realTypes.length > 1 ? realTypes.map((type) => ({ type })) : []),
+    ...schemaObjects(schema.oneOf),
+    ...schemaObjects(schema.anyOf),
+  ];
+  if (alternatives.some((branch) => branch.type === 'null')) schema.nullable = true;
+  alternatives = alternatives.filter((branch) => branch.type !== 'null');
+
+  const objectLevel =
+    (schema.type === 'object' || Object.keys(properties).length > 0) &&
+    alternatives.every(isObjectShaped);
+  if (objectLevel && alternatives.length > 0) {
+    const variantsByName = new Map<string, unknown[]>();
+    for (const branch of alternatives) {
+      for (const [name, value] of Object.entries(schemaProperties(branch))) {
+        variantsByName.set(name, [...(variantsByName.get(name) ?? []), value]);
+      }
+    }
+    for (const [name, variants] of variantsByName) {
+      if (!(name in properties)) properties[name] = mergeAlternativePropertySchemas(variants);
+    }
+    const shared = alternatives
+      .map((branch) => new Set(requiredProperties(branch)))
+      .reduce((common, branch) => new Set([...common].filter((name) => branch.has(name))));
+    for (const name of shared) required.add(name);
+    alternatives = [];
+  } else if (alternatives.length === 1) {
+    // `anyOf: [X, {type:'null'}]`, the usual optional-parameter shape: X itself.
+    for (const [key, value] of Object.entries(alternatives[0])) {
+      if (schema[key] === undefined) schema[key] = value;
+    }
+    alternatives = [];
+  }
+
+  if (Object.keys(properties).length > 0) schema.properties = properties;
+  schema.required = [...required];
+  return { schema, alternatives };
+}
+
+function inferGeminiType(schema: Record<string, unknown>, allowed: unknown[] | null): string {
+  if (typeof schema.type === 'string' && GEMINI_TYPES.has(schema.type)) return schema.type;
+  if (isSchemaObject(schema.properties)) return 'object';
+  if (schema.items !== undefined) return 'array';
+  const sample = allowed?.[0];
+  if (typeof sample === 'number' || typeof sample === 'boolean') return typeof sample;
+  // The message requires a type. A string is the loosest one a model can fill.
+  return 'string';
+}
+
+/**
+ * Rewrite a JSON Schema as a Gemini `Schema`: keep only GEMINI_SCHEMA_FIELDS
+ * at every depth, and convert what Gemini says differently.
+ *
+ * - `type: ['string','null']` becomes `type` plus `nullable`; several real
+ *   types become `anyOf`.
+ * - `oneOf` becomes `anyOf`; `allOf` and object-level alternatives are merged
+ *   (mergeGeminiCombinators). A schema with `anyOf` carries nothing else, so
+ *   its description moves into the branches.
+ * - Every schema gets a `type` (inferred, else string) and every array an
+ *   `items`: Gemini requires both.
+ * - `enum` stays on strings only (`const` becomes a one-value enum); for other
+ *   types the allowed values go into the description.
+ * - `required` and `propertyOrdering` keep only names still in `properties`.
+ *
+ * Returns a new object. The canonical schema is never mutated: discovery and
+ * runtime validation keep reading it (`additionalProperties: false`, ...).
+ */
+function toGeminiSchema(source: Record<string, unknown>): Record<string, unknown> {
+  const { schema, alternatives } = mergeGeminiCombinators(source);
+  const description = typeof schema.description === 'string' ? schema.description : undefined;
+
+  if (alternatives.length > 0) {
+    return {
+      anyOf: alternatives.map((branch) =>
+        toGeminiSchema({
+          ...branch,
+          description: branch.description ?? description,
+          ...(schema.nullable === true ? { nullable: true } : {}),
+        })
+      ),
+    };
+  }
+
+  const allowed =
+    'const' in schema ? [schema.const] : Array.isArray(schema.enum) ? schema.enum : null;
+  const type = inferGeminiType(schema, allowed);
+  const out: Record<string, unknown> = { type };
+
+  for (const key of GEMINI_STRING_FIELDS) {
+    if (typeof schema[key] === 'string') out[key] = schema[key];
+  }
+  if (schema.nullable === true) out.nullable = true;
+  for (const key of ['default', 'example']) {
+    if (schema[key] !== undefined) out[key] = schema[key];
+  }
+
+  let allowedNote = '';
+  if (allowed && type === 'string') {
+    const values = allowed.filter((value): value is string => typeof value === 'string' && !!value);
+    if (values.length > 0) out.enum = [...new Set(values)];
+  } else if (allowed && allowed.length > 0) {
+    allowedNote = `Allowed values: ${allowed.map((value) => JSON.stringify(value)).join(', ')}.`;
+  }
+  const fullDescription = [description, allowedNote].filter(Boolean).join(' ');
+  if (fullDescription) out.description = fullDescription;
+
+  if (type === 'number' || type === 'integer') {
+    for (const key of ['minimum', 'maximum']) {
+      if (typeof schema[key] === 'number' && Number.isFinite(schema[key])) out[key] = schema[key];
+    }
+  }
+  for (const key of GEMINI_COUNT_FIELDS[type] ?? []) {
+    const value = schema[key];
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) out[key] = value;
+  }
+
+  if (type === 'object') {
+    const properties: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(schemaProperties(schema))) {
+      if (isSchemaObject(value)) properties[name] = toGeminiSchema(value);
+    }
+    if (Object.keys(properties).length > 0) out.properties = properties;
+    for (const key of ['required', 'propertyOrdering']) {
+      const names = Array.isArray(schema[key]) ? schema[key] : [];
+      const kept = names.filter((name) => typeof name === 'string' && name in properties);
+      if (kept.length > 0) out[key] = [...new Set(kept)];
+    }
+  }
+
+  if (type === 'array') {
+    const items = Array.isArray(schema.items) ? schemaObjects(schema.items) : schema.items;
+    if (Array.isArray(items)) {
+      out.items = toGeminiSchema(items.length === 1 ? items[0] : { anyOf: items });
+    } else {
+      out.items = toGeminiSchema(isSchemaObject(items) ? items : {});
+    }
+  }
+
+  return out;
+}
+
+/**
+ * Gemini's native wire. Schemas go through `toGeminiSchema`, because Gemini
+ * rejects a request that carries any JSON Schema keyword outside its own
+ * Schema message. A tool with no parameters omits `parameters`: Gemini does
+ * not take an object type with no properties there.
+ */
 export function toGeminiTools(tools: ToolRow[]): GeminiTools {
   return {
-    functionDeclarations: tools.map((t) => ({
-      name: t.id,
-      description: t.description,
-      parameters: getToolParametersSchema(t),
-    })),
+    functionDeclarations: tools.map((t) => {
+      const parameters = toGeminiSchema({ type: 'object', ...getToolParametersSchema(t) });
+      return {
+        name: t.id,
+        description: t.description,
+        ...(parameters.type === 'object' && parameters.properties ? { parameters } : {}),
+      };
+    }),
   };
 }
 

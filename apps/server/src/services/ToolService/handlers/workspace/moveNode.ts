@@ -65,7 +65,7 @@ async function classifyId(id: string): Promise<ClassifyResult> {
   if (doc) return { kind: 'doc', node: doc as SourceNode };
   if (container) return { kind: 'container', node: container as SourceNode };
   if (thread) return { kind: 'thread', node: thread as SourceNode };
-  throw new Error(`workspace_move: node not found for id "${id}"`);
+  throw new Error(`node op:move: node not found for id "${id}"`);
 }
 
 /**
@@ -77,13 +77,13 @@ async function assertLiveDestination(parentId: string): Promise<void> {
   const parent = await Containers.findById(parentId);
   if (!parent) {
     throw new Error(
-      `workspace_move: destination "${parentId}" is not a container. Only containers can hold ` +
+      `node op:move: destination "${parentId}" is not a container. Only containers can hold ` +
         'other nodes; docs and threads cannot be parents.'
     );
   }
   if (isArchived(parent)) {
     throw new Error(
-      `workspace_move: destination container "${parentId}" is archived. Restore it first, or ` +
+      `node op:move: destination container "${parentId}" is archived. Restore it first, or ` +
         'choose a live container.'
     );
   }
@@ -102,7 +102,7 @@ async function assertProjectDestination(projectId: string): Promise<void> {
     ? `The nearest project above it is "${nearest}"; pass that as new_parent_id.`
     : 'No project encloses it; pass a project container id, or null to make the thread flat.';
   throw new Error(
-    `workspace_move: "${projectId}" is a ${target?.category ?? 'plain'} container, not a project — ` +
+    `node op:move: "${projectId}" is a ${target?.category ?? 'plain'} container, not a project — ` +
       `threads attach to a project, not to any other container. ${hint}`
   );
 }
@@ -112,21 +112,21 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
 
   // Validate target identification
   if (!input.id && !input.path) {
-    throw new Error('workspace_move: provide either `id` or `path`');
+    throw new Error('node op:move: provide either `id` or `path`');
   }
   if (input.id && input.path) {
-    throw new Error('workspace_move: pass either `id` or `path`, not both');
+    throw new Error('node op:move: pass either `id` or `path`, not both');
   }
 
   // Validate destination
   const hasParentId = input.new_parent_id !== undefined;
   const hasParentPath = typeof input.new_parent_path === 'string';
   if (hasParentId && hasParentPath) {
-    throw new Error('workspace_move: pass either `new_parent_id` or `new_parent_path`, not both');
+    throw new Error('node op:move: pass either `new_parent_id` or `new_parent_path`, not both');
   }
   if (!hasParentId && !hasParentPath && input.sort_order === undefined) {
     throw new Error(
-      'workspace_move: provide at least one of `new_parent_id`, `new_parent_path`, or `sort_order`'
+      'node op:move: provide at least one of `new_parent_id`, `new_parent_path`, or `sort_order`'
     );
   }
 
@@ -135,7 +135,7 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
     input.sort_order !== undefined &&
     (typeof input.sort_order !== 'number' || !Number.isFinite(input.sort_order))
   ) {
-    throw new Error('workspace_move: `sort_order` must be a finite number when provided');
+    throw new Error('node op:move: `sort_order` must be a finite number when provided');
   }
 
   // Resolve the node
@@ -166,13 +166,13 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
   if (!sourceNode) {
     if (kind === 'doc') {
       sourceNode = (await Docs.findById(nodeId)) as SourceNode | null;
-      if (!sourceNode) throw new Error(`workspace_move: doc not found: ${nodeId}`);
+      if (!sourceNode) throw new Error(`node op:move: doc not found: ${nodeId}`);
     } else if (kind === 'thread') {
       sourceNode = (await Threads.findById(nodeId)) as SourceNode | null;
-      if (!sourceNode) throw new Error(`workspace_move: thread not found: ${nodeId}`);
+      if (!sourceNode) throw new Error(`node op:move: thread not found: ${nodeId}`);
     } else {
       sourceNode = (await Containers.findById(nodeId)) as SourceNode | null;
-      if (!sourceNode) throw new Error(`workspace_move: container not found: ${nodeId}`);
+      if (!sourceNode) throw new Error(`node op:move: container not found: ${nodeId}`);
     }
   }
 
@@ -189,7 +189,7 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
     } else {
       const resolved = await resolveContainerByPath(p);
       if (!resolved) {
-        throw new Error(`workspace_move: destination container not found at path "${p}"`);
+        throw new Error(`node op:move: destination container not found at path "${p}"`);
       }
       newParentId = resolved;
     }
@@ -225,7 +225,7 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
     // Previous parent, captured ahead of the move for the doc:move lifecycle hook.
     const oldContainerId = sourceNode.containerId ?? null;
     const moved = await Docs.moveTo(nodeId, newParentId, input.sort_order, movedBy);
-    if (!moved) throw new Error(`workspace_move: doc not found: ${nodeId}`);
+    if (!moved) throw new Error(`node op:move: doc not found: ${nodeId}`);
     titleField = moved.title;
     sortOrder = moved.sortOrder;
     updatedAt = moved.updatedAt;
@@ -246,7 +246,7 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
       projectId: newParentId,
       ...(input.sort_order !== undefined ? { sortOrder: input.sort_order } : {}),
     });
-    if (!moved) throw new Error(`workspace_move: thread not found: ${nodeId}`);
+    if (!moved) throw new Error(`node op:move: thread not found: ${nodeId}`);
     titleField = moved.title ?? '';
     sortOrder = moved.sortOrder;
     updatedAt = moved.updatedAt ?? moved.createdAt;
@@ -263,7 +263,7 @@ const handler: ToolHandler = async (rawInput, _settings, context) => {
   } else {
     const oldParentId = sourceNode.parentId ?? null;
     const moved = await Containers.moveTo(nodeId, newParentId, input.sort_order, movedBy);
-    if (!moved) throw new Error(`workspace_move: container not found: ${nodeId}`);
+    if (!moved) throw new Error(`node op:move: container not found: ${nodeId}`);
     titleField = moved.name;
     sortOrder = moved.sortOrder;
     updatedAt = moved.updatedAt;

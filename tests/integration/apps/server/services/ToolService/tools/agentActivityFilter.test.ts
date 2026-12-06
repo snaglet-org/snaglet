@@ -2,8 +2,8 @@
  * agent_activity filters against the real activity log.
  *
  * Filters run in SQL before LIMIT, so a matching row past the first `limit`
- * entries is still found; the `tool` filter matches canonical and legacy
- * stored names; self_history honors run_id; an empty filtered result carries
+ * entries is still found; the `tool` filter matches the logged name;
+ * self_history honors run_id; an empty filtered result carries
  * a one-line hint.
  */
 
@@ -74,21 +74,21 @@ describe('agent_activity row filters (real DB)', () => {
         startedAt: new Date(BASE_TIME + offset * 1000).toISOString(),
       });
     }
-    // Run A: 40 unrelated calls, then one legacy-named thread_send at the very end.
+    // Run A: 40 unrelated calls, then one thread call at the very end.
     for (let i = 0; i < 40; i += 1) await log(RUN_A, 'shell', 'tool_call');
-    await log(RUN_A, 'thread_send', 'tool_call');
-    // Run B (more recent): a legacy exec_command row, a canonical shell row, a thought.
+    await log(RUN_A, 'thread', 'tool_call');
+    // Run B (more recent): a file row, a shell row, a thought.
     seq = 100;
-    await log(RUN_B, 'exec_command', 'tool_call');
+    await log(RUN_B, 'file', 'tool_call');
     await log(RUN_B, 'shell', 'tool_call');
     await log(RUN_B, null, 'thinking');
   });
   afterAll(cleanup);
 
   it('self_history + run_id + tool finds a row past the default limit', async () => {
-    const out = await call({ view: 'self_history', run_id: RUN_A, tool: 'thread_send' });
+    const out = await call({ view: 'self_history', run_id: RUN_A, tool: 'thread' });
     expect(out.total_entries).toBe(1);
-    expect(out.entries[0]).toMatchObject({ run_id: RUN_A, tool: 'thread_send' });
+    expect(out.entries[0]).toMatchObject({ run_id: RUN_A, tool: 'thread' });
     expect(out.hint).toBeUndefined();
   });
 
@@ -98,18 +98,13 @@ describe('agent_activity row filters (real DB)', () => {
     expect(new Set(out.entries.map((e: { run_id: string }) => e.run_id))).toEqual(new Set([RUN_A]));
   });
 
-  it('tool filter matches the canonical id and legacy stored names both ways', async () => {
-    const byCanonical = await call({ view: 'self_history', run_id: RUN_B, tool: 'shell' });
-    expect(byCanonical.entries.map((e: { tool: string }) => e.tool).sort()).toEqual([
-      'exec_command',
-      'shell',
-    ]);
-    const byLegacy = await call({ view: 'self_history', run_id: RUN_B, tool: 'exec_command' });
-    expect(byLegacy.total_entries).toBe(2);
+  it('tool filter matches the logged name only', async () => {
+    const out = await call({ view: 'self_history', run_id: RUN_B, tool: 'shell' });
+    expect(out.entries.map((e: { tool: string }) => e.tool)).toEqual(['shell']);
   });
 
   it('last_n_runs picks the runs that match, not just the newest', async () => {
-    const out = await call({ view: 'self_history', last_n_runs: 1, tool: 'thread_send' });
+    const out = await call({ view: 'self_history', last_n_runs: 1, tool: 'thread' });
     expect(out.total_entries).toBe(1);
     expect(out.entries[0].run_id).toBe(RUN_A);
   });
@@ -121,7 +116,7 @@ describe('agent_activity row filters (real DB)', () => {
   });
 
   it('an empty filtered result returns a one-line hint', async () => {
-    const out = await call({ view: 'self_history', run_id: RUN_A, action_type: 'thread_send' });
+    const out = await call({ view: 'self_history', run_id: RUN_A, action_type: 'thread' });
     expect(out.total_entries).toBe(0);
     expect(out.hint).toBe(
       'No entries matched. action_type is tool_call|thinking; filter by tool name with tool.'

@@ -7,4 +7,3 @@ export type {
   UpdateMemoryInput,
   MemorySearchResult,
 } from './MemoryModel';
-export { MemoryView, memoryView } from './MemoryView';

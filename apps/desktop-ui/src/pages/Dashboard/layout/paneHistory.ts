@@ -35,8 +35,6 @@ function selectionsEqual(a: DetailSelection, b: DetailSelection): boolean {
       return b.kind === 'container' && a.container_id === b.container_id;
     case 'image':
       return b.kind === 'image' && a.image_id === b.image_id;
-    case 'sketch':
-      return b.kind === 'sketch' && a.sketch_id === b.sketch_id;
     case 'file':
       return b.kind === 'file' && a.node.id === b.node.id;
     case 'tool':

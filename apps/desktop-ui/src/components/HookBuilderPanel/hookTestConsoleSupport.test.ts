@@ -27,8 +27,8 @@ describe('extractNodeIds', () => {
     expect(extractNodeIds('thread-3333333333333-c3xzyhggz')).toEqual([
       'thread-3333333333333-c3xzyhggz',
     ]);
-    // `page:` scheme bodies are bare UUIDs, so the DB id is the body itself.
-    expect(extractNodeIds('[Old page](page:0a1b2c3d-1111-4222-8333-444455556666)')).toEqual([
+    // `doc:` scheme bodies are bare UUIDs, so the DB id is the body itself.
+    expect(extractNodeIds('[Doc](doc:0a1b2c3d-1111-4222-8333-444455556666)')).toEqual([
       '0a1b2c3d-1111-4222-8333-444455556666',
     ]);
   });

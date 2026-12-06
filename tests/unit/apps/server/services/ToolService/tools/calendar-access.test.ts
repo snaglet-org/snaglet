@@ -177,28 +177,11 @@ describe('calendarCaller table access', () => {
   it.each([
     ['all tools', agent('all'), { read: true, write: true }],
     ['deny table', agent('deny_list', { deny: ['table'] }), { read: false, write: false }],
-    // A bare deny naming one of table's definition names (its alias ids) blocks
-    // the whole table tool, in chat and headless alike, so its rows too.
-    [
-      'deny table_read',
-      agent('deny_list', { deny: ['table_read'] }),
-      { read: false, write: false },
-    ],
-    [
-      'deny table_write',
-      agent('deny_list', { deny: ['table_write'] }),
-      { read: false, write: false },
-    ],
     ['deny another tool', agent('deny_list', { deny: ['shell'] }), { read: true, write: true }],
     [
       'an allow list without table',
       agent('allow_list', { allow: ['calendar'] }),
       { read: false, write: false },
-    ],
-    [
-      'allow table_read only',
-      agent('allow_list', { allow: ['calendar', 'table_read'] }),
-      { read: true, write: false },
     ],
     [
       'allow table',
@@ -211,11 +194,11 @@ describe('calendarCaller table access', () => {
   });
 
   it('a deny names its rule in the reason', async () => {
-    findAgent.mockResolvedValue(agent('deny_list', { deny: ['table_read'] }));
+    findAgent.mockResolvedValue(agent('deny_list', { deny: ['table'] }));
     const verdict = await calendarCaller({ agentId: AGENT }).tableAccess('read');
     expect(verdict).toMatchObject({
       allowed: false,
-      reason: expect.stringContaining('table_read'),
+      reason: expect.stringContaining('rule `table`'),
     });
   });
 
@@ -241,17 +224,19 @@ describe('calendarCaller table access', () => {
 
 describe('assertTableAccess', () => {
   it('is a 403 that says nothing changed', async () => {
-    findAgent.mockResolvedValue(agent('allow_list', { allow: ['calendar', 'table_read'] }));
-    const caller = calendarCaller({ agentId: AGENT });
+    findAgent.mockResolvedValue(agent('allow_list', { allow: ['calendar'] }));
     await expect(
-      assertTableAccess(caller, 'write', 'Skipping an occurrence')
+      assertTableAccess(calendarCaller({ agentId: AGENT }), 'write', 'Skipping an occurrence')
     ).rejects.toMatchObject({
       statusCode: 403,
       message: expect.stringMatching(
         /^Skipping an occurrence needs table write access.*Nothing was changed\.$/
       ),
     });
-    await expect(assertTableAccess(caller, 'read', 'Reading')).resolves.toBeUndefined();
+    findAgent.mockResolvedValue(agent('allow_list', { allow: ['calendar', 'table'] }));
+    await expect(
+      assertTableAccess(calendarCaller({ agentId: AGENT }), 'read', 'Reading')
+    ).resolves.toBeUndefined();
   });
 });
 

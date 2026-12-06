@@ -4,7 +4,7 @@ Snaglet is a free desktop app where docs, threads, summaries, projects and datab
 
 [Download for macOS](https://snaglet.com) · macOS 14+ on Apple Silicon · [MIT license](LICENSE)
 
-![Snaglet on first launch: the Workspace sidebar, the Onboarding thread with Patty, and Home](docs/images/first-launch.png)
+![Snaglet](docs/images/demo.webp)
 
 _Local storage does not mean every interaction stays offline: hosted models and external tools
 receive the information sent to them. See [Network access](SECURITY.md#network-access)._

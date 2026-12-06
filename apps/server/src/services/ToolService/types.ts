@@ -83,7 +83,7 @@ export interface ToolHandlerContext {
    * Ask the user interactive clarifying questions and BLOCK the run until they
    * answer (or it times out). Injected by the socket dispatch layer during a
    * live turn; absent for headless (non-socket) runs (no user to answer). Only
-   * the in-process `get_clarification` builtin uses this.
+   * the in-process `ask` builtin uses this.
    */
   requestClarification?: (request: ClarificationRequest) => Promise<ClarificationResult>;
   /**

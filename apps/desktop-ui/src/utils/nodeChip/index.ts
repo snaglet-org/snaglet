@@ -23,7 +23,7 @@ export {
   type NodeChipData,
 } from './payload';
 
-export { fallbackTitleForKind, isRetiredKind } from './kinds';
+export { fallbackTitleForKind } from './kinds';
 export { acceptDroppedChips } from './chipDrop';
 
 export { nodeTitle } from './title';

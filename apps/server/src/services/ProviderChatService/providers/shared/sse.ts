@@ -12,7 +12,10 @@ async function* readSSEDataEvents(
     const { done, value } = await reader.read();
     if (done) break;
     onActivity?.();
-    buffer += decoder.decode(value, { stream: true });
+    // SSE allows CRLF line endings (Gemini uses them). Normalize to LF so the
+    // blank-line split below finds event boundaries. A lone trailing CR waits
+    // in the buffer for its LF in the next read.
+    buffer = (buffer + decoder.decode(value, { stream: true })).replace(/\r\n/g, '\n');
 
     let idx: number;
     while ((idx = buffer.indexOf('\n\n')) !== -1) {

@@ -135,12 +135,6 @@ export interface ThreadMessage {
    */
   wakeDelta?: string | null;
   /**
-   * Per-agent opening-message context packs (agentId → rendered pack text)
-   * from the message's metadata, written once by the retrieval pipeline and
-   * rendered as the "injected context" disclosure on the user bubble.
-   */
-  contextPacks?: Record<string, string> | null;
-  /**
    * Set on a subagent helper's result row in its parent thread (a
    * `thread_event` whose metadata.event_kind is `subagent_finished`). Read
    * from the row's metadata on reload and from the broadcast's `subagent`
@@ -176,7 +170,6 @@ interface ThreadMessageRunError {
 }
 
 type ActivityActionType =
-  | 'create_post'
   | 'comment'
   | 'message_reply'
   | 'skip'

@@ -46,13 +46,7 @@ export const KIND_GLYPH: Record<SearchRenderKind, string> = {
   thread: '💬',
 };
 
-/**
- * Map a `WorkspaceNodeKind` to the `LinkNodeType` scheme used by
- * `linkForm()`. For prefixed ids (`doc-…`) the scheme is irrelevant since
- * `linkForm` emits the bare `[Title](doc-id)` form; it only matters for
- * bare-UUID ids (still present in older content), which use `page:` as their
- * scheme.
- */
+/** Scheme used when a search result has a bare UUID. */
 export const KIND_TO_LINK_SCHEME = {
   container: 'container',
   doc: 'doc',

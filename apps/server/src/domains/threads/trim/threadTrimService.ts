@@ -497,21 +497,12 @@ async function executeTrim(
   }
 
   // 1b. persisted compactions. A compaction summarizes turns up to a cut; once any history is
-  //     removed it may describe turns that are gone, and a kept record would also keep hiding
-  //     the units before its cut. Dropping them makes replay use the retained history in full,
-  //     and the next fold summarizes what is still there. Joined through runs, so before step 2.
+  //     removed it may describe turns that are gone, and a kept cut would also keep hiding the
+  //     units before it. Clearing the column makes replay use the retained history in full, and
+  //     the next fold summarizes what is still there. The text stays as an ordinary summary. Its
+  //     coverage is zeroed with the column: it counts replay units, not messages, so it must not
+  //     feed the digest's watermark as a message count.
   if (removedMessageIds.length > 0) {
-    await tx.query(
-      `DELETE FROM public.agent_activity_log a
-        USING public.runs r
-        WHERE r.id = a.run_id
-          AND r.thread_id = $1
-          AND a.tool = 'compaction_summary'`,
-      [threadId]
-    );
-    // The same for a fold saved as a thread summary: its text stays as an ordinary summary, but
-    // replay stops applying it as a cut. Its coverage is zeroed with the column: it counts
-    // replay units, not messages, so it must not feed the digest's watermark as a message count.
     await tx.query(
       `UPDATE public.thread_summaries
           SET compaction = NULL, messages_covered = 0, last_message_id = NULL
@@ -539,11 +530,11 @@ async function executeTrim(
     summariesDeleted = res.rowCount ?? 0;
   }
 
-  // 4. Coverage repair on kept summaries. `messages_covered` is the watermark
-  // SummaryService.shouldSummarize subtracts from the live message count; left
-  // as is it would exceed that count and freeze summarization. Zero plus a NULL
-  // anchor means "covers none of the remaining messages", so the next pass folds
-  // the whole retained transcript into the existing summary. `version` and
+  // 4. Coverage repair on kept summaries. `messages_covered` and
+  // `last_message_id` are where SummaryService.generateSummary resumes; left as
+  // is they would count and point at deleted messages. Zero plus a NULL anchor
+  // means "covers none of the remaining messages", so the next Compact reads
+  // the whole retained transcript and appends to the existing summary. `version` and
   // `is_current` stay: clearing `is_current` would hide the memory from prompts.
   let summariesRepaired = 0;
   if (repairedSummaryIds.length > 0) {

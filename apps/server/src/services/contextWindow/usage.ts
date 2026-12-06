@@ -31,6 +31,7 @@ import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { logger } from '@server/config/logger';
 import { resolveContextBudget } from './budget';
 import { compressMessages } from './compression';
+import { calibrateBudget, recallEstimateRatio } from './estimateCalibration';
 
 /**
  * Snapshot of how much of an agent's context window is currently consumed by
@@ -75,8 +76,8 @@ interface ThreadContextUsage {
   };
   percent: number;
   percentOfUsable: number;
-  /** Estimation method, surfaced so the UI can show "~" if it's character-based. */
-  source: 'character-estimate';
+  /** `provider-calibrated` once a reply's token count has corrected the estimate. */
+  source: 'character-estimate' | 'provider-calibrated';
   /**
    * Most recent per-agent compaction for this thread. Null when the agent has
    * never been compacted on this thread. Powers the "Last compacted vN · Xm ago"
@@ -231,11 +232,11 @@ export async function estimateThreadUsage(
   const replay = await buildReplayPayload(threadId, agentId, budget);
   const providerMessages = replay.messages as ProviderMessage[];
 
-  const rawMessageTokens = estimateSessionTokens(
-    providerMessages,
-    undefined,
-    budget.provider,
-    budget.modelId
+  const estimateRatio = recallEstimateRatio(threadId, budget);
+  const toProviderTokens = (estimated: number): number =>
+    estimateRatio === null ? estimated : Math.round(estimated / estimateRatio);
+  const rawMessageTokens = toProviderTokens(
+    estimateSessionTokens(providerMessages, undefined, budget.provider, budget.modelId)
   );
 
   // Apply the same compression runAgentTurn applies. Without this, the UI
@@ -256,22 +257,21 @@ export async function estimateThreadUsage(
   }
   const compressionResult = compressMessages(
     providerMessages,
-    budget,
+    calibrateBudget(budget, estimateRatio),
     systemPrompt,
     threadSummaryText,
     options?.applySummaryUnconditionally,
     undefined,
     true // quiet: read-only estimation mirror — don't log as a live compaction
   );
-  const messageTokens = estimateSessionTokens(
-    compressionResult.messages,
-    undefined,
-    budget.provider,
-    budget.modelId
+  const messageTokens = toProviderTokens(
+    estimateSessionTokens(compressionResult.messages, undefined, budget.provider, budget.modelId)
   );
+  const systemPromptTokens = toProviderTokens(budget.systemPromptTokens);
+  const toolCatalogTokens = toProviderTokens(budget.toolCatalogTokens);
 
   // The reported total is the sum of the reported parts, by construction.
-  const overheadTokens = budget.systemPromptTokens + budget.toolCatalogTokens;
+  const overheadTokens = systemPromptTokens + toolCatalogTokens;
   const effectiveTokens = overheadTokens + messageTokens;
   const rawTokens = overheadTokens + rawMessageTokens;
 
@@ -315,8 +315,8 @@ export async function estimateThreadUsage(
         messagesCounted: providerMessages.length,
         messageTokens,
         systemPromptChars: systemPrompt.length,
-        systemPromptTokens: budget.systemPromptTokens,
-        toolCatalogTokens: budget.toolCatalogTokens,
+        systemPromptTokens,
+        toolCatalogTokens,
         toolCount: toolRows.length,
         threadSummaryUsed: threadSummaryText !== null,
       },
@@ -329,7 +329,7 @@ export async function estimateThreadUsage(
       },
       percent,
       percentOfUsable,
-      source: 'character-estimate',
+      source: estimateRatio === null ? 'character-estimate' : 'provider-calibrated',
       latestSummary,
     },
   };

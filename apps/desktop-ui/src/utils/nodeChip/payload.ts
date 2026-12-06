@@ -18,10 +18,6 @@ export type ChipKind =
   | 'file'
   | 'folder'
   | 'image'
-  // Kinds with no feature behind them. Saved content can still hold
-  // `sketch-…` / `post-…` ids; these render as unavailable pills, not raw text.
-  | 'sketch'
-  | 'post'
   // Execution history, not a workspace node: there is no `run` member in
   // `public.node_type`, so a run chip is a drag/insert payload only — it never
   // resolves to a `public.nodes` row and never forms a `links` edge.
@@ -50,8 +46,6 @@ const CHIP_KINDS: ReadonlySet<string> = new Set<ChipKind>([
   'file',
   'folder',
   'image',
-  'sketch',
-  'post',
   'run',
   'table',
   'entry',

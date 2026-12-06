@@ -120,6 +120,7 @@ export function summarizeError(raw: unknown, kind: RunErrorKind): string {
  * timeout) — this is for paths where the failure shape is opaque.
  */
 export function classifyRunError(raw: unknown): RunErrorKind {
+  if (raw instanceof Error && raw.name === 'ContextOverflowError') return 'model_failure';
   const msg = getErrorMessage(raw);
   const lower = msg.toLowerCase();
   // Stream-idle watchdog (ProviderStreamStallError): "Model stream stalled: …"

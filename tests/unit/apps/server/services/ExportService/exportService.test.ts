@@ -45,7 +45,6 @@ jest.mock('@server/services/ExportService/containerExport', () => ({
 import {
   buildExportPayload,
   currentProvenance,
-  EXTERNAL_EXPORT_KINDS,
   mayOverwrite,
   runExport,
 } from '@server/services/ExportService';
@@ -242,13 +241,6 @@ describe('no destDir means no write', () => {
 });
 
 describe('recursive container export', () => {
-  it('is intentionally absent from external MCP export kinds', () => {
-    expect(EXTERNAL_EXPORT_KINDS).toEqual(['doc', 'thread', 'image']);
-    expect(EXTERNAL_EXPORT_KINDS).not.toContain('container');
-    // Agent memories stay out for the reason the tool layer documents.
-    expect(EXTERNAL_EXPORT_KINDS).not.toContain('agent_memories');
-  });
-
   it('requires a destination and delegates the whole subtree once', async () => {
     await expect(runExport({ kind: 'container', id: 'container-1' })).rejects.toThrow(
       /destination folder/i

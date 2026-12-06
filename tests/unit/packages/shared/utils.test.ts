@@ -223,8 +223,8 @@ describe('Shared Utilities', () => {
 
   describe('string helpers', () => {
     it('should convert between snake_case and camelCase', () => {
-      expect(snakeToCamel('library_node_tree')).toBe('libraryNodeTree');
-      expect(camelToSnake('libraryNodeTree')).toBe('library_node_tree');
+      expect(snakeToCamel('container_tree')).toBe('containerTree');
+      expect(camelToSnake('containerTree')).toBe('container_tree');
     });
 
     it('should extract initials from names', () => {

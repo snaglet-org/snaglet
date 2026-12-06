@@ -10,7 +10,6 @@ import { collectThreadConnectedIds, graphChannelHits, graphWalkSemanticHits } fr
 import { hydrateSemanticHits } from './hydration';
 import type { MemorySearchScope } from './memoryScope';
 import { searchLexicalWorkspace } from './lexical';
-import { isThreadRecallQuery } from './queryIntent';
 import { rankSemanticCandidates } from './ranking';
 import { rerankSearchHits } from './rerankHits';
 import { semanticFtsCandidates, semanticVectorCandidates } from './semanticCandidates';
@@ -42,13 +41,6 @@ export async function searchSemanticWorkspace(args: {
    * callers that rerank themselves (RAG opening-retrieval) don't double-pay.
    */
   rerank?: boolean;
-  /**
-   * Booster overrides (eval harness only). Each key overrides its
-   * matching search preference for THIS call, so the eval tab can measure a
-   * booster alone without flipping global settings. Real callers omit this
-   * and get the persisted preferences (all boosters default off).
-   */
-  boosters?: { fuzzyTitles?: boolean; threadRecall?: boolean };
   // Archived policy: excluded everywhere unless the tool caller opts in.
   includeArchived?: boolean;
   /**
@@ -159,48 +151,8 @@ export async function searchSemanticWorkspace(args: {
     );
   }
 
-  // Intent routing (shadow): conversational-recall queries
-  // ("that thread where…", "the conversation about…") get a dedicated
-  // thread-summary vector channel, so summaries compete within their own
-  // kind instead of drowning under docs/messages in the shared pool, then
-  // fuse via RRF. Deterministic trigger, no LLM.
-  const threadRecallActive =
-    (args.boosters?.threadRecall ?? false) && isThreadRecallQuery(args.query);
-  if (threadRecallActive && preferences.useVector) {
-    const embedding = await createQueryEmbedding(args.query);
-    if (embedding) {
-      const summaryHits = await semanticVectorCandidates({
-        query: args.query,
-        kinds: ['thread_summary'],
-        limit: 10,
-        allowedContainerIds: args.allowedContainerIds,
-        vector: embedding.vector,
-        modelId: embedding.modelId,
-        timeRange: args.timeRange,
-        fileProjectId: null,
-        filePathPrefix: null,
-        includeArchived: args.includeArchived,
-        includeSupersededThreadSummaries: args.includeSupersededThreadSummaries,
-      });
-      if (summaryHits.length > 0) {
-        for (const hit of summaryHits) {
-          if (!kindById.has(hit.id)) kindById.set(hit.id, hit.kind);
-        }
-        channels.push(
-          summaryHits.map((hit, index) => ({
-            id: hit.id,
-            rank: index + 1,
-            channel: 'thread_recall',
-            title: hit.title,
-          }))
-        );
-      }
-    }
-  }
-
-  // Booster: trigram fuzzy name channel. Per-call override wins
-  // over the persisted preference so eval runs can A/B it in isolation.
-  const fuzzyActive = args.boosters?.fuzzyTitles ?? preferences.useFuzzyTitles ?? false;
+  // Booster: trigram fuzzy name channel.
+  const fuzzyActive = preferences.useFuzzyTitles ?? false;
   if (fuzzyActive) {
     const fuzzyHits = await fuzzyTitleCandidates({
       query: args.query,

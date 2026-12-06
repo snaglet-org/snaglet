@@ -3,7 +3,7 @@
  *
  * A tool's other names show on it where the server reads them as that tool:
  * `deny: bash` blocks shell, so it shows on Shell with a "saved as bash" hint.
- * `allow: bash` allows nothing, and removed or unknown ids (`sandbox_run`,
+ * `allow: bash` allows nothing, and unknown ids (`sandbox_run`,
  * `database_*`) match no tool; those list under "Not in the tool list" with a
  * remove control. Nothing is rewritten until the person removes an entry.
  */
@@ -17,7 +17,7 @@ import { ToolAccessEditor, type ToolOption } from './ToolAccessEditor';
 const TOOLS: ToolOption[] = [
   { id: 'shell', name: 'Shell', categoryPath: 'shell', aliases: ['terminal', 'bash'] },
   { id: 'search', name: 'Search', categoryPath: 'search', aliases: [] },
-  { id: 'table', name: 'Table', categoryPath: 'database', aliases: ['table_read'] },
+  { id: 'table', name: 'Table', categoryPath: 'database', aliases: [] },
 ];
 
 const allow = (...allowList: string[]): ToolAccessConfig => ({
@@ -52,7 +52,6 @@ describe('ToolAccessEditor — definition names', () => {
 
     expect(box(/^shell/i).checked).toBe(true);
     expect(screen.getByTestId('other-names-shell')).toHaveTextContent('saved as bash');
-    expect(screen.queryByTestId('scoped-ops-shell')).toBeNull();
     expect(screen.getByText(/blocked entirely/i)).toBeInTheDocument();
     expect(unmatchedGroup()).toBeNull();
   });
@@ -100,12 +99,15 @@ describe('ToolAccessEditor — definition names', () => {
     expect(onSave).toHaveBeenCalledWith(deny('shell(git push:*)'));
   });
 
-  it('a definition name that is an old id keeps its pins, not the name rule', () => {
-    render(<ToolAccessEditor value={deny('table_read')} tools={TOOLS} onSave={vi.fn()} />);
+  it('a definition name that is also a listed tool id keeps its own meaning', () => {
+    const tools: ToolOption[] = [
+      ...TOOLS,
+      { id: 'bash', name: 'Bash Tool', categoryPath: 'x', aliases: [] },
+    ];
+    render(<ToolAccessEditor value={deny('bash')} tools={tools} onSave={vi.fn()} />);
 
-    expect(screen.getByTestId('scoped-ops-table')).toHaveTextContent(/^ops: read$/);
-    expect(screen.getByTestId('old-ids-table')).toHaveTextContent('was table_read');
-    expect(screen.queryByTestId('other-names-table')).toBeNull();
+    expect(box(/^bash tool/i).checked).toBe(true);
+    expect(box(/^shell/i).checked).toBe(false);
   });
 
   it('shows allow: bash as allowing nothing, never as Shell, and lets it be removed', async () => {
@@ -145,6 +147,19 @@ describe('ToolAccessEditor — definition names', () => {
     expect(screen.getByTestId('other-names-shell')).toHaveTextContent('saved as Shell');
   });
 
+  it('a new rule supersedes a bare entry stored under a display name', async () => {
+    const onSave = vi.fn(async () => {});
+    render(<ToolAccessEditor value={allow('Shell')} tools={TOOLS} onSave={onSave} autosave />);
+
+    fireEvent.change(screen.getByRole('textbox', { name: /add command rule for shell/i }), {
+      target: { value: 'git:*' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await advance(500);
+
+    expect(onSave).toHaveBeenCalledWith(allow('shell(git:*)'));
+  });
+
   // The server reads ids and display names one way everywhere
   // (ruleNamesTool): exactly on the allow side, in any case on the deny side.
   it('shows a deny naming the display name in another case on its tool', () => {
@@ -176,7 +191,7 @@ describe('ToolAccessEditor — definition names', () => {
 });
 
 describe('ToolAccessEditor — entries that match no tool', () => {
-  it('lists removed and unknown ids in an allow list, leaving a valid entry on its tool', () => {
+  it('lists unknown ids in an allow list, leaving a valid entry on its tool', () => {
     render(
       <ToolAccessEditor
         value={allow('sandbox_run', 'database_*', 'search')}
@@ -187,9 +202,8 @@ describe('ToolAccessEditor — entries that match no tool', () => {
 
     const group = unmatchedGroup()!;
     expect(within(group).getByText('sandbox_run')).toBeInTheDocument();
-    expect(within(group).getByText('removed from Snaglet')).toBeInTheDocument();
     expect(within(group).getByText('database_*')).toBeInTheDocument();
-    expect(within(group).getByText('no such tool')).toBeInTheDocument();
+    expect(within(group).getAllByText('no such tool')).toHaveLength(2);
     expect(within(group).queryByText('search')).toBeNull();
     expect(box(/^search/i).checked).toBe(true);
   });

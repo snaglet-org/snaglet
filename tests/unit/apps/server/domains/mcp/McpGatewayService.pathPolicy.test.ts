@@ -178,12 +178,6 @@ describe('snaglet_search kind:"code" confinement', () => {
     expect(callArg.input.path).toBe(path.join(projectDir, 'src'));
     expect(agentTool.settings).toEqual({ root_dir: projectDir });
   });
-
-  it('applies the same confinement through the code_search alias', async () => {
-    const result = await call('snaglet_code_search', { query: 'key', path: outsideDir });
-    expect(result.isError).toBe(true);
-    expect(executeMock).not.toHaveBeenCalled();
-  });
 });
 
 describe('other gateway-exposed search kinds', () => {
@@ -208,32 +202,5 @@ describe('other gateway-exposed search kinds', () => {
     });
     expect(deniedText(result)).toMatch(/must stay inside the project folder/);
     expect(executeMock).not.toHaveBeenCalled();
-  });
-});
-
-describe('policy sees the executor view of the arguments', () => {
-  it('denies a project facet on the old update_container name (resolved to container)', async () => {
-    const result = await call('snaglet_update_container', {
-      id: 'container-1',
-      folder_path: projectDir,
-    });
-    expect(deniedText(result)).toMatch(/folder_path/);
-    expect(executeMock).not.toHaveBeenCalled();
-  });
-
-  it('hands the alias-pinned arguments to the executor when policy allows', async () => {
-    // Validating the changeable fields belongs to the container tool for
-    // every caller, so the gateway lets the call through with the alias's op
-    // pinned (container(op) maps `id` to update's target itself).
-    const result = await call('snaglet_update_container', { id: 'container-1', description: 'd' });
-    expect(result.isError).toBeUndefined();
-    expect(executeMock).toHaveBeenCalledWith(
-      {
-        name: 'update_container',
-        input: { id: 'container-1', description: 'd', op: 'update' },
-      },
-      expect.anything(),
-      {}
-    );
   });
 });

@@ -1,9 +1,6 @@
 /**
- * doc(op) — one tool for get_doc / create_doc / edit_doc / delete_doc. Each op
- * hands its handler exactly the input that alias validates, and a field that
- * belongs only to another op is refused before any handler runs. The
- * permission block uses the real alias registry: each alias id pins exactly
- * one op, so allow/deny naming one never covers another.
+ * doc(op) — each op hands its handler exactly the input it validates, and a
+ * field that belongs only to another op is refused before any handler runs.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -103,7 +100,6 @@ jest.mock('@server/services/ToolService/handlers/docs/history/delete', () => ({
 }));
 import docTool from '@server/services/ToolService/tools/docs/doc/tool';
 import definition from '@server/services/ToolService/tools/docs/doc/definition';
-import { evaluateOpAccess, resolveToolId, transformToolAliasParams } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => docTool(input, {}, undefined);
 
@@ -182,59 +178,6 @@ describe('doc(op) dispatch', () => {
   });
 });
 
-describe('doc access rules stay op-level (real alias registry)', () => {
-  const opOf = (oldId: string, params: Record<string, unknown> = {}) =>
-    transformToolAliasParams(resolveToolId(oldId), params).op as string;
-  const allowOnly = (entry: string) => ({ mode: 'allow_list', allowList: [entry], denyList: [] });
-  const denyOnly = (entry: string) => ({ mode: 'deny_list', allowList: [], denyList: [entry] });
-  const verdict = (access: ReturnType<typeof allowOnly>, op: string) =>
-    evaluateOpAccess(access as never, 'doc', op).decision;
-
-  it.each([
-    ['get_doc', 'get'],
-    ['workspace_get_doc', 'get'],
-    ['create_doc', 'create'],
-    ['workspace_create_doc', 'create'],
-    ['edit_doc', 'update'],
-    ['workspace_edit_doc', 'update'],
-    ['delete_doc', 'delete'],
-    ['workspace_delete_doc', 'delete'],
-  ])('%s pins doc op %s (a conflicting op cannot be smuggled)', (oldId, op) => {
-    expect(resolveToolId(oldId).id).toBe('doc');
-    expect(resolveToolId(oldId).op).toBe(op);
-    expect(opOf(oldId, { op: 'delete' })).toBe(op);
-  });
-
-  it('old doc_id/doc_path names carry over to id/path', () => {
-    expect(transformToolAliasParams(resolveToolId('edit_doc'), { doc_id: 'd' })).toMatchObject({
-      id: 'd',
-    });
-    expect(transformToolAliasParams(resolveToolId('get_doc'), { doc_path: '/a' })).toMatchObject({
-      path: '/a',
-    });
-  });
-
-  it('allow edit_doc refuses delete (and create/get)', () => {
-    expect(verdict(allowOnly('edit_doc'), 'update')).toBe('allow');
-    for (const op of ['delete', 'create', 'get']) {
-      expect(verdict(allowOnly('edit_doc'), op)).not.toBe('allow');
-    }
-  });
-
-  it('allow get_doc refuses update', () => {
-    expect(verdict(allowOnly('get_doc'), 'get')).toBe('allow');
-    expect(verdict(allowOnly('get_doc'), 'update')).not.toBe('allow');
-    expect(verdict(allowOnly('get_doc'), 'delete')).not.toBe('allow');
-  });
-
-  it('deny delete_doc leaves update (and get/create) working', () => {
-    expect(verdict(denyOnly('delete_doc'), 'delete')).toBe('deny');
-    for (const op of ['update', 'get', 'create']) {
-      expect(verdict(denyOnly('delete_doc'), op)).toBe('allow');
-    }
-  });
-});
-
 describe('doc definition', () => {
   const schema = definition.parameters_schema as {
     properties: Record<string, { enum?: string[] }>;
@@ -257,7 +200,7 @@ describe('doc definition', () => {
     ]);
   });
 
-  it('is core, and only delete is confirm-gated (as delete_doc was)', () => {
+  it('is core, and only delete is confirm-gated', () => {
     expect(definition.tier).toBe('core');
     expect(definition.destructive).toBeUndefined();
     expect(definition.destructiveOps).toEqual(['delete']);

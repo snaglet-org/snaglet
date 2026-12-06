@@ -13,8 +13,8 @@
  *
  * The verdict is the gate the action gateway and /api/tools/execute apply
  * (agentToolPolicy.evaluateAgentHeadlessToolCall): the agent's policy (a
- * subagent helper's is its orchestrator's), bare denies, op-scoped rules
- * such as `deny: table_read`, and visibility. Anything but `allow` refuses,
+ * subagent helper's is its orchestrator's), bare denies and visibility.
+ * Anything but `allow` refuses,
  * as nobody can be asked mid-call. A person (no agent context, or the panel
  * acting as an agent) has every access, as on the calendar pane. An external
  * MCP client is not that person: its access is derived from the MCP

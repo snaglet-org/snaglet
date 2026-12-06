@@ -164,7 +164,7 @@ async function turn(toolAccess?: ToolAccessConfig) {
 const DENY_FILE: ToolAccessConfig = { mode: 'all', allowList: [], denyList: ['file'] };
 const ALLOW_SEARCH: ToolAccessConfig = {
   mode: 'allow_list',
-  allowList: ['workspace_search'],
+  allowList: ['search'],
   denyList: [],
 };
 
@@ -197,7 +197,7 @@ describe('one advertised catalog per agent across threads', () => {
     const { attempt } = await turn(DENY_FILE);
     expect(attempt.toolMap.has('file')).toBe(false);
     expect(attempt.threadBlockedToolMap.get('file')?.tool.id).toBe('file');
-    expect(attempt.toolMap.has('workspace_search')).toBe(true);
+    expect(attempt.toolMap.has('search')).toBe(true);
   });
 
   test('the blocked list rides the uncached tail only when the thread blocks something', async () => {

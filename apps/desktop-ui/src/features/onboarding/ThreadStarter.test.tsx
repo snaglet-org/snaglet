@@ -26,9 +26,11 @@ describe('ThreadStarter', () => {
     const onPick = vi.fn();
     render(<ThreadStarter agentIds={['patty']} agentNames={['Patty']} onPick={onPick} />);
     expect(screen.getByText('Say hello to Patty')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'What can you help me set up?' }));
-    expect(onPick).toHaveBeenCalledWith('What can you help me set up?');
-    expect(screen.getByRole('button', { name: 'Show me around' })).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Set up a project for what I’m working on' })
+    );
+    expect(onPick).toHaveBeenCalledWith('Set up a project for what I’m working on');
+    expect(screen.getByRole('button', { name: 'Give me a quick tour' })).toBeTruthy();
   });
 
   it('puts "Help me get started" first, and a pick only fills the composer', () => {

@@ -76,7 +76,7 @@ async function computePersistedInjectionInner(threadId: string): Promise<string 
     return null;
   }
   // Delegate to the single shared builder so the persisted injection and
-  // workspace_orient can never drift. Returns null when no enclosing project
+  // orient can never drift. Returns null when no enclosing project
   // carries context (e.g. a flat thread), in which case the project section is
   // omitted on both surfaces.
   return await buildProjectLineageString(threadId);

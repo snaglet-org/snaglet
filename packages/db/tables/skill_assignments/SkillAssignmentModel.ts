@@ -13,7 +13,6 @@ import { Model } from '@snaglet/db/Model';
 import { transaction } from '@snaglet/db/db';
 
 export type SkillMode = 'inherit' | 'add' | 'override';
-export const SKILL_MODES: readonly SkillMode[] = ['inherit', 'add', 'override'] as const;
 
 export interface SkillAssignmentRow {
   id: string;

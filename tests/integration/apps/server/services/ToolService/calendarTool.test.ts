@@ -7,7 +7,7 @@
  * step) behind the row's rev; event writes map rev to expectedRevision and
  * name the current rev on a conflict; delete_event archives and
  * restore_event undoes it; another op's field is refused before anything
- * runs; the calendar_read / calendar_write aliases resolve.
+ * runs.
  */
 import { createHash } from 'node:crypto';
 import { beforeAll, describe, expect, it, jest } from '@jest/globals';
@@ -61,7 +61,6 @@ import { findResolvedAgentTool } from '@server/services/ToolService/lib/resolveA
 
 const AGENT_A = 'test-agent-a';
 const AGENT_NO_TABLES = 'test-agent-b';
-const AGENT_READ_ONLY = 'test-agent-c';
 const USER: Actor = { actorKind: 'user', actorId: 'test-user-cal', actorName: 'Test User' };
 const TABLE = 'table-1111111111111-calttool';
 const DUE = 'field-1111111111111-caltdue';
@@ -167,13 +166,6 @@ beforeAll(async () => {
     toolAccessMode: 'deny_list',
     toolAccessDenyList: ['table'],
   });
-  await Agents.create({
-    id: AGENT_READ_ONLY,
-    name: 'Test Agent C',
-    ...model,
-    toolAccessMode: 'allow_list',
-    toolAccessAllowList: ['calendar', 'table_read'],
-  });
 
   calendarId = (await as(() => createCalendar({ title: 'Work', timeZone: TZ }))).id;
   await as(() => createTable({ id: TABLE, name: 'test_chores' }));
@@ -270,14 +262,6 @@ describe('calendar tool', () => {
     });
   });
 
-  it('calendar_read resolves to query; calendar_write cannot be steered into a read', async () => {
-    const viaAlias = await ok<QueryResult>(AGENT_A, { ...week }, 'calendar_read');
-    expect(viaAlias.occurrences.length).toBeGreaterThan(0);
-    const steered = await call(AGENT_A, { op: 'query', ...week }, 'calendar_write');
-    expect(steered.success).toBe(false);
-    expect(steered.error).toMatch(/op is required/);
-  });
-
   it('refuses another op’s field before anything runs', async () => {
     const before = await historySteps(AGENT_A);
     expect(await failure(AGENT_A, { op: 'query', ...week, move_to: '2026-03-12' })).toMatch(
@@ -312,15 +296,14 @@ describe('calendar tool', () => {
     it('occurrence writes on a table the agent cannot write are refused, and change nothing', async () => {
       const row = (await ok<QueryResult>(AGENT_A, { op: 'query', ...week })).occurrences[0]!;
       const target = { table: 'test_chores', entry_id: E1, field: 'due', rev: row.rev };
-      for (const agent of [AGENT_READ_ONLY, AGENT_NO_TABLES])
-        for (const input of [
-          { op: 'complete_occurrence', ...target },
-          { op: 'skip_occurrence', ...target },
-          { op: 'move_occurrence', ...target, move_to: '2026-03-12' },
-        ])
-          expect(await failure(agent, input)).toMatch(
-            /error 403: .* needs table write access, which your tool access does not give/
-          );
+      for (const input of [
+        { op: 'complete_occurrence', ...target },
+        { op: 'skip_occurrence', ...target },
+        { op: 'move_occurrence', ...target, move_to: '2026-03-12' },
+      ])
+        expect(await failure(AGENT_NO_TABLES, input)).toMatch(
+          /error 403: .* needs table write access, which your tool access does not give/
+        );
       const after = (await ok<QueryResult>(AGENT_A, { op: 'query', ...week })).occurrences[0]!;
       expect(after).toMatchObject({ rev: row.rev, status: 'upcoming' });
     });
@@ -333,7 +316,7 @@ describe('calendar tool', () => {
       expect(
         await failure(AGENT_NO_TABLES, { op: 'set_reminders', ...item, before: ['1h'] })
       ).toMatch(/error 403/);
-      expect(await ok(AGENT_READ_ONLY, { op: 'get_reminders', ...item })).toMatchObject({
+      expect(await ok(AGENT_A, { op: 'get_reminders', ...item })).toMatchObject({
         reminders: null,
       });
       const event = (await ok<QueryResult>(AGENT_A, { op: 'query', ...week, kinds: ['events'] }))

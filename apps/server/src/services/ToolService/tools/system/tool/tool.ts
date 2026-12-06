@@ -5,7 +5,7 @@ import schema from '@server/services/ToolService/handlers/tools/tool-schema';
 export default createCanonicalRouter(
   {
     search: { handler: search, fields: ['query', 'mode', 'explain'] },
-    schema: { handler: schema, fields: ['name', 'tool'], required: [['name', 'tool']] },
+    schema: { handler: schema, fields: ['name'], required: ['name'] },
   },
   'tool'
 );

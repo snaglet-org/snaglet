@@ -167,11 +167,9 @@ async function performCompaction(
             threadId,
             agentId,
             agentNameMap,
-            force: true,
           });
           // A user-triggered compact is the most explicit "summarize now" there
-          // is — a broken summarizer here halts the thread exactly as it does on
-          // the automatic run-end pass.
+          // is — a broken summarizer here halts the thread.
           await haltOnSummaryFailure(outcome, {
             threadId,
             agentId,

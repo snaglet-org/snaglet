@@ -177,7 +177,7 @@ async function expandRecursive(
   TRANSCLUSION_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
   while ((m = TRANSCLUSION_RE.exec(text)) !== null) {
-    // [2] = `page:<uuid>` uuid (older content), [3] = prefixed `doc-…` id,
+    // [2] = `doc:<uuid>` uuid, [3] = prefixed `doc-…` id,
     // perhaps with a `#L…`/`#h=…` part.
     const ref = m[3] ? splitDocRef(m[3]) : null;
     const id = m[2] ?? ref?.id;

@@ -1,2 +1,2 @@
-export { Subagents, SUBAGENT_STATUSES } from './SubagentModel';
+export { Subagents } from './SubagentModel';
 export type { SubagentRow, SubagentStatus } from './SubagentModel';
