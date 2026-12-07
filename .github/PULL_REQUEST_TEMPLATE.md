@@ -29,6 +29,7 @@ Closes #
 - [ ] Docs updated for changed behavior
 - [ ] CHANGELOG.md updated (if user-facing)
 - [ ] No unintended files committed
+- [ ] I searched existing PRs and this doesn't duplicate open work
 
 ## Related
 

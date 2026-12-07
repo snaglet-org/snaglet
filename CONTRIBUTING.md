@@ -135,6 +135,14 @@ checks above for what you touched, and update the docs.
 `main` together, in one pull request from `staging` to `main` per release (see
 [Release process](docs/release-process.md#branches)).
 
+### Before you open a pull request
+
+Check that your change isn't already in flight. Search the [open pull
+requests](https://github.com/snaglet-org/snaglet/pulls) and the issue you're
+addressing before you start. If an issue has an open PR or is assigned to
+someone, comment on the issue to coordinate rather than opening a competing PR.
+Duplicate PRs for the same issue slow everyone down and usually get closed.
+
 ## Security
 
 Do not report security issues in public issues. Follow [SECURITY.md](SECURITY.md).
