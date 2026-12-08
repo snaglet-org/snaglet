@@ -7,8 +7,13 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Code blocks in read-only Markdown have a Copy button. On Mermaid diagrams, it copies the diagram source.
+
 ### Fixed
 
+- Error fallback screens now render with their intended card, typography, and button styling (#74).
 - A repeating calendar event that spans a daylight saving change ended an hour early or late.
 
 ## [1.0.2] - 2026-12-06

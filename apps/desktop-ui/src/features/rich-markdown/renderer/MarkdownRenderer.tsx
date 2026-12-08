@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 
 import { WikiLinkPreviewModal } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
 import { Chip } from './Chip';
+import { CodeBlock } from '@desktop/components/CodeBlock';
 import { ExpandableCell } from './ExpandableCell';
 import { MarkdownTable } from './MarkdownTable';
 import { MermaidDiagram } from './MermaidDiagram';
@@ -321,9 +322,16 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
           if (!filePreview && isMermaidBlock(language, source))
             return (
               <div className={rest.className}>
-                <MermaidDiagram source={source} />
+                <MermaidDiagram source={source} showCopy />
               </div>
             );
+          return (
+            <CodeBlock source={source} language={language}>
+              <pre {...rest} {...WHEEL_SCROLL_X_PROPS}>
+                {children}
+              </pre>
+            </CodeBlock>
+          );
         }
         return (
           <pre {...rest} {...WHEEL_SCROLL_X_PROPS}>

@@ -2,6 +2,7 @@ import {
   asTrimmedString,
   camelToSnake,
   deduplicateBy,
+  escapeMarkdownLinkLabel,
   formatBytes,
   formatClockTime,
   formatClockTime24,
@@ -551,6 +552,20 @@ describe('Shared Utilities', () => {
       expect(parseIntervalToMs('1000')).toBe(0);
       expect(parseIntervalToMs('abc')).toBe(0);
       expect(parseIntervalToMs('')).toBe(0);
+    });
+  });
+
+  describe('escapeMarkdownLinkLabel', () => {
+    it('leaves plain text unchanged', () => {
+      expect(escapeMarkdownLinkLabel('Launch brief')).toBe('Launch brief');
+    });
+
+    it('escapes backslashes and square brackets', () => {
+      expect(escapeMarkdownLinkLabel('Budget [draft] \\ v2')).toBe('Budget \\[draft\\] \\\\ v2');
+    });
+
+    it('collapses newlines into spaces', () => {
+      expect(escapeMarkdownLinkLabel('[Draft]\r\nnotes\nnext')).toBe('\\[Draft\\] notes next');
     });
   });
 });

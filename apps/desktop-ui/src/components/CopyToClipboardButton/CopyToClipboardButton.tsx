@@ -50,6 +50,8 @@ export const CopyToClipboardButton: React.FC<CopyToClipboardButtonProps> = ({
         return;
       }
 
+      setCopied(false);
+
       try {
         if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) {
           throw new Error('Clipboard API is not available');
