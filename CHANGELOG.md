@@ -7,6 +7,10 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- A repeating calendar event that spans a daylight saving change ended an hour early or late.
+
 ## [1.0.2] - 2026-12-06
 
 ### Added
