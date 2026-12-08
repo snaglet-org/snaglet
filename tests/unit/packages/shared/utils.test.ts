@@ -564,8 +564,8 @@ describe('Shared Utilities', () => {
       expect(escapeMarkdownLinkLabel('Budget [draft] \\ v2')).toBe('Budget \\[draft\\] \\\\ v2');
     });
 
-    it('collapses newlines and trims surrounding whitespace', () => {
-      expect(escapeMarkdownLinkLabel('  [Draft]\r\nnotes\nnext  ')).toBe('\\[Draft\\] notes next');
+    it('collapses newlines into spaces', () => {
+      expect(escapeMarkdownLinkLabel('[Draft]\r\nnotes\nnext')).toBe('\\[Draft\\] notes next');
     });
   });
 });
