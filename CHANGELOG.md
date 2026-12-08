@@ -7,6 +7,10 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Error fallback screens now render with their intended card, typography, and button styling (#74).
+
 ## [1.0.2] - 2026-12-06
 
 ### Added
