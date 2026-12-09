@@ -111,7 +111,6 @@ export function buildToolEnv(extra: Record<string, string | undefined> = {}): No
   return pickEnv(TOOL_ENV_KEYS, allowedExtra);
 }
 
-/** The running agent, as known from the tool call's context. */
 /**
  * Broader safe env for user-authorized shell commands.
  * Includes shell/user/locale vars so CLI tools (git, curl, etc.) work correctly.
