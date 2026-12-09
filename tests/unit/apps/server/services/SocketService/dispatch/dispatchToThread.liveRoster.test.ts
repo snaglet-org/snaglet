@@ -212,7 +212,7 @@ beforeEach(() => {
 });
 
 describe('dispatch — a completed helper wakes an idle parent', () => {
-  it('starts its parent while a peer is still running and releases the live wake afterwards', async () => {
+  it('starts its parent while a peer is still running and releases the live wake afterward', async () => {
     let releasePeer: (() => void) | undefined;
     let peerStarted: (() => void) | undefined;
     const started = new Promise<void>((resolve) => {
@@ -246,6 +246,60 @@ describe('dispatch — a completed helper wakes an idle parent', () => {
       releasePeer?.();
       await dispatch;
     }
+    expect(wakeLiveAgent(threadId, LEAD)).toBe(false);
+  });
+});
+
+describe('dispatch — a live wake between two waves', () => {
+  it('queues an idle agent woken between waves for the next wave of the same run', async () => {
+    let reloading: (() => void) | undefined;
+    const atLoopTop = new Promise<void>((resolve) => {
+      reloading = resolve;
+    });
+    let releaseReload: (() => void) | undefined;
+    const reload = new Promise<void>((resolve) => {
+      releaseReload = resolve;
+    });
+    let orionTurns = 0;
+    turns.set(ORION, async (deps, shared) => {
+      orionTurns += 1;
+      if (orionTurns === 1) {
+        // Keep Orion for a second wave, and hold the roster re-read at the
+        // next loop top: the gap between waves the result lands in.
+        deps.wokenByMention.add(ORION);
+        mockListByThread.mockImplementation(async () => {
+          reloading?.();
+          await reload;
+          return [LEAD, ORION].map(row);
+        });
+        markThreadRosterChanged(threadId);
+        shared.currentWaveResults.push({ agentId: ORION, passed: false, replyLength: 1 });
+        return;
+      }
+      shared.currentWaveResults.push({ agentId: ORION, passed: true, replyLength: 0 });
+      shared.passedAgents.add(ORION);
+    });
+    turns.set(LEAD, async (_deps, shared) => {
+      shared.currentWaveResults.push({ agentId: LEAD, passed: true, replyLength: 0 });
+      shared.passedAgents.add(LEAD);
+    });
+    const dispatch = dispatchToThreadInternal(
+      makeDeps({ ids: [LEAD, ORION], routing: 'mentioned', dispatch: [ORION] })
+    );
+    await atLoopTop;
+    try {
+      expect(ran).toEqual([ORION]);
+      const beforeWake = jest.fn();
+      expect(wakeLiveAgent(threadId, LEAD, beforeWake)).toBe(true);
+      expect(beforeWake).toHaveBeenCalledTimes(1);
+      // Queued, not started: no wave is running to own the turn.
+      expect(ran).toEqual([ORION]);
+    } finally {
+      releaseReload?.();
+      await dispatch;
+    }
+    expect(ran.filter((id) => id === LEAD)).toHaveLength(1);
+    expect(ran.indexOf(LEAD)).toBeGreaterThan(0);
     expect(wakeLiveAgent(threadId, LEAD)).toBe(false);
   });
 });

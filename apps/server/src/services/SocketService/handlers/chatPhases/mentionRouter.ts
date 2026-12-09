@@ -37,6 +37,7 @@ import {
   type ResolveAllModeMidRunTargetsResult,
 } from './routeAllModeMidRunMessage';
 import type { RunAgentTurnDeps, RunAgentTurnSharedState } from './types';
+import { wakeIdleAgent } from '../../dispatch/wakeIdleAgent';
 
 /** Who authored the content whose mentions are being routed. */
 export interface MentionSender {
@@ -172,22 +173,6 @@ export function routeMentions(input: RouteMentionsInput): MentionRoutingOutcome 
   }
 
   return outcome;
-}
-
-/** Shared by mentions and completed helpers waking an idle participant. */
-export function wakeIdleAgent(
-  deps: RunAgentTurnDeps,
-  shared: RunAgentTurnSharedState,
-  agentId: string
-): void {
-  deps.dispatchSet.add(agentId);
-  shared.passedAgents.delete(agentId);
-  deps.wokenByMention.add(agentId);
-  if ((shared.agentDispatchCount.get(agentId) ?? 0) >= deps.softDispatchThreshold) {
-    shared.agentSoftThresholdNotified.add(agentId);
-  }
-  activeRunTracker.reserveHandoff(deps.session.threadId, 'mention-handoff');
-  if (deps.effectiveParallelDispatch) deps.startAgent(agentId);
 }
 
 /**
