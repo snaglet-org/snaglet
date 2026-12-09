@@ -11,6 +11,10 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Code blocks in read-only Markdown have a Copy button. On Mermaid diagrams, it copies the diagram source.
 
+### Changed
+
+- Commits an agent makes use your own git name and email instead of the agent's name.
+
 ### Fixed
 
 - Error fallback screens now render with their intended card, typography, and button styling (#74).
