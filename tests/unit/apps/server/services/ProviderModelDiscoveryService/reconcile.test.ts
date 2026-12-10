@@ -226,4 +226,39 @@ describe('reconcileProviderEntitlements', () => {
     expect(bulkUpsert).not.toHaveBeenCalled();
     expect(summary.pruned).toEqual([{ modelId: 'gpt-5.2-codex', reason: 'blocked' }]);
   });
+  it('keeps a model rejected at run time out of the picker on a routine refresh', async () => {
+    // A run-time rejection stores a blocked verdict on the deactivated row. A
+    // routine refresh must reuse it, not re-probe and reactivate the row.
+    listByProviderId.mockResolvedValue([
+      {
+        id: 'row-rejected',
+        modelId: 'gpt-5.2',
+        isActive: false,
+        metadata: {
+          entitlement: {
+            status: 'blocked',
+            reason: 'not supported when using Codex with a ChatGPT account',
+            checkedAt: new Date(NOW - 60_000).toISOString(),
+            source: 'chat',
+          },
+        },
+      },
+    ]);
+    const probe: ModelProbe = jest.fn(async () => ({ ok: true }));
+
+    const summary = await reconcileProviderEntitlements({
+      providerId: 'codex',
+      candidates: [cand('gpt-5.2')],
+      probe,
+      now,
+    });
+
+    expect(probe).not.toHaveBeenCalled();
+    expect(setEntitlement).not.toHaveBeenCalled();
+    expect(bulkUpsert).not.toHaveBeenCalled();
+    expect(summary.working).toEqual([]);
+    expect(summary.pruned).toEqual([
+      { modelId: 'gpt-5.2', reason: 'not supported when using Codex with a ChatGPT account' },
+    ]);
+  });
 });

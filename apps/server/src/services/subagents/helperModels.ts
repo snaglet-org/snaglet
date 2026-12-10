@@ -20,10 +20,22 @@ export async function helperProviderId(
   return effective?.providerId ?? agentProviderId ?? null;
 }
 
-/** Models a helper can run on: active, tool-capable chat models of one provider. */
+/**
+ * A row the provider has refused for this account. Such rows can stay active
+ * (a plan-blocked model stays pinnable in the picker), but a helper started on
+ * one fails before it replies, so helpers are never offered it.
+ */
+function isRefused(m: ModelRow): boolean {
+  const status = m.metadata?.entitlement?.status;
+  return status === 'blocked' || status === 'plan_blocked';
+}
+
+/** Models a helper can run on: active, tool-capable chat models of one provider that it has not refused. */
 export async function helperModels(providerId: string): Promise<ModelRow[]> {
   const rows = await Models.listActiveByProviderId(providerId);
-  return rows.filter((m) => m.supportsTools && (m.type === 'llm' || m.type === 'chat'));
+  return rows.filter(
+    (m) => m.supportsTools && (m.type === 'llm' || m.type === 'chat') && !isRefused(m)
+  );
 }
 
 /** A requested model by id, `provider:model` id or display name (case-insensitive). */

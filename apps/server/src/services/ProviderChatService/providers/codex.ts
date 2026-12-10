@@ -1,6 +1,7 @@
 import type { SnagletAgent } from '@server/services/AgentService';
 import { providerCredentialService } from '@server/services/ProviderCredentialService';
 import { Models } from '@snaglet/db/tables/models';
+import type { ModelEntitlementMeta } from '@snaglet/shared/types';
 import { logger } from '@server/config/logger';
 import { chatOpenAI } from './openai';
 import { readCodexCliAuth } from './codexCliAuth';
@@ -192,8 +193,11 @@ async function resolveCodexAccessToken(
 // ChatGPT-backed Codex rejects models that aren't entitled for a ChatGPT
 // account with: "The requested model `X` is not supported when using Codex with
 // a ChatGPT account." Without deactivation those models error-loop forever, so
-// mirror the copilot handler: auto-deactivate the models row + surface a clear
-// "removed from the picker" message.
+// deactivate the models row and surface a clear "removed from the picker"
+// message. The rejection is stored as a `blocked` entitlement verdict, so
+// entitlement reconciliation reuses it instead of re-probing and reactivating
+// the row on the next routine refresh; an explicit refresh (force) or an aged
+// verdict re-probes, so a plan change still brings the model back.
 //
 const CODEX_UNSUPPORTED_MODEL_RE = /not supported when using codex with a chatgpt account/i;
 
@@ -204,8 +208,18 @@ async function handleCodexChatError(
 ): Promise<string> {
   if (!CODEX_UNSUPPORTED_MODEL_RE.test(message)) return message;
 
+  const verdict: ModelEntitlementMeta = {
+    status: 'blocked',
+    reason: message,
+    checkedAt: new Date().toISOString(),
+    source: 'chat',
+  };
   Models.findByProviderAndModelId('codex', requestedModelId)
-    .then((row) => (row ? Models.deactivate(row.id) : null))
+    .then(async (row) => {
+      if (!row) return false;
+      await Models.setEntitlement(row.id, verdict, false);
+      return true;
+    })
     .then((deactivated) => {
       if (deactivated) {
         logger.warn('Codex model auto-deactivated after rejection', {

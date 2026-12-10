@@ -11,6 +11,8 @@ import {
   scrubLoneSurrogates,
 } from '../shared';
 import { logger } from '@server/config/logger';
+import { Models } from '@snaglet/db/tables/models';
+import type { ModelEntitlementMeta } from '@snaglet/shared/types';
 import { elapsedMs, getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 import { ProviderRetryHandledError, TRANSIENT_NETWORK_CODES } from '../errors';
 import {
@@ -71,6 +73,57 @@ class AnthropicAuthError extends Error {
     super(message);
     this.name = 'AnthropicAuthError';
   }
+}
+
+/**
+ * A 404 `not_found_error` for the model: this credential cannot run it. That is
+ * a verdict for this account, not proof the model is retired everywhere.
+ */
+class AnthropicModelNotFoundError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AnthropicModelNotFoundError';
+  }
+}
+
+/** A 404 that names the model, as opposed to some other missing resource. */
+function isModelNotFound(status: number, type: string | undefined, message: string): boolean {
+  return status === 404 && type === 'not_found_error' && /model/i.test(message);
+}
+
+/**
+ * Record the rejection on the model row as `plan_blocked` (source `chat`). The
+ * row stays active and pinnable, badged in the picker, because the verdict is
+ * for this account and may change; helpers are no longer offered it. An
+ * explicit re-import of the model clears the verdict.
+ */
+async function markAnthropicModelUnavailable(modelId: string, reason: string): Promise<void> {
+  try {
+    const row = await Models.findByProviderAndModelId('anthropic', modelId);
+    if (!row) return;
+    const verdict: ModelEntitlementMeta = {
+      status: 'plan_blocked',
+      reason,
+      checkedAt: new Date().toISOString(),
+      source: 'chat',
+    };
+    await Models.setEntitlement(row.id, verdict, row.isActive);
+    logger.warn(`[anthropic] ${modelId} marked unavailable for this account: ${reason}`);
+  } catch (err) {
+    logger.warn(`[anthropic] could not mark ${modelId} unavailable: ${getErrorMessage(err)}`);
+  }
+}
+
+async function explainModelNotFound(
+  err: AnthropicModelNotFoundError,
+  modelId: string
+): Promise<Error> {
+  await markAnthropicModelUnavailable(modelId, err.message);
+  return new Error(
+    `\`${modelId}\` is not available to this Anthropic account, so helpers no longer offer it. ` +
+      `Pin this agent to another model. (${err.message})`,
+    { cause: err }
+  );
 }
 
 /** A 400 because the presented `claude-cli/<v>` identity predates the model. */
@@ -242,6 +295,9 @@ export async function chatAnthropic(
     if (err instanceof AnthropicClaudeCodeVersionError) {
       throw explainVersionRejection(err, agent.modelId || apiModelId, cliVersion);
     }
+    if (err instanceof AnthropicModelNotFoundError) {
+      throw await explainModelNotFound(err, agent.modelId || apiModelId);
+    }
     if (!(err instanceof AnthropicAuthError) || !isAnthropicOAuthToken(secret)) throw err;
     // Revoked/expired Claude Code token: re-read the keychain once. A rotated
     // token gets exactly one retry with fresh auth headers; otherwise the
@@ -263,6 +319,9 @@ export async function chatAnthropic(
     } catch (retryErr) {
       if (retryErr instanceof AnthropicClaudeCodeVersionError) {
         throw explainVersionRejection(retryErr, agent.modelId || apiModelId, cliVersion);
+      }
+      if (retryErr instanceof AnthropicModelNotFoundError) {
+        throw await explainModelNotFound(retryErr, agent.modelId || apiModelId);
       }
       // The rotated token is dead too: remember it so the next run stops early.
       if (retryErr instanceof AnthropicAuthError) {
@@ -369,6 +428,9 @@ async function streamAnthropicMessage(
       throw new AnthropicRetryableError(full, `status=${res.status}`);
     }
     if (res.status === 401) throw new AnthropicAuthError(full);
+    if (isModelNotFound(res.status, errType, errMessage)) {
+      throw new AnthropicModelNotFoundError(full);
+    }
     if (res.status === 400 && isClaudeCodeVersionRejection(errMessage)) {
       throw new AnthropicClaudeCodeVersionError(full);
     }

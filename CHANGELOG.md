@@ -21,6 +21,9 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A repeating calendar event that spans a daylight saving change ended an hour early or late.
 - A helper's result wakes an idle orchestrator in a group thread while other agents are still
   running.
+- `subagent models` no longer offers models the provider refused for this account. A Codex model
+  rejected for the plan stays out of the picker after a routine refresh, and an Anthropic model
+  that returns `not_found_error` is marked not available instead of failing every helper (#27).
 
 ### Removed
 

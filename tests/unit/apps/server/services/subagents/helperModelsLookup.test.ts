@@ -127,6 +127,27 @@ describe('describeHelperModels', () => {
     expect(mockListActive).not.toHaveBeenCalled();
   });
 
+  it('leaves out models the provider refused for this account', async () => {
+    mockListActive.mockResolvedValue([
+      model({ modelId: 'test-fast' }),
+      // Plan-blocked rows stay active (pinnable in the picker) but fail before replying.
+      model({
+        modelId: 'test-plan',
+        metadata: { entitlement: { status: 'plan_blocked', source: 'chat' } },
+      }),
+      model({
+        modelId: 'test-gone',
+        metadata: { entitlement: { status: 'blocked', source: 'chat' } },
+      }),
+      model({ modelId: 'test-probed', metadata: { entitlement: { status: 'ok' } } }),
+    ]);
+    const text = await describeHelperModels('thread-1', 'test-agent-a');
+    expect(text).toContain('- test-fast');
+    expect(text).toContain('- test-probed');
+    expect(text).not.toContain('test-plan');
+    expect(text).not.toContain('test-gone');
+  });
+
   it('says so plainly when the provider has no tool-capable model', async () => {
     mockListActive.mockResolvedValue([]);
     expect(await describeHelperModels('thread-1', 'test-agent-a')).toContain(

@@ -78,7 +78,8 @@ id); without it, it has all of yours.
 
 Use a small fast model for lookups and summaries, and a strong one for writing,
 code or judgment. The model must be an active, tool-capable model on your own
-provider; call `models` to see them, and an unknown one is refused with the same list.
+provider that the provider has not refused for this account; call `models` to see
+them, and any other is refused with the same list.
 
 ## Example
 

@@ -1,5 +1,5 @@
 /**
- * Codex provider: ChatGPT-account deactivation on rejection and the
+ * Codex provider: ChatGPT-account deactivation (with a stored verdict) on rejection and the
  * refresh-token import from the Codex CLI's ~/.codex/auth.json.
  */
 
@@ -11,7 +11,11 @@ jest.mock('@server/services/ProviderCredentialService', () => ({
   },
 }));
 jest.mock('@snaglet/db/tables/models', () => ({
-  Models: { findByProviderAndModelId: jest.fn(async () => null), deactivate: jest.fn() },
+  Models: {
+    findByProviderAndModelId: jest.fn(async () => null),
+    deactivate: jest.fn(),
+    setEntitlement: jest.fn(async () => undefined),
+  },
 }));
 jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
@@ -63,7 +67,7 @@ afterAll(() => {
 });
 
 describe('codex deactivation', () => {
-  it('deactivates a ChatGPT-unsupported model and surfaces a clear message', async () => {
+  it('deactivates a ChatGPT-unsupported model with a blocked verdict and a clear message', async () => {
     getFullCredentialById.mockResolvedValue({
       id: 'cred-1',
       authType: 'oauth',
@@ -72,7 +76,6 @@ describe('codex deactivation', () => {
       metadataJson: { refresh_token: 'rt', account_id: 'acc', expires: Date.now() + 3_600_000 },
     });
     (Models.findByProviderAndModelId as jest.Mock).mockResolvedValue({ id: 'm-52codex' });
-    (Models.deactivate as jest.Mock).mockResolvedValue(true);
 
     responses.mockImplementationOnce(
       async (args: { errorTransform: (m: string) => Promise<string> }) => {
@@ -89,7 +92,17 @@ describe('codex deactivation', () => {
 
     await new Promise((r) => setTimeout(r, 0));
     expect(Models.findByProviderAndModelId).toHaveBeenCalledWith('codex', 'gpt-5.2-codex');
-    expect(Models.deactivate).toHaveBeenCalledWith('m-52codex');
+    // A stored verdict, not a bare deactivate: reconciliation reuses it instead
+    // of re-probing and reactivating the row on the next routine refresh.
+    expect(Models.setEntitlement).toHaveBeenCalledWith(
+      'm-52codex',
+      expect.objectContaining({
+        status: 'blocked',
+        source: 'chat',
+        reason: expect.stringMatching(/not supported when using Codex/),
+      }),
+      false
+    );
   });
 
   it('passes an unrelated error through untouched (no deactivation)', async () => {
@@ -109,6 +122,7 @@ describe('codex deactivation', () => {
 
     await expect(chatCodex(makeAgent('gpt-5.4'), [])).rejects.toThrow(/upstream boom/);
     expect(Models.deactivate).not.toHaveBeenCalled();
+    expect(Models.setEntitlement).not.toHaveBeenCalled();
   });
 });
 
