@@ -269,6 +269,12 @@ describe('partitionSummaryImpact', () => {
     }
   });
 
+  it('counts deleted folds separately from stale coverage on kept summaries', () => {
+    expect(
+      partitionSummaryImpact({ total: 5, removed: 2, invalidated: 3, removeSummaries: false })
+    ).toEqual({ removedByChoice: 0, removedAsInvalidated: 2, preserved: 3, repairedCoverage: 1 });
+  });
+
   it('clamps a measurement that claims more rows than the thread holds', () => {
     expect(
       partitionSummaryImpact({ total: 2, removed: 9, invalidated: 9, removeSummaries: true })
