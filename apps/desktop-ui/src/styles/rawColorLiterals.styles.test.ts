@@ -1,8 +1,8 @@
 // Theme guard — raw color literals must not appear in stylesheets.
 //
 // The theme is driven from the custom properties in
-// `apps/desktop-ui/src/styles/_tokens.scss`. A hex / rgb() / hsl() literal in a module
-// keeps its color whatever the theme says, so this test fails on them. Two
+// `apps/desktop-ui/src/styles/_tokens.scss`. A hex / rgb() / hsl() literal in
+// a module keeps its color whatever the theme says, so this test fails on them. Two
 // explicit escape hatches: TOKEN_SOURCES (files that declare the palette) and
 // DOCUMENTED_EXCEPTIONS (one-offs, each with a written reason).
 
