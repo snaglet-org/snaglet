@@ -11,10 +11,10 @@ import { MermaidDiagram } from '@desktop/features/rich-markdown/renderer/Mermaid
  * editable content and never writes to the document. Copy writes the node's
  * current text. A press on the header keeps the caret and focus while the
  * editor is editable; that is checked at press time, because `setEditable`
- * (a composer enabled once ready) doesn't re-render existing blocks. For a Mermaid block (`isMermaidBlock`) the framed source sits
- * in a disclosure and the diagram renders below it in a
- * `contentEditable={false}` region, so the caret can't enter it and
- * ProseMirror ignores its DOM.
+ * (a composer enabled once ready) doesn't re-render existing blocks. For a
+ * Mermaid block (`isMermaidBlock`) the framed source sits in a disclosure and
+ * the diagram renders below it in a `contentEditable={false}` region, so the
+ * caret can't enter it and ProseMirror ignores its DOM.
  */
 export const CodeBlockNodeView: FC<NodeViewProps> = ({ node, editor, extension }) => {
   const language = typeof node.attrs.language === 'string' ? node.attrs.language : null;
