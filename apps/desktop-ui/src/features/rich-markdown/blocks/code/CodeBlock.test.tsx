@@ -21,3 +21,21 @@ it('renders the supplied content and copies the original source independently', 
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Copy code' })));
   expect(writeText).toHaveBeenCalledWith(source);
 });
+
+it('keeps a press on the header from moving focus only when editable', () => {
+  const { rerender } = render(
+    <CodeBlock source="x" language="ts">
+      <pre>x</pre>
+    </CodeBlock>
+  );
+  const copy = () => screen.getByRole('button', { name: 'Copy code' });
+  expect(fireEvent.mouseDown(copy())).toBe(true);
+
+  rerender(
+    <CodeBlock source="x" language="ts" readOnly={false}>
+      <pre>x</pre>
+    </CodeBlock>
+  );
+  expect(fireEvent.mouseDown(copy())).toBe(false);
+  expect(fireEvent.mouseDown(screen.getByText('ts'))).toBe(false);
+});
