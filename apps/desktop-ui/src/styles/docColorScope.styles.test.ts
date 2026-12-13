@@ -14,7 +14,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
-const SCAN_ROOTS = ['apps/desktop-ui/src', 'packages/ui'];
+const SCAN_ROOTS = ['apps/desktop-ui/src'];
 // The generated color layer (@snaglet/theme) declares the Doc color.
 const TOKENS_FILE = 'packages/theme/tokens.scss';
 const DOC_TOKEN = '--color-node-doc';

@@ -18,9 +18,9 @@ import { defaultTheme, deriveThemeTokens, THEME_TOKEN_KEYS } from '@snaglet/them
 const REPO_ROOT = resolve(process.cwd(), '../..');
 // The color layer is @snaglet/theme's generated tokens.scss, which
 // _tokens.scss loads; _tokens.scss declares everything else.
-const TOKEN_FILES = ['packages/theme/tokens.scss', 'packages/ui/styles/_tokens.scss'];
+const TOKEN_FILES = ['packages/theme/tokens.scss', 'apps/desktop-ui/src/styles/_tokens.scss'];
 const TOKENS_FILE = TOKEN_FILES.join(' + ');
-const SCAN_ROOTS = ['apps/desktop-ui/src', 'packages/ui'];
+const SCAN_ROOTS = ['apps/desktop-ui/src'];
 
 const THEME_NAMESPACES = [
   '--color-',

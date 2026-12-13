@@ -30,7 +30,7 @@ export const THREAD_TEXT_SIZE_LABELS: Record<ThreadTextSize, string> = {
 
 /**
  * Chat body size for each choice, in px. Small mirrors `--chat-text-base` in
- * packages/ui/styles/_tokens.scss.
+ * styles/_tokens.scss.
  */
 export const THREAD_TEXT_PX: Record<ThreadTextSize, number> = {
   small: 14,

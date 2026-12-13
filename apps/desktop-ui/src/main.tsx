@@ -3,7 +3,6 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { AskOverlayStandalone } from './AskOverlayStandalone';
 import { CursorOverlayStandalone } from './CursorOverlayStandalone';
-import '@snaglet/ui/styles';
 import '@desktop/styles';
 import './index.css';
 
