@@ -9,12 +9,13 @@ interface CodeBlockProps {
   /** The displayed code: a `<pre>` in the renderer, the editable content in the editor. */
   children: ReactNode;
   /**
-   * `false` when the block sits in an editable surface. The header then
-   * calls `preventDefault` on mousedown, so a press on the label or Copy
-   * keeps the editor's focus and selection and never reaches ProseMirror.
-   * In either mode the header is `contentEditable={false}` and carries
-   * `data-code-block-header`, so a host editor can recognize presses on it
-   * when it isn't editable.
+   * `false` makes the header call `preventDefault` on mousedown, so a press
+   * on the label or Copy keeps the focus and selection of the surface around
+   * it. In either mode the header is `contentEditable={false}` and carries
+   * `data-code-block-header`, so a host editor can recognize presses on it.
+   * The rich editor leaves this at the default and decides at press time
+   * (CodeBlockNodeView), since its editability can change after the block
+   * renders.
    */
   readOnly?: boolean;
 }

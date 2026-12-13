@@ -93,6 +93,19 @@ const CODE = 'const answer = 42;\n\tconsole.log(answer);  ';
 const headers = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-code-block-header]'));
 
+/** Like `querySelector`, but fails the test instead of returning null. */
+function query<T extends Element = HTMLElement>(root: ParentNode, selector: string): T {
+  const found = root.querySelector<T>(selector);
+  if (!found) throw new Error(`No element matches ${selector}`);
+  return found;
+}
+
+function firstNodeText(editor: Editor): string {
+  const first = editor.state.doc.firstChild;
+  if (!first) throw new Error('The doc is empty');
+  return first.textContent;
+}
+
 function stubClipboard() {
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -108,8 +121,8 @@ describe('code block header in the rich editor', () => {
     expect(within(header).getByText('ts')).toBeVisible();
     expect(within(header).getByRole('button', { name: 'Copy code' })).toBeVisible();
     expect(header).toHaveAttribute('contenteditable', 'false');
-    const code = document.querySelector('pre > code.language-ts');
-    expect(code!.closest('[contenteditable="true"]')).not.toBeNull();
+    const code = query(document, 'pre > code.language-ts');
+    expect(code.closest('[contenteditable="true"]')).not.toBeNull();
     expect(header.contains(code)).toBe(false);
   });
 
@@ -140,7 +153,7 @@ describe('code block header in the rich editor', () => {
     });
 
     expect(notPrevented).toBe(false);
-    expect(writeText).toHaveBeenCalledWith(editor.state.doc.firstChild!.textContent);
+    expect(writeText).toHaveBeenCalledWith(firstNodeText(editor));
     expect(writeText).toHaveBeenCalledWith(CODE);
     expect(editor.state.selection.toJSON()).toEqual(before);
     expect(docToRichMarkdown(editor)).toBe(markdown);
@@ -173,7 +186,7 @@ describe('code block header in the rich editor', () => {
 
     // The same press on the code itself does reach ProseMirror.
     act(() => {
-      fireEvent.mouseDown(document.querySelector('pre > code')!, { button: 0, detail: 1 });
+      fireEvent.mouseDown(query(document, 'pre > code'), { button: 0, detail: 1 });
     });
     expect(locate).toHaveBeenCalled();
   });
@@ -183,7 +196,7 @@ describe('code block header in the rich editor', () => {
     const editor = await mountEditor(fence('ts', 'const a = 1;'));
     await waitFor(() => expect(headers()).toHaveLength(1));
     act(() => {
-      const end = editor.state.doc.firstChild!.nodeSize - 1;
+      const end = firstNodeText(editor).length + 1;
       editor
         .chain()
         .setTextSelection(end)
@@ -197,7 +210,7 @@ describe('code block header in the rich editor', () => {
     expect(writeText).toHaveBeenCalledWith('const a = 1;\nconst b = 2;');
   });
 
-  it('shows the header in a read-only editor, like a version preview, and Copy still works', async () => {
+  it('shows the header in a read-only editor, and Copy still works', async () => {
     const writeText = stubClipboard();
     const editor = await mountEditor(fence('py', 'print("hi")'), { editable: false });
     await waitFor(() => expect(headers()).toHaveLength(1));
@@ -223,18 +236,33 @@ describe('code block header in the rich editor', () => {
     expect(locate).not.toHaveBeenCalled();
   });
 
+  it('keeps the caret on a header press once a read-only editor becomes editable', async () => {
+    // The composer mounts disabled until it is ready, then calls setEditable
+    // without re-rendering existing blocks.
+    const editor = await mountEditor(fence('py', 'print("hi")'), { editable: false });
+    await waitFor(() => expect(headers()).toHaveLength(1));
+    const copy = within(headers()[0]).getByRole('button', { name: 'Copy code' });
+    expect(fireEvent.mouseDown(copy, { button: 0, detail: 1 })).toBe(true);
+
+    act(() => {
+      editor.setEditable(true, false);
+    });
+    expect(fireEvent.mouseDown(copy, { button: 0, detail: 1 })).toBe(false);
+  });
+
   it('keeps the Mermaid source disclosure and diagram preview, with the header on the source', async () => {
     const flow = 'graph TD\n  A --> B';
     await mountEditor(fence('mermaid', flow));
     await waitFor(() => expect(screen.queryAllByTestId('mermaid-diagram')).toHaveLength(1));
 
     const details = screen.getByText('Edit diagram source').closest('details');
-    expect(details).not.toBeNull();
-    expect(details!.querySelector('[data-code-block-header]')).not.toBeNull();
-    expect(details!.querySelector('pre > code.language-mermaid')).toHaveTextContent('A --> B');
+    if (!details) throw new Error('No source disclosure');
+    expect(details.querySelector('[data-code-block-header]')).not.toBeNull();
+    expect(query(details, 'pre > code.language-mermaid')).toHaveTextContent('A --> B');
     const preview = screen.getByTestId('mermaid-diagram').closest('[data-mermaid-preview]');
+    if (!preview) throw new Error('No diagram preview');
     expect(preview).toHaveAttribute('contenteditable', 'false');
-    expect(preview!.querySelector('[data-code-block-header]')).toBeNull();
+    expect(preview.querySelector('[data-code-block-header]')).toBeNull();
   });
 });
 
