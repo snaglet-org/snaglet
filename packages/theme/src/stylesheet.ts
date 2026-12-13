@@ -2,7 +2,7 @@
  * The color layer of Snaglet's stylesheet: the palette's custom properties,
  * the tokens derived from it, and the `--color-*` roles the app paints with.
  * `scripts/generate.ts` renders it as `theme.css` and `tokens.scss`; the app
- * loads `tokens.scss` (packages/ui/styles/_tokens.scss), so these are the
+ * loads `tokens.scss` (apps/desktop-ui/src/styles/_tokens.scss), so these are the
  * app's own declarations, not a copy.
  *
  * Dev-time only: not part of the package's JavaScript entry.
