@@ -142,6 +142,11 @@ test('fails, updates, then passes on the current head; only touches its own mark
   };
   assert.equal(await reportRules(github, context, cutoff), false);
   assert.match(comments[2]!.body, /Hi @alice/);
+  assert.ok(
+    comments[2]!.body.includes(
+      '[pull request guide](https://github.com/org/example/blob/staging/docs/contributing.md#pull-requests)'
+    )
+  );
   live.body = body.replace('Closes #42', 'Closes #');
   assert.equal(await reportRules(github, context, cutoff), false);
   assert.deepEqual(updates, [3]);

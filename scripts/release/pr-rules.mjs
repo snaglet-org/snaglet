@@ -81,7 +81,7 @@ export async function reportRules(github, context, rollout) {
   );
   const [first, ...duplicates] = owned;
   if (problems.length) {
-    const guide = `${context.serverUrl}/${repo.owner}/${repo.repo}/blob/staging/docs/contributing/pull-requests.md`;
+    const guide = `${context.serverUrl}/${repo.owner}/${repo.repo}/blob/staging/docs/contributing.md#pull-requests`;
     const body = `${marker}\nHi @${pr.user.login}, thanks for the pull request! Please fix the following before review:\n\n${problems.map((p) => `- ${p}`).join('\n')}\n\nThe check re-runs when you edit the PR or push changes. See the [pull request guide](${guide}).`;
     if (!first) await github.rest.issues.createComment({ ...issue, body });
     else if (body !== first.body)
