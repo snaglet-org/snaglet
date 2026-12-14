@@ -28,7 +28,7 @@ An urgent fix follows the same path: a pull request to `staging`, then
 ### Writing the release report
 
 Write `release-notes/<version>.md` by hand. Start with a short description and six counts:
-PRs, outside contributors, new outside contributors, lines added, lines deleted and files changed.
+PRs, contributors, new contributors, lines added, lines deleted and files changed.
 
 1. Use `git diff --shortstat <previous-tag> <cut-sha>` for the last three counts. These are net
    tree changes, including churn from chores and bots; say so in the report.
@@ -41,11 +41,12 @@ PRs, outside contributors, new outside contributors, lines added, lines deleted 
    Resolve each missing note by hand. Under **Other pull requests**, list `None` notes and
    outside chores by PR title, including those the draft skipped. Leave out maintainer chores
    (including release preparation) and bot PRs from both the list and the PR count.
-4. End each entry with the PR number. Thank outside authors and verified human co-authors by
-   GitHub handle, including outside co-authors of maintainer PRs. Skip AI trailers and don't
-   thank or count the maintainer. Count each outside contributor once; check earlier shipped
-   history before welcoming someone as new. Link every mention in the report, including co-authors and the
-   welcome list, as `[@name](https://github.com/name)`. Verify each profile before publishing.
+4. End each entry with the PR number and its credit. For an outside author, write
+   `Thanks @name`. For a maintainer's PR, write `from @name`. Thank verified human co-authors
+   too, including outside co-authors of maintainer PRs, and skip AI trailers. Contributors
+   counts everyone credited, maintainers included, once each; check earlier shipped history
+   before welcoming someone as new. Link every mention in the report, including co-authors and
+   the welcome list, as `[@name](https://github.com/name)`. Verify each profile before publishing.
 
 Put the same counts, a few highlights and the full tagged report link in the version's section
 of the root [changelog](../CHANGELOG.md). For example, 1.0.4's link would be

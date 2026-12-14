@@ -7,7 +7,7 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 ## [1.0.3] - 2026-12-10
 
 - PRs: 32
-- Contributors: 9
+- Contributors: 10
 - New contributors: 9
 - Lines added: 6,016
 - Lines deleted: 11,643
@@ -20,7 +20,7 @@ Full details and credits: [1.0.3](release-notes/1.0.3.md)
 ## [1.0.2] - 2026-12-06
 
 - PRs: 28
-- Contributors: 0
+- Contributors: 1
 - New contributors: 0
 - Lines added: 24,662
 - Lines deleted: 24,678
@@ -33,7 +33,7 @@ Full details and credits: [1.0.2](release-notes/1.0.2.md)
 ## [1.0.1] - 2026-12-01
 
 - PRs: 15
-- Contributors: 0
+- Contributors: 1
 - New contributors: 0
 - Lines added: 9,440
 - Lines deleted: 1,979
