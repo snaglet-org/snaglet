@@ -153,21 +153,21 @@ if (file.revision !== queuedRevision) return;
 
 ## Documentation
 
-Docs describe the code in present tense. Keep proposals, plans and notes in issues and pull requests. When behavior changes, update the closest doc; link new docs from the [index](./INDEX.md).
+Docs explain how Snaglet works now. Keep proposals, plans and notes in issues, discussions and pull requests. When behavior changes, update the doc that covers it, and link any new doc from the [index](./INDEX.md).
 
-`pnpm lint:docs` (part of `pnpm lint`) checks tracked markdown files and new, non-ignored ones. It
-fails on:
+`pnpm lint:docs` (part of `pnpm lint`) checks tracked markdown files and new, non-ignored ones. It fails on:
 
-- personal paths such as a home folder with a real user name;
-- real-looking node ids (placeholders repeat one digit:
-  `doc-1111111111111-aaaaaaaaa`);
-- placeholder words such as `TODO` in prose;
-- plan or history wording;
-- broken relative links and heading anchors;
-- docs under `docs/` that `docs/INDEX.md` does not link;
-- tracked files under `docs/plans/` or `docs/notes/`;
-- assets under `docs/` that no doc links;
-- `pnpm` commands that name a script no `package.json` defines.
+| Rule                    | What it means                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Personal paths          | No home-folder paths with a real user name                                                          |
+| Real-looking node ids   | Use obvious placeholder ids that repeat one digit, like `doc-1111111111111-aaaaaaaaa`               |
+| Placeholder words       | No `TODO` or similar markers in prose                                                               |
+| Plan or history wording | Describe what is, not what changed or what's planned                                                |
+| Broken links            | Relative links and heading anchors must resolve                                                     |
+| Unlisted docs           | Link every doc under `docs/` from `docs/INDEX.md`                                                   |
+| Plans or notes folders  | No tracked files under `docs/plans/` or `docs/notes/`                                               |
+| Unused assets           | Link every asset under `docs/` from a doc                                                           |
+| Unknown `pnpm` scripts  | When a `pnpm` command runs a package script, the script must exist in the applicable `package.json` |
 
 The rules live in [scripts/lib/docsGate.ts](../scripts/lib/docsGate.ts).
 
