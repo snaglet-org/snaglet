@@ -37,5 +37,9 @@ and points at the code that owns it.
 - [Linux development](./linux-development.md) - Linux does not work yet.
 - [Changelog](../CHANGELOG.md) - what changed in each release.
 
-Contribution rules, including how docs are checked, are in
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+## Contributing
+
+- [Contributing to Snaglet](../CONTRIBUTING.md) - setup, conventions and working with AI.
+- [Discussions](./contributing/discussions.md) - where to ask questions and develop ideas.
+- [Issues](./contributing/issues.md) - how to report and pick up work.
+- [Pull requests](./contributing/pull-requests.md) - branches, the template and review.

@@ -33,6 +33,18 @@ scripts/          Repo scripts: dev setup, lint gates, migrations
 
 Apps may import packages. Packages do not import app code.
 
+## Where changes land
+
+| You want to change...     | Look in                                                         |
+| ------------------------- | --------------------------------------------------------------- |
+| UI views and components   | `apps/desktop-ui/src/pages/`, `apps/desktop-ui/src/components/` |
+| API routes                | `apps/server/src/domains/`, `apps/server/src/routes/`           |
+| Agent chat and dispatch   | `apps/server/src/services/SocketService/`                       |
+| Built-in agent tools      | `apps/server/src/services/ToolService/tools/`                   |
+| SQL models and migrations | `packages/db/`                                                  |
+
+For more specific entry points, see [Where to start](#where-to-start).
+
 ## Processes
 
 Snaglet runs as three parts: a desktop shell, a Node server and a web UI. The server owns everything
@@ -540,7 +552,7 @@ UI paths are under `apps/desktop-ui/src/`; server paths are under `apps/server/s
 | Default colors or the theme          | `packages/theme/src/`, then `pnpm --filter @snaglet/theme generate`                                |
 | Providers or MCP                     | [providers.md](./providers.md), [mcp.md](./mcp.md)                                                 |
 
-Before you open a pull request, run the checks in [dev-environment.md](./dev-environment.md), at
+Before you open a pull request, run the checks in [Development environment](./dev-environment.md#checks), at
 least `pnpm verify:changed`. Run `pnpm lint:realtime` after changing how events are emitted,
 and `pnpm --filter @snaglet/db pg:migration:verify` and
 `pnpm --filter @snaglet/server db:backup:verify` after changing migrations, boot or backups.

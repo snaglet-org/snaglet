@@ -34,7 +34,7 @@ pass `--allow-unsigned`.
 
 `.github/workflows/ci.yml` defines jobs on three runner classes. Whether they run
 depends on the repository's Actions settings; the checks to run locally before a
-pull request are in [CONTRIBUTING.md](../CONTRIBUTING.md#check-your-change).
+pull request are in [Development environment → Checks](../docs/dev-environment.md#checks).
 
 - Ubuntu: the source job, and a build and smoke test of the browser preview.
 - macOS 14 arm64: a build and check of the packaged desktop preview.

@@ -151,11 +151,31 @@ if (file.revision !== queuedRevision) return;
   paths or real-looking ids.
 - No test may need a custom database seed or someone's local workspace.
 
+## Documentation
+
+Docs describe the code in present tense. Keep proposals, plans and notes in issues and pull requests. When behavior changes, update the closest doc; link new docs from the [index](./INDEX.md).
+
+`pnpm lint:docs` (part of `pnpm lint`) checks tracked markdown files and new, non-ignored ones. It
+fails on:
+
+- personal paths such as a home folder with a real user name;
+- real-looking node ids (placeholders repeat one digit:
+  `doc-1111111111111-aaaaaaaaa`);
+- placeholder words such as `TODO` in prose;
+- plan or history wording;
+- broken relative links and heading anchors;
+- docs under `docs/` that `docs/INDEX.md` does not link;
+- tracked files under `docs/plans/` or `docs/notes/`;
+- assets under `docs/` that no doc links;
+- `pnpm` commands that name a script no `package.json` defines.
+
+The rules live in [scripts/lib/docsGate.ts](../scripts/lib/docsGate.ts).
+
 ## Commits
 
-- Follow the [commit and PR format](../CONTRIBUTING.md#commits-and-pull-requests).
+- Follow the [title format](../CONTRIBUTING.md#conventions) for squash-merged PRs.
 - Keep commits small and on one theme, and leave the tree green after each one.
 
 ## Check before you push
 
-Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md#check-your-change).
+Run the checks in [Development environment → Checks](./dev-environment.md#checks).

@@ -294,6 +294,6 @@ so they still need the release page.)
 ## Documentation gate
 
 Run `pnpm lint:docs` (part of `pnpm lint`). What it checks, and the rules for
-writing docs, are in [CONTRIBUTING.md](../CONTRIBUTING.md#documentation). The
+writing docs, are in [Conventions → Documentation](./conventions.md#documentation). The
 gate only proves that scripts exist, so before a release also follow the
 README's Install steps on a clean checkout.
