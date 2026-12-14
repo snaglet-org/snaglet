@@ -13,7 +13,7 @@ documentation gate.
 A release goes like this:
 
 1. Merge the pull requests for the release into `staging`.
-2. Run `pnpm release:notes` to draft the version's notes. It reads the **Release note** section of
+2. Run `pnpm release:notes` to draft the version's notes. It reads the **Release note** line of
    every pull request merged into `staging` since the last release tag and groups them as
    Added / Changed / Fixed by the pull request title's Conventional Commit type. Pull requests
    whose note is `None` are left out, and any merged without a note are listed under **Needs a
