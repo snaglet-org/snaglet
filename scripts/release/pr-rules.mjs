@@ -2,11 +2,9 @@ import { prSections } from './pr-sections.mjs';
 import { readReleaseNote } from './release-notes.mjs';
 
 const headings = ['Summary', 'Closes', 'Changes', 'Testing', 'Checklist', 'Release note'];
-const exemptAuthors = new Set(['graciegould', 'dependabot[bot]']);
 const marker = '<!-- pr-rules -->';
 
 export function ruleProblems(pr) {
-  if (exemptAuthors.has(pr.user.login.toLowerCase())) return [];
   const problems = [];
   if (pr.base.ref !== 'staging') {
     const wrong = pr.base.ref === 'main' ? ', not `main`' : '';
@@ -41,6 +39,21 @@ export function ruleProblems(pr) {
   return problems;
 }
 
+/** Maintainers (write access to the repository) and Dependabot are not checked. */
+async function isExempt(github, repo, login) {
+  if (login === 'dependabot[bot]') return true;
+  try {
+    const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
+      ...repo,
+      username: login,
+    });
+    return data.permission === 'admin' || data.permission === 'write';
+  } catch (err) {
+    if (err.status === 404) return false;
+    throw err;
+  }
+}
+
 export async function reportRules(github, context) {
   const repo = context.repo;
   const number = context.payload.pull_request.number;
@@ -57,7 +70,7 @@ export async function reportRules(github, context) {
       target_url: runUrl,
     });
   await status('pending', 'Checking the PR description and base branch');
-  const problems = ruleProblems(pr);
+  const problems = (await isExempt(github, repo, pr.user.login)) ? [] : ruleProblems(pr);
   const issue = { ...repo, issue_number: number };
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...issue,

@@ -33,13 +33,6 @@ test('reports every failure together with actionable fixes', () => {
     assert.ok(errors.some((e: string) => fix.test(e)));
 });
 
-test('only the PR author can qualify for the maintainer and bot exemptions', () => {
-  for (const login of ['graciegould', 'dependabot[bot]', 'someone-else']) {
-    const errors = problems({ user: { login }, base: { ref: 'main' }, body: '' });
-    assert.equal(errors.length === 0, login !== 'someone-else');
-  }
-});
-
 test('chore branches are checked for the base branch only', () => {
   assert.deepEqual(problems({ head: head('chore/update-tool'), body: '' }), []);
   assert.equal(
@@ -72,8 +65,9 @@ test('requires visible issue text inside Closes and visible Release note content
   );
 });
 
-test('fails, updates, then passes on the current head; only touches its own marked comment', async () => {
+test('fails, updates, then passes on the current head; only touches its own marked comment; skips maintainers and Dependabot', async () => {
   const live = { ...pr, body: '' };
+  let permission = 'read';
   const marker = '<!-- pr-rules -->\n';
   const comments = [
     { id: 1, user: { login: 'alice' }, body: marker },
@@ -101,6 +95,11 @@ test('fails, updates, then passes on the current head; only touches its own mark
       pulls: { get: () => ({ data: live }) },
       issues,
       repos: {
+        getCollaboratorPermissionLevel: ({ username }: { username: string }) => {
+          if (username.endsWith('[bot]'))
+            throw Object.assign(new Error('Not Found'), { status: 404 });
+          return { data: { permission } };
+        },
         createCommitStatus: ({
           sha,
           context,
@@ -144,4 +143,17 @@ test('fails, updates, then passes on the current head; only touches its own mark
     [1, 2]
   );
   assert.deepEqual(statuses, ['pending', 'failure', 'pending', 'failure', 'pending', 'success']);
+
+  live.body = '';
+  live.base = { ref: 'main' };
+  assert.equal(await reportRules(github, context), false);
+  for (const write of ['write', 'admin']) {
+    permission = write;
+    assert.equal(await reportRules(github, context), true);
+  }
+  permission = 'read';
+  live.user = { login: 'dependabot[bot]' };
+  assert.equal(await reportRules(github, context), true);
+  live.user = { login: 'other[bot]' };
+  assert.equal(await reportRules(github, context), false);
 });
