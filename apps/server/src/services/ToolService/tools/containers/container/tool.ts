@@ -2,6 +2,7 @@ import type { ToolHandler } from '@server/services/ToolService/types';
 import getContainer from '@server/services/ToolService/handlers/containers/getContainer';
 import createContainer from '@server/services/ToolService/handlers/containers/createContainer';
 import updateContainer from '@server/services/ToolService/handlers/containers/updateContainer';
+import { refuseForeignFields } from '@server/services/ToolService/lib/refuseForeignFields';
 
 type Input = Record<string, unknown>;
 
@@ -42,20 +43,6 @@ const OP_FIELDS: Record<string, readonly string[]> = {
     'github_url',
   ],
 };
-
-function refuseForeignFields(op: string, input: Input): void {
-  const own = new Set(OP_FIELDS[op]);
-  for (const [otherOp, fields] of Object.entries(OP_FIELDS)) {
-    if (otherOp === op) continue;
-    for (const field of fields) {
-      if (!own.has(field) && input[field] !== undefined) {
-        throw new Error(
-          `container ${op}: \`${field}\` belongs to op ${otherOp}, not ${op}. Nothing was changed.`
-        );
-      }
-    }
-  }
-}
 
 // create's input passes through unchanged: its alias
 // container_id/container_path (the parent) and loose parent keys reach
@@ -101,7 +88,7 @@ const tool: ToolHandler = async (input, settings, context) => {
   if (!op || !handler) {
     throw new Error(`op is required and must be one of ${Object.keys(OPS).join(', ')}.`);
   }
-  refuseForeignFields(op, input);
+  refuseForeignFields('container', op, input, OP_FIELDS);
   return handler(input, settings, context);
 };
 
