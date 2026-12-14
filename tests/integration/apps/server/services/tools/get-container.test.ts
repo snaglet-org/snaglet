@@ -1,7 +1,7 @@
 /**
  * container op get — read a container's properties through the same row
  * `node` op get reads (integration, real DB). Each test creates its own
- * containers and removes them afterwards.
+ * containers and removes them afterward.
  */
 
 import { afterAll, describe, expect, it } from '@jest/globals';
