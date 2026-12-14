@@ -8,6 +8,14 @@ body:
         Have an idea? We'd love to hear it. Please fill out the fields below.
 
   - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What should change and why, in one or two sentences.
+    validations:
+      required: true
+
+  - type: textarea
     id: problem
     attributes:
       label: What problem does this solve?
