@@ -42,6 +42,8 @@ Any open issue can be started. Check the comments and linked PRs, then leave a c
 
 These rules are required for outside contributors, not suggestions. A PR that doesn’t meet them may be closed without review. Maintainers (people with write access) are exempt. Before you start, check the [issue](#picking-up-an-issue) and [open PRs](https://github.com/snaglet-org/snaglet/pulls) for related work.
 
+A bot checks each outside PR when it's opened, edited or updated. If the base branch or the description doesn't follow these rules, it comments on the PR with what to fix. The comment is removed once everything passes.
+
 ### Branches
 
 Branch from `staging` and open your PR against `staging`, not `main`. Don't use `main` or `staging` as your source branch. Name it `<type>/<issue>-<short-description>`, for example `fix/123-release-run-lock`. Use lowercase letters, numbers, hyphens and slashes. See [Commits](./conventions.md#commits) for the types and title format.
