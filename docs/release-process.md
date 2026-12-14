@@ -85,11 +85,16 @@ pnpm test:e2e:app   # after pnpm build:desktop
 
 ## GitHub Actions workflows
 
-`.github/workflows/` defines four GitHub Actions workflows: `ci.yml`, `release-note.yml`,
-`release.yml` and `tag.yml` (see [Tags](#tags)). `release-note.yml` runs on pull requests to
-`staging`, including when the description is edited, and fails while the description's
-**Release note** section is empty. Whether they run depends on the repository's Actions settings, so
-the local gates above are the checks to run before a pull request.
+`pr-rules.yml` checks outside PRs to any branch when opened, edited, reopened or updated.
+It reads PR metadata using trusted default-branch code, never code from the proposed change.
+It checks the base branch and the description, not the source branch name. The other workflows
+are `ci.yml`, `release.yml` and `tag.yml` (see [Tags](#tags)).
+
+**Required-check rollout (#185):** Wait for the new workflow to report on a PR. On that PR,
+confirm the **PR rules** commit status links to the run and appears on its latest head SHA,
+including after a push. Only then replace **Release note** with **PR rules** on `staging`.
+Don't require **Report PR metadata**: the `pull_request_target` job runs on a trusted repository
+commit, not the contributor's head. Until the swap, the retired check may still be expected.
 
 `ci.yml` targets pushes and pull requests to `main` and `staging` and defines these jobs:
 
