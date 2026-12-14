@@ -173,7 +173,10 @@ The rules live in [scripts/lib/docsGate.ts](../scripts/lib/docsGate.ts).
 
 ## Commits
 
-- Follow the [title format](../CONTRIBUTING.md#conventions) for squash-merged PRs.
+- PR titles use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, with a lowercase, imperative subject. The scope is optional. Example: `fix(socket): release the run lock on abort`.
+- Use one of these types for PR titles and branch names: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
+- For a breaking change, add `!` before the colon (`refactor(threads)!: …`) and explain the impact in Summary and Release note.
+- The PR title becomes the squash commit; commits on your branch don't need to follow this format.
 - Keep commits small and on one theme, and leave the tree green after each one.
 
 ## Check before you push

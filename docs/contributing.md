@@ -44,7 +44,7 @@ These rules are required for outside contributors, not suggestions. A PR that do
 
 ### Branches
 
-Branch from `staging` and open your PR against `staging`, not `main`. Don't use `main` or `staging` as your source branch. Name it `<type>/<issue>-<short-description>`, for example `fix/123-release-run-lock`. Use lowercase letters, numbers, hyphens and slashes. See [Conventions](../CONTRIBUTING.md#conventions) for the types and title format.
+Branch from `staging` and open your PR against `staging`, not `main`. Don't use `main` or `staging` as your source branch. Name it `<type>/<issue>-<short-description>`, for example `fix/123-release-run-lock`. Use lowercase letters, numbers, hyphens and slashes. See [Commits](./conventions.md#commits) for the types and title format.
 
 Chore PRs are maintenance with no user-facing change, such as version bumps, dependency updates or release prep. Chores still target `staging`. For the source branch, use `chore/<short-description>`, for example `chore/update-dependencies`. No issue, template or release note is required for a chore.
 

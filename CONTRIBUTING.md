@@ -33,13 +33,7 @@ Open <http://localhost:3001>. For first-run details or help with setup, see [Dev
 
 ## Conventions
 
-- **Code:** Use strict TypeScript, no `any`, `getErrorMessage(err)` in catch blocks, `safeJsonParse` for untrusted JSON and path aliases across packages. See [Code conventions](docs/conventions.md).
-- **PR titles and commits:** Use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, with a lowercase, imperative subject, e.g. `fix(socket): release the run lock on abort`. Titles and branches use `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci` or `chore`. For a breaking change, add `!` before the colon (`refactor(threads)!: …`) and explain the impact in Summary and Release note. The title becomes the squash commit; commits on your branch need not follow this format.
-- **Tests:** Test in proportion to the behavior you change. Create the rows and files your tests check; use [neutral fixtures](docs/conventions.md#test-fixtures) like `Test User` and `user@example.com`.
-- **Comments:** Explain why, not what. Leave out history, dates and PR numbers. See [Comments](docs/conventions.md#comments).
-- **Docs:** If your change affects how something works, update the doc that explains it (see the [docs index](docs/INDEX.md)). Write docs about how things work now, not what changed. Put what changed in your PR's Release note instead of editing the changelog.
-- **Checks before you push:** Run `pnpm verify:changed` and `pnpm format:check`. See [Checks](docs/dev-environment.md#checks) for the full list.
-- **Repo layout:** See [Architecture](docs/architecture.md#repository-layout) for the directory tree and [Where to start](docs/architecture.md#where-to-start) for where common changes go.
+Read [Code conventions](docs/conventions.md) before you write code. It covers TypeScript, errors and logging, where code goes, comments, tests, docs and PR titles. Before you push, run `pnpm verify:changed` and `pnpm format:check` (see [Checks](docs/dev-environment.md#checks)). For where things live, see [Architecture](docs/architecture.md).
 
 ## Issues, pull requests and discussions
 
