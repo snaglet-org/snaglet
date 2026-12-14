@@ -23,7 +23,8 @@ const NONE = /^(?:none|n\/?a)\.?(?:\s*\([^)]*\)\.?)?$/i;
  * @returns {{ status: 'missing' | 'empty' | 'none' | 'note', text: string }}
  *   `missing`: no `## Release note` heading; `empty`: the section holds only
  *   the template's comment or nothing; `none`: the author wrote `None` or
- *   `N/A` (optionally followed by more, such as `None (internal only)`).
+ *   `N/A` on the first line (optionally followed by more, such as
+ *   `None (internal only)` or a reason on later lines).
  */
 export function readReleaseNote(body) {
   const section = prSections(body).find(({ name }) => name.toLowerCase() === 'release note');
@@ -32,7 +33,7 @@ export function readReleaseNote(body) {
     .map((line) => line.replace(/^\s*[-*][ \t]+/, '').trim())
     .filter(Boolean);
   if (lines.length === 0) return { status: 'empty', text: '' };
-  if (lines.length === 1 && NONE.test(lines[0])) return { status: 'none', text: '' };
+  if (NONE.test(lines[0])) return { status: 'none', text: '' };
   return { status: 'note', text: lines.join('\n') };
 }
 

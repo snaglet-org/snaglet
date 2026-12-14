@@ -37,6 +37,7 @@ test('None passes and is left out of the draft', () => {
     'N/A',
     'n/a',
     'NA',
+    'None\nThis only changes CI.',
   ])
     assert.deepEqual(readReleaseNote(body(none)), { status: 'none', text: '' });
 });
