@@ -36,9 +36,23 @@ export function releaseHighlights(root, repository, tag, override) {
   if (!statSync(join(root, report), { throwIfNoEntry: false })?.isFile()) {
     throw new Error(`Missing release report: ${report}`);
   }
-  const notes = override ?? changelogSection(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), tag);
+  const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+  const heading = datedHeading(changelog, version, 'CHANGELOG.md');
+  if (datedHeading(readFileSync(join(root, report), 'utf8'), version, report) !== heading) {
+    throw new Error(`CHANGELOG.md and ${report} give different dates for ${version}`);
+  }
+  const notes = override ?? changelogSection(changelog, tag);
   assertReleaseReportLink(notes, repository, tag);
   return notes;
+}
+
+/** The version's `## [1.2.3] - YYYY-MM-DD` heading, which the changelog and the report share. */
+function datedHeading(text, version, file) {
+  const line = text.split(/\r?\n/).find((l) => l.startsWith(`## [${version}]`));
+  if (!line || !/^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.test(line.trimEnd())) {
+    throw new Error(`${file} needs the heading "## [${version}] - YYYY-MM-DD"`);
+  }
+  return line.trimEnd();
 }
 
 export function assertReleaseReportLink(notes, repository, tag) {

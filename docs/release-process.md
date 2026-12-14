@@ -30,6 +30,7 @@ An urgent fix follows the same path: a pull request to `staging`, then
 Copy the previous release's report to `release-notes/<version>.md` and replace its contents.
 It shows the layout and how each entry is credited. Then work through this list:
 
+- **Heading:** set the version and the release date, `## [<version>] - YYYY-MM-DD`.
 - **Range:** update the range line to `<previous-tag>` and `<cut-sha>`.
 - **Lines and files:** `git diff --shortstat <previous-tag> <cut-sha>`. These are net tree
   changes, including churn from chores and bots.
@@ -51,8 +52,10 @@ Put the same counts, a few highlights and the full tagged report link in the ver
 of the root [changelog](../CHANGELOG.md). For example, 1.0.4's link would be
 `https://github.com/snaglet-org/snaglet/blob/v1.0.4/release-notes/1.0.4.md`.
 The release page's **What's new** comes from this short section, not the full report.
-Shipping checks for the report and its tagged link before building or packaging. A custom
-`--notes` body replaces the release-page text and must also include the link.
+Both the changelog section and the report start with the same dated heading, for example
+`## [1.0.4] - 2026-12-20`. Shipping checks for the report, the matching dated headings and the
+tagged link before building or packaging. A custom `--notes` body replaces the release-page
+text and must also include the link.
 Historical reports added after their release use local links in the changelog: the old tags
 are immutable and do not contain the backfill.
 

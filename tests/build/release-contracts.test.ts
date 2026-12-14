@@ -102,14 +102,20 @@ for (const override of [false, true]) {
     const root = mkdtempSync(path.join(tmpdir(), 'release-notes-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const url = 'https://github.com/owner/repo/blob/v1.2.3/release-notes/1.2.3.md';
-    function check(link: string) {
+    const heading = '## [1.2.3] - 2026-01-02';
+    function check(link: string, changelogHeading = heading) {
       const notes = `Full details and credits: [report](${link})`;
-      if (!override) writeFileSync(path.join(root, 'CHANGELOG.md'), `## [1.2.3]\n\n${notes}`);
+      writeFileSync(path.join(root, 'CHANGELOG.md'), `${changelogHeading}\n\n${notes}`);
       return releaseHighlights(root, 'owner/repo', 'v1.2.3', override ? notes : undefined);
     }
     assert.throws(() => check(url), /Missing release report/);
     mkdirSync(path.join(root, 'release-notes'));
-    writeFileSync(path.join(root, 'release-notes/1.2.3.md'), '# Release report');
+    const report = path.join(root, 'release-notes/1.2.3.md');
+    writeFileSync(report, '## [1.2.3]\n\nReport');
+    assert.throws(() => check(url), /release-notes\/1\.2\.3\.md needs the heading/);
+    writeFileSync(report, `${heading}\n\nReport`);
+    assert.throws(() => check(url, '## [1.2.3]'), /CHANGELOG\.md needs the heading/);
+    assert.throws(() => check(url, '## [1.2.3] - 2026-01-03'), /different dates/);
     for (const bad of ['', url.replace('v1.2.3', 'main'), `${url}.bak`]) {
       assert.throws(() => check(bad), /must link to/);
     }
