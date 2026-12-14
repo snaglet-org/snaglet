@@ -189,6 +189,34 @@ compiled PostgreSQL runtime. Deleting only `.env` leaves a cluster whose
 credentials need the old key, so `pnpm dev:setup` refuses to make a new one.
 The next `pnpm dev` creates a new key and compiles PostgreSQL again.
 
+## Checks
+
+Run these locally before you open a pull request:
+
+```bash
+pnpm verify:changed   # checks related to the files you changed
+pnpm test:unit        # fast, no database
+pnpm typecheck        # theme, shared, db, sdk and server
+pnpm lint             # ESLint, realtime boundaries and the docs gate
+pnpm format:check     # Prettier
+```
+
+Run `pnpm test:integration` when you touch database code. Run
+`pnpm typecheck:all` when you touch shared types, the UI or package boundaries.
+
+**On a low-memory Mac:** Start with `pnpm verify:changed`. It checks affected packages and related tests, and only one copy runs at a time. A full `pnpm typecheck:all` peaks at about 1.5 GB, mostly the desktop UI step. Avoid running `pnpm typecheck:all`, a full `pnpm test` or `pnpm build:desktop` in parallel. For a full Jest run, set `SNAGLET_JEST_WORKERS=1` to use one worker instead of the default three. CI runs `typecheck:all` and the unit, integration and desktop UI suites on PRs to `staging` and `main`.
+
+- To run part of a suite, pass a path or a name pattern:
+  `pnpm test:unit tests/unit/packages/shared`.
+- A test that passes prints no log or console output; a test that fails prints all of it. To
+  see the output of passing tests too, set `SNAGLET_TEST_LOGS=true`:
+  `SNAGLET_TEST_LOGS=true pnpm test:unit tests/unit/packages/shared`.
+- The end-to-end dictation test is skipped by default because dictation is in beta. Set
+  `SNAGLET_TEST_VOICE=true` to run it.
+- `pnpm typecheck` builds `@snaglet/shared` before it checks the other packages. To
+  typecheck a single package with `pnpm --filter`, run
+  `pnpm --filter @snaglet/shared build` first.
+
 ## Common scripts
 
 Every script in the root `package.json`:
