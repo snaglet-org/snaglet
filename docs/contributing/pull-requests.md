@@ -1,6 +1,6 @@
 # Pull requests
 
-These rules are for outside contributors. Maintainers (people with write access) are exempt. Before you start, check the [issue](./issues.md#picking-up-an-issue) and [open PRs](https://github.com/snaglet-org/snaglet/pulls) for related work.
+These rules are required for outside contributors, not suggestions. A PR that doesn’t meet them may be closed without review. Maintainers (people with write access) are exempt. Before you start, check the [issue](./issues.md#picking-up-an-issue) and [open PRs](https://github.com/snaglet-org/snaglet/pulls) for related work.
 
 ## Branches
 
