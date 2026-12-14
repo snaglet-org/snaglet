@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -10,6 +10,7 @@ import {
   assertReleaseNativeHelpers,
   assertReleaseVersion,
   changelogSection,
+  releaseHighlights,
   renderReleaseNotes,
   verifyAppEntitlements,
 } from '../../scripts/release/contracts.mjs';
@@ -94,6 +95,38 @@ test("changelogSection returns one version's entries, and refuses a missing or e
   assert.equal(changelogSection(changelog, '1.2.2'), '- Old.');
   assert.throws(() => changelogSection(changelog, 'v9.9.9'), /no entries under \[9\.9\.9\]/);
   assert.throws(() => changelogSection(changelog, 'Unreleased'), /no entries under \[Unreleased\]/);
+});
+
+for (const override of [false, true]) {
+  test(`shipping validates report and tagged link for ${override ? '--notes' : 'CHANGELOG.md'}`, (t) => {
+    const root = mkdtempSync(path.join(tmpdir(), 'release-notes-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const url = 'https://github.com/owner/repo/blob/v1.2.3/release-notes/1.2.3.md';
+    function check(link: string) {
+      const notes = `Full details and credits: [report](${link})`;
+      if (!override) writeFileSync(path.join(root, 'CHANGELOG.md'), `## [1.2.3]\n\n${notes}`);
+      return releaseHighlights(root, 'owner/repo', 'v1.2.3', override ? notes : undefined);
+    }
+    assert.throws(() => check(url), /Missing release report/);
+    mkdirSync(path.join(root, 'release-notes'));
+    writeFileSync(path.join(root, 'release-notes/1.2.3.md'), '# Release report');
+    for (const bad of ['', url.replace('v1.2.3', 'main'), `${url}.bak`]) {
+      assert.throws(() => check(bad), /must link to/);
+    }
+    assert.equal(check(url), `Full details and credits: [report](${url})`);
+  });
+}
+
+test('CLI checks release notes before building, even with an override', () => {
+  for (const options of [[], ['--notes', 'override']]) {
+    const result = spawnSync(
+      process.execPath,
+      ['scripts/ship-desktop.mjs', '--version', 'v9999.0.0', '--dry-run', ...options],
+      { encoding: 'utf8' }
+    );
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Missing release report: release-notes\/9999\.0\.0\.md/);
+  }
 });
 
 test('release.json names the repository as owner/repo', () => {

@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 export const APP_DEVICE_ENTITLEMENTS = [
@@ -26,6 +28,24 @@ export function changelogSection(changelog, version) {
   const body = section?.slice(section.indexOf('\n') + 1).trim();
   if (!body) throw new Error(`CHANGELOG.md has no entries under [${wanted}]`);
   return body;
+}
+
+export function releaseHighlights(root, repository, tag, override) {
+  const version = tag.replace(/^v/, '');
+  const report = `release-notes/${version}.md`;
+  if (!statSync(join(root, report), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Missing release report: ${report}`);
+  }
+  const notes = override ?? changelogSection(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'), tag);
+  assertReleaseReportLink(notes, repository, tag);
+  return notes;
+}
+
+export function assertReleaseReportLink(notes, repository, tag) {
+  const url = `https://github.com/${repository}/blob/${tag}/release-notes/${tag.slice(1)}.md`;
+  if (!notes.includes(`](${url})`) && !notes.includes(`<${url}>`)) {
+    throw new Error(`Release notes must link to ${url}`);
+  }
 }
 
 const PLACEHOLDER = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;

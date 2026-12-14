@@ -13,15 +13,9 @@ documentation gate.
 A release goes like this:
 
 1. Merge the pull requests for the release into `staging`.
-2. Run `pnpm release:notes` to draft the version's notes. It reads the **Release note** line of
-   every pull request merged into `staging` since the last release tag and groups them as
-   Added / Changed / Fixed by the pull request title's Conventional Commit type. Pull requests
-   whose note is `None` are left out, and any merged without a note are listed under **Needs a
-   note**. Pass `--from <tag>` or `--to <ref>` for another range; it needs an authenticated `gh`.
-   Edit the draft into a heading for the version in `CHANGELOG.md`, for example
-   `## [1.0.1] - 2026-12-01`, together with anything still under `[Unreleased]`, and cut it to
-   the significant user-facing changes. The release page's "What's new" section is copied from
-   there, and shipping fails if the version has none.
+2. Freeze the staging cut before writing notes: save `git rev-parse origin/staging` as
+   `<cut-sha>`. Prepare the short entry and full report [as described below](#writing-the-release-report)
+   and merge them into `staging`. If more product changes land before the release, update the cut and report.
 3. Open a pull request from `staging` to `main` and wait for its checks.
 4. Merge it with a merge commit, so `staging` and `main` keep the same history.
 5. The merge is tagged with the version, for example `v1.0.1` (see [Tags](#tags)).
@@ -30,6 +24,36 @@ A release goes like this:
 
 An urgent fix follows the same path: a pull request to `staging`, then
 `staging` to `main`.
+
+### Writing the release report
+
+Write `release-notes/<version>.md` by hand. Start with a short description and six counts:
+PRs, outside contributors, new outside contributors, lines added, lines deleted and files changed.
+
+1. Use `git diff --shortstat <previous-tag> <cut-sha>` for the last three counts. These are net
+   tree changes, including churn from chores and bots; say so in the report.
+2. Use `git log --first-parent --format=%s <previous-tag>..<cut-sha>` for the PR numbers. Both
+   squash subjects and merge commits count. Read each PR by number with
+   `gh pr view <number> --json title,author,body,commits`. Check human `Co-authored-by:` trailers in the landed
+   commits as well as the PR. Don't count a release merge or an unmerged precursor as another PR.
+3. Run `pnpm release:notes --from <previous-tag> --to <cut-sha>` for a starting draft.
+   Put each Release note line under Added (`feat`), Fixed (`fix`), or Changed (other types).
+   Resolve each missing note by hand. Under **Other pull requests**, list `None` notes and
+   outside chores by PR title, including those the draft skipped. Leave out maintainer chores
+   (including release preparation) and bot PRs from both the list and the PR count.
+4. End each entry with the PR number. Thank outside authors and verified human co-authors by
+   GitHub handle, including outside co-authors of maintainer PRs. Skip AI trailers and don't
+   thank or count the maintainer. Count each outside contributor once; check earlier shipped
+   history before welcoming someone as new.
+
+Put the same counts, a few highlights and the full tagged report link in the version's section
+of the root [changelog](../CHANGELOG.md). For example, 1.0.4's link would be
+`https://github.com/snaglet-org/snaglet/blob/v1.0.4/release-notes/1.0.4.md`.
+The release page's **What's new** comes from this short section, not the full report.
+Shipping checks for the report and its tagged link before building or packaging. A custom
+`--notes` body replaces the release-page text and must also include the link.
+Historical reports added after their release use local links in the changelog: the old tags
+are immutable and do not contain the backfill.
 
 ### Tags
 
