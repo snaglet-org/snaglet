@@ -39,7 +39,7 @@ Open <http://localhost:3001>. For first-run details or help with setup, see [Dev
 - **Comments:** Explain why, not what. Leave out history, dates and PR numbers. See [Comments](docs/conventions.md#comments).
 - **Docs:** Describe what the code does now and update the closest [doc](docs/INDEX.md) when behavior changes. Don't edit the changelog; fill in the PR's Release note instead.
 - **Checks before you push:** Run `pnpm verify:changed` and `pnpm format:check`. See [Checks](docs/dev-environment.md#checks) for the full list.
-- **Repo layout:** See [Architecture](docs/architecture.md#repository-layout) for the directory tree and where changes land.
+- **Repo layout:** See [Architecture](docs/architecture.md#repository-layout) for the directory tree and [Where to start](docs/architecture.md#where-to-start) for where common changes go.
 
 ## Issues, pull requests and discussions
 
