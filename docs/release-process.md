@@ -44,7 +44,8 @@ PRs, outside contributors, new outside contributors, lines added, lines deleted 
 4. End each entry with the PR number. Thank outside authors and verified human co-authors by
    GitHub handle, including outside co-authors of maintainer PRs. Skip AI trailers and don't
    thank or count the maintainer. Count each outside contributor once; check earlier shipped
-   history before welcoming someone as new.
+   history before welcoming someone as new. Link every mention in the report, including co-authors and the
+   welcome list, as `[@name](https://github.com/name)`. Verify each profile before publishing.
 
 Put the same counts, a few highlights and the full tagged report link in the version's section
 of the root [changelog](../CHANGELOG.md). For example, 1.0.4's link would be
