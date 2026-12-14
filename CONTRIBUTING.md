@@ -8,7 +8,7 @@ Not sure where to start? Look for issues labeled [`good first issue`](https://gi
 
 By taking part, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md). By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
 
-Contributors are credited in the release notes, with their name and pull request.
+Contributors and maintainers are credited in the release notes, with their name and pull request.
 
 [Getting started](#getting-started) · [Conventions](#conventions) · [Issues, pull requests and discussions](#issues-pull-requests-and-discussions) · [Using AI and vibe coding](#using-ai-and-vibe-coding) · [Security](#security) · [Maintainers](#maintainers)
 
