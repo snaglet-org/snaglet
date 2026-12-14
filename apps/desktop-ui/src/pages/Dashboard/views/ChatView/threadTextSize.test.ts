@@ -99,10 +99,7 @@ describe('threadTextSizeStyle', () => {
   });
 
   it('Small is the token default, 14px (keep threadTextSize.ts in step with _tokens.scss)', () => {
-    const tokens = readFileSync(
-      resolve(process.cwd(), '../../packages/ui/styles/_tokens.scss'),
-      'utf8'
-    );
+    const tokens = readFileSync(resolve(process.cwd(), 'src/styles/_tokens.scss'), 'utf8');
     expect(tokens).toMatch(/^\s*--chat-text-base:\s*14px;/m);
   });
 });

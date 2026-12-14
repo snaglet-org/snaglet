@@ -1,4 +1,5 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
+import getContainer from '@server/services/ToolService/handlers/containers/getContainer';
 import createContainer from '@server/services/ToolService/handlers/containers/createContainer';
 import updateContainer from '@server/services/ToolService/handlers/containers/updateContainer';
 
@@ -10,11 +11,12 @@ type Input = Record<string, unknown>;
  * (e.g. `description` on a create, `parent_id` on an update). Unknown fields
  * pass through to the handler.
  *
- * `container_id` / `container_path` are alias names on both ops with
- * different meanings: on create they are the parent (aliases for
- * parent_id/parent_path); on update they are the target.
+ * `container_id` / `container_path` are alias names on every op with
+ * op-specific meanings: on create they are the parent (aliases for
+ * parent_id/parent_path); on get and update they are the target.
  */
 const OP_FIELDS: Record<string, readonly string[]> = {
+  get: ['id', 'path', 'container_id', 'container_path'],
   create: [
     'name',
     'parent_id',
@@ -63,26 +65,35 @@ const create: ToolHandler = (input, settings, context) => {
   return createContainer(rest, settings, context);
 };
 
-// The update handler reads container_id/container_path (the target) and keys
-// off which facet fields are present (null = clear), so only present fields
-// are forwarded. An explicit container_id wins over `id`.
-const update: ToolHandler = (input, settings, context) => {
+// get and update read container_id/container_path (the target). An explicit
+// container_id wins over `id`.
+function targetOf(input: Input): Input {
   const out: Input = {};
   const target = input.container_id !== undefined ? input.container_id : input.id;
   const targetPath = input.container_path !== undefined ? input.container_path : input.path;
   if (target !== undefined) out.container_id = target;
   if (targetPath !== undefined) out.container_path = targetPath;
+  return out;
+}
+
+const get: ToolHandler = (input, settings, context) =>
+  getContainer(targetOf(input), settings, context);
+
+// The update handler keys off which facet fields are present (null = clear),
+// so only present fields are forwarded.
+const update: ToolHandler = (input, settings, context) => {
+  const out = targetOf(input);
   for (const field of ['folder_path', 'github_url', 'description']) {
     if (input[field] !== undefined) out[field] = input[field];
   }
   return updateContainer(out, settings, context);
 };
 
-const OPS: Record<string, ToolHandler> = { create, update };
+const OPS: Record<string, ToolHandler> = { get, create, update };
 
 /**
- * container(op): one core noun tool over the container handlers, create and
- * update. Each op builds exactly the input its handler validates.
+ * container(op): one core noun tool over the container handlers: get, create
+ * and update. Each op builds exactly the input its handler validates.
  */
 const tool: ToolHandler = async (input, settings, context) => {
   const op = typeof input.op === 'string' ? input.op : undefined;

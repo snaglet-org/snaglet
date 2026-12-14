@@ -1,15 +1,27 @@
 # Contributing to Snaglet
 
-Thanks for helping improve Snaglet. This page covers setup, where code lives, how to
-check a change, and the rules for docs, commits and pull requests.
+Thank you for your interest in contributing! Snaglet is a new, open source AI app where people and agents work together in one workspace on your own computer. It's early, so there's room to shape where it goes, and every kind of contribution is welcome.
 
-## Set up
+We'd love help with new ideas, UI/UX and design, search and RAG, agents and tools, Linux and Windows support, bug fixes, docs and testing. Really, any improvement anywhere is welcome.
 
-You need macOS 14 or later on Apple Silicon, Node.js 22 or newer, pnpm through
-Corepack, and Apple's Command Line Tools (`xcode-select --install`). On Windows,
-start with [Windows development](docs/windows-development.md).
+Not sure where to start? Look for issues labeled [`good first issue`](https://github.com/snaglet-org/snaglet/labels/good%20first%20issue), or ask in [Discussions](https://github.com/snaglet-org/snaglet/discussions).
 
-Clone the repository, then:
+By taking part, you agree to follow our [Code of Conduct](CODE_OF_CONDUCT.md). By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+
+Contributors and maintainers are credited in the release notes, with their name and pull request.
+
+[Getting started](#getting-started) · [Conventions](#conventions) · [Issues, pull requests and discussions](#issues-pull-requests-and-discussions) · [Using AI and vibe coding](#using-ai-and-vibe-coding) · [Security](#security) · [Maintainers](#maintainers)
+
+## Getting started
+
+| Platform               | Status                         | Help wanted                                                                          |
+| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------ |
+| macOS on Apple Silicon | Supported; the version we ship | Bug fixes and features                                                               |
+| macOS on Intel         | Not supported yet              | Getting it to build and run                                                          |
+| Windows x64            | Beta; not release-verified     | Improving [Windows support](docs/windows-development.md)                             |
+| Linux                  | Not supported yet              | [Linux support](docs/linux-development.md) is a big goal; help is especially welcome |
+
+Fork the repository, clone your fork and [branch from `staging`](docs/contributing.md#branches), never `main`. On macOS 14 or later on Apple Silicon, you need Node.js 22 or newer, pnpm through Corepack, and Apple's Command Line Tools (`xcode-select --install`). From your checkout:
 
 ```bash
 corepack enable
@@ -17,137 +29,72 @@ pnpm install
 pnpm dev
 ```
 
-The first `pnpm dev` creates `.env` with a credential key, then downloads and
-compiles Snaglet's PostgreSQL runtime once. Open <http://localhost:3001>. Your
-development data lives in `~/.snaglet-dev`. Everything else about setup is in
-[Development environment](docs/dev-environment.md).
+Open <http://localhost:3001>. For first-run details or help with setup, see [Development environment](docs/dev-environment.md).
 
-## Repository layout
+## Conventions
 
-```text
-apps/
-  desktop/          Tauri desktop shell (Rust)
-  desktop-ui/       React + Vite UI
-  server/           Express + WebSocket server and the agent runtime
-packages/
-  db/               SQL models, migrations and the PostgreSQL runtime
-  shared/           Shared types, constants and utilities
-  snaglet-sdk/      SDK that hooks and custom tools import
-  snaglet-cli/      The `snaglet` command line
-  theme/            Color theme tokens
-  ui/               Shared React components
-tests/              Unit, integration, end-to-end and build tests
-build/              Desktop packaging
-scripts/            Dev setup, lint gates and database scripts
-```
+Read [Code conventions](docs/conventions.md) before you write code. It covers TypeScript, errors and logging, where code goes, comments, tests, docs and PR titles. Before you push, run `pnpm verify:changed` and `pnpm format:check` (see [Checks](docs/dev-environment.md#checks)). For where things live, see [Architecture](docs/architecture.md).
 
-## Where changes land
+## Issues, pull requests and discussions
 
-| You want to change...     | Look in                                                         |
-| ------------------------- | --------------------------------------------------------------- |
-| UI views and components   | `apps/desktop-ui/src/pages/`, `apps/desktop-ui/src/components/` |
-| API routes                | `apps/server/src/domains/`, `apps/server/src/routes/`           |
-| Agent chat and dispatch   | `apps/server/src/services/SocketService/`                       |
-| Built-in agent tools      | `apps/server/src/services/ToolService/tools/`                   |
-| SQL models and migrations | `packages/db/`                                                  |
+|                                                                   | Use it for                                                                                                                            | Details                                                        |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [Discussions](https://github.com/snaglet-org/snaglet/discussions) | Feature ideas, polls, show and tell, or one-off topics. For a new feature or larger change, start here before opening an issue or PR. | [Discussion categories](docs/contributing.md#discussions)      |
+| [Issues](https://github.com/snaglet-org/snaglet/issues)           | Bug reports, feature requests or anything else that needs tracking. Any open issue can be picked up.                                  | [Reporting and picking up issues](docs/contributing.md#issues) |
+| [Pull requests](https://github.com/snaglet-org/snaglet/pulls)     | Code or docs changes. Link the issue the PR fixes and fill in the template, except for chore PRs.                                     | [Pull request rules](docs/contributing.md#pull-requests)       |
 
-Apps may import packages. Packages do not import app code.
-[Architecture](docs/architecture.md) explains how the pieces fit.
+## Using AI and vibe coding
 
-## Check your change
+Snaglet is an AI app, so contributions made with coding agents are welcome, vibe coding included. We just want a person behind the work as much as possible.
 
-Run these locally before you open a pull request:
+### Build Snaglet with Snaglet
 
-```bash
-pnpm verify:changed   # checks related to the files you changed
-pnpm test:unit        # fast, no database
-pnpm typecheck        # theme, shared, db, sdk and server
-pnpm lint             # ESLint, realtime boundaries and the docs gate
-pnpm format:check     # Prettier
-```
+We encourage you to use Snaglet to work on Snaglet: let your agents help with your checkout of the repo. If you hit a bug along the way, open an issue.
 
-Run `pnpm test:integration` when you touch database code. Run
-`pnpm typecheck:all` when you touch shared types, the UI or package boundaries.
+### Say when AI did a lot of the work
 
-- To run part of a suite, pass a path or a name pattern:
-  `pnpm test:unit tests/unit/packages/shared`.
-- A test that passes prints no log or console output; a test that fails prints all of it. To
-  see the output of passing tests too, set `SNAGLET_TEST_LOGS=true`:
-  `SNAGLET_TEST_LOGS=true pnpm test:unit tests/unit/packages/shared`.
-- The end-to-end dictation test is skipped by default because dictation is in beta. Set
-  `SNAGLET_TEST_VOICE=true` to run it.
-- `pnpm typecheck` builds `@snaglet/shared` before it checks the other packages. To
-  typecheck a single package with `pnpm --filter`, run
-  `pnpm --filter @snaglet/shared build` first.
+For bigger changes, tick the optional AI box in the pull request template and list the tools you used. It tells us whether we're talking with a person or an agent. Small changes don't need it.
 
-## Coding standards
+### Keep a human in the loop
 
-Follow [Conventions](docs/conventions.md). In short: strict TypeScript, no
-`any`, `getErrorMessage(err)` in catch blocks, `safeJsonParse` for untrusted
-JSON, and tests in proportion to the behavior you change.
+- Try the change and run the checks before you submit it.
+- Be ready to answer questions about it yourself.
+- Pull request descriptions can be generated, but please write review replies and discussion comments in your own words. We value a person-to-person back and forth.
+- If you share AI output in a comment, put it in a quote block and keep it short.
+- Pull requests opened by an agent with nobody behind them will be closed.
+- Agents working in the repo should follow [AGENTS.md](AGENTS.md).
 
-The [agent guide](AGENTS.md) links shared playbooks in `.agents/skills/`. They are plain Markdown and do not require a particular coding assistant.
+### No slopware
 
-## Documentation
+Slopware is code that's generated and submitted without the author checking it. It often looks fine at first glance, but doesn't work, ignores how Snaglet already does things, or changes something nobody asked for. It takes seconds to generate and hours to review. Please refrain from submitting anything of that nature.
 
-Docs describe what the code does now, in present tense. Proposals, plans and
-notes belong in issues and pull requests, not in the repository. When you
-change behavior, update the closest doc, and add any new doc to
-[docs/INDEX.md](docs/INDEX.md).
+We may close these without review:
 
-Don't edit [CHANGELOG.md](CHANGELOG.md) in a pull request. Write the release note in the
-pull request description instead, under **Release note**: one line for users, or `None` if
-they won't notice the change. A check fails while that section is empty, and the release
-notes are drafted from these lines when a version ships (see
-[Release process](docs/release-process.md)).
+- Large, unfocused or untested pull requests.
+- Issues or pull requests opened in bulk.
+- Automated comments that claim many issues at once.
 
-`pnpm lint:docs` (part of `pnpm lint`) checks every tracked markdown file. It
-fails on:
+### AI in our reviews
 
-- personal paths such as a home folder with a real user name;
-- real-looking node ids (placeholders repeat one digit:
-  `doc-1111111111111-aaaaaaaaa`);
-- placeholder words such as `TODO` in prose;
-- plan or history wording;
-- broken relative links and heading anchors;
-- docs under `docs/` that `docs/INDEX.md` does not link;
-- tracked files under `docs/plans/` or `docs/notes/`;
-- images under `docs/` that no doc links;
-- `pnpm` commands that name a script no `package.json` defines.
+We may use AI review bots. Their reviews are marked as AI, and a maintainer always makes the final call.
 
-The rules live in `scripts/lib/docsGate.ts`.
+### Writing in another language
 
-## Commits and pull requests
-
-Use [Conventional Commits](https://www.conventionalcommits.org/) for commit
-subjects and PR titles: `type(scope): subject`, or `type: subject` without a
-scope. Common types are `feat`, `fix`, `refactor`, `test`, `docs`, `build` and
-`chore`. Use the imperative: `fix(socket): release active run lock on abort`
-or `docs: explain how to run unit tests`, not `docs: added test instructions`.
-
-In the PR body, explain what changed and why. List the test commands or manual
-checks you actually ran and their results; if you skipped a relevant check,
-say why. Use `Closes #123` for an issue the change resolves, or link it without
-a closing keyword if work remains. For a breaking change, end the commit
-message and PR body with a `BREAKING CHANGE:` footer that explains what callers
-must do differently.
-
-Open pull requests against `staging`, not `main`. Branch from `staging`, and
-before you open the pull request, bring your branch up to date with it, run the
-checks above for what you touched, and update the docs.
-
-`main` holds what has been released. Changes collect on `staging` and reach
-`main` together, in one pull request from `staging` to `main` per release (see
-[Release process](docs/release-process.md#branches)).
-
-### Before you open a pull request
-
-Check that your change isn't already in flight. Search the [open pull
-requests](https://github.com/snaglet-org/snaglet/pulls) and the issue you're
-addressing before you start. If an issue has an open PR or is assigned to
-someone, comment on the issue to coordinate rather than opening a competing PR.
-Duplicate PRs for the same issue slow everyone down and usually get closed.
+We encourage international contributions. Feel free to write in your native language and add an English translation underneath; using AI to translate is fine.
 
 ## Security
 
-Do not report security issues in public issues. Follow [SECURITY.md](SECURITY.md).
+**Found a security problem?** Please don't open a public issue, discussion or pull request for it. Report it privately through a [GitHub security advisory](https://github.com/snaglet-org/snaglet/security/advisories/new). See [SECURITY.md](SECURITY.md) for what to include and what to expect.
+
+- **Check it yourself first.** If an AI tool found the problem, confirm it's real before you report it.
+- **Keep secrets out of issues.** Don't paste API keys, tokens, `.env` files or private data into issues, logs or screenshots.
+
+## Maintainers
+
+Snaglet is maintained by [@graciegould](https://github.com/graciegould).
+
+Maintainers sort and label issues, approve CI runs on pull requests from forks, review and merge pull requests, and make releases. Changes merge into `staging` and go to `main` at each release; see [Release process](docs/release-process.md).
+
+**Want to help maintain Snaglet?** It's a new project and we're always open to new maintainers. Email [info@snaglet.com](mailto:info@snaglet.com).
+
+For anything else (other than security), ask in [Discussions](https://github.com/snaglet-org/snaglet/discussions) or on the issue you're working on.

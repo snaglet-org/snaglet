@@ -2,6 +2,7 @@ import {
   defaultWorkspaceColors,
   parseWorkspaceColors,
 } from '@snaglet/shared/constants/workspaceTheme';
+import { themeDefaults } from '@snaglet/theme';
 import { settingsService } from '@server/services/settings';
 import { appearanceSettings } from '@server/services/settings/categories/appearance';
 
@@ -37,5 +38,5 @@ export async function getWorkspacePalette(): Promise<Record<string, string>> {
   } catch {
     // unreadable or invalid settings fall back to the defaults
   }
-  return { ...defaultWorkspaceColors, ...saved };
+  return { ...themeDefaults(saved), ...saved };
 }

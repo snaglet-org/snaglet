@@ -9,7 +9,7 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
-const SCAN_ROOTS = ['apps/desktop-ui/src', 'packages/ui'];
+const SCAN_ROOTS = ['apps/desktop-ui/src'];
 
 const collectScss = (dir: string, out: string[] = []): string[] => {
   for (const entry of readdirSync(dir)) {

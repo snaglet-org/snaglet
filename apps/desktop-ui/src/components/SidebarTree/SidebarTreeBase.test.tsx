@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Tree, TreeGroup, TreeRow } from './SidebarTree';
+import { BaseTreeRow, Tree, TreeGroup } from './SidebarTreeBase';
 
-describe('SidebarTree', () => {
+describe('SidebarTree primitives', () => {
   it('exposes accessible disclosure state and toggles its group', () => {
     const onToggle = vi.fn();
     render(
@@ -21,8 +21,8 @@ describe('SidebarTree', () => {
   it('renders actionable and disabled leaf rows', () => {
     render(
       <Tree aria-label="Tests">
-        <TreeRow label="Search integration" chevron="empty" />
-        <TreeRow label="Search E2E" chevron="empty" disabled />
+        <BaseTreeRow label="Search integration" chevron="empty" />
+        <BaseTreeRow label="Search E2E" chevron="empty" disabled />
       </Tree>
     );
 
@@ -36,7 +36,7 @@ describe('SidebarTree', () => {
     const onToggle = vi.fn();
     render(
       <Tree aria-label="Read-only results">
-        <TreeRow
+        <BaseTreeRow
           as="div"
           label="Unavailable result"
           chevron={{ open: false, onToggle, 'aria-label': 'Expand unavailable result' }}

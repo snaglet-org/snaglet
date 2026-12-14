@@ -90,8 +90,8 @@ beforeEach(() => {
   settingsService.invalidate();
 });
 
-it('covers every token of the palette', () => {
-  expect(Object.keys(OLD_RESET_ROW).sort()).toEqual(
+it('covers every token available before file and folder colors', () => {
+  expect([...Object.keys(OLD_RESET_ROW), 'color-node-file', 'color-node-folder'].sort()).toEqual(
     workspaceColorTokens.map((token) => token.name).sort()
   );
 });

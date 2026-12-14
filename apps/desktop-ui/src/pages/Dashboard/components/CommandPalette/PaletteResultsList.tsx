@@ -98,7 +98,7 @@ function FileResultRow({ file, index, active, onRowPointerMove, pickByIndex }: F
       onMouseMove={(e) => onRowPointerMove(index, e)}
       onMouseDown={onPrimaryPress(() => pickByIndex(index))}
     >
-      <span className={styles.kindIcon} aria-hidden>
+      <span className={`${styles.kindIcon} ${styles['kind-file']}`} aria-hidden>
         <PaperclipIcon />
       </span>
       <span className={styles.resultBody}>
@@ -231,7 +231,10 @@ export function PaletteResultsList({
                 onMouseMove={(e) => onRowPointerMove(idx, e)}
                 onMouseDown={onPrimaryPress(() => pickByIndex(idx))}
               >
-                <span className={styles.kindIcon} aria-hidden>
+                <span
+                  className={`${styles.kindIcon} ${styles[`kind-${item.filesystemKind}`]}`}
+                  aria-hidden
+                >
                   {item.filesystemKind === 'folder' ? <FolderIcon /> : <DocIcon />}
                 </span>
                 <span className={styles.resultBody}>

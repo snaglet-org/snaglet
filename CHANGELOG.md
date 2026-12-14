@@ -7,6 +7,11 @@ numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Agents can read a container's or project's properties, such as a project's linked folder,
+  with the `container` tool. Calling or searching for `project` finds the same tool.
+
 ## [1.0.3] - 2026-12-10
 
 ### Added

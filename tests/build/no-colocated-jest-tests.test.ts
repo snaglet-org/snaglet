@@ -16,8 +16,8 @@ import { fileURLToPath } from 'node:url';
 // *.test.ts(x) inside those trees but outside the root tests/ dir belongs under
 // tests/unit or tests/integration instead.
 //
-// apps/desktop-ui and packages/ui use Vitest, which co-locates *.test.tsx next
-// to source by design; they are not scanned here.
+// apps/desktop-ui uses Vitest, which co-locates *.test.tsx next to source by
+// design; it is not scanned here.
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 

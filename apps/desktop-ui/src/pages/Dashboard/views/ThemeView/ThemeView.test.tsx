@@ -24,11 +24,13 @@ describe('ThemeView — sections', () => {
   it('offers the Doc color with the other node kinds', () => {
     render(<ThemeView />);
     const heading = screen.getByRole('heading', {
-      name: 'Docs, threads, agents, tools, memories, images',
+      name: 'Docs, threads, agents, tools, memories, images, files, folders',
     });
     const section = heading.closest('section')!;
     expect(within(section).getByLabelText('Doc color')).toHaveValue(defaultTheme['color-node-doc']);
     expect(within(section).getByLabelText('Thread color')).toBeInTheDocument();
+    expect(within(section).getByLabelText('File color')).toHaveValue('#ff80b7');
+    expect(within(section).getByLabelText('Folder color')).toHaveValue('#fceee8');
   });
 
   it('names the default theme and offers a reset back to it', () => {
