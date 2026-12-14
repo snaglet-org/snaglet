@@ -87,9 +87,8 @@ pnpm test:e2e:app   # after pnpm build:desktop
 
 `pr-rules.yml` checks outside PRs to any branch when opened, edited, reopened or updated.
 It reads PR metadata using trusted default-branch code, never code from the proposed change.
-The first default-branch commit that adds the workflow is the branch-name cutoff; earlier PRs
-can fix their descriptions and base branch without reopening. The other workflows are `ci.yml`,
-`release.yml` and `tag.yml` (see [Tags](#tags)).
+It checks the base branch and the description, not the source branch name. The other workflows
+are `ci.yml`, `release.yml` and `tag.yml` (see [Tags](#tags)).
 
 **Required-check rollout (#185):** Wait for the new workflow to report on a PR. On that PR,
 confirm the **PR rules** commit status links to the run and appears on its latest head SHA,

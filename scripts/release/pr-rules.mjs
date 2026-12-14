@@ -2,12 +2,10 @@ import { prSections } from './pr-sections.mjs';
 import { readReleaseNote } from './release-notes.mjs';
 
 const headings = ['Summary', 'Closes', 'Changes', 'Testing', 'Checklist', 'Release note'];
-const branch = /^(feat|fix|refactor|perf|test|docs|build|ci)\/\d+-[a-z0-9]+(-[a-z0-9]+)*$/;
-const choreBranch = /^chore\/[a-z0-9]+(-[a-z0-9]+)*$/;
 const exemptAuthors = new Set(['graciegould', 'dependabot[bot]']);
 const marker = '<!-- pr-rules -->';
 
-export function ruleProblems(pr, rollout) {
+export function ruleProblems(pr) {
   if (exemptAuthors.has(pr.user.login.toLowerCase())) return [];
   const problems = [];
   if (pr.base.ref !== 'staging') {
@@ -16,18 +14,7 @@ export function ruleProblems(pr, rollout) {
       `**Base:** Pull requests go to \`staging\`${wrong}. Click **Edit** next to the PR title and change the base branch to \`staging\`.`
     );
   }
-  const chore = pr.head.ref.startsWith('chore/');
-  const cutoff = Date.parse(rollout);
-  const created = Date.parse(pr.created_at);
-  if (!Number.isFinite(cutoff) || !Number.isFinite(created))
-    throw new Error('Missing rollout or PR creation date');
-  if (created >= cutoff && !(chore ? choreBranch : branch).test(pr.head.ref)) {
-    const example = chore ? 'chore/update-dependencies' : 'fix/123-short-description';
-    problems.push(
-      `**Branch name:** Open a new PR from a correctly named branch, for example \`${example}\`; the source branch of this PR cannot be changed.`
-    );
-  }
-  if (chore) return problems;
+  if (pr.head.ref.startsWith('chore/')) return problems;
   const sections = prSections(pr.body);
   if (
     sections.length !== headings.length ||
@@ -54,7 +41,7 @@ export function ruleProblems(pr, rollout) {
   return problems;
 }
 
-export async function reportRules(github, context, rollout) {
+export async function reportRules(github, context) {
   const repo = context.repo;
   const number = context.payload.pull_request.number;
   // A queued job or manual rerun must not restore an old verdict after an edit.
@@ -69,8 +56,8 @@ export async function reportRules(github, context, rollout) {
       description,
       target_url: runUrl,
     });
-  await status('pending', 'Checking the PR description and branches');
-  const problems = ruleProblems(pr, rollout);
+  await status('pending', 'Checking the PR description and base branch');
+  const problems = ruleProblems(pr);
   const issue = { ...repo, issue_number: number };
   const comments = await github.paginate(github.rest.issues.listComments, {
     ...issue,
