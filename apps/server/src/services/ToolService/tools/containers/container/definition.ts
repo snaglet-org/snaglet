@@ -35,8 +35,6 @@ const definition: BuiltinToolDefinition = {
     'project',
     'github',
     'description',
-    'read',
-    'properties',
     'linked folder',
     'project properties',
   ],
