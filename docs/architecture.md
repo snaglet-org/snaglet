@@ -119,9 +119,9 @@ The UI is a React app in `apps/desktop-ui/src/`.
 
 `@snaglet/theme` (`packages/theme/`) holds the default theme, Soft Pastel Garden, as one typed
 constant in `src/index.ts`. Its generate script writes the package entry, `defaultTheme.json`,
-`theme.css` and `tokens.scss`, which are committed. The UI's stylesheet loads `tokens.scss`
-(`packages/ui/styles/_tokens.scss`), and the server's theme reset takes its defaults from the
-constant. Change a default color in `src/index.ts`, then run
+`theme.css` and `tokens.scss`, which are committed. The UI's stylesheet loads
+`tokens.scss` (`apps/desktop-ui/src/styles/_tokens.scss`), and the server's theme reset
+takes its defaults from the constant. Change a default color in `src/index.ts`, then run
 `pnpm --filter @snaglet/theme generate`; `pnpm --filter @snaglet/theme check` fails while a
 committed file is stale. The token keys are in
 [packages/theme/README.md](../packages/theme/README.md).

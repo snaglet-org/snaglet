@@ -111,3 +111,7 @@ describe('node chip label color', () => {
     }
   });
 });
+
+it.each(['file', 'folder'])('uses the %s color on its chip', (kind) => {
+  expect(block(`.md-chip-${kind}`)).toContain(`--md-chip-color: var(--color-node-${kind});`);
+});

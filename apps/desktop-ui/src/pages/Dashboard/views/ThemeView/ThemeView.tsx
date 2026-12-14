@@ -3,6 +3,7 @@ import { DEFAULT_THEME_NAME } from '@snaglet/theme';
 import {
   subscribeTheme,
   getThemeSaveError,
+  getThemeDefaults,
   resetWorkspaceTheme,
 } from '@desktop/utils/workspaceTheme';
 import styles from './ThemeView.module.scss';
@@ -13,6 +14,7 @@ import { baseColorTokens, containerColorTokens, nodeColorTokens } from './colorT
 export const ThemeView: React.FC = () => {
   const showAgentPopups = useShowAgentPopups();
   const saveError = useSyncExternalStore(subscribeTheme, getThemeSaveError, () => '');
+  const defaults = useSyncExternalStore(subscribeTheme, getThemeDefaults);
   const handleResetAll = () => {
     void resetWorkspaceTheme();
   };
@@ -89,7 +91,9 @@ export const ThemeView: React.FC = () => {
         </section>
 
         <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Docs, threads, agents, tools, memories, images</h2>
+          <h2 className={styles.sectionTitle}>
+            Docs, threads, agents, tools, memories, images, files, folders
+          </h2>
           <div className={styles.grid}>
             {nodeColorTokens.map((token) => (
               <ColorPicker
@@ -97,7 +101,7 @@ export const ThemeView: React.FC = () => {
                 name={token.name}
                 label={token.label}
                 description={token.description}
-                defaultValue={token.defaultValue}
+                defaultValue={defaults[token.name] ?? token.defaultValue}
               />
             ))}
           </div>

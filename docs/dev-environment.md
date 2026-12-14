@@ -244,7 +244,6 @@ pnpm test                   # every Jest project
 pnpm test:unit              # server + shared unit tests, no database
 pnpm test:integration       # integration tests, one database per test file
 pnpm test:coverage          # unit tests with coverage
-pnpm test:ui                # @snaglet/ui component tests
 pnpm test:desktop-ui        # desktop UI tests
 pnpm test:e2e               # fresh-install server gate
 pnpm test:e2e:ui            # Playwright against the running dev UI

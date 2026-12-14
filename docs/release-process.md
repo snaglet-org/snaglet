@@ -72,7 +72,7 @@ pnpm build:browser-preview
 ```
 
 `pnpm verify` runs the build, `typecheck:all`, the package-export and
-tool-registry checks, `pnpm test:ui` and `pnpm test` in one go.
+tool-registry checks and `pnpm test` in one go.
 Run `pnpm lint` as well.
 
 Also run these when a change touches the database, packaging or UI flows:

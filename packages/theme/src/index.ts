@@ -41,6 +41,8 @@ export const THEME_TOKEN_KEYS = [
   'color-node-tool',
   'color-node-memory',
   'color-node-image',
+  'color-node-file',
+  'color-node-folder',
 ] as const;
 
 export type ThemeTokenKey = (typeof THEME_TOKEN_KEYS)[number];
@@ -88,7 +90,31 @@ export const defaultTheme: ThemePalette = Object.freeze({
   'color-node-tool': '#e8c4a6', // soft tan
   'color-node-memory': '#d4a5d6', // light lavender
   'color-node-image': '#f5b398', // peachy coral
+  'color-node-file': '#ff80b7',
+  'color-node-folder': '#fceee8',
 });
+
+const lightDefaults: ThemePalette = Object.freeze({
+  ...defaultTheme,
+  'color-node-file': '#28649b',
+  'color-node-folder': '#885715',
+});
+
+function colorScheme(background: string, text: string): 'dark' | 'light' {
+  return relativeLuminance(background) < relativeLuminance(text) ? 'dark' : 'light';
+}
+
+/** Defaults for missing colors, including themes saved before files and folders had colors. */
+export function themeDefaults(colors: {
+  background?: string | null;
+  text?: string | null;
+}): ThemePalette {
+  const scheme = colorScheme(
+    colors.background ?? defaultTheme.background,
+    colors.text ?? defaultTheme.text
+  );
+  return scheme === 'light' ? lightDefaults : defaultTheme;
+}
 
 // Contrast
 
@@ -193,6 +219,6 @@ export function deriveThemeTokens(
         : 'var(--on-selected)',
     'hover-mix': `${hover}%`,
     'hover-mix-soft': `${Math.round(hover * HOVER_SOFT_SHARE)}%`,
-    'color-scheme': relativeLuminance(background) < relativeLuminance(text) ? 'dark' : 'light',
+    'color-scheme': colorScheme(background, text),
   };
 }

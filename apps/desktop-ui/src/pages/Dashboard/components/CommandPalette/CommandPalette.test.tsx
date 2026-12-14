@@ -21,8 +21,9 @@ vi.mock('@desktop/features/featureFlags/FeatureFlagsContext', () => ({
   useFeatureFlag: () => false,
 }));
 
+import styles from './CommandPalette.module.scss';
 import { CommandPalette } from './CommandPalette';
-import { toolsApi, type PaletteFileNodeItem } from '@desktop/utils/api';
+import { toolsApi, type PaletteFileNodeItem, type PaletteFilesystemItem } from '@desktop/utils/api';
 import {
   entryHitToNode,
   labelOf,
@@ -37,6 +38,7 @@ import {
 const hookState = vi.hoisted(() => ({
   sections: [] as SearchSection[],
   fileResults: [] as PaletteFileNodeItem[],
+  filesystemResults: [] as PaletteFilesystemItem[],
   executionPlan: null as Record<string, unknown> | null,
   coverage: {} as Record<string, string>,
   search: vi.fn(),
@@ -48,7 +50,7 @@ vi.mock('./useQuickSearch.js', () => ({
     results: hookState.sections.flatMap((section) => section.results),
     sections: hookState.sections,
     fileResults: hookState.fileResults,
-    filesystemResults: [],
+    filesystemResults: hookState.filesystemResults,
     loading: false,
     lexicalLoading: false,
     serverLoading: false,
@@ -65,6 +67,7 @@ vi.mock('./useQuickSearch.js', () => ({
 beforeEach(() => {
   hookState.sections = [];
   hookState.fileResults = [];
+  hookState.filesystemResults = [];
   hookState.executionPlan = null;
   hookState.coverage = {};
   hookState.search.mockClear();
@@ -869,6 +872,26 @@ describe('matches found only by meaning', () => {
       />
     );
   }
+
+  it('uses the same file tint for indexed and filesystem files and a separate folder tint', async () => {
+    hookState.fileResults = [meaningFile];
+    hookState.filesystemResults = (['file', 'folder'] as const).map((filesystemKind) => ({
+      type: 'filesystem',
+      filesystemKind,
+      name: 'notes',
+      path: `/project/${filesystemKind}/notes`,
+      subtitle: null,
+      score: 1,
+    }));
+    const user = userEvent.setup();
+    render(palette());
+    await user.type(screen.getByRole('textbox', { name: 'Quick search' }), 'notes');
+    const rows = screen.getAllByRole('option');
+    expect(rows).toHaveLength(3);
+    for (const [index, kind] of ['file', 'file', 'folder'].entries()) {
+      expect(rows[index]?.querySelector('svg')?.parentElement).toHaveClass(styles[`kind-${kind}`]);
+    }
+  });
 
   it('lists them in the normal result sections and opens them', async () => {
     hookState.sections = [

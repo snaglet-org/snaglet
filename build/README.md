@@ -19,7 +19,7 @@ The product commands above are the supported entry points; build ordering stays 
 ## Local verification gate
 
 `pnpm verify` runs `build`, `typecheck:all`, `test:package-exports`,
-`test:tool-registry`, `test:ui`, and `test`.
+`test:tool-registry`, and `test`.
 `pnpm lint` adds ESLint, the realtime import boundaries and the documentation gate. CI runs `lint:baseline` for ESLint and Knip, which fails on
 any increase over the checked-in baseline (`quality-baseline.json`).
 

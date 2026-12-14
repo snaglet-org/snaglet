@@ -130,7 +130,7 @@ export function FileTreeGroup({
           data-inspect-id={sub.path}
         >
           <div
-            className={styles.row}
+            className={`${styles.row} ${styles.rowFolder}`}
             style={{ paddingLeft: rowIndent(rowDepth) }}
             role="button"
             tabIndex={0}
@@ -188,6 +188,7 @@ export function FileTreeGroup({
           <div
             className={[
               styles.row,
+              styles.rowFile,
               isActive ? styles.rowSelected : '',
               isOpen ? styles.rowOpen : '',
             ]

@@ -23,7 +23,6 @@ Path aliases live in `tsconfig.base.json`:
 | `@snaglet/shared`, `@snaglet/shared/*` | `packages/shared/`      |
 | `@snaglet/db`, `@snaglet/db/*`         | `packages/db/`          |
 | `@snaglet/sdk`                         | `packages/snaglet-sdk/` |
-| `@snaglet/ui`                          | `packages/ui/src/`      |
 | `@server/*`                            | `apps/server/src/`      |
 | `@desktop/*`                           | `apps/desktop-ui/src/`  |
 
@@ -98,7 +97,7 @@ try {
   or package does.
 - Before you write a helper, look in `packages/shared/utils/`, the SCSS tokens
   in `apps/desktop-ui/src/styles/`, and the components in
-  `apps/desktop-ui/src/components/` and `packages/ui/`.
+  `apps/desktop-ui/src/components/`.
 
 ## Unused code
 
