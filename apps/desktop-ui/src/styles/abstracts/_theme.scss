@@ -90,7 +90,7 @@
 // re-scopes the accent and line roles on its children to the on-Selected
 // inks, since the plain accent reads at about 1.3:1 on Selected and the pale
 // line color hardly at all. On the children, so the surface keeps its own
-// accent edge. Mirrors the tree rows' `-on-selected` in @snaglet/ui. Not for
+// accent edge. Mirrors the tree rows' `-on-selected` in _tree.scss. Not for
 // a surface holding accent-filled controls: their on-accent text would land
 // on an on-Selected fill.
 @mixin theme-on-selected-accents {

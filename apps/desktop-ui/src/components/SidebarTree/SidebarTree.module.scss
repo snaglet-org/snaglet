@@ -1,7 +1,7 @@
-@use '../../../styles/abstracts' as *;
+@use '../../styles/abstracts' as *;
 
 // SidebarTree — the stylesheet for every sidebar tree view rendered with
-// SidebarTree.tsx (Settings, Logs, Agents, Tools, …). Sizes, easings and
+// SidebarTreeBase.tsx (Settings, Logs, Agents, Tools, …). Sizes, easings and
 // guide geometry live in abstracts/_tree.scss, shared with WorkspaceTree.
 
 .tree {

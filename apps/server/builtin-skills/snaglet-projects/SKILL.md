@@ -15,6 +15,8 @@ First search for an existing project on the same work: two projects for one thin
 
 ## Organize its containers
 
+A container is either a plain space for organizing or a project; `container` creates, reads (`op: get`, by `id` or `path`) and updates both. Read a project's properties, such as its linked folder, git repository and whether file indexing is on, with `container` op `get`.
+
 Inside a project, a container groups docs, images and other containers. Make one when a set of docs belongs together and will grow (a spec and its notes, a research strand); keep nesting shallow so things stay findable. Threads and tables attach to the project itself, never to a container inside it. Create a container with `container` op `create` (`parent_id` or `parent_path`), and move, rename or archive one with `node`.
 
 ## Tasks and tables

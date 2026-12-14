@@ -5,7 +5,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from 'react';
-import { LeafToggle } from '../LeafToggle';
+import { LeafToggle } from '@desktop/components/Icons';
 import styles from './SidebarTree.module.scss';
 
 function cn(...parts: Array<string | false | null | undefined>): string {
@@ -14,7 +14,9 @@ function cn(...parts: Array<string | false | null | undefined>): string {
 
 /**
  * SidebarTree — the primitives behind every sidebar tree view (Settings,
- * Logs, Agents, Tools, …), styled by SidebarTree.module.scss.
+ * Logs, Agents, Tools, …), styled by SidebarTree.module.scss. Views import
+ * them from the folder barrel, whose TreeRow (SidebarTree.tsx) wraps
+ * BaseTreeRow with the pane drag payload.
  *
  *   <Tree>
  *     <TreeGroup label="Agents" count={4} open={open} onToggle={...}>
@@ -126,7 +128,7 @@ export function TreeGroup({
 }
 
 /** Chevron slot config: 'empty' keeps the 20px column on leaf rows. */
-export type TreeRowChevron =
+type BaseTreeRowChevron =
   | 'empty'
   | {
       open: boolean;
@@ -134,7 +136,7 @@ export type TreeRowChevron =
       'aria-label'?: string;
     };
 
-export interface TreeRowProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
+export interface BaseTreeRowProps extends Omit<HTMLAttributes<HTMLElement>, 'children'> {
   /** Render element. Rows that act are buttons (default); pure display rows divs. */
   as?: 'button' | 'div';
   /**
@@ -143,7 +145,7 @@ export interface TreeRowProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
    * depth 1. Omit for un-nested rows.
    */
   depth?: number;
-  chevron?: TreeRowChevron;
+  chevron?: BaseTreeRowChevron;
   icon?: ReactNode;
   /** Simple content: single-line label (+ optional muted description). */
   label?: ReactNode;
@@ -160,7 +162,7 @@ export interface TreeRowProps extends Omit<HTMLAttributes<HTMLElement>, 'childre
   disabled?: boolean;
 }
 
-export const TreeRow = forwardRef<HTMLElement, TreeRowProps>(function TreeRow(
+export const BaseTreeRow = forwardRef<HTMLElement, BaseTreeRowProps>(function BaseTreeRow(
   {
     as = 'button',
     depth,
@@ -261,6 +263,3 @@ export const TreeRow = forwardRef<HTMLElement, TreeRowProps>(function TreeRow(
     </Tag>
   );
 });
-
-/** Class hooks for views that need to style kit internals (rare). */
-export const sidebarTreeClasses = styles;

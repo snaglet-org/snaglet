@@ -142,7 +142,7 @@ export const baseColorTokens: ColorToken[] = [
     label: 'Detail 2',
     defaultValue: defaultTheme['detail-2'],
     description:
-      'Second accent: the activity bar icons, table and file icons and expand arrows in the sidebar tree, sidebar section titles, and tab labels that are not selected.',
+      'Second accent: the activity bar icons, table icons and expand arrows in the sidebar tree, sidebar section titles, and tab labels that are not selected.',
     category: 'base',
   },
 ];
@@ -215,6 +215,22 @@ export const nodeColorTokens: ColorToken[] = [
     defaultValue: defaultTheme['color-node-image'],
     description:
       "Image icons in the sidebar tree, container views and pane title bars. Also the 'red' calendar color.",
+    category: 'node',
+  },
+  {
+    name: 'color-node-file',
+    label: 'File',
+    defaultValue: defaultTheme['color-node-file'],
+    description:
+      'File chips in docs and chats, and file icons in the sidebar tree, search results and pane title bars.',
+    category: 'node',
+  },
+  {
+    name: 'color-node-folder',
+    label: 'Folder',
+    defaultValue: defaultTheme['color-node-folder'],
+    description:
+      'Folder chips in docs and chats, and folder icons in the sidebar tree and search results.',
     category: 'node',
   },
 ];

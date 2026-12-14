@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 
 import { WikiLinkPreviewModal } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
 import { Chip } from './Chip';
-import { CodeBlock } from '@desktop/components/CodeBlock';
+import { CodeBlock } from '@desktop/features/rich-markdown/blocks/code';
 import { ExpandableCell } from './ExpandableCell';
 import { MarkdownTable } from './MarkdownTable';
 import { MermaidDiagram } from './MermaidDiagram';

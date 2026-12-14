@@ -16,7 +16,7 @@
  * uses (`appearance.colors`), the keys of the `change_color_theme` tool, and
  * the names of the CSS custom properties that paint them (`--<key>`).
  */
-export declare const THEME_TOKEN_KEYS: readonly ["disabled", "background", "foreground", "activity-bar", "sidebar", "status-bar", "raised", "chrome", "field", "selected", "text", "text-muted", "line", "border", "detail", "detail-2", "color-container-project", "color-container-default", "color-node-doc", "color-node-thread", "agent", "color-node-tool", "color-node-memory", "color-node-image"];
+export declare const THEME_TOKEN_KEYS: readonly ["disabled", "background", "foreground", "activity-bar", "sidebar", "status-bar", "raised", "chrome", "field", "selected", "text", "text-muted", "line", "border", "detail", "detail-2", "color-container-project", "color-container-default", "color-node-doc", "color-node-thread", "agent", "color-node-tool", "color-node-memory", "color-node-image", "color-node-file", "color-node-folder"];
 export type ThemeTokenKey = (typeof THEME_TOKEN_KEYS)[number];
 /** A six-digit, lowercase hex color: `#rrggbb`. */
 export type HexColor = `#${string}`;
@@ -31,6 +31,11 @@ export declare const DEFAULT_THEME_NAME = "Soft Pastel Garden";
  * shows and what every reset returns to.
  */
 export declare const defaultTheme: ThemePalette;
+/** Defaults for missing colors, including themes saved before files and folders had colors. */
+export declare function themeDefaults(colors: {
+    background?: string | null;
+    text?: string | null;
+}): ThemePalette;
 /** WCAG AA contrast for body text. */
 export declare const TEXT_CONTRAST = 4.5;
 /** WCAG AA contrast for UI components (outlines, focus rings, icons). */

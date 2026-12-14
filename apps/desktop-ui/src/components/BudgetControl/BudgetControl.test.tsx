@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { BudgetControl, type BudgetValues } from './BudgetControl';
+import styles from './BudgetControl.module.scss';
 
 function Harness({
   initial,
@@ -74,5 +77,41 @@ describe('BudgetControl — immediate saves carry the new value', () => {
     fireEvent.blur(input);
 
     expect(onCommit).toHaveBeenCalledWith({ maxToolCallsPerTurn: 12 });
+  });
+});
+
+// jsdom lays nothing out and vitest does not inject CSS modules, so the run
+// time row is checked two ways: the markup carries the classes, and the
+// stylesheet gives them one-line sizing. The amount box used to render as a
+// tall square, with the unit picker wrapped onto its own line.
+const scss = readFileSync(join(__dirname, 'BudgetControl.module.scss'), 'utf8');
+const block = (selector: string): string => {
+  const start = scss.indexOf(`\n${selector} {`);
+  expect(start, `${selector} rule`).toBeGreaterThanOrEqual(0);
+  return scss.slice(start, scss.indexOf('\n}', start));
+};
+
+describe('BudgetControl — run time limit row', () => {
+  it('leads the row with the amount box, followed by the unit picker', () => {
+    render(<Harness initial={{ maxDurationSeconds: 900 }} />);
+    const amount = screen.getByRole('spinbutton', { name: 'Run time limit amount' });
+    const unit = screen.getByRole('combobox', { name: 'Run time limit unit' });
+    const row = unit.closest('div');
+
+    expect(row).toHaveClass(styles.durationInputRow);
+    expect(row?.firstElementChild).toContainElement(amount);
+    expect(amount.parentElement).toHaveClass(styles.durationValueInput);
+  });
+
+  it('sizes the amount box by width alone, since its container is a column', () => {
+    const rule = block('.durationValueInput');
+    expect(rule).toMatch(/width: 80px;/);
+    expect(rule).toMatch(/flex: none;/);
+  });
+
+  it('keeps the amount box and the unit picker on one line', () => {
+    const rule = block('.durationInputRow');
+    expect(rule).toMatch(/flex-wrap: nowrap;/);
+    expect(rule).toMatch(/> :first-child \{[^}]*flex: none;/);
   });
 });

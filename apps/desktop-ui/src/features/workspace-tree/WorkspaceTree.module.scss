@@ -167,6 +167,12 @@
   &.rowDoc .icon {
     color: var(--color-node-doc);
   }
+  &.rowFile .icon {
+    color: var(--color-node-file);
+  }
+  &.rowFolder .icon {
+    color: var(--color-node-folder);
+  }
   &.rowThread .icon {
     color: var(--color-node-thread);
   }

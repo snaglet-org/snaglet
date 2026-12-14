@@ -14,6 +14,7 @@ import {
   mixHex,
   TEXT_CONTRAST,
   THEME_TOKEN_KEYS,
+  themeDefaults,
   UI_CONTRAST,
   type ThemePalette,
 } from '@snaglet/theme';
@@ -48,6 +49,8 @@ const SPEC: Record<string, string> = {
   'color-node-tool': '#E8C4A6',
   'color-node-memory': '#D4A5D6',
   'color-node-image': '#F5B398',
+  'color-node-file': '#FF80B7',
+  'color-node-folder': '#FCEEE8',
   agent: '#E291B5',
   // Container colors
   'color-container-project': '#B8E6D5',
@@ -56,6 +59,7 @@ const SPEC: Record<string, string> = {
 
 /** The light palette Snaglet shipped before Soft Pastel Garden. */
 const SAGE: ThemePalette = {
+  ...themeDefaults({ background: '#fffdf7', text: '#30392d' }),
   disabled: '#e6e9df',
   background: '#fffdf7',
   foreground: '#f1f3e9',
@@ -228,6 +232,19 @@ describe('default theme contrast (WCAG)', () => {
     for (const surface of ['background', 'foreground', 'field'] as const)
       expect(contrastRatio(t.detail, t[surface])).toBeGreaterThanOrEqual(TEXT_CONTRAST);
   });
+
+  it.each([defaultTheme, SAGE])(
+    'keeps file and folder defaults readable on $background',
+    (palette) => {
+      const defaults = themeDefaults(palette);
+      for (const key of ['color-node-file', 'color-node-folder'] as const) {
+        for (const surface of ['background', 'sidebar', 'foreground'] as const)
+          expect(contrastRatio(defaults[key], palette[surface])).toBeGreaterThanOrEqual(
+            TEXT_CONTRAST
+          );
+      }
+    }
+  );
 
   it('focus outlines, strong borders and icons stand out at 3:1 or better', () => {
     for (const surface of ['background', 'sidebar', 'activity-bar', 'chrome'] as const) {

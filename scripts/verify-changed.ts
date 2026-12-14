@@ -42,7 +42,7 @@ const INSTALLED_LOCKFILE = join(ROOT, 'node_modules', '.pnpm', 'lock.yaml');
 const LOCKFILE_STAMP = join(ROOT, 'node_modules', '.cache', 'snaglet-verify-changed.lockfile-sha');
 const MAX_FAILURE_LINES = 120;
 
-type Pkg = 'theme' | 'shared' | 'db' | 'sdk' | 'server' | 'ui' | 'desktop-ui' | 'build';
+type Pkg = 'theme' | 'shared' | 'db' | 'sdk' | 'server' | 'desktop-ui' | 'build';
 
 /** Typecheck command per package, run sequentially in this order. */
 const TYPECHECK: Record<Pkg, string[]> = {
@@ -52,20 +52,18 @@ const TYPECHECK: Record<Pkg, string[]> = {
   db: ['pnpm', '-s', '--filter', '@snaglet/db', 'typecheck'],
   sdk: ['pnpm', '-s', '--filter', '@snaglet/sdk', 'typecheck'],
   server: ['pnpm', '-s', '--filter', '@snaglet/server', 'typecheck'],
-  ui: ['pnpm', '-s', '--filter', '@snaglet/ui', 'typecheck'],
   'desktop-ui': ['pnpm', '-s', '--filter', '@snaglet/desktop-ui', 'typecheck'],
   build: ['pnpm', '-s', 'exec', 'tsc', '--noEmit', '-p', 'build/tsconfig.json'],
 };
-const ORDER: Pkg[] = ['theme', 'shared', 'db', 'sdk', 'server', 'ui', 'desktop-ui', 'build'];
+const ORDER: Pkg[] = ['theme', 'shared', 'db', 'sdk', 'server', 'desktop-ui', 'build'];
 
 /** A change under a package also needs its dependents rechecked. */
 const DEPENDENTS: Record<Pkg, Pkg[]> = {
-  theme: ['theme', 'shared', 'db', 'sdk', 'server', 'ui', 'desktop-ui'],
+  theme: ['theme', 'shared', 'db', 'sdk', 'server', 'desktop-ui'],
   shared: ['shared', 'db', 'sdk', 'server', 'desktop-ui'],
   db: ['db', 'server'],
   sdk: ['sdk'],
   server: ['server'],
-  ui: ['ui', 'desktop-ui'],
   'desktop-ui': ['desktop-ui'],
   build: ['build'],
 };
@@ -75,7 +73,6 @@ const PKG_PREFIX: [string, Pkg][] = [
   ['packages/shared/', 'shared'],
   ['packages/db/', 'db'],
   ['packages/snaglet-sdk/', 'sdk'],
-  ['packages/ui/', 'ui'],
   ['apps/server/', 'server'],
   ['apps/desktop-ui/', 'desktop-ui'],
   ['build/', 'build'],
@@ -275,9 +272,7 @@ async function main(): Promise<number> {
     }
 
     if (opts.tests) {
-      const jestFiles = code.filter(
-        (f) => !f.startsWith('apps/desktop-ui/') && !f.startsWith('packages/ui/')
-      );
+      const jestFiles = code.filter((f) => !f.startsWith('apps/desktop-ui/'));
       if (jestFiles.length > 0) {
         const projects = ['unit:server', 'unit:shared'];
         if (opts.integration) projects.push('integration:server', 'integration:db');

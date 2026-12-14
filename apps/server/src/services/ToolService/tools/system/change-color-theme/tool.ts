@@ -5,6 +5,7 @@ import {
   workspaceColorResetPatch,
   workspaceColorTokens,
 } from '@snaglet/shared/constants/workspaceTheme';
+import { themeDefaults } from '@snaglet/theme';
 import { isRecord } from '@snaglet/shared/utils';
 import type { SettingsWriteActor } from '@snaglet/db/tables/settings';
 import { getCurrentActor } from '@server/realtime/actorContext';
@@ -34,7 +35,8 @@ function isPlaceholder(value: unknown): boolean {
 /** Every token's color as the app shows it now. */
 async function readCurrentTheme(): Promise<Record<string, string>> {
   const stored = await settingsService.read(appearanceSettings.colors);
-  return { ...defaultWorkspaceColors, ...readSavedWorkspaceColors(stored) };
+  const saved = readSavedWorkspaceColors(stored);
+  return { ...themeDefaults(saved), ...saved };
 }
 
 /**
@@ -74,8 +76,9 @@ function describeChanges(
 }
 
 function describeTheme(current: Record<string, string>): string {
+  const defaults: Record<string, string> = themeDefaults(current);
   const customized = workspaceColorTokens.filter(
-    (token) => current[token.name] !== token.defaultValue
+    (token) => current[token.name] !== defaults[token.name]
   ).length;
   const lines = [
     `Snaglet color theme: ${workspaceColorTokens.length} tokens, ${customized} customized (marked *). ` +
@@ -88,9 +91,9 @@ function describeTheme(current: Record<string, string>): string {
       lines.push(`${category}:`);
     }
     const value = current[token.name];
-    const changed = value !== token.defaultValue;
+    const changed = value !== defaults[token.name];
     lines.push(
-      `${changed ? '*' : ' '} ${token.name} ${value}${changed ? ` (default ${token.defaultValue})` : ''}` +
+      `${changed ? '*' : ' '} ${token.name} ${value}${changed ? ` (default ${defaults[token.name]})` : ''}` +
         ` — ${token.label}: ${token.description}`
     );
   }
@@ -186,10 +189,12 @@ const tool: ToolHandler = async (input, _settings, context) => {
   const listed = readResetTokens(input.tokens);
   const tokens = listed ?? Object.keys(defaultWorkspaceColors);
   const current = await readCurrentTheme();
-  const defaults = Object.fromEntries(tokens.map((name) => [name, defaultWorkspaceColors[name]!]));
+  const patch = workspaceColorResetPatch(tokens);
+  const resetDefaults: Record<string, string> = themeDefaults({ ...current, ...patch });
+  const defaults = Object.fromEntries(tokens.map((name) => [name, resetDefaults[name]!]));
   // Remove the saved colors rather than saving today's defaults, so the reset
   // tokens keep following the default if it changes later.
-  await mergeColors(workspaceColorResetPatch(tokens), context);
+  await mergeColors(patch, context);
   if (listed) {
     const changes = describeChanges(
       current,
