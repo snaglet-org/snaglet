@@ -55,7 +55,7 @@ Chore PRs are maintenance with no user-facing change, such as version bumps, dep
 For every other PR, use the [PR template](../.github/PULL_REQUEST_TEMPLATE.md). If you open the PR from the CLI, copy the template into the description. Keep only these sections, in this order:
 
 1. **Summary:** Say what changed and why. For a breaking change, explain the impact and what users need to do differently.
-2. **Closes:** Link the issue this PR fixes with `Closes #123`, replacing `123` with the issue number.
+2. **Closes:** Link the issue this PR fixes with `Closes #123`, replacing `123` with the issue number. If there isn't an issue yet, open one first.
 3. **Changes:** List the notable code or docs changes.
 4. **Testing:** List the commands and manual checks you ran and their results. If you skipped a relevant check, explain why.
 5. **Checklist:** Work through the checks. The AI box is optional; if you tick it, list the tools used.
