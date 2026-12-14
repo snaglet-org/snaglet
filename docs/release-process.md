@@ -27,26 +27,25 @@ An urgent fix follows the same path: a pull request to `staging`, then
 
 ### Writing the release report
 
-Write `release-notes/<version>.md` by hand. Start with a short description and six counts:
-PRs, contributors, new contributors, lines added, lines deleted and files changed.
+Copy the previous release's report to `release-notes/<version>.md` and replace its contents.
+It shows the layout and how each entry is credited. Then work through this list:
 
-1. Use `git diff --shortstat <previous-tag> <cut-sha>` for the last three counts. These are net
-   tree changes, including churn from chores and bots; say so in the report.
-2. Use `git log --first-parent --format=%s <previous-tag>..<cut-sha>` for the PR numbers. Both
-   squash subjects and merge commits count. Read each PR by number with
-   `gh pr view <number> --json title,author,body,commits`. Check human `Co-authored-by:` trailers in the landed
-   commits as well as the PR. Don't count a release merge or an unmerged precursor as another PR.
-3. Run `pnpm release:notes --from <previous-tag> --to <cut-sha>` for a starting draft.
-   Put each Release note line under Added (`feat`), Fixed (`fix`), or Changed (other types).
-   Resolve each missing note by hand. Under **Other pull requests**, list `None` notes and
-   outside chores by PR title, including those the draft skipped. Leave out maintainer chores
-   (including release preparation) and bot PRs from both the list and the PR count.
-4. End each entry with the PR number and its credit. For an outside author, write
-   `Thanks @name`. For a maintainer's PR, write `from @name`. Thank verified human co-authors
-   too, including outside co-authors of maintainer PRs, and skip AI trailers. Contributors
-   counts everyone credited, maintainers included, once each; check earlier shipped history
-   before welcoming someone as new. Link every mention in the report, including co-authors and
-   the welcome list, as `[@name](https://github.com/name)`. Verify each profile before publishing.
+- **Range:** update the range line to `<previous-tag>` and `<cut-sha>`.
+- **Lines and files:** `git diff --shortstat <previous-tag> <cut-sha>`. These are net tree
+  changes, including churn from chores and bots.
+- **PRs:** `git log --first-parent --format=%s <previous-tag>..<cut-sha>` lists them; squash
+  subjects and merge commits both count. Don't count a release merge or an unmerged precursor.
+  Leave maintainer chores (including release preparation) and bot PRs out of the lists and the
+  counts.
+- **Entries:** `pnpm release:notes --from <previous-tag> --to <cut-sha>` gives a starting draft,
+  sorted into Added (`feat`), Fixed (`fix`) and Changed (other types). Resolve each missing note
+  by hand. List `None` notes and outside chores by PR title under **Other pull requests**,
+  including those the draft skipped.
+- **Credits:** read each PR with `gh pr view <number> --json title,author,body,commits`, and
+  check human `Co-authored-by:` trailers in the landed commits as well as the PR. Skip AI
+  trailers. Open each profile link to verify it.
+- **Contributors:** count everyone credited once, maintainers included. Check earlier shipped
+  history before welcoming someone as new.
 
 Put the same counts, a few highlights and the full tagged report link in the version's section
 of the root [changelog](../CHANGELOG.md). For example, 1.0.4's link would be
