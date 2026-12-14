@@ -21,7 +21,7 @@ Contributors are credited in the release notes, with their name and pull request
 | Windows x64            | Beta; not release-verified     | Improving [Windows support](docs/windows-development.md)                             |
 | Linux                  | Not supported yet              | [Linux support](docs/linux-development.md) is a big goal; help is especially welcome |
 
-Fork the repository, clone your fork and [branch from `staging`](docs/contributing/pull-requests.md#branches), never `main`. On macOS 14 or later on Apple Silicon, you need Node.js 22 or newer, pnpm through Corepack, and Apple's Command Line Tools (`xcode-select --install`). From your checkout:
+Fork the repository, clone your fork and [branch from `staging`](docs/contributing.md#branches), never `main`. On macOS 14 or later on Apple Silicon, you need Node.js 22 or newer, pnpm through Corepack, and Apple's Command Line Tools (`xcode-select --install`). From your checkout:
 
 ```bash
 corepack enable
@@ -45,9 +45,9 @@ Open <http://localhost:3001>. For first-run details or help with setup, see [Dev
 
 |                                                                   | Use it for                                                                                                                            | Details                                                        |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [Discussions](https://github.com/snaglet-org/snaglet/discussions) | Feature ideas, polls, show and tell, or one-off topics. For a new feature or larger change, start here before opening an issue or PR. | [Discussion categories](docs/contributing/discussions.md)      |
-| [Issues](https://github.com/snaglet-org/snaglet/issues)           | Bug reports, feature requests or anything else that needs tracking. Any open issue can be picked up.                                  | [Reporting and picking up issues](docs/contributing/issues.md) |
-| [Pull requests](https://github.com/snaglet-org/snaglet/pulls)     | Code or docs changes. Link the issue the PR fixes and fill in the template, except for chore PRs.                                     | [Pull request rules](docs/contributing/pull-requests.md)       |
+| [Discussions](https://github.com/snaglet-org/snaglet/discussions) | Feature ideas, polls, show and tell, or one-off topics. For a new feature or larger change, start here before opening an issue or PR. | [Discussion categories](docs/contributing.md#discussions)      |
+| [Issues](https://github.com/snaglet-org/snaglet/issues)           | Bug reports, feature requests or anything else that needs tracking. Any open issue can be picked up.                                  | [Reporting and picking up issues](docs/contributing.md#issues) |
+| [Pull requests](https://github.com/snaglet-org/snaglet/pulls)     | Code or docs changes. Link the issue the PR fixes and fill in the template, except for chore PRs.                                     | [Pull request rules](docs/contributing.md#pull-requests)       |
 
 ## Using AI and vibe coding
 

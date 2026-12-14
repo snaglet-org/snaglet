@@ -18,7 +18,7 @@ Closes #
 
 - [ ] `pnpm verify:changed` passes
 - [ ] `pnpm lint` and `pnpm format:check` pass
-- [ ] `pnpm typecheck:all` passes (if you touched shared types, the UI or package boundaries)
+- [ ] `pnpm typecheck:all` passes (if you touched shared types, the UI or package boundaries); CI runs it too
 - [ ] Docs updated for changed behavior
 - [ ] No unintended files committed
 - [ ] I searched existing PRs and this doesn't duplicate open work

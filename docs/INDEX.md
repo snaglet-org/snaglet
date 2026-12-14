@@ -40,6 +40,4 @@ and points at the code that owns it.
 ## Contributing
 
 - [Contributing to Snaglet](../CONTRIBUTING.md) - setup, conventions and working with AI.
-- [Discussions](./contributing/discussions.md) - where to ask questions and develop ideas.
-- [Issues](./contributing/issues.md) - how to report and pick up work.
-- [Pull requests](./contributing/pull-requests.md) - branches, the template and review.
+- [Discussions, issues and pull requests](./contributing.md) - where to propose ideas, pick up issues and submit changes.
