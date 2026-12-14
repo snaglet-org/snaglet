@@ -13,7 +13,7 @@ documentation gate.
 A release goes like this:
 
 1. Merge the pull requests for the release into `staging`.
-2. Run `pnpm release:notes` to draft the version's notes. It reads the **Release note** line of
+2. Run `pnpm release:notes` to draft the version's notes. It reads the **Release note** section of
    every pull request merged into `staging` since the last release tag and groups them as
    Added / Changed / Fixed by the pull request title's Conventional Commit type. Pull requests
    whose note is `None` are left out, and any merged without a note are listed under **Needs a
@@ -85,11 +85,17 @@ pnpm test:e2e:app   # after pnpm build:desktop
 
 ## GitHub Actions workflows
 
-`.github/workflows/` defines four GitHub Actions workflows: `ci.yml`, `release-note.yml`,
-`release.yml` and `tag.yml` (see [Tags](#tags)). `release-note.yml` runs on pull requests to
-`staging`, including when the description is edited, and fails while the description's
-**Release note** section is empty. Whether they run depends on the repository's Actions settings, so
-the local gates above are the checks to run before a pull request.
+`pr-rules.yml` checks outside PRs to any branch when opened, edited, reopened or updated.
+It reads PR metadata using trusted default-branch code, never code from the proposed change.
+The first default-branch commit that adds the workflow is the branch-name cutoff; earlier PRs
+can fix their descriptions and base branch without reopening. The other workflows are `ci.yml`,
+`release.yml` and `tag.yml` (see [Tags](#tags)).
+
+**Required-check rollout (#185):** Wait for the new workflow to report on a PR. On that PR,
+confirm the **PR rules** commit status links to the run and appears on its latest head SHA,
+including after a push. Only then replace **Release note** with **PR rules** on `staging`.
+Don't require **Report PR metadata**: the `pull_request_target` job runs on a trusted repository
+commit, not the contributor's head. Until the swap, the retired check may still be expected.
 
 `ci.yml` targets pushes and pull requests to `main` and `staging` and defines these jobs:
 

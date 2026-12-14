@@ -1,0 +1,44 @@
+# pull_request_target has write access. Only load trusted default-branch code;
+# never check out, install or run anything from the PR. Its metadata is data.
+name: PR rules
+
+on:
+  pull_request_target:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+
+concurrency:
+  group: pr-rules-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Report PR metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout: scripts/release
+      - name: Find when this workflow landed on the default branch
+        id: rollout
+        shell: bash
+        run: |
+          cutoff=$(git log --first-parent --no-renames --diff-filter=A --format=%cI -- .github/workflows/pr-rules.yml | tail -1)
+          test -n "$cutoff"
+          echo "cutoff=$cutoff" >> "$GITHUB_OUTPUT"
+      - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        env:
+          ROLLOUT: ${{ steps.rollout.outputs.cutoff }}
+        with:
+          script: |
+            const { reportRules } = require('./scripts/release/pr-rules.mjs');
+            const passed = await reportRules(github, context, process.env.ROLLOUT);
+            if (!passed) core.setFailed('See the PR rules comment for fixes.');

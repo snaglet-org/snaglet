@@ -2,13 +2,6 @@
  * Release notes from pull request descriptions, so pull requests don't each
  * edit CHANGELOG.md and conflict under `[Unreleased]`.
  *
- * Every pull request to staging has a `## Release note` section: one
- * user-facing line, or `None`. Two commands use it:
- *
- *   node scripts/release/release-notes.mjs check
- *     Reads the pull request body from $PR_BODY and fails when the release
- *     note is missing or empty. CI runs it on pull requests to staging.
- *
  *   node scripts/release/release-notes.mjs draft [--from <tag>] [--to <ref>]
  *     Prints a draft CHANGELOG section from the pull requests merged between
  *     two refs (default: the last release tag `vX.Y.Z` and `origin/staging`),
@@ -19,48 +12,28 @@
 
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { prSections } from './pr-sections.mjs';
 
-const HEADING = /^##[ \t]+release note[ \t]*$/im;
 /** `None`, `None.`, `None (internal only)`, `N/A`, `NA`, alone: the author says users won't notice. */
 const NONE = /^(?:none|n\/?a)\.?(?:\s*\([^)]*\)\.?)?$/i;
 
 /**
  * The release note in a pull request body.
  * @param {string | null | undefined} body
- * @returns {{ status: 'missing' | 'empty' | 'none' | 'note' | 'multiple', text: string }}
+ * @returns {{ status: 'missing' | 'empty' | 'none' | 'note', text: string }}
  *   `missing`: no `## Release note` heading; `empty`: the section holds only
  *   the template's comment or nothing; `none`: the author wrote `None` or
- *   `N/A` (optionally followed by more, such as `None (internal only)`);
- *   `multiple`: more than one line, which `check` refuses. `text` then holds
- *   the lines joined by newlines.
+ *   `N/A` (optionally followed by more, such as `None (internal only)`).
  */
 export function readReleaseNote(body) {
-  const text = String(body ?? '').replace(/\r\n?/g, '\n');
-  const heading = HEADING.exec(text);
-  if (!heading) return { status: 'missing', text: '' };
-  const rest = text.slice(heading.index + heading[0].length);
-  const end = rest.search(/^#{1,2}[ \t]/m);
-  const lines = (end === -1 ? rest : rest.slice(0, end))
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .split('\n')
+  const section = prSections(body).find(({ name }) => name.toLowerCase() === 'release note');
+  if (!section) return { status: 'missing', text: '' };
+  const lines = section.lines
     .map((line) => line.replace(/^\s*[-*][ \t]+/, '').trim())
     .filter(Boolean);
   if (lines.length === 0) return { status: 'empty', text: '' };
-  if (NONE.test(lines[0])) return { status: 'none', text: '' };
-  if (lines.length > 1) return { status: 'multiple', text: lines.join('\n') };
-  return { status: 'note', text: lines[0] };
-}
-
-/** Why `check` fails, or null when the note is fine. */
-export function releaseNoteProblem(body) {
-  const { status } = readReleaseNote(body);
-  if (status === 'missing')
-    return 'The pull request description has no "## Release note" section. Add it with one user-facing line, or "None".';
-  if (status === 'empty')
-    return 'The "## Release note" section is empty. Write one user-facing line, or "None" if users won\'t notice the change.';
-  if (status === 'multiple')
-    return 'The "## Release note" section has more than one line. Keep it to one user-facing line; put details in Summary or Changes.';
-  return null;
+  if (lines.length === 1 && NONE.test(lines[0])) return { status: 'none', text: '' };
+  return { status: 'note', text: lines.join('\n') };
 }
 
 /**
@@ -105,7 +78,7 @@ export function draftReleaseNotes(pulls) {
     const note = readReleaseNote(pull.body);
     if (note.status === 'none') continue;
     const link = `([#${pull.number}](${pull.url}))`;
-    if (note.status === 'note' || note.status === 'multiple')
+    if (note.status === 'note')
       for (const line of note.text.split('\n'))
         groups[changeType(pull.title)].push(`- ${line} ${link}`);
     else unwritten.push(`- ${pull.title} ${link}`);
@@ -160,14 +133,7 @@ function run(command, args) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, ...rest] = process.argv.slice(2);
-  if (command === 'check') {
-    const problem = releaseNoteProblem(process.env.PR_BODY);
-    if (problem) {
-      console.error(problem);
-      process.exit(1);
-    }
-    console.log(`Release note: ${readReleaseNote(process.env.PR_BODY).text || 'None'}`);
-  } else if (command === 'draft') {
+  if (command === 'draft') {
     const { from: fromFlag, to = 'origin/staging' } = flags(rest);
     const from = fromFlag ?? latestReleaseTag(run('git', ['tag', '--list', 'v*']).split('\n'));
     if (!from) {
@@ -184,8 +150,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.stdout.write(draftReleaseNotes(pulls));
   } else {
     console.error(
-      'usage: node scripts/release/release-notes.mjs check\n' +
-        '       node scripts/release/release-notes.mjs draft [--from <tag>] [--to <ref>]'
+      'usage: node scripts/release/release-notes.mjs draft [--from <tag>] [--to <ref>]'
     );
     process.exit(2);
   }
