@@ -85,7 +85,7 @@ describe('withGuardedConfirmationDefaults', () => {
     const overrides = await withGuardedConfirmationDefaults({
       git: { requiresConfirmation: false },
       file: { settings: { rootDir: '/proj' } },
-      web_search: { settings: { maxResults: 3 } },
+      web_fetch: { settings: { maxResults: 3 } },
     });
 
     // explicit false is respected — the default never overwrites a decision
@@ -96,7 +96,7 @@ describe('withGuardedConfirmationDefaults', () => {
       requiresConfirmation: true,
     });
     // non-guarded overrides pass through untouched
-    expect(overrides.web_search).toEqual({ settings: { maxResults: 3 } });
+    expect(overrides.web_fetch).toEqual({ settings: { maxResults: 3 } });
   });
 
   it('never mutates the input map', async () => {

@@ -1433,7 +1433,7 @@ describe('dispatchToolCalls — agent-facing seam (neutralize all, label outside
 
   it.each([
     'web_fetch',
-    'web_search',
+    'web_fetch',
     'browser',
     'computer',
     'google_gmail',

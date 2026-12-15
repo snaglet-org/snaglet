@@ -110,7 +110,7 @@ export const TOOLS = {
   }),
 
   // standard (discoverable only; not inlined)
-  web_search: makeTool({ id: 'web_search', name: 'Web Search', categoryPath: 'web' }),
+  web_fetch: makeTool({ id: 'web_fetch', name: 'Web Search', categoryPath: 'web' }),
   memory_recall: makeTool({ id: 'memory_recall', name: 'Memory Recall', categoryPath: 'memories' }),
   memory_store: makeTool({ id: 'memory_store', name: 'Memory Store', categoryPath: 'memories' }),
   memory_forget: makeTool({ id: 'memory_forget', name: 'Memory Forget', categoryPath: 'memories' }),
@@ -160,7 +160,7 @@ export const MINIMAL_TOOLS: ResolvedAgentTool[] = [
   TOOLS.get_current_datetime,
   TOOLS.memory,
   TOOLS.file,
-  TOOLS.web_search,
+  TOOLS.web_fetch,
 ];
 
 /** Full advertised fixture — more core tools plus one explicitly pinned MCP tool. */

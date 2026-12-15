@@ -81,12 +81,12 @@ describe('ActivityDisclosure — tool ops', () => {
 
   it('leaves a call without an op as the bare id', async () => {
     await renderRun(
-      toolStep('s1', 'web_search', { query: 'test' }),
+      toolStep('s1', 'web_fetch', { query: 'test' }),
       toolStep('s2', 'doc', { op: '  ' }),
       toolStep('s3', 'memory', { op: 3 })
     );
 
-    expect(nameCell('web_search')).toHaveTextContent(/^web_search$/);
+    expect(nameCell('web_fetch')).toHaveTextContent(/^web_fetch$/);
     expect(nameCell('doc')).toHaveTextContent(/^doc$/);
     expect(nameCell('memory')).toHaveTextContent(/^memory$/);
     expect(screen.queryByText(/\(op:/)).toBeNull();

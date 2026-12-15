@@ -996,9 +996,9 @@ describe('ToolExecutor', () => {
     });
   });
 
-  // web_search
+  // web_fetch
 
-  describe('execute — web_search', () => {
+  describe('execute — web_fetch', () => {
     let originalFetch: typeof global.fetch;
 
     beforeEach(() => {
@@ -1023,7 +1023,7 @@ describe('ToolExecutor', () => {
       });
 
       const result = await toolExecutor.execute(
-        { name: 'web_search', input: { query: 'example search' } },
+        { name: 'web_fetch', input: { query: 'example search' } },
         makeAgentTool()
       );
 
@@ -1042,7 +1042,7 @@ describe('ToolExecutor', () => {
       });
 
       const result = await toolExecutor.execute(
-        { name: 'web_search', input: { query: 'zzzznotfound' } },
+        { name: 'web_fetch', input: { query: 'zzzznotfound' } },
         makeAgentTool()
       );
 
@@ -1061,7 +1061,7 @@ describe('ToolExecutor', () => {
       });
 
       const result = await toolExecutor.execute(
-        { name: 'web_search', input: { query: 'example search' } },
+        { name: 'web_fetch', input: { query: 'example search' } },
         makeAgentTool()
       );
 
@@ -1080,7 +1080,7 @@ describe('ToolExecutor', () => {
       );
 
       const result = await toolExecutor.execute(
-        { name: 'web_search', input: { query: 'example search' } },
+        { name: 'web_fetch', input: { query: 'example search' } },
         makeAgentTool()
       );
 
@@ -1090,7 +1090,7 @@ describe('ToolExecutor', () => {
     });
 
     it('should fail when query is missing', async () => {
-      const result = await toolExecutor.execute({ name: 'web_search', input: {} }, makeAgentTool());
+      const result = await toolExecutor.execute({ name: 'web_fetch', input: {} }, makeAgentTool());
 
       expect(result.success).toBe(false);
       expect(result.error).toContain('query is required');

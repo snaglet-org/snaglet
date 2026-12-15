@@ -303,7 +303,7 @@ describe('search_tools handler', () => {
         tools: [
           makeTool('thread_create', 'thread_create'),
           makeTool('workspace_search', 'workspace_search'),
-          makeTool('google_web_search', 'google_web_search'),
+          makeTool('google_web_fetch', 'google_web_fetch'),
         ],
         count: 3,
       });
@@ -317,7 +317,7 @@ describe('search_tools handler', () => {
       expect(ids[0]).toBe('thread_create');
       expect(ids.indexOf('thread_create')).toBeLessThan(ids.indexOf('workspace_search'));
       // A web tool (tier 2) sinks below both workspace-domain tools.
-      expect(ids[ids.length - 1]).toBe('google_web_search');
+      expect(ids[ids.length - 1]).toBe('google_web_fetch');
     });
   });
 
