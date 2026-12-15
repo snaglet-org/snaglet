@@ -8,6 +8,14 @@ body:
         Thanks for taking the time to file a bug report. The more detail you include, the faster we can help.
 
   - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is broken, in one or two sentences.
+    validations:
+      required: true
+
+  - type: textarea
     id: description
     attributes:
       label: What happened?
