@@ -10,8 +10,9 @@
  * today. A written date without a year is the occurrence nearest today.
  * Dates are `YYYY-MM-DD` in the user's zone.
  */
+import { addDays } from '@snaglet/shared/utils';
 import { clean, group, LEAD, type MonthPhrase, type MonthRange } from './monthPhrase';
-import { addDays, COUNT, countGroup, countOf, parseDay, range, short } from './weekPhrase';
+import { COUNT, countGroup, countOf, parseDay, range, short } from './weekPhrase';
 
 const MONTH_NAMES = [
   'january',

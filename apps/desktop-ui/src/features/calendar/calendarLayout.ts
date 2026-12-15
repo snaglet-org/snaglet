@@ -6,8 +6,8 @@
  * lane of their own at a day column's left edge ({@link intervalLane}).
  */
 import type { CalendarIntervalSpan, CalendarOccurrence } from '@snaglet/shared/types';
-import { nextWindowedIntervalRun } from '@snaglet/shared/utils';
-import { addDays, instantToZoned, lastDate, zonedToInstant } from './calendarDates';
+import { addDays, nextWindowedIntervalRun } from '@snaglet/shared/utils';
+import { instantToZoned, lastDate, zonedToInstant } from './calendarDates';
 import { runTimes } from './timeScale';
 
 export interface TimedSegment {

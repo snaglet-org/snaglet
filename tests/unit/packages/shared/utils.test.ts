@@ -1,4 +1,6 @@
 import {
+  DAY_MS,
+  addDays,
   asTrimmedString,
   escapeMarkdownLinkLabel,
   formatBytes,
@@ -326,6 +328,34 @@ describe('Shared Utilities', () => {
 
     it('collapses newlines into spaces', () => {
       expect(escapeMarkdownLinkLabel('[Draft]\r\nnotes\nnext')).toBe('\\[Draft\\] notes next');
+    });
+  });
+
+  describe('DAY_MS and addDays', () => {
+    it('defines DAY_MS as 86_400_000 ms', () => {
+      expect(DAY_MS).toBe(86_400_000);
+    });
+
+    it('rolls across a month end', () => {
+      expect(addDays('2024-01-31', 1)).toBe('2024-02-01');
+      expect(addDays('2024-04-30', 1)).toBe('2024-05-01');
+    });
+
+    it('rolls across a year end', () => {
+      expect(addDays('2024-12-31', 1)).toBe('2025-01-01');
+    });
+
+    it('handles leap days in leap and non-leap years', () => {
+      expect(addDays('2024-02-28', 1)).toBe('2024-02-29');
+      expect(addDays('2024-02-29', 1)).toBe('2024-03-01');
+      expect(addDays('2023-02-28', 1)).toBe('2023-03-01');
+    });
+
+    it('supports negative day offsets and zero', () => {
+      expect(addDays('2024-03-01', -1)).toBe('2024-02-29');
+      expect(addDays('2024-01-01', -1)).toBe('2023-12-31');
+      expect(addDays('2024-06-15', -15)).toBe('2024-05-31');
+      expect(addDays('2024-06-15', 0)).toBe('2024-06-15');
     });
   });
 });

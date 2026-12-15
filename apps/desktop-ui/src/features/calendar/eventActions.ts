@@ -14,12 +14,12 @@ import type {
   CreateCalendarEventRequest,
   UpdateCalendarEventRequest,
 } from '@snaglet/shared/types';
-import { generateId, getErrorMessage } from '@snaglet/shared/utils';
+import { addDays, generateId, getErrorMessage } from '@snaglet/shared/utils';
 import { FetchError } from '@desktop/utils/api/core';
 import { showToast } from '@desktop/utils/toast';
 import { archiveApi } from '@desktop/utils/api';
 import { calendarApi } from './calendarApi';
-import { addDays, instantToZoned, zonedToInstant } from './calendarDates';
+import { instantToZoned, zonedToInstant } from './calendarDates';
 import { markOwnWrite } from './calendarRealtime';
 import { offerUndo, recordStep } from './calendarUndo';
 

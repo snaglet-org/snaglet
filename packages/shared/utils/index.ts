@@ -15,6 +15,8 @@ export {
   formatDateTime,
   sleep,
   MIN_INTERVAL_MS,
+  DAY_MS,
+  addDays,
 } from './dateTime';
 
 // Number utilities

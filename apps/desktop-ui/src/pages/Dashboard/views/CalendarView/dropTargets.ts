@@ -12,9 +12,9 @@
  * between timed and all-day. An event's resized edge stays on its own day; a
  * range row's edges may land on other days.
  */
+import { addDays } from '@snaglet/shared/utils';
 import type { CalendarOccurrenceTime } from '@snaglet/shared/types';
 import {
-  addDays,
   diffDays,
   instantToZoned,
   lastZonedDate,

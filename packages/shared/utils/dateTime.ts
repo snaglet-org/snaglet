@@ -91,6 +91,14 @@ export function sleep(ms: number): Promise<void> {
 /** Minimum interval allowed for timer triggers (60 s). */
 export const MIN_INTERVAL_MS = 60_000;
 
+/** Milliseconds in one day (UTC). */
+export const DAY_MS = 86_400_000;
+
+/** Add `days` (positive or negative) to a `YYYY-MM-DD` date, doing math in UTC. */
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
+}
+
 /**
  * Milliseconds elapsed since `start` (an epoch-ms number, e.g. from
  * `Date.now()` or a parsed timestamp). Equivalent to `Date.now() - start`.

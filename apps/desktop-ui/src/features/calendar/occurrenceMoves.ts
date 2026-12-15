@@ -7,9 +7,9 @@
  * Wall time is kept on moves (a 9 AM item dropped across a DST change stays
  * at 9 AM); the duration is kept in real minutes.
  */
+import { addDays } from '@snaglet/shared/utils';
 import type { CalendarOccurrenceTime } from '@snaglet/shared/types';
 import {
-  addDays,
   diffDays,
   formatClockRange,
   formatMinutes,

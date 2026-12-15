@@ -7,10 +7,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { CalendarOccurrence } from '@snaglet/shared/types';
-import { notableByDay } from '@snaglet/shared/utils';
+import { addDays, notableByDay } from '@snaglet/shared/utils';
 import { cn } from '@desktop/utils/classNames';
 import {
-  addDays,
   addMonths,
   dayOfMonth,
   dayOfWeek,
