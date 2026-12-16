@@ -189,13 +189,36 @@ export function registerThreadCrudRoutes(router: Router): void {
     asyncHandler(async (req, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
       rejectPlacementFields(body, 'update');
+      const PATCH_THREAD_KEYS = new Set([
+        'title',
+        'project_id',
+        'projectId',
+        'sort_order',
+        'sortOrder',
+        'max_waves',
+        'maxWaves',
+        'max_total_output_tokens',
+        'maxTotalOutputTokens',
+        'thread_system_prompt',
+        'threadSystemPrompt',
+        'dispatch_mode',
+        'dispatchMode',
+      ]);
+      const unknownKeys = Object.keys(body).filter((key) => !PATCH_THREAD_KEYS.has(key));
+      if (unknownKeys.length > 0) {
+        throw new AppError(
+          `unknown field(s): ${unknownKeys.join(', ')}`,
+          ErrorCode.VALIDATION_ERROR,
+          HTTP_STATUS.BAD_REQUEST
+        );
+      }
       const title = asNonEmptyString(body.title);
       const projectId = readProjectId(body);
       const sortOrder = readSortOrder(body);
 
       // Thread budget / tool-access settings are typed columns. There is no
       // `config_json` passthrough (it would let a client write keys nothing
-      // validates); unknown body keys are ignored.
+      // validates); unknown body keys are rejected above.
       /**
        * Read a settings field that distinguishes three cases: absent (leave
        * alone), explicit null (clear the override), and a value.

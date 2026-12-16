@@ -508,6 +508,24 @@ describe('Threads Routes (additional coverage)', () => {
       expect(res.status).toBe(200);
       expect(mockUpdateThreadSettings).toHaveBeenCalledWith('thread-1', { title: 'New title' });
     });
+
+    it('returns 400 naming unknown fields', async () => {
+      const res = await request(app)
+        .patch('/api/threads/thread-1')
+        .send({ title: 'New name', max_wave: 3 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.message).toMatch(/unknown field\(s\): max_wave/);
+      expect(mockUpdateThreadSettings).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when an unknown field comes alone', async () => {
+      const res = await request(app).patch('/api/threads/thread-1').send({ max_wave: 3 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.message).toMatch(/unknown field\(s\): max_wave/);
+      expect(mockUpdateThreadSettings).not.toHaveBeenCalled();
+    });
   });
 
   // Settings an agent reasons over must be narrated as persisted thread_events,
@@ -589,7 +607,7 @@ describe('Threads Routes (additional coverage)', () => {
         .send({ max_agent_dispatches: 4 });
 
       expect(res.status).toBe(400);
-      expect(JSON.stringify(res.body)).not.toContain('max_agent_dispatches');
+      expect(res.body.error.message).toContain('unknown field(s): max_agent_dispatches');
       expect(mockUpdateThreadSettings).not.toHaveBeenCalled();
     });
 
