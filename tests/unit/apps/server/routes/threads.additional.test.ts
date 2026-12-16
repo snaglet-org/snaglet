@@ -1057,4 +1057,24 @@ describe('Threads Routes (additional coverage)', () => {
       expect(mockGetActivityByRunId).not.toHaveBeenCalled();
     });
   });
+
+  describe('PATCH /api/threads/:id unknown fields', () => {
+    it('returns 400 naming unknown fields when sent alone', async () => {
+      const res = await request(app).patch('/api/threads/thread-1').send({ max_wave: 3 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.message).toContain('unknown field(s): max_wave');
+    });
+
+    it('returns 400 naming unknown fields when sent alongside valid fields', async () => {
+      const res = await request(app)
+        .patch('/api/threads/thread-1')
+        .send({ title: 'New name', max_wave: 3 });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+      expect(res.body.error.message).toContain('unknown field(s): max_wave');
+    });
+  });
 });
