@@ -12,7 +12,7 @@ import { transaction } from '@snaglet/db/db';
 import { Threads, type ThreadRow } from '@snaglet/db/tables/threads';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import type { SkillMode } from '@snaglet/db/tables/skill_assignments';
-import { AppError, ConflictError, generateId } from '@snaglet/shared/utils';
+import { AppError, ConflictError, badRequest, generateId } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 
 export interface ForkHomeThreadInput {
@@ -25,10 +25,6 @@ export interface ForkHomeThreadInput {
 export interface ForkHomeThreadResult {
   thread: ThreadRow;
   messageCount: number;
-}
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
 }
 
 // Lock-contention codes that mean "retry" (409), not a server bug: the fork's

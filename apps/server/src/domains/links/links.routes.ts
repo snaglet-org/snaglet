@@ -15,7 +15,7 @@ import { asyncHandler } from '@server/middleware';
 import { sendCreated, sendOk } from '@server/utils/http';
 import { LINK_RELATIONS, Links } from '@snaglet/db/tables/links';
 import type { LinkRelation, LinkSort } from '@snaglet/db/tables/links';
-import { AppError, clampInt, isRecord } from '@snaglet/shared/utils';
+import { AppError, badRequest, clampInt, isRecord } from '@snaglet/shared/utils';
 import { HTTP_STATUS, ErrorCode } from '@snaglet/shared/types';
 
 const router = Router();
@@ -30,10 +30,6 @@ const pageLimit = (raw: unknown): number | undefined =>
   raw === undefined || raw === '' ? undefined : clampInt(raw, 200, 1, MAX_LINKS_PAGE);
 const pageOffset = (raw: unknown): number | undefined =>
   raw === undefined || raw === '' ? undefined : clampInt(raw, 0, 0, Number.MAX_SAFE_INTEGER);
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 /** A write's `relation`: absent, or one of the link vocabulary. */
 function parseRelation(raw: unknown): LinkRelation | undefined {

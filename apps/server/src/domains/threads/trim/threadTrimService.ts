@@ -11,7 +11,7 @@
 
 import type { NodeRunner } from '@snaglet/db';
 import { Threads } from '@snaglet/db/tables/threads';
-import { AppError, ConflictError } from '@snaglet/shared/utils';
+import { AppError, ConflictError, badRequest } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import type {
   ThreadTrimApplyRequest,
@@ -573,11 +573,6 @@ async function executeTrim(
 }
 
 // Helpers
-
-/** 400 — the caller asked for something this thread cannot do. */
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 async function assertThreadExists(threadId: string): Promise<void> {
   const thread = await Threads.findById(threadId);

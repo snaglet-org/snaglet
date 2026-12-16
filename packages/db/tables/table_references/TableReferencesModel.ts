@@ -28,7 +28,6 @@ import {
 import { visibleThreadRowSql } from '@snaglet/db/tables/threads/visibility';
 import { GHOST_AGENT_ID, GHOST_MEMBER_ID } from '@snaglet/shared/constants';
 import {
-  ErrorCode,
   TABLE_ENTRY_SEARCH_DEFAULT_LIMIT,
   TABLE_ENTRY_SEARCH_MAX_EXCLUDE,
   TABLE_ENTRY_SEARCH_MAX_LIMIT,
@@ -43,15 +42,11 @@ import {
   type TableReferenceSearchResponse,
 } from '@snaglet/shared/types';
 import {
-  AppError,
+  badRequest,
   isTableReferenceKind,
   tableReferenceKindArticle,
   tableReferenceKindName,
 } from '@snaglet/shared/utils';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, 400);
-}
 
 /**
  * One kind's resolver. `from` joins the lockable row (`spine`) to its content
