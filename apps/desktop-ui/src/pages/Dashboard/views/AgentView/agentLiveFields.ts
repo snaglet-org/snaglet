@@ -19,6 +19,7 @@ export type AgentLiveField =
   | 'voice'
   | 'identity'
   | 'systemPrompt'
+  | 'webSearchMode'
   | 'tools'
   | 'mcpServers'
   | 'skills'
@@ -69,6 +70,7 @@ const ROW_FIELDS: Record<Exclude<AgentLiveField, 'skills'>, (agent: SnagletAgent
   voice: (a) => a.voice ?? null,
   identity: (a) => a.rawIdentity ?? a.identity ?? '',
   systemPrompt: (a) => a.rawSystemPrompt ?? a.systemPrompt ?? '',
+  webSearchMode: (a) => a.webSearchMode ?? 'off',
   tools: (a) => [
     a.toolAccessMode ?? null,
     a.toolAccessAllowList ?? null,
@@ -108,6 +110,7 @@ const EVENT_KEY_FIELD: Record<string, AgentLiveField> = {
   voice: 'voice',
   identity: 'identity',
   systemPrompt: 'systemPrompt',
+  webSearchMode: 'webSearchMode',
   toolAccessMode: 'tools',
   toolAccessAllowList: 'tools',
   toolAccessDenyList: 'tools',

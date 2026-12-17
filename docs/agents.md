@@ -13,7 +13,7 @@ Open an agent from the **Agents** view.
 | ---------------- | ---------------------------------------------------------------------- |
 | **Overview**     | Model, voice and **Summary model**                                     |
 | **Behavior**     | Identity and system prompt                                             |
-| **Capabilities** | Tools, skills and MCP servers                                          |
+| **Capabilities** | Tools, provider web search, skills and MCP servers                     |
 | **Memories**     | What the agent remembers ([Memories](./memories.md))                   |
 | **Home**         | Your home thread with the agent ([Threads](./threads.md#home-threads)) |
 
@@ -27,6 +27,24 @@ Open an agent from the **Agents** view.
   you pick. An archived or deleted agent's page says so.
 - Tool access (**All**, **Allow list**, **Deny list**), approvals, and the flower that follows an
   agent using your Mac's pointer are covered in [Tools](./tools.md).
+
+### Provider web search
+
+Under **Capabilities**, **Provider web search** starts **Off** for every agent. With GPT-6 Astra
+or GPT-6.1 Sol on Codex or OpenAI, choose **Cached** to search the provider's index or **Live**
+to allow current web pages too. Both modes send queries to the provider. API searches can cost
+extra, and ChatGPT sign-in uses your plan's limits.
+
+Start a new thread after turning search on or moving from Cached to Live. Existing threads,
+including the agent's **Home** thread, keep their earlier limits. Tighter restrictions apply to
+existing threads too. If you use an allow list, include **Search Web** for the agent and the
+thread. Snaglet limits provider searches, page opens and find-in-page actions to eight per
+agent turn. With ChatGPT sign-in, Snaglet enforces this while reading the stream, so the
+provider may already have started another action when the stream stops.
+
+**Off** disables provider search. The separate built-in **Search Web** tool can still run
+if allowed. Deny **Search Web** to block both paths. Connected MCP servers and `web_fetch`
+have their own permissions.
 
 ### Instructions for all agents
 

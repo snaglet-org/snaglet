@@ -5,6 +5,8 @@
  * receives the hook's state setters + refs through {@link FrameHandlerCtx}
  * and closes over nothing.
  */
+import { isCheckboxOnlyEdit } from '@snaglet/shared/types/webSearch';
+import { readWebSearchData } from '@desktop/utils/api/webSearch';
 import { normalizeRunError, subagentResultFromBroadcast } from '@desktop/utils/api/threads';
 import type { ThreadMessage } from '@desktop/utils/api';
 import type { SocketChatMessageUpdatedMsg, SocketErrorMsg, WsMessage } from '@snaglet/shared/types';
@@ -36,6 +38,7 @@ export function handleMessageCreated(raw: WsMessage, ctx: FrameHandlerCtx): void
     createdAt?: string;
     created_at?: string;
     thinkingContent?: string | null;
+    webSearch?: unknown;
     toolActivity?: ThreadMessage['toolActivity'];
     injectedDuringRun?: boolean;
     injected_during_run?: boolean;
@@ -71,6 +74,7 @@ export function handleMessageCreated(raw: WsMessage, ctx: FrameHandlerCtx): void
       externalSenderLabel: p.externalSenderLabel ?? p.external_sender_label ?? null,
       createdAt: p.createdAt ?? p.created_at ?? isoNow(),
       thinkingContent: p.thinkingContent ?? null,
+      webSearch: readWebSearchData(p.webSearch, p.content),
       toolActivity: p.toolActivity ?? null,
       injectedDuringRun: p.injectedDuringRun ?? p.injected_during_run ?? false,
       linterTargetAgentId: p.linterTargetAgentId ?? p.linter_target_agent_id ?? null,
@@ -159,7 +163,7 @@ export function handleMessageCreated(raw: WsMessage, ctx: FrameHandlerCtx): void
  * this pane has not loaded (outside the paged window, or an unpersisted
  * bubble) is ignored: the next fetch reads the saved content.
  *
- * Only `content` is applied: `ThreadMessage` carries no updatedAt.
+ * Citation ranges survive checkbox toggles but cannot be trusted after arbitrary edits.
  */
 export function handleMessageUpdated(raw: WsMessage, ctx: FrameHandlerCtx): void {
   const { threadId, setMessages } = ctx;
@@ -172,6 +176,9 @@ export function handleMessageUpdated(raw: WsMessage, ctx: FrameHandlerCtx): void
     if (target.content === p.content) return prev;
     const next = prev.slice();
     next[idx] = { ...target, content: p.content };
+    if (target.webSearch && !isCheckboxOnlyEdit(target.content, p.content)) {
+      next[idx].webSearch = { ...target.webSearch, citations: [] };
+    }
     return next;
   });
 }
@@ -188,6 +195,7 @@ export function handleDone(raw: WsMessage, ctx: FrameHandlerCtx): void {
     agentId?: string;
     runId?: string;
     reply?: string;
+    webSearch?: unknown;
     usage?: {
       inputTokens?: number;
       outputTokens?: number;
@@ -228,7 +236,9 @@ export function handleDone(raw: WsMessage, ctx: FrameHandlerCtx): void {
   // text (or done.reply, for providers that don't stream) as a provisional
   // `done:<agent>:<run>` bubble; a late message_created supersedes it. Adds
   // nothing when anything for this run is already on screen.
-  const leftover = (stream?.content || p.reply || '').trim();
+  // The final reply owns the citation offsets, even when streamed text differs.
+  const content = p.webSearch && p.reply ? p.reply : stream?.content || p.reply || '';
+  const leftover = content.trim();
   if (leftover.length > 0) {
     const fallbackId = doneBubbleId(agentId, runId);
     const persisted: ThreadMessage = {
@@ -237,7 +247,8 @@ export function handleDone(raw: WsMessage, ctx: FrameHandlerCtx): void {
       role: 'assistant',
       agentId: agentId,
       runId,
-      content: stream?.content || p.reply || leftover,
+      content,
+      webSearch: readWebSearchData(p.webSearch, content),
       createdAt: stream?.createdAt ?? isoNow(),
       thinkingContent: stream?.thinkingContent || null,
       toolActivity: stream && stream.toolActivity.length > 0 ? stream.toolActivity : null,

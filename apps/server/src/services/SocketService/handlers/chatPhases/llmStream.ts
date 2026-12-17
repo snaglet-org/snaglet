@@ -3,6 +3,7 @@ import type { SnagletAgent } from '@server/services/AgentService';
 import { providerChatService } from '@server/services/ProviderChatService';
 import type {
   OnUsageCallback,
+  ProviderChatOptions,
   ProviderChatResult,
   ProviderMessage,
   SystemContentBlock,
@@ -18,6 +19,9 @@ export interface StreamModelCallInput {
   readonly runtimeAgent: SnagletAgent;
   readonly messagesForAgent: ProviderMessage[];
   readonly toolRows: ToolRow[];
+  readonly webSearchBudget?: number;
+  readonly webSearchMode?: ProviderChatOptions['webSearchMode'];
+  readonly onWebSearch?: ProviderChatOptions['onWebSearch'];
   readonly budget: ContextBudget;
   readonly systemBlocks: SystemContentBlock[];
   readonly abortController: AbortController;
@@ -127,6 +131,13 @@ export async function streamModelCall(input: StreamModelCallInput): Promise<Stre
       },
       {
         ...(input.toolRows.length > 0 ? { tools: input.toolRows } : {}),
+        ...(input.webSearchMode && input.webSearchMode !== 'off'
+          ? {
+              webSearchMode: input.webSearchMode,
+              webSearchBudget: input.webSearchBudget,
+              onWebSearch: input.onWebSearch,
+            }
+          : {}),
         // Every reply may use the model's full output length, solo or group.
         // The conversation's output pool only gates dispatching more turns.
         maxOutputTokens: requestMaxOutputTokens(input.budget),

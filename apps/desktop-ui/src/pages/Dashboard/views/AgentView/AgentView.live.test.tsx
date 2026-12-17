@@ -194,6 +194,19 @@ describe('AgentView live updates: fields the user is not editing', () => {
     expect(groupOf('identity-editor')).not.toHaveAttribute('data-live-updated');
   });
 
+  it('shows the saved provider search mode when another window changes it', async () => {
+    const agent = makeAgent({ provider: 'openai', modelId: 'gpt-6-astra' });
+    await openPane(agent);
+    openTab('Capabilities');
+    get.mockResolvedValueOnce({ ...agent, webSearchMode: 'live', updatedAt: 'rev-2' });
+    agentUpdated(['webSearchMode'], { updatedAt: 'rev-2', actor: ME });
+    await advance(200);
+    const picker = screen.getByRole('combobox', { name: 'Provider web search' });
+    expect(picker).toHaveValue('live');
+    expect(picker.closest('section')).toHaveAttribute('data-live-updated', 'true');
+    expect(update).not.toHaveBeenCalled();
+  });
+
   it('renames the header and follows the model', async () => {
     await openPane();
     get.mockResolvedValueOnce(makeAgent({ name: 'Ada Prime', updatedAt: 'rev-2' }));

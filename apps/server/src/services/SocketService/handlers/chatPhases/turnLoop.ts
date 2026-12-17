@@ -8,6 +8,8 @@
  */
 
 import { randomUUID } from 'crypto';
+import { MAX_WEB_SEARCH_ACTIONS, type WebSearchAction } from '@snaglet/shared/types/webSearch';
+import { createSearchActivity, resolveWebSearchMode, visibleWebSearch } from './webSearch';
 import { Runs } from '@snaglet/db/tables/runs';
 import { Messages, type MessageRow } from '@snaglet/db/tables/messages';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
@@ -287,6 +289,8 @@ export async function runAgentTurnLoop(
         let runId: string | null = null;
         let latestThinking = '';
         let providerReplaySaved = false;
+        let searchEnabled = false;
+        const pendingSearches: WebSearchAction[] = [];
         // Accumulators hoisted so the catch handler can record partial usage on failure.
         // `totalInputTokens` is deliberately the last call's prompt size (see the
         // assignment below); the run's billed input lives on the token meter.
@@ -438,6 +442,12 @@ export async function runAgentTurnLoop(
           // every tab watching the thread sees the same number climb, matching
           // how the rest of the run's chrome is delivered.
           const meterRunId = runId;
+          const searchActivity = createSearchActivity({
+            threadId: session.threadId,
+            sessionId,
+            agentId: agent.id,
+            runId,
+          });
           tokenMeter = createRunTokenMeter({
             emit: (payload) => {
               wsService.broadcastToChannel(session.threadId, {
@@ -670,11 +680,17 @@ export async function runAgentTurnLoop(
             const streamResult = await (async () => {
               while (true) {
                 try {
+                  const webSearchMode = await resolveWebSearchMode(runtimeAgent, session.threadId);
+                  searchEnabled = webSearchMode !== 'off';
+                  const webSearchBudget = MAX_WEB_SEARCH_ACTIONS - searchActivity.count();
                   // A retry re-sends the same prompt, so it IS another provider
                   // call and is counted as one — the in-flight estimate from the
                   // abandoned attempt is dropped rather than double-counted.
                   tokenMeter?.beginCall();
                   return await streamModelCall({
+                    webSearchMode,
+                    webSearchBudget,
+                    onWebSearch: searchActivity.onWebSearch,
                     onUsage: (usage) => tokenMeter?.observe(usage),
                     streamIdleTimeoutMs: deps.streamIdleTimeoutMs ?? 0,
                     agent,
@@ -712,6 +728,8 @@ export async function runAgentTurnLoop(
                     },
                   });
                 } catch (streamErr) {
+                  // A lost stream can already have incurred provider search charges.
+                  if (searchEnabled) throw streamErr;
                   if (!abortController.signal.aborted && isContextOverflowError(streamErr)) {
                     const alreadyUsed = overflowRecoveryUsed;
                     overflowRecoveryUsed = true;
@@ -791,10 +809,19 @@ export async function runAgentTurnLoop(
                   });
                   partialIterationVisibleText = '';
                   await waitForTransientProviderRetry(abortController.signal, delayMs);
+                } finally {
+                  await searchActivity.flush();
                 }
               }
             })();
             const { result, emittedTyping } = streamResult;
+            if (result.webSearch) pendingSearches.push(...result.webSearch.actions);
+            if (pendingSearches.length || result.webSearch) {
+              result.webSearch = {
+                actions: [...pendingSearches],
+                citations: result.webSearch?.citations ?? [],
+              };
+            }
             const estimateRatio = recordPromptUsage({
               threadId: session.threadId,
               model: budget,
@@ -879,10 +906,14 @@ export async function runAgentTurnLoop(
                 result.toolCalls.length === 0 ||
                 result.stopReason !== 'tool_use');
 
+            const citedUrls = [
+              ...new Set(result.webSearch?.citations.map((citation) => citation.url)),
+            ];
             const responseMessage: ProviderMessage = {
               role: 'assistant',
               content: buildAssistantContentBlocks(result),
               ...(result.responses ? { responses: result.responses } : {}),
+              ...(citedUrls.length ? { citedUrls } : {}),
             };
             const saveProviderReplay = async (tail: ProviderMessage[]): Promise<void> => {
               if (!runId) return;
@@ -935,6 +966,7 @@ export async function runAgentTurnLoop(
                   agentId: agent.id,
                   runId,
                   content: utteranceContent,
+                  webSearch: visibleWebSearch(result.webSearch, result.reply, utteranceContent),
                   previewMessage,
                   logLabel: 'interim utterance persisted',
                 });
@@ -947,6 +979,7 @@ export async function runAgentTurnLoop(
                 // and the utterance was dropped. Skip mention routing so a
                 // removed agent cannot wake teammates on its way out.
                 if (utteranceId !== null) {
+                  pendingSearches.length = 0;
                   // Re-reads the roster first if an agent joined or left.
                   await routeReplyMentions({
                     deps,
@@ -981,6 +1014,7 @@ export async function runAgentTurnLoop(
                 agentMessages.push({
                   role: 'assistant',
                   content: cutOffTurn,
+                  ...(citedUrls.length ? { citedUrls } : {}),
                   ...(!result.toolCalls?.length && result.responses
                     ? { responses: result.responses }
                     : {}),
@@ -1049,11 +1083,7 @@ export async function runAgentTurnLoop(
 
             // Model requested tool use — build assistant message with content blocks
             const assistantContent = keepThinking(buildAssistantContentBlocks(result));
-            agentMessages.push({
-              role: 'assistant',
-              content: assistantContent,
-              ...(result.responses ? { responses: result.responses } : {}),
-            } as Message);
+            agentMessages.push({ ...responseMessage, content: assistantContent });
 
             // Dropping into silent tool execution: release the floor immediately
             // so a parked peer may generate while this agent works —
@@ -1065,6 +1095,7 @@ export async function runAgentTurnLoop(
             }
 
             const toolDispatchResult = await dispatchToolCalls({
+              searchEnabled,
               result,
               agent,
               runtimeAgent,
@@ -1275,7 +1306,7 @@ export async function runAgentTurnLoop(
           // a provider error fails the turn loudly instead of
           // abandoning the warm cache for a different provider.
           const userPinnedModel = modelCandidate.source === 'thread_override';
-          const hasNextModel = attemptIndex < modelCandidates.length - 1;
+          const hasNextModel = !searchEnabled && attemptIndex < modelCandidates.length - 1;
           const fallbackDisabled = agent.disableModelFallback;
           const compactReason = errMsg.replace(/\s+/g, ' ').trim();
           const decision = decideFallback({ hasNextModel, userPinnedModel, fallbackDisabled });

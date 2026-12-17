@@ -1121,6 +1121,44 @@ describe('dispatchToolCalls — thread tool access', () => {
     return pushed.content[0];
   };
 
+  it.each([
+    { name: 'web_search', args: {} },
+    { name: 'Search Web', args: {} },
+    { name: 'action', args: { tool: 'web_search' } },
+    { name: 'action', args: { tool_name: 'Search Web' } },
+    { name: 'action__web_search', args: {} },
+    { name: 'action__action', args: { tool: 'web_search' } },
+  ])('blocks local search through $name on hosted turns ($args)', async ({ name, args }) => {
+    const search = makeTool('web_search');
+    const input = makeInput({
+      searchEnabled: true,
+      toolMap: new Map([
+        ['web_search', search],
+        ['search web', search],
+        ['action', makeTool('action')],
+      ]),
+      result: { reply: '', toolCalls: [{ id: 'call-search', name, input: args }] },
+    });
+    await dispatchToolCalls(input);
+    expect(executeMock).not.toHaveBeenCalled();
+    expect(waitForConfirmation).not.toHaveBeenCalled();
+    expect(resultText(input)).toMatchObject({ is_error: true, tool_use_id: 'call-search' });
+  });
+
+  it('does not fall back to local search when the thread restricts provider access', async () => {
+    const input = makeInput({
+      searchEnabled: false,
+      agent: makeAgent({ webSearchMode: 'cached' }),
+      lookupMissingTool: jest
+        .fn()
+        .mockResolvedValue({ kind: 'reachable', tool: makeTool('web_search') }),
+      result: { reply: '', toolCalls: [{ id: 'call-search', name: 'web_search', input: {} }] },
+    });
+    await dispatchToolCalls(input);
+    expect(executeMock).not.toHaveBeenCalled();
+    expect(resultText(input)).toMatchObject({ is_error: true, tool_use_id: 'call-search' });
+  });
+
   it('denies an advertised, thread-blocked tool with the thread reason', async () => {
     const input = makeInput({
       toolMap: new Map(),

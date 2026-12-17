@@ -269,8 +269,12 @@ export async function assembleAgentTurnContext({
           warmMcpServers: true,
         });
   const { allowedTools: agentTools, executionTools } = effectiveSets;
-  const { advertisedTools } = baseSets;
-  const { onDemandBuiltinTools } = baseSets;
+  // A restricted hosted search must never fall back to the live scraper.
+  const providerSearch = agent.webSearchMode === 'cached' || agent.webSearchMode === 'live';
+  const localCatalog = (tools: ResolvedAgentTool[]) =>
+    providerSearch ? tools.filter((at) => at.tool.id !== 'web_search') : tools;
+  const advertisedTools = localCatalog(baseSets.advertisedTools);
+  const onDemandBuiltinTools = localCatalog(baseSets.onDemandBuiltinTools);
   // The prompt names the on-demand built-ins too, so one this thread blocks
   // is reported in the tail the same way as a blocked native tool.
   const threadBlockedTools = threadBlockedAdvertisedTools(
@@ -368,6 +372,7 @@ export async function assembleAgentTurnContext({
     modelCandidates,
     runtimeAgentTemplate: {
       ...runtimeAgent,
+      webSearchMode: modelSupportsTools ? runtimeAgent.webSearchMode : 'off',
       // Tool confirmation is evaluated against the runtime agent at dispatch.
       // A helper inherits the orchestrator's live trust, not its stale row.
       trustedToolCalls: isHelper
