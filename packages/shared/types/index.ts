@@ -106,6 +106,7 @@ export type {
   SocketChatMessageUpdatedMsg,
   SocketAgentStatusMsg,
   SocketDoneMsg,
+  SocketWebSearchMsg,
   RunTokenUsagePayload,
   RunErrorKind,
   SocketErrorMsg,

@@ -4,13 +4,11 @@ async function* readSSEDataEvents(
   body: ReadableStream<Uint8Array>,
   onActivity?: () => void
 ): AsyncGenerator<string> {
-  const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  // Async iteration cancels the upstream reader if a consumer stops early.
+  for await (const value of body) {
     onActivity?.();
     // SSE allows CRLF line endings (Gemini uses them). Normalize to LF so the
     // blank-line split below finds event boundaries. A lone trailing CR waits

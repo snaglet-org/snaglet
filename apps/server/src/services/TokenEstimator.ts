@@ -16,6 +16,7 @@
  * multi-MB rank table, so each encoding stays cached until its idle deadline.
  */
 
+import { searchReplayChars } from './ProviderChatService/responsesReplay';
 import { createRequire } from 'node:module';
 import { Tiktoken, type TiktokenBPE } from 'js-tiktoken/lite';
 import { logger } from '@server/config/logger';
@@ -186,6 +187,10 @@ export function estimateMessageTokens(
   const strategy = strategyFor(provider, modelId);
   let textTokens = 0;
   let imageTokens = 0;
+  const searchTokens =
+    message.role === 'assistant' && message.responses?.model === modelId
+      ? Math.ceil(searchReplayChars(message) / 3)
+      : 0;
   const reasoningTokens =
     message.role === 'assistant' && message.responses && message.responses.model === modelId
       ? message.responses.reasoningTokens
@@ -220,7 +225,7 @@ export function estimateMessageTokens(
     }
   }
 
-  return textTokens + imageTokens + reasoningTokens + MESSAGE_OVERHEAD_TOKENS;
+  return textTokens + imageTokens + reasoningTokens + searchTokens + MESSAGE_OVERHEAD_TOKENS;
 }
 
 /** Estimate total tokens for an array of messages + system prompt. */

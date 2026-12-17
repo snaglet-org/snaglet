@@ -1,3 +1,8 @@
+import type {
+  WebSearchAction,
+  WebSearchData,
+  WebSearchMode,
+} from '@snaglet/shared/types/webSearch';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 
 export interface ResponsesOutputItem {
@@ -19,6 +24,7 @@ export interface TextMessage {
   role: 'user' | 'assistant';
   content: string;
   responses?: ResponsesTurnState;
+  citedUrls?: string[];
   /**
    * Structural marker for the per-turn ephemeral tail (the turn-context
    * block). Each wake appends a fresh note. Completed run snapshots store their
@@ -149,6 +155,7 @@ interface AssistantToolMessage {
   role: 'assistant';
   content: AssistantTurnBlock[];
   responses?: ResponsesTurnState;
+  citedUrls?: string[];
 }
 
 interface ToolResultMessage {
@@ -169,6 +176,7 @@ export interface ToolCall {
 }
 
 export interface ProviderChatResult {
+  webSearch?: WebSearchData;
   reply: string;
   responses?: ResponsesTurnState;
   toolCalls?: ToolCall[];
@@ -204,6 +212,10 @@ export interface SystemContentBlock {
 }
 
 export interface ProviderChatOptions {
+  webSearchMode?: WebSearchMode;
+  /** Hosted actions remaining across all model calls in this run. */
+  webSearchBudget?: number;
+  onWebSearch?: (action: WebSearchAction) => void;
   tools?: ToolRow[];
   maxOutputTokens?: number;
   /** Structured system prompt blocks (used instead of agent.systemPrompt when provided). */

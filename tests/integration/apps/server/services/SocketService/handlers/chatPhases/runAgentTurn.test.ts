@@ -278,6 +278,8 @@ import type {
   RunAgentTurnDeps,
   RunAgentTurnSharedState,
 } from '@server/services/SocketService/handlers/chatPhases/types';
+import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
+import type { ProviderChatOptions } from '@server/services/ProviderChatService/types';
 import { providerChatService } from '@server/services/ProviderChatService';
 import { agentService } from '@server/services/AgentService';
 import { wsService } from '@server/services/WebSocketService';
@@ -524,6 +526,87 @@ describe('createRunAgentTurn', () => {
       });
       expect(typeof created!.payload!.id).toBe('string');
       expect(created!.payload!.run_id).toBeDefined();
+    });
+  });
+
+  describe('provider web search', () => {
+    beforeEach(() => {
+      (agentService.get as jest.Mock).mockResolvedValue(makeAgent({ webSearchMode: 'live' }));
+      mockBuildModelCandidates.mockResolvedValueOnce([
+        { provider_id: 'codex', model_id: 'gpt-6.1-sol', credential_id: 'cred-1', source: 'agent' },
+        {
+          provider_id: 'openai',
+          model_id: 'gpt-6-astra',
+          credential_id: 'cred-2',
+          source: 'fallback',
+        },
+      ]);
+      ThreadParticipants.webSearchPolicy = jest.fn().mockResolvedValue({
+        mode: 'cached',
+        policies: [{ mode: 'all', allowList: [], denyList: [] }],
+      });
+      AgentActivityLog.logActivity = jest.fn().mockResolvedValue({});
+    });
+
+    it.each([1, 8])(
+      'can finish after a local tool step with %i hosted actions already spent',
+      async (count) => {
+        const action = {
+          id: 'ws_1',
+          type: 'search',
+          status: 'completed',
+          queries: ['example'],
+        } as const;
+        const actions = Array.from({ length: count }, (_, i) => ({
+          ...action,
+          id: 'ws_' + i,
+          queries: ['example'],
+        }));
+        const citation = { url: 'https://example.org/', title: 'Example', start: 1, end: 8 };
+        const complete = providerChatService.complete as jest.Mock;
+        complete
+          .mockImplementationOnce(
+            async (_a: unknown, _m: unknown, _c: unknown, options: ProviderChatOptions) => {
+              for (const item of actions) options.onWebSearch?.(item);
+              return {
+                reply: '',
+                stopReason: 'tool_use',
+                toolCalls: [{ id: 'call', name: 'file', input: {} }],
+                webSearch: { actions, citations: [] },
+              };
+            }
+          )
+          .mockResolvedValueOnce({
+            reply: ' Example ',
+            stopReason: 'end_turn',
+            webSearch: { actions: [], citations: [citation] },
+          });
+        await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+        expect(complete.mock.calls.map((c) => [c[3].webSearchMode, c[3].webSearchBudget])).toEqual([
+          ['cached', 8],
+          ['cached', 8 - count],
+        ]);
+        expect(dispatchToolCalls).toHaveBeenCalledTimes(1);
+        expect(AgentActivityLog.logActivity).toHaveBeenCalledTimes(count);
+        const webSearch = { actions, citations: [{ ...citation, start: 0, end: 7 }] };
+        expect(Messages.create).toHaveBeenCalledWith(
+          expect.objectContaining({ content: 'Example', webSearch })
+        );
+        for (const type of ['socket:chat:message_created', 'socket:done']) {
+          expect(wsService.broadcastToChannel).toHaveBeenCalledWith(
+            'thread-1',
+            expect.objectContaining({ type, payload: expect.objectContaining({ webSearch }) })
+          );
+        }
+      }
+    );
+
+    it('never retries or switches providers after an interrupted hosted search', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete.mockRejectedValueOnce(new Error('fetch failed'));
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(Runs.markFailed).toHaveBeenCalled();
     });
   });
 

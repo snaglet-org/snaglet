@@ -410,3 +410,32 @@ describe('threadsApi — subagent helpers', () => {
     );
   });
 });
+
+it('restores safe web search metadata without duplicate citations or invalid ranges', async () => {
+  const link = { url: 'https://example.org/one', title: 'One', start: 0, end: 3 };
+  const action = { id: 'ws-1', type: 'search', status: 'completed', sources: [link.url] };
+  const data = {
+    id: 'msg-1',
+    role: 'assistant',
+    content: 'One',
+    webSearch: {
+      actions: [
+        { ...action, sources: [link.url, 'file:///tmp/test', 'https://name@example.org/'] },
+      ],
+      citations: [
+        link,
+        { ...link, url: 'javascript:alert(1)' },
+        { ...link, end: 10 },
+        { ...link, start: -1 },
+        null,
+        link,
+      ],
+    },
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, data }) })
+  );
+  const message = await threadsApi.getMessage('msg-1');
+  expect(message.webSearch).toEqual({ actions: [action], citations: [link] });
+});
