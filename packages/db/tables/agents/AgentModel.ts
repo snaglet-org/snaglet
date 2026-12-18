@@ -15,6 +15,7 @@
  */
 
 import { Model } from '@snaglet/db/Model';
+import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
 import { transaction, type DbQueryable } from '@snaglet/db/db';
 import { TableReferences, type ClearedItemLinks } from '@snaglet/db/tables/table_references';
 import { GHOST_AGENT_ID, GHOST_AGENT_NAME, GHOST_MEMBER_ID } from '@snaglet/shared/constants';
@@ -34,6 +35,7 @@ export interface AgentRow {
   modelId: string | null;
   providerId: string | null;
   credentialId: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode: string | null;
   toolAccessAllowList: string[] | null;
   toolAccessDenyList: string[] | null;
@@ -119,6 +121,7 @@ export interface CreateAgentInput {
   modelId?: string | null;
   providerId?: string | null;
   credentialId?: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode?: string | null;
   toolAccessAllowList?: string[] | null;
   toolAccessDenyList?: string[] | null;
@@ -147,6 +150,7 @@ export interface UpdateAgentInput {
   modelId?: string | null;
   providerId?: string | null;
   credentialId?: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode?: string | null;
   toolAccessAllowList?: string[] | null;
   toolAccessDenyList?: string[] | null;
@@ -175,6 +179,7 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         modelId: 'model_id',
         providerId: 'provider_id',
         credentialId: 'credential_id',
+        webSearchMode: 'web_search_mode',
         toolAccessMode: 'tool_access_mode',
         toolAccessAllowList: 'tool_access_allow_list',
         toolAccessDenyList: 'tool_access_deny_list',
@@ -208,6 +213,7 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         a.model_id                AS "modelId",
         a.provider_id             AS "providerId",
         a.credential_id           AS "credentialId",
+        a.web_search_mode         AS "webSearchMode",
         a.tool_access_mode        AS "toolAccessMode",
         a.tool_access_allow_list  AS "toolAccessAllowList",
         a.tool_access_deny_list   AS "toolAccessDenyList",

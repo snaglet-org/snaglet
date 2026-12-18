@@ -5,9 +5,16 @@
  * file; everything below is protocol-level and pure.
  */
 
+import { MAX_WEB_SEARCH_ACTIONS } from '@snaglet/shared/types/webSearch';
 import { elapsedMs, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { Models } from '@snaglet/db/tables/models';
+import {
+  ResponsesWebSearch,
+  supportsResponsesWebSearch,
+  WEB_SEARCH_INSTRUCTIONS,
+} from './responsesWebSearch';
+import { readSSEJsonEvents } from './sse';
 import { responseContentHash } from '../../responsesReplay';
 import {
   getToolParametersSchema,
@@ -441,11 +448,11 @@ export async function collectResponsesSSE(
   sanitizer?: ToolNameSanitizer,
   onUsage?: OnUsageCallback,
   /** Fired on every raw read from the stream (see ProviderChatOptions.onStreamActivity). */
-  onActivity?: () => void
+  onActivity?: () => void,
+  webSearch?: ResponsesWebSearch
 ): Promise<ResponsesSSEResult> {
-  const reader = body.getReader();
-  const decoder = new TextDecoder();
-  let buf = '';
+  let terminal: 'completed' | 'incomplete' | undefined;
+  let sawWebSearch = Boolean(webSearch);
   let text = '';
   let thinkingContent = '';
   let inputTokens: number | undefined;
@@ -462,6 +469,7 @@ export async function collectResponsesSSE(
   const upsertToolCallFromItem = (value: unknown): void => {
     if (typeof value !== 'object' || value === null) return;
     const item = value as Record<string, unknown>;
+    if (item.type === 'web_search_call') sawWebSearch = true;
     if (String(item.type ?? '') !== 'function_call') return;
 
     const itemId = String(item.id ?? '');
@@ -513,141 +521,113 @@ export async function collectResponsesSSE(
     toolCalls.set(key, existing);
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    onActivity?.();
-    buf += decoder.decode(value, { stream: true });
+  for await (const ev of readSSEJsonEvents(body, onActivity)) {
+    webSearch?.observe(ev);
+    const type = ev.type as string | undefined;
+    if (typeof type === 'string' && type.startsWith('response.web_search_call.'))
+      sawWebSearch = true;
 
-    let idx: number;
-    while ((idx = buf.indexOf('\n\n')) !== -1) {
-      const chunk = buf.slice(0, idx);
-      buf = buf.slice(idx + 2);
+    if (type === 'error') {
+      const errObj = (ev.error as Record<string, unknown> | undefined) ?? ev;
+      throw new Error(extractStreamErrorReason(errObj, 'Responses stream error'));
+    }
+    if (
+      type === 'response.failed' ||
+      (type === 'response.done' &&
+        (ev.response as { status?: unknown } | undefined)?.status === 'failed')
+    ) {
+      const resp = ev.response as { error?: Record<string, unknown> } | undefined;
+      throw new Error(extractStreamErrorReason(resp?.error ?? ev, 'Responses request failed'));
+    }
 
-      for (const line of chunk.split('\n')) {
-        if (!line.startsWith('data:')) continue;
-        const raw = line.slice(5).trim();
-        if (!raw || raw === '[DONE]') continue;
-        const ev = safeJsonParse<Record<string, unknown> | null>(raw, null);
-        if (!ev) continue;
+    if (type === 'response.output_text.delta') {
+      const delta = String((ev.delta as string | undefined) ?? '');
+      text += delta;
+      if (delta) onChunk?.(delta);
+    }
 
-        const type = ev.type as string | undefined;
+    // Only text reasoning events belong in the UI; opaque state stays in output items.
+    if (
+      type === 'response.reasoning_summary_text.delta' ||
+      type === 'response.reasoning_text.delta'
+    ) {
+      const delta = String((ev.delta as string | undefined) ?? '');
+      if (delta) {
+        thinkingContent += delta;
+        onThinkingChunk?.(delta);
+      }
+    }
 
-        if (type === 'error') {
-          const errObj = (ev.error as Record<string, unknown> | undefined) ?? ev;
-          throw new Error(extractStreamErrorReason(errObj, 'Responses stream error'));
-        }
-        if (type === 'response.failed') {
-          const resp = ev.response as { error?: Record<string, unknown> } | undefined;
-          throw new Error(extractStreamErrorReason(resp?.error ?? ev, 'Responses request failed'));
-        }
+    // When one reasoning part ends and another begins, separate them so
+    // multi-part summaries stay readable. Only fires after we've
+    // accumulated something — leading newlines look broken.
+    if (type === 'response.reasoning_summary_part.added' && thinkingContent.length > 0) {
+      const sep = '\n\n';
+      thinkingContent += sep;
+      onThinkingChunk?.(sep);
+    }
 
-        if (type === 'response.output_text.delta') {
-          const delta = String((ev.delta as string | undefined) ?? '');
-          text += delta;
-          if (delta) onChunk?.(delta);
-        }
+    if (type === 'response.output_item.added' || type === 'response.output_item.done') {
+      upsertToolCallFromItem(ev.item);
+      if (type === 'response.output_item.done' && ev.item && typeof ev.item === 'object') {
+        const item = ev.item as ResponsesOutputItem;
+        if (typeof item.type === 'string')
+          completedItems.set(Number(ev.output_index ?? completedItems.size), item);
+      }
+    }
 
-        // Only text reasoning events belong in the UI; opaque state stays in output items.
-        if (
-          type === 'response.reasoning_summary_text.delta' ||
-          type === 'response.reasoning_text.delta'
-        ) {
-          const delta = String((ev.delta as string | undefined) ?? '');
-          if (delta) {
-            thinkingContent += delta;
-            onThinkingChunk?.(delta);
-          }
-        }
+    if (type === 'response.function_call_arguments.delta') {
+      updateToolArgs(ev.item_id ?? ev.call_id, ev.delta);
+    }
 
-        // When one reasoning part ends and another begins, separate them so
-        // multi-part summaries stay readable. Only fires after we've
-        // accumulated something — leading newlines look broken.
-        if (type === 'response.reasoning_summary_part.added' && thinkingContent.length > 0) {
-          const sep = '\n\n';
-          thinkingContent += sep;
-          onThinkingChunk?.(sep);
-        }
+    if (type === 'response.function_call_arguments.done') {
+      updateToolArgs(ev.item_id ?? ev.call_id, ev.arguments, true);
+    }
 
-        if (type === 'response.output_item.added' || type === 'response.output_item.done') {
-          upsertToolCallFromItem(ev.item);
-          if (type === 'response.output_item.done' && ev.item && typeof ev.item === 'object') {
-            const item = ev.item as ResponsesOutputItem;
-            if (typeof item.type === 'string')
-              completedItems.set(Number(ev.output_index ?? completedItems.size), item);
-          }
-        }
+    if (
+      type === 'response.completed' ||
+      type === 'response.done' ||
+      type === 'response.incomplete'
+    ) {
+      const resp = ev.response as Record<string, unknown> | undefined;
+      // Usage arrives with the terminal event.
+      const usage = resp?.usage as Record<string, unknown> | undefined;
+      if (usage) {
+        inputTokens = Number(usage.input_tokens ?? 0) || undefined;
+        outputTokens = Number(usage.output_tokens ?? 0) || undefined;
+        reasoningTokens = Number(
+          (usage.output_tokens_details as Record<string, unknown> | undefined)?.reasoning_tokens ??
+            0
+        );
+        const inputDetails = usage.input_tokens_details as Record<string, unknown> | undefined;
+        // Responses reports cache hits, but no Anthropic-style cache-write
+        // quantity. Preserve that distinction instead of deriving writes
+        // from fresh input, which is not guaranteed to populate a cache.
+        cacheReadTokens = Number(inputDetails?.cached_tokens ?? 0) || undefined;
+        onUsage?.({ inputTokens, outputTokens, cacheReadTokens });
+      }
 
-        if (type === 'response.function_call_arguments.delta') {
-          updateToolArgs(ev.item_id ?? ev.call_id, ev.delta);
-        }
+      const output = resp?.output;
+      if (Array.isArray(output)) {
+        terminalItems = output as ResponsesOutputItem[];
+        for (const item of output) upsertToolCallFromItem(item);
+      }
 
-        if (type === 'response.function_call_arguments.done') {
-          updateToolArgs(ev.item_id ?? ev.call_id, ev.arguments, true);
-        }
-
-        // A response stopped before it finished: `incomplete_details.reason`
-        // is `max_output_tokens` when the output limit cut it off.
-        if (type === 'response.incomplete') {
-          const resp = ev.response as Record<string, unknown> | undefined;
-          const details = resp?.incomplete_details as { reason?: unknown } | undefined;
-          stopReason =
-            typeof details?.reason === 'string' && details.reason
-              ? details.reason
-              : 'max_output_tokens';
-          const usage = resp?.usage as Record<string, unknown> | undefined;
-          if (Array.isArray(resp?.output)) terminalItems = resp.output as ResponsesOutputItem[];
-          if (usage) {
-            inputTokens = Number(usage.input_tokens ?? 0) || undefined;
-            outputTokens = Number(usage.output_tokens ?? 0) || undefined;
-            reasoningTokens = Number(
-              (usage.output_tokens_details as Record<string, unknown> | undefined)
-                ?.reasoning_tokens ?? 0
-            );
-            const inputDetails = usage.input_tokens_details as Record<string, unknown> | undefined;
-            cacheReadTokens = Number(inputDetails?.cached_tokens ?? 0) || undefined;
-            onUsage?.({ inputTokens, outputTokens, cacheReadTokens });
-          }
-        }
-
-        if (type === 'response.completed' || type === 'response.done') {
-          const resp = ev.response as Record<string, unknown> | undefined;
-          // The Responses API reports usage only on the terminal event, so
-          // this reports once per call — at the end. No mid-stream signal
-          // exists here and none is invented.
-          const usage = resp?.usage as Record<string, unknown> | undefined;
-          if (usage) {
-            inputTokens = Number(usage.input_tokens ?? 0) || undefined;
-            outputTokens = Number(usage.output_tokens ?? 0) || undefined;
-            reasoningTokens = Number(
-              (usage.output_tokens_details as Record<string, unknown> | undefined)
-                ?.reasoning_tokens ?? 0
-            );
-            const inputDetails = usage.input_tokens_details as Record<string, unknown> | undefined;
-            // Responses reports cache hits, but no Anthropic-style cache-write
-            // quantity. Preserve that distinction instead of deriving writes
-            // from fresh input, which is not guaranteed to populate a cache.
-            cacheReadTokens = Number(inputDetails?.cached_tokens ?? 0) || undefined;
-            onUsage?.({ inputTokens, outputTokens, cacheReadTokens });
-          }
-
-          const output = resp?.output;
-          if (Array.isArray(output)) {
-            terminalItems = output as ResponsesOutputItem[];
-            for (const item of output) upsertToolCallFromItem(item);
-          }
-
-          const resolvedStopReason = toUnifiedStopReason(resp?.stop_reason ?? resp?.finish_reason);
-          if (resp?.status === 'incomplete') {
-            const details = resp.incomplete_details as { reason?: string } | undefined;
-            stopReason = details?.reason ?? 'max_output_tokens';
-          } else if (!isCutOff(stopReason)) {
-            stopReason = resolvedStopReason;
-          }
-        }
+      if (type === 'response.incomplete' || resp?.status === 'incomplete') {
+        terminal = 'incomplete';
+        const details = resp?.incomplete_details as { reason?: unknown } | undefined;
+        stopReason =
+          typeof details?.reason === 'string' && details.reason
+            ? details.reason
+            : 'max_output_tokens';
+      } else if (terminal !== 'incomplete') {
+        terminal = 'completed';
+        if (!isCutOff(stopReason))
+          stopReason = toUnifiedStopReason(resp?.stop_reason ?? resp?.finish_reason);
       }
     }
   }
+  if (webSearch && !terminal) throw new Error('Search-enabled response ended before completion');
 
   const outputItems = terminalItems?.length
     ? terminalItems
@@ -682,9 +662,10 @@ export async function collectResponsesSSE(
   // the real tool id so downstream dispatch + persistence see the canonical id.
   const resolveName = (name: string): string => (sanitizer ? sanitizer.resolve(name) : name);
 
+  const cutOff = terminal === 'incomplete' || isCutOff(stopReason);
   const parsedToolCalls: ToolCall[] = [];
   for (const toolCall of toolCalls.values()) {
-    if (isCutOff(stopReason)) continue;
+    if (cutOff) continue;
     if (!toolCall.name) continue;
     parsedToolCalls.push({
       id: toolCall.id || `responses-call-${parsedToolCalls.length + 1}`,
@@ -693,7 +674,8 @@ export async function collectResponsesSSE(
     });
   }
 
-  if (parsedToolCalls.length === 0 && !isCutOff(stopReason)) {
+  // Never interpret text quoted from web pages as executable tool calls.
+  if (!sawWebSearch && parsedToolCalls.length === 0 && !cutOff) {
     const extracted = extractResponsesTextToolCalls(text);
     if (extracted.toolCalls.length > 0) {
       text = extracted.text;
@@ -707,9 +689,7 @@ export async function collectResponsesSSE(
     }
   }
 
-  // Parsed tool calls make this a tool turn, unless the response was cut off:
-  // then the last call may be truncated and none of them may run.
-  if (parsedToolCalls.length > 0 && !isCutOff(stopReason)) stopReason = 'tool_use';
+  if (parsedToolCalls.length > 0) stopReason = 'tool_use';
 
   return {
     text,
@@ -790,61 +770,118 @@ export async function callResponsesEndpoint({
   // grammar. Seed the live tool ids first so canonical tools win the un-suffixed
   // wire name and only stale historical names take a `_2` suffix.
   const sanitizer = createToolNameSanitizer(NO_DOTS_TOOL_NAME_GRAMMAR);
-  const toolList = options?.tools ?? [];
-  for (const tool of toolList) sanitizer.sanitize(tool.id);
-
   const resolvedModel = modelId ?? agent.modelId ?? '';
-  const resolvedInstructions = instructions ?? agent.systemPrompt ?? DEFAULT_RESPONSES_INSTRUCTIONS;
-  const systemFirst = systemPromptPlacement === 'first-message';
+  const model = await Models.findByProviderAndModelId(agent.provider, resolvedModel);
+  const remaining = options?.webSearchBudget ?? MAX_WEB_SEARCH_ACTIONS;
+  const budget = Number.isSafeInteger(remaining)
+    ? Math.max(0, Math.min(remaining, MAX_WEB_SEARCH_ACTIONS))
+    : 0;
+  const supportsSearch =
+    agent.provider === providerLabel &&
+    model?.supportsTools !== false &&
+    supportsResponsesWebSearch(resolvedModel, providerLabel, url);
+  const mode = options?.webSearchMode;
+  const searchTool =
+    supportsSearch && (mode === 'live' || mode === 'cached')
+      ? { type: 'web_search', external_web_access: mode === 'live' }
+      : undefined;
+  const tools = options?.tools ?? [];
+  if (searchTool) sanitizer.sanitize('web_search');
+  for (const tool of tools) sanitizer.sanitize(tool.id);
+
   const source = {
     provider: providerLabel,
     model: resolvedModel,
     credentialId: agent.credentialId ?? null,
   };
+  const history = messages.flatMap((m) =>
+    toResponsesInputItems(m, sanitizer, preserveReasoning ? source : undefined)
+  );
+  // Revocation prevents new searches, but earlier results remain untrusted.
+  const replayingSearch = history.some((item) => 'type' in item && item.type === 'web_search_call');
+  const hasWebContent =
+    Boolean(searchTool) ||
+    replayingSearch ||
+    messages.some((message) => message.role === 'assistant' && message.citedUrls?.length);
+  const toolList = searchTool ? tools.filter((tool) => tool.id !== 'web_search') : tools;
+  const baseInstructions = instructions ?? agent.systemPrompt ?? DEFAULT_RESPONSES_INSTRUCTIONS;
+  // The developer prefix stays stable when search is revoked or its history is compacted.
+  const resolvedInstructions =
+    supportsSearch || hasWebContent
+      ? baseInstructions + '\n\n' + WEB_SEARCH_INSTRUCTIONS
+      : baseInstructions;
+  const systemFirst = systemPromptPlacement === 'first-message';
   const systemItem: ResponsesInputItem = {
     role: 'developer',
     content: [{ type: 'input_text', text: resolvedInstructions }],
   };
-  const inputItems = [
-    ...(systemFirst ? [systemItem] : []),
-    ...messages.flatMap((m) =>
-      toResponsesInputItems(m, sanitizer, preserveReasoning ? source : undefined)
-    ),
-  ];
+  let inputItems = systemFirst ? [systemItem, ...history] : history;
 
   const body: Record<string, unknown> = {
     model: resolvedModel,
     store: false,
     stream: true,
-    input: inputItems,
     ...(systemFirst ? {} : { instructions: resolvedInstructions }),
     text: { verbosity: 'medium' },
   };
   if (promptCacheKey) body.prompt_cache_key = promptCacheKey;
-  if (preserveReasoning) body.include = ['reasoning.encrypted_content'];
+  const include = preserveReasoning ? ['reasoning.encrypted_content'] : [];
+  if (searchTool) {
+    include.push('web_search_call.action.sources');
+    // ChatGPT sign-in rejects max_tool_calls.
+    if (providerLabel === 'openai' && budget > 0) body.max_tool_calls = budget;
+  }
+  if (include.length) body.include = include;
   if (respectMaxOutputTokens && options?.maxOutputTokens)
     body.max_output_tokens = options.maxOutputTokens;
 
-  if (toolList.length > 0) {
-    body.tools = toResponsesTools(toolList, sanitizer);
+  if (toolList.length > 0 || searchTool) {
+    const functions = toResponsesTools(toolList, sanitizer);
+    body.tools = searchTool ? [...functions, searchTool] : functions;
+    if (searchTool && budget === 0) {
+      // Restrict the next call without changing the cached tool definitions.
+      body.tool_choice = functions.length
+        ? {
+            type: 'allowed_tools',
+            mode: 'auto',
+            tools: functions.map(({ name }) => ({ type: 'function', name })),
+          }
+        : 'none';
+    }
   }
-  const model = await Models.findByProviderAndModelId(agent.provider, resolvedModel);
   if (model?.supportsReasoning) {
     body.reasoning = { summary: 'auto', ...(preserveReasoning ? { effort: 'medium' } : {}) };
   }
 
-  logProviderPayload(providerLabel, agent, body, headers);
+  const send = async (input: ResponsesInputItem[]) => {
+    const request = { ...body, input };
+    logProviderPayload(providerLabel, agent, request, headers);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(request),
+      signal: options?.signal,
+      ...(hasWebContent ? { redirect: 'error' } : {}),
+    });
+    return { res, rawBody: res.ok ? '' : await res.text().catch(() => '') };
+  };
 
   const requestStartedAt = Date.now();
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal: options?.signal,
-  });
+  let { res, rawBody } = await send(inputItems);
+  if (
+    !searchTool &&
+    replayingSearch &&
+    res.status === 400 &&
+    /\bweb_search_call\b/i.test(rawBody) &&
+    !options?.signal?.aborted
+  ) {
+    // Only a rejected replay can be resent safely with the stored text and local tool pairs.
+    const plain = messages.flatMap((message) => toResponsesInputItems(message, sanitizer));
+    inputItems = systemFirst ? [systemItem, ...plain] : plain;
+    ({ res, rawBody } = await send(inputItems));
+  }
 
   if (!res.ok) {
-    const rawBody = await res.text().catch(() => '');
     const reason = extractResponsesErrorReason(rawBody);
     // The upstream reason is easily lost downstream (errorTransform, UI
     // truncation), and a bare "Bad Request" hides what the backend rejected.
@@ -872,14 +909,25 @@ export async function callResponsesEndpoint({
 
   if (!res.body) throw new Error(`${providerLabel} returned no response body`);
 
-  const result = await collectResponsesSSE(
-    res.body,
-    onChunk,
-    options?.onThinkingChunk,
-    sanitizer,
-    options?.onUsage,
-    options?.onStreamActivity
-  );
+  const search = hasWebContent
+    ? new ResponsesWebSearch(Boolean(searchTool) && budget > 0, options?.onWebSearch)
+    : undefined;
+  let result: ResponsesSSEResult;
+  try {
+    result = await collectResponsesSSE(
+      res.body,
+      onChunk,
+      options?.onThinkingChunk,
+      sanitizer,
+      options?.onUsage,
+      options?.onStreamActivity,
+      search
+    );
+  } catch (error) {
+    search?.finish([], '');
+    throw error;
+  }
+  const webSearch = search?.finish(result.outputItems ?? [], result.text);
 
   // Same line shape as the other providers. `input_tokens` includes cached
   // reads, so `input=` is the fresh part. Logged on every call that reports
@@ -907,13 +955,12 @@ export async function callResponsesEndpoint({
   ];
   return {
     reply: result.text,
+    ...(webSearch ? { webSearch } : {}),
     ...(preserveReasoning &&
     result.outputItems?.length &&
-    !(
-      isCutOff(result.stopReason) &&
+    // A truncated or text-only call has no matching native call/result pair.
+    Boolean(result.toolCalls?.length) ===
       result.outputItems.some((item) => item.type === 'function_call')
-    ) &&
-    (!result.toolCalls?.length || result.outputItems.some((item) => item.type === 'function_call'))
       ? {
           responses: {
             ...source,

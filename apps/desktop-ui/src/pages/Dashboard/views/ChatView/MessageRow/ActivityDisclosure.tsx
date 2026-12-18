@@ -16,6 +16,7 @@ import { byCreatedAt } from '@desktop/utils/chronology';
 import { getErrorMessage, readToolOp } from '@snaglet/shared/utils';
 import type { ActivityStep, RunActivity } from '../hooks/types';
 import { activityStepsSignature, groupActivityRows } from '../hooks/chatStreamHelpers';
+import { WebSearchStep } from './WebSearch';
 import styles from './MessageRow.module.scss';
 
 const ACTIVITY_NEAR_BOTTOM_PX = 16;
@@ -217,6 +218,7 @@ export const ActivityDisclosure: FC<ActivityDisclosureProps> = ({ activity, agen
   }, [activityScrollSignature, open, pinActivityToBottom]);
 
   const thinkingCount = activity.steps.filter((s) => s.kind === 'thinking').length;
+  const webCount = activity.steps.filter((s) => s.kind === 'web_search').length;
   const toolCount = activity.steps.filter((s) => s.kind === 'tool_call').length;
   // Wall-clock run duration from the run's timestamps, not the sum of tool-call
   // durations. Without startedAt it is 0, so no duration renders (never NaN).
@@ -226,6 +228,7 @@ export const ActivityDisclosure: FC<ActivityDisclosureProps> = ({ activity, agen
   const parts: string[] = [];
   if (thinkingCount > 0) parts.push(`${thinkingCount} thought${thinkingCount === 1 ? '' : 's'}`);
   if (toolCount > 0) parts.push(`${toolCount} tool call${toolCount === 1 ? '' : 's'}`);
+  if (webCount > 0) parts.push(`${webCount} web action${webCount === 1 ? '' : 's'}`);
   if (runMs > 0) parts.push(`${(runMs / 1000).toFixed(1)}s`);
   const summary = parts.length > 0 ? parts.join(' · ') : isLive ? 'starting…' : 'no steps';
   const renderItems = useMemo(
@@ -463,6 +466,7 @@ const ToolBundleItem: FC<{ step: ToolCallStep }> = ({ step }) => {
 };
 
 const ActivityStepView: FC<{ step: ActivityStep; transient: boolean }> = ({ step, transient }) => {
+  if (step.kind === 'web_search') return <WebSearchStep action={step.action} />;
   if (step.kind === 'thinking') {
     return (
       <>

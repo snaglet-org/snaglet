@@ -16,6 +16,7 @@
  * (thread listing, recent descending).
  */
 
+import type { WebSearchData } from '@snaglet/shared/types/webSearch';
 import { generateId } from '@snaglet/shared/utils';
 import { NODE_KIND } from '@snaglet/shared/constants';
 import type { RunErrorKind } from '@snaglet/shared/types';
@@ -65,6 +66,7 @@ export interface MessageRow {
   thinkingContent: string | null;
   /** Optional tool activity payload, surfaced from metadata jsonb. */
   toolActivity: unknown | null;
+  webSearch?: WebSearchData;
   /** Whether the message was injected mid-run, surfaced from metadata jsonb. */
   injectedDuringRun: boolean;
   /** Cumulative token usage for the run that produced this message. */
@@ -145,6 +147,7 @@ interface MessageInsert {
   responseOptions?: unknown | null;
   thinkingContent?: string | null;
   toolActivity?: unknown | null;
+  webSearch?: WebSearchData;
   injectedDuringRun?: boolean;
   usage?: MessageUsage | null;
   runId?: string | null;
@@ -181,6 +184,7 @@ const METADATA_SURFACED_KEYS = [
   'responseOptions',
   'thinkingContent',
   'toolActivity',
+  'webSearch',
   'injectedDuringRun',
   'usage',
 ] as const;
@@ -190,6 +194,7 @@ const METADATA_JSON_KEYS: Record<(typeof METADATA_SURFACED_KEYS)[number], string
   responseOptions: 'response_options',
   thinkingContent: 'thinking_content',
   toolActivity: 'tool_activity',
+  webSearch: 'web_search',
   injectedDuringRun: 'injected_during_run',
   usage: 'usage',
 };
@@ -266,6 +271,7 @@ class MessageModelClass extends Model<MessageRow, MessageInsert, MessageUpdate> 
     mapped.thinkingContent =
       (meta?.[METADATA_JSON_KEYS.thinkingContent] as string | undefined) ?? null;
     mapped.toolActivity = meta?.[METADATA_JSON_KEYS.toolActivity] ?? null;
+    if (meta?.web_search) mapped.webSearch = meta.web_search as WebSearchData;
     mapped.injectedDuringRun =
       (meta?.[METADATA_JSON_KEYS.injectedDuringRun] as boolean | undefined) ?? false;
     mapped.usage = (meta?.[METADATA_JSON_KEYS.usage] as MessageRow['usage'] | undefined) ?? null;

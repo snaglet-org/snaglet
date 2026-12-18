@@ -255,3 +255,36 @@ it('keeps summary steps visible when no persisted activity exists', async () => 
   await waitFor(() => expect(screen.getByText('[tool ✓]')).toBeInTheDocument());
   expect(screen.queryByText('waiting…')).toBeNull();
 });
+
+it('loads hosted searches beside local tools without rendering raw provider payloads', async () => {
+  const base = makeFullRecords()[0];
+  const actions = [
+    { id: 'ws-1', type: 'search', status: 'completed', queries: ['<em>example</em>'] },
+    { id: 'ws-2', type: 'open_page', status: 'completed', url: 'https://example.org/' },
+    { id: 'ws-3', type: 'find_in_page', status: 'completed', pattern: 'keyword' },
+    { id: 'ws-4', type: 'search', status: 'failed' },
+  ];
+  api.getRunActivity.mockResolvedValue([
+    ...makeFullRecords(),
+    ...actions.map((action) => ({
+      ...base,
+      id: action.id,
+      actionType: 'browse_web',
+      tool: 'provider_web_search',
+      toolOutput: action,
+    })),
+  ]);
+  const activity = makeSummaryActivity();
+  activity.steps.push(
+    ...actions.map((a) => ({ kind: 'web_search' as const, id: a.id, createdAt: base.createdAt }))
+  );
+  const { container } = render(<ActivityDisclosure activity={activity} />);
+  fireEvent.click(screen.getByText(/4 web actions/));
+  expect(await screen.findByText('<em>example</em>')).toBeInTheDocument();
+  expect(container.querySelector('em')).toBeNull();
+  expect(screen.getByRole('link')).toHaveAttribute('href', 'https://example.org/');
+  expect(screen.getByText('keyword')).toBeInTheDocument();
+  expect(screen.getByText('Web search failed')).toBeInTheDocument();
+  expect(screen.getByText('shell')).toBeInTheDocument();
+  expect(container.textContent).not.toContain('provider_web_search');
+});

@@ -5,7 +5,14 @@ import { type SnagletAgent, type ToolAccessConfig, type ToolOverride } from '@sn
 import { AgentModelEditor, type AgentModelEditorValue } from '@desktop/components/AgentModelEditor';
 import { LeafToggle } from '@desktop/components/Icons';
 import { Tabs } from '@desktop/components/Tabs';
-import { Button, EmptyState, HelpTooltip } from '@desktop/components';
+import { Button, EmptyState, HelpTooltip, Select } from '@desktop/components';
+import { useSaving } from '@desktop/pages/Dashboard/views/ChatView/ThreadAvatars/useSaving';
+import {
+  isWebSearchMode,
+  DEFAULT_WEB_SEARCH_MODE,
+  supportsWebSearchModel,
+  type WebSearchMode,
+} from '@snaglet/shared/types/webSearch';
 import { ToolAccessEditor } from '@desktop/components/ToolAccessEditor';
 import { AgentMcpServers } from './AgentMcpServers';
 import { AgentMemoriesTab } from './AgentMemoriesTab';
@@ -414,6 +421,13 @@ export const AgentView: FC<{
               />
             </SettingGroup>
 
+            <WebSearchSetting
+              key={agent.id}
+              agent={agent}
+              live={pulsing.has('webSearchMode')}
+              onSave={(webSearchMode) => saveFields({ webSearchMode })}
+            />
+
             <SettingGroup
               title="Skills"
               hint="Reusable know-how the agent can load."
@@ -467,3 +481,50 @@ const SettingGroup: FC<{ title: string; hint?: string; live?: boolean; children:
     {children}
   </section>
 );
+
+const WebSearchSetting: FC<{
+  agent: SnagletAgent;
+  live: boolean;
+  onSave: (mode: WebSearchMode) => Promise<void>;
+}> = ({ agent, live, onSave }) => {
+  const { saving, error, run } = useSaving(onSave);
+  const mode = agent.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE;
+  const supported = supportsWebSearchModel(agent.provider, agent.modelId);
+
+  const save = (next: string) => {
+    if (saving || !isWebSearchMode(next) || mode === next || (!supported && next !== 'off')) return;
+    void run(next);
+  };
+
+  return (
+    <SettingGroup
+      title="Provider web search"
+      live={live}
+      hint={
+        supported
+          ? 'Cached uses the provider’s search index. Live can open current pages. Both send queries to the provider and may cost extra. Start a new thread to expand access. Existing threads, including Home, keep their earlier limits.'
+          : 'This model can’t use provider web search. Choose a supported Codex or OpenAI model on Overview.'
+      }
+    >
+      <Select
+        aria-label="Provider web search"
+        value={mode}
+        disabled={saving || (!supported && mode === 'off')}
+        onChange={(event) => save(event.currentTarget.value)}
+      >
+        <option value="off">Off</option>
+        <option value="cached" disabled={!supported}>
+          Cached
+        </option>
+        <option value="live" disabled={!supported}>
+          Live
+        </option>
+      </Select>
+      {error && (
+        <p role="alert" className={styles.groupHint}>
+          {error}
+        </p>
+      )}
+    </SettingGroup>
+  );
+};

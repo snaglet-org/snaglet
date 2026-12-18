@@ -15,7 +15,12 @@ import { normalizeProviderId } from '@server/services/ProviderCredentialService/
 import { asyncHandler } from '@server/middleware';
 import { sendCreated, sendOk } from '@server/utils/http';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
-import { AppError } from '@snaglet/shared/utils';
+import { AppError, badRequest } from '@snaglet/shared/utils';
+import {
+  DEFAULT_WEB_SEARCH_MODE,
+  isWebSearchMode,
+  type WebSearchMode,
+} from '@snaglet/shared/types/webSearch';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants';
 import { validateAgentCursorFields } from './agentCursorValidation';
 import { z } from 'zod';
@@ -60,6 +65,12 @@ async function resolveProviderFromCredential(
 // Agent CRUD
 
 const router = Router();
+
+function validateWebSearchMode(value: unknown): asserts value is WebSearchMode | undefined {
+  if (value !== undefined && !isWebSearchMode(value)) {
+    throw badRequest('webSearchMode must be off, cached or live');
+  }
+}
 
 // `?includeArchived=true` surfaces archived agents alongside live ones —
 // used by the ArchivedDrawer and any admin / restore surface. Default
@@ -121,6 +132,7 @@ router.post(
       provider?: string | null;
       identity?: string | null;
       systemPrompt?: string;
+      webSearchMode?: unknown;
       voice?: string | null;
       cursorFlower?: string | null;
       cursorColor?: string | null;
@@ -135,11 +147,13 @@ router.post(
       provider,
       identity,
       systemPrompt,
+      webSearchMode,
       voice,
       cursorFlower,
       cursorColor,
       cursorSpec,
     } = body;
+    validateWebSearchMode(webSearchMode);
     validateAgentCursorFields({ cursorFlower, cursorColor, cursorSpec });
     if (!name) {
       throw new AppError('name is required', ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
@@ -166,6 +180,7 @@ router.post(
       cursorFlower: cursorFlower ?? null,
       cursorColor: cursorColor ?? null,
       cursorSpec: cursorSpec ?? null,
+      webSearchMode: webSearchMode ?? DEFAULT_WEB_SEARCH_MODE,
       toolAccessMode: null,
       toolAccessAllowList: null,
       toolAccessDenyList: null,
@@ -200,6 +215,7 @@ router.patch(
         HTTP_STATUS.BAD_REQUEST
       );
     }
+    validateWebSearchMode(body.webSearchMode);
     validateAgentCursorFields(body);
     let patch = body as SnagletAgentUpdate;
     const requestedCredentialId =

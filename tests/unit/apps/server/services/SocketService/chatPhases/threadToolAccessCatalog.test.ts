@@ -27,6 +27,7 @@ const mockAgent = {
   role: 'test engineer',
   provider: 'anthropic',
   modelId: 'claude-test',
+  webSearchMode: 'off',
   credentialId: null,
   systemPrompt: '',
   rawSystemPrompt: null,
@@ -35,6 +36,10 @@ const mockAgent = {
   toolAccessDenyList: [],
 };
 
+const mockSearchMode = jest.fn(async () => 'off');
+jest.mock('@server/services/SocketService/handlers/chatPhases/webSearch', () => ({
+  resolveWebSearchMode: () => mockSearchMode(),
+}));
 jest.mock('@server/services/AgentService', () => ({
   agentService: { get: async () => mockAgent },
 }));
@@ -98,7 +103,7 @@ import {
 } from '@server/services/SocketService/handlers/chatPhases/contextAssembly';
 import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
-import { FULL_TOOLS, TABLE_TOOLS } from '../../SystemPromptComposer/composeFixtures';
+import { FULL_TOOLS, TABLE_TOOLS, makeTool } from '../../SystemPromptComposer/composeFixtures';
 
 const UNIVERSE: ResolvedAgentTool[] = [...FULL_TOOLS, ...TABLE_TOOLS];
 const THREAD_ID = 'thread-access-1';
@@ -166,6 +171,52 @@ const ALLOW_SEARCH: ToolAccessConfig = {
 };
 
 describe('one advertised catalog per agent across threads', () => {
+  test.each(['cached', 'live'])(
+    'omits local search from both catalogs with %s provider search',
+    async (webSearchMode) => {
+      const search = makeTool({ id: 'web_search', name: 'Search Web', categoryPath: 'web' });
+      const tools = UNIVERSE.filter((at) => at.tool.id !== search.tool.id);
+      const saved = { ...mockAgent };
+      Object.assign(mockAgent, { provider: 'codex', modelId: 'gpt-6-astra', webSearchMode });
+      mockSearchMode.mockResolvedValue(webSearchMode);
+      try {
+        for (const pinned of [false, true]) {
+          mockResolveSets.mockResolvedValueOnce({
+            allowedTools: [...tools, search],
+            executionTools: [...tools, search],
+            advertisedTools: pinned ? [...tools, search] : tools,
+            onDemandBuiltinTools: pinned ? [] : [search],
+          });
+          const { ctx, attempt } = await turn();
+          expect(attempt.toolRows.map((tool) => tool.id)).not.toContain('web_search');
+          expect(attempt.toolRows.map((tool) => tool.id)).toContain('file');
+          expect(JSON.stringify(ctx.systemBlocks)).not.toContain('`web_search`');
+        }
+      } finally {
+        Object.assign(mockAgent, saved);
+        mockSearchMode.mockResolvedValue('off');
+      }
+    }
+  );
+
+  test('keeps local search when provider search cannot run in the thread', async () => {
+    const search = makeTool({ id: 'web_search', name: 'Search Web', categoryPath: 'web' });
+    const saved = { ...mockAgent };
+    Object.assign(mockAgent, { provider: 'codex', modelId: 'gpt-6-astra', webSearchMode: 'live' });
+    try {
+      mockResolveSets.mockResolvedValueOnce({
+        allowedTools: [...UNIVERSE, search],
+        executionTools: [...UNIVERSE, search],
+        advertisedTools: [...UNIVERSE, search],
+        onDemandBuiltinTools: [],
+      });
+      const { attempt } = await turn();
+      expect(attempt.toolRows.map((tool) => tool.id)).toContain('web_search');
+    } finally {
+      Object.assign(mockAgent, saved);
+    }
+  });
+
   test('keeps a top-level agent runtime trust flag', async () => {
     const prior = (mockAgent as { trustedToolCalls?: boolean }).trustedToolCalls;
     (mockAgent as { trustedToolCalls?: boolean }).trustedToolCalls = true;

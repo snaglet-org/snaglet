@@ -8,6 +8,7 @@
  * config_json blob. AgentRow carries typed fields directly.
  */
 
+import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/types/webSearch';
 import { getErrorMessage, AppError, slugifyAgentName } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import type { SnagletAgent } from '@snaglet/shared/types';
@@ -221,6 +222,7 @@ async function rowToAgent(row: AgentRow): Promise<SnagletAgent> {
     // Keep: AgentView.tsx displays this instead of the expanded systemPrompt.
     rawSystemPrompt: row.systemPrompt ?? null,
     systemPrompt: resolved.systemPrompt ?? row.systemPrompt ?? '',
+    webSearchMode: row.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE,
     toolAccessMode: row.toolAccessMode,
     toolAccessAllowList: row.toolAccessAllowList,
     toolAccessDenyList: row.toolAccessDenyList,
@@ -331,6 +333,7 @@ export const agentService = {
         modelId: data.modelId || null,
         providerId: data.provider || null,
         credentialId: data.credentialId || null,
+        webSearchMode: data.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE,
         toolAccessMode: data.toolAccessMode ?? null,
         toolAccessAllowList: data.toolAccessAllowList ?? null,
         toolAccessDenyList: data.toolAccessDenyList ?? null,
@@ -400,6 +403,7 @@ export const agentService = {
     if (data.modelId !== undefined) updateInput.modelId = data.modelId || null;
     if (data.provider !== undefined) updateInput.providerId = data.provider || null;
     if (data.credentialId !== undefined) updateInput.credentialId = data.credentialId || null;
+    if (data.webSearchMode !== undefined) updateInput.webSearchMode = data.webSearchMode;
     if (data.toolAccessMode !== undefined) updateInput.toolAccessMode = data.toolAccessMode;
     if (data.toolAccessAllowList !== undefined)
       updateInput.toolAccessAllowList = data.toolAccessAllowList;

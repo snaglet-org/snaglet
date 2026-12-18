@@ -34,19 +34,29 @@ export function useToolOptions(): ToolOption[] {
       .list({ includeMcp: true })
       .then((rows) => {
         if (canceled) return;
-        setTools(
-          rows
-            .slice()
-            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
-            .map((r) => ({
-              id: r.id,
-              name: r.name || r.id,
-              categoryPath: r.categoryPath,
-              description: r.description,
-              // Lets the editor show a stored `deny: bash` on shell.
-              aliases: r.aliases ?? [],
-            }))
-        );
+        const options: ToolOption[] = rows
+          .slice()
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+          .map((r) => ({
+            id: r.id,
+            name: r.name || r.id,
+            categoryPath: r.categoryPath,
+            description:
+              r.id === 'web_search'
+                ? 'Allow web search, including provider search when enabled for this agent.'
+                : r.description,
+            aliases: r.aliases ?? [],
+          }));
+        // Hosted search follows the same permissions even without a local tool row.
+        if (!options.some((tool) => tool.id === 'web_search')) {
+          options.push({
+            id: 'web_search',
+            name: 'Search Web',
+            categoryPath: 'web',
+            description: 'Search through the model provider when enabled for this agent.',
+          });
+        }
+        setTools(options);
       })
       .catch((error: unknown) => {
         // Keep the previously loaded options; a failed refresh must not blank

@@ -106,6 +106,69 @@ function getRoleInput(): HTMLInputElement {
 
 const openTab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
 
+describe('Provider web search', () => {
+  const picker = () => screen.getByRole('combobox', { name: 'Provider web search' });
+  const choose = async (value: string) => {
+    await act(async () => {
+      fireEvent.change(picker(), { target: { value } });
+    });
+  };
+
+  it.each(['codex', 'openai'])('defaults to Live and saves each mode for %s', async (provider) => {
+    render(
+      <AgentView agent={makeAgent({ provider, modelId: 'gpt-6-astra' })} focusTab="capabilities" />
+    );
+    await advance(0);
+    expect(picker()).toHaveValue('live');
+    expect(screen.getByText(/new thread to expand access/)).toBeInTheDocument();
+    for (const webSearchMode of ['cached', 'off', 'live']) {
+      await choose(webSearchMode);
+      expect(update).toHaveBeenLastCalledWith('agent-1', { webSearchMode });
+      expect(picker()).toHaveValue(webSearchMode);
+    }
+  });
+
+  it.each([
+    ['openai', 'unknown-model'],
+    ['other', 'gpt-6-astra'],
+  ])('disables unsupported provider and model pairs (%s, %s)', async (provider, modelId) => {
+    render(
+      <AgentView
+        agent={makeAgent({ provider, modelId, webSearchMode: 'off' })}
+        focusTab="capabilities"
+      />
+    );
+    await advance(0);
+    expect(picker()).toBeDisabled();
+    expect(screen.getByText(/can’t use provider web search/)).toBeInTheDocument();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('lets users revoke access after switching to an unsupported model', async () => {
+    render(<AgentView agent={makeAgent({ webSearchMode: 'live' })} focusTab="capabilities" />);
+    await advance(0);
+    expect(screen.getByRole('option', { name: 'Cached' })).toBeDisabled();
+    await choose('off');
+    expect(update).toHaveBeenCalledWith('agent-1', { webSearchMode: 'off' });
+    expect(picker()).toBeDisabled();
+  });
+
+  it('keeps the saved mode visible if an update fails', async () => {
+    update.mockRejectedValueOnce(new Error('Network unavailable'));
+    render(
+      <AgentView
+        agent={makeAgent({ provider: 'codex', modelId: 'gpt-6.1-sol', webSearchMode: 'cached' })}
+        focusTab="capabilities"
+      />
+    );
+    await advance(0);
+    await choose('live');
+    expect(screen.getByRole('alert')).toHaveTextContent('Network unavailable');
+    expect(picker()).toHaveValue('cached');
+    expect(picker()).toBeEnabled();
+  });
+});
+
 describe('AgentView — Role auto-save', () => {
   it('coalesces a burst of keystrokes into a single debounced PATCH', async () => {
     render(<AgentView agent={makeAgent()} />);
