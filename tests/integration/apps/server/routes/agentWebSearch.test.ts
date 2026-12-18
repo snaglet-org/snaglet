@@ -23,7 +23,7 @@ describe('Agent web search permissions', () => {
       .post('/api/agents')
       .send({ name: 'Test Agent B', webSearchMode: 'cached' })
       .expect(201);
-    expect(first.body.data.webSearchMode).toBe('off');
+    expect(first.body.data.webSearchMode).toBe('live');
     expect(second.body.data.webSearchMode).toBe('cached');
     for (const webSearchMode of ['live', 'off']) {
       await request(app).patch('/api/agents/test-agent-a').send({ webSearchMode }).expect(200);
@@ -34,14 +34,14 @@ describe('Agent web search permissions', () => {
     }
   });
 
-  it('defaults a helper to Off even with a Live parent and rejects invalid database values', async () => {
-    await Agents.create({ id: 'test-parent', name: 'Test Parent', webSearchMode: 'live' });
+  it('starts a helper on Live like any agent and rejects invalid database values', async () => {
+    await Agents.create({ id: 'test-parent', name: 'Test Parent', webSearchMode: 'off' });
     const helper = await Agents.create({
       id: 'test-helper',
       name: 'Test Helper',
       parentAgentId: 'test-parent',
     });
-    expect(helper.webSearchMode).toBe('off');
+    expect(helper.webSearchMode).toBe('live');
     await expect(
       getDb().query("UPDATE public.agents SET web_search_mode = 'invalid' WHERE id = $1", [
         helper.id,
@@ -49,14 +49,14 @@ describe('Agent web search permissions', () => {
     ).rejects.toMatchObject({ code: '23514' });
   });
 
-  it('prevents agent tools from granting search access at creation or on update', async () => {
-    const grant = { web_search_mode: 'live', webSearchMode: 'live' };
+  it('prevents agent tools from choosing search access at creation or on update', async () => {
+    const grant = { web_search_mode: 'cached', webSearchMode: 'cached' };
     await createAgent({ name: 'Test Agent C', role: 'Reviewer', ...grant }, {}, undefined);
-    expect((await Agents.findById('test-agent-c'))?.webSearchMode).toBe('off');
+    expect((await Agents.findById('test-agent-c'))?.webSearchMode).toBe('live');
     await updateAgent({ agent_id: 'test-agent-c', role: 'Editor', ...grant }, {}, undefined);
     expect(await Agents.findById('test-agent-c')).toMatchObject({
       role: 'Editor',
-      webSearchMode: 'off',
+      webSearchMode: 'live',
     });
   });
 });

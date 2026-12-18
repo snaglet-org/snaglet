@@ -2,7 +2,15 @@ import { expect, it, jest } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 import { registerMessageRoutes } from '@server/domains/threads/handlers/messageHandlers';
-import { Agents, AgentActivityLog, Messages, Runs, ThreadParticipants, Threads } from '@snaglet/db';
+import {
+  Agents,
+  AgentActivityLog,
+  Messages,
+  Runs,
+  Subagents,
+  ThreadParticipants,
+  Threads,
+} from '@snaglet/db';
 import type { SnagletAgent } from '@server/services/AgentService';
 import type { WebSearchAction } from '@snaglet/shared/types/webSearch';
 import {
@@ -31,7 +39,7 @@ async function join(agentId: string, threadId: string) {
 
 it('grants upgrades only to new threads and applies downgrades before the next request', async () => {
   const agent = runtime('agent-grants');
-  await Agents.create({ id: agent.id, name: 'Grants' });
+  await Agents.create({ id: agent.id, name: 'Grants', webSearchMode: 'off' });
   await join(agent.id, 'thread-old');
   await Agents.update(agent.id, { webSearchMode: 'cached' });
   await join(agent.id, 'thread-cached');
@@ -87,6 +95,36 @@ it('rechecks agent and thread policies, membership, model, and required approval
   await ThreadParticipants.updateOverrides(threadId, agent.id, { toolOverrides: null });
   expect(await mode()).toBe('live');
   await ThreadParticipants.removeParticipant(threadId, agent.id);
+  expect(await mode()).toBe('off');
+});
+
+it('limits a helper to the parent thread grant and its own tool permissions', async () => {
+  const parentAgentId = 'agent-parent';
+  const parentThreadId = 'thread-parent';
+  const threadId = 'thread-helper';
+  const agentId = 'agent-helper';
+  await Agents.create({ id: parentAgentId, name: 'Parent', webSearchMode: 'cached' });
+  await join(parentAgentId, parentThreadId);
+  await Agents.create({ id: agentId, name: 'Helper', parentAgentId, role: 'subagent' });
+  await Threads.create({ id: threadId, title: 'Helper', parentThreadId });
+  await ThreadParticipants.addParticipant({ agentId, threadId });
+  await Subagents.create({
+    parentThreadId,
+    orchestratorAgentId: parentAgentId,
+    agentId,
+    threadId,
+    startedByRunId: null,
+    name: 'Helper',
+    providerId: 'codex',
+    modelId: 'gpt-6.1-sol',
+  });
+  const mode = () => resolveWebSearchMode({ ...runtime(agentId), parentAgentId }, threadId);
+  expect(await mode()).toBe('cached');
+  await Agents.update(agentId, { toolAccessMode: 'deny_list', toolAccessDenyList: ['web_search'] });
+  expect(await mode()).toBe('off');
+  await Agents.update(agentId, { toolAccessDenyList: [] });
+  expect(await mode()).toBe('cached');
+  await Agents.update(parentAgentId, { webSearchMode: 'off' });
   expect(await mode()).toBe('off');
 });
 

@@ -1,3 +1,4 @@
+import { resolveWebSearchMode } from './webSearch';
 import { Threads } from '@snaglet/db/tables/threads';
 import { Models } from '@snaglet/db/tables/models';
 import type { ToolRow } from '@snaglet/db/tables/tools';
@@ -269,8 +270,10 @@ export async function assembleAgentTurnContext({
           warmMcpServers: true,
         });
   const { allowedTools: agentTools, executionTools } = effectiveSets;
-  // A restricted hosted search must never fall back to the live scraper.
-  const providerSearch = agent.webSearchMode === 'cached' || agent.webSearchMode === 'live';
+  // The provider's search stands in for the built-in tool only where it can run.
+  const providerSearch =
+    modelSupportsTools &&
+    (await resolveWebSearchMode(runtimeAgent, deps.session.threadId)) !== 'off';
   const localCatalog = (tools: ResolvedAgentTool[]) =>
     providerSearch ? tools.filter((at) => at.tool.id !== 'web_search') : tools;
   const advertisedTools = localCatalog(baseSets.advertisedTools);

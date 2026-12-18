@@ -1,3 +1,4 @@
+import { resolveHelperToolPolicy } from '@server/services/subagents/helperInheritance';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { parseRule } from '@snaglet/shared/utils/toolRules';
@@ -44,13 +45,18 @@ export async function resolveWebSearchMode(
     (agent.webSearchMode !== 'live' && agent.webSearchMode !== 'cached') ||
     (agent.provider !== 'openai' && agent.provider !== 'codex') ||
     !supportsWebSearchModel(agent.modelId ?? '') ||
-    agent.parentAgentId ||
     agent.id === GHOST_AGENT_ID
   )
     return 'off';
 
+  // A helper searches under its orchestrator's grant in the thread that started it.
+  const helper = agent.parentAgentId ? await resolveHelperToolPolicy(agent.id) : null;
+  if (agent.parentAgentId && (!helper || !permitsSearch(helper.access))) return 'off';
   // Hosted calls cannot pause for approval, so every applicable policy must allow them.
-  const policy = await ThreadParticipants.webSearchPolicy(threadId, agent.id);
+  const policy = await ThreadParticipants.webSearchPolicy(
+    helper?.parentThreadId ?? threadId,
+    helper?.orchestrator.id ?? agent.id
+  );
   if (!policy || policy.mode === 'off' || !policy.policies.every(permitsSearch)) return 'off';
   return policy.mode === 'live' && agent.webSearchMode === 'live' ? 'live' : 'cached';
 }
@@ -62,9 +68,12 @@ export function createSearchActivity(context: {
   runId: string;
 }) {
   const finished = new Set<string>();
+  const open = new Map<string, WebSearchAction>();
   const writes: Promise<void>[] = [];
   function onWebSearch(action: WebSearchAction) {
     if (finished.has(action.id)) return;
+    if (action.status === 'in_progress') open.set(action.id, action);
+    else open.delete(action.id);
     wsService.broadcastToChannel(context.threadId, {
       type: 'socket:web_search',
       payload: { ...context, action },
@@ -88,7 +97,17 @@ export function createSearchActivity(context: {
       )
     );
   }
-  return { onWebSearch, count: () => finished.size, flush: () => Promise.all(writes.splice(0)) };
+  function failOpen() {
+    for (const action of open.values()) onWebSearch({ ...action, status: 'failed' });
+  }
+  return {
+    onWebSearch,
+    count: () => finished.size,
+    /** Actions the provider has started, finished or not. */
+    started: () => finished.size + open.size,
+    failOpen,
+    flush: () => Promise.all(writes.splice(0)),
+  };
 }
 
 /** Trimming and pass markers can shift a citation. Never attach it to unrelated text. */

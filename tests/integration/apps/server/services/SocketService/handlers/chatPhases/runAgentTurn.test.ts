@@ -548,7 +548,7 @@ describe('createRunAgentTurn', () => {
       AgentActivityLog.logActivity = jest.fn().mockResolvedValue({});
     });
 
-    it.each([1, 8])(
+    it.each([1, 8, 10])(
       'can finish after a local tool step with %i hosted actions already spent',
       async (count) => {
         const action = {
@@ -584,7 +584,7 @@ describe('createRunAgentTurn', () => {
         await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
         expect(complete.mock.calls.map((c) => [c[3].webSearchMode, c[3].webSearchBudget])).toEqual([
           ['cached', 8],
-          ['cached', 8 - count],
+          ['cached', Math.max(0, 8 - count)],
         ]);
         expect(dispatchToolCalls).toHaveBeenCalledTimes(1);
         expect(AgentActivityLog.logActivity).toHaveBeenCalledTimes(count);
@@ -601,9 +601,47 @@ describe('createRunAgentTurn', () => {
       }
     );
 
+    it.each([429, 503])('retries HTTP %i before any hosted action starts', async (status) => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete
+        .mockRejectedValueOnce(new Error('codex request failed (' + status + ')'))
+        .mockResolvedValueOnce({ reply: 'Recovered', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete.mock.calls.map((c) => c[0].provider)).toEqual(['codex', 'codex']);
+      expect(complete.mock.calls[1][3].webSearchBudget).toBe(8);
+      expect(Runs.markCompleted).toHaveBeenCalled();
+    });
+
+    it('uses the configured fallback after the pre-search retry fails', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      const unavailable = new Error('codex request failed (503)');
+      complete
+        .mockRejectedValueOnce(unavailable)
+        .mockRejectedValueOnce(unavailable)
+        .mockResolvedValueOnce({ reply: 'Recovered', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete.mock.calls.map((c) => c[0].provider)).toEqual(['codex', 'codex', 'openai']);
+      expect(Runs.markCompleted).toHaveBeenCalled();
+    });
+
+    it('does not switch providers to bypass a rejected search tool', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete.mockRejectedValueOnce(
+        new Error('codex request failed (400): web_search is disabled')
+      );
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(Runs.markFailed).toHaveBeenCalled();
+    });
+
     it('never retries or switches providers after an interrupted hosted search', async () => {
       const complete = providerChatService.complete as jest.Mock;
-      complete.mockRejectedValueOnce(new Error('fetch failed'));
+      complete.mockImplementationOnce(
+        async (_a: unknown, _m: unknown, _c: unknown, options: ProviderChatOptions) => {
+          options.onWebSearch?.({ id: 'ws_1', type: 'search', status: 'in_progress' });
+          throw new Error('fetch failed');
+        }
+      );
       await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
       expect(complete).toHaveBeenCalledTimes(1);
       expect(Runs.markFailed).toHaveBeenCalled();

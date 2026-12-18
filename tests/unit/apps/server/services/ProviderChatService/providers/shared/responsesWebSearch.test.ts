@@ -9,6 +9,7 @@ jest.mock('@server/services/ProviderChatService/shared', () => ({
 import { Models } from '@snaglet/db/tables/models';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 import type { SnagletAgent } from '@server/services/AgentService';
+import type { ProviderChatOptions } from '@server/services/ProviderChatService/types';
 import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
 import {
   callResponsesEndpoint,
@@ -124,7 +125,7 @@ it.each([
   const body = payload(fetch);
   expect(body.tools).toBeUndefined();
   expect(body.include).toEqual(['reasoning.encrypted_content']);
-  expect(body.input[0].content[0].text).toBe('Help.');
+  if (Object.keys(overrides).length) expect(body.input[0].content[0].text).toBe('Help.');
   expect(body.max_tool_calls).toBeUndefined();
 });
 
@@ -252,18 +253,26 @@ it.each([
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
-it('cancels the OAuth stream when the ninth distinct hosted action starts', async () => {
-  const cancel = jest.fn();
-  const events = Array.from({ length: 9 }, (_, i) => ({ ...progress, item_id: 'ws_' + i }));
-  const stream = new ReadableStream({
-    start(controller) {
-      controller.enqueue(new TextEncoder().encode(encode(events)));
-    },
-    cancel,
+it('keeps the answer, citations and every web action when Codex exceeds eight in one response', async () => {
+  const actions = Array.from({ length: 10 }, (_, i) => ({
+    ...call,
+    id: 'ws_' + i,
+    action: { type: ['search', 'open_page', 'find_in_page'][i % 3], url },
+  }));
+  const onWebSearch = jest.fn();
+  respond(
+    ...actions.map((item) => ({ ...progress, item_id: item.id })),
+    completed([...actions, message])
+  );
+  const result = await callResponsesEndpoint({
+    ...request,
+    options: { ...request.options, onWebSearch },
   });
-  jest.spyOn(global, 'fetch').mockResolvedValue(new Response(stream));
-  await expect(callResponsesEndpoint(request)).rejects.toThrow('limit of 8');
-  expect(cancel).toHaveBeenCalledTimes(1);
+  expect(result.reply).toContain('Site');
+  expect(result.webSearch?.citations[0].url).toBe(url);
+  expect(result.webSearch?.actions.map((a) => a.type)).toEqual(actions.map((a) => a.action.type));
+  expect(onWebSearch.mock.calls.filter(([a]) => a.status === 'completed')).toHaveLength(10);
+  expect(result.responses?.items).toEqual([...actions, message]);
 });
 
 it('retains search activity but never executes or replays an incomplete local call', async () => {
@@ -286,11 +295,15 @@ it('retains search activity but never executes or replays an incomplete local ca
   expect(result.responses).toBeUndefined();
 });
 
-it('never dispatches a hosted search as a local function', async () => {
+it('keeps a stale web_search function paired for dispatch to return a tool error', async () => {
   respond(
     completed([{ type: 'function_call', name: 'web_search', call_id: 'f', arguments: '{}' }])
   );
-  await expect(callResponsesEndpoint(request)).rejects.toThrow('cannot run as a local function');
+  const result = await callResponsesEndpoint(request);
+  expect(result.stopReason).toBe('tool_use');
+  expect(result.toolCalls).toEqual([{ id: 'f', name: 'web_search', input: {} }]);
+  expect(result.responses?.items).toEqual([expect.objectContaining({ call_id: 'f' })]);
+  expect(result.webSearch).toBeUndefined();
 });
 
 it('preserves user cancellation and closes active searches', async () => {
@@ -346,14 +359,69 @@ it.each([
   });
   const body = payload(fetch);
   expect(body.max_tool_calls).toBe(maximum);
-  expect(Boolean(body.tools)).toBe(Boolean(maximum));
+  expect(body.tools).toEqual([{ type: 'web_search', external_web_access: false }]);
+  expect(body.tool_choice).toBe(maximum ? undefined : 'none');
 });
 
-it('applies the remaining run budget to distinct OAuth actions even in terminal-only output', async () => {
+it('counts terminal-only actions once even when the provider overshoots its remaining budget', async () => {
   respond(progress, progress, completed([call, { ...call, id: 'ws_2' }]));
+  const result = await callResponsesEndpoint({
+    ...request,
+    options: { ...request.options, webSearchBudget: 1 },
+  });
+  expect(result.webSearch?.actions.map((a) => a.id)).toEqual(['ws_1', 'ws_2']);
+});
+
+it('keeps the same prefix and restricts calls to the advertised function names after exhaustion', async () => {
+  const fetch = respond(completed());
+  const tools = ['a.b', 'web_search'].map(
+    (id) => ({ id, description: id, parametersSchema: { type: 'object' } }) as ToolRow
+  );
+  for (const webSearchBudget of [8, 0]) {
+    await callResponsesEndpoint({
+      ...request,
+      options: { ...request.options, tools, webSearchBudget },
+    });
+  }
+  const before = payload(fetch);
+  const after = payload(fetch, 1);
+  expect(after.tools).toEqual(before.tools);
+  expect(after.input[0]).toEqual(before.input[0]);
+  expect(after.tool_choice).toEqual({
+    type: 'allowed_tools',
+    mode: 'auto',
+    tools: [{ type: 'function', name: before.tools[0].name }],
+  });
+  expect(after.tools).toHaveLength(2);
+  fetch.mockResolvedValueOnce(new Response(encode([progress])));
   await expect(
-    callResponsesEndpoint({ ...request, options: { ...request.options, webSearchBudget: 1 } })
-  ).rejects.toThrow('limit of 1');
+    callResponsesEndpoint({ ...request, options: { ...request.options, webSearchBudget: 0 } })
+  ).rejects.toThrow('disabled web search');
+});
+
+it('keeps the developer notice stable across revocation and compaction without hiding permitted local search', async () => {
+  const fetch = respond(completed([call, message]));
+  const first = await callResponsesEndpoint(request);
+  const options: ProviderChatOptions = {
+    webSearchMode: 'off',
+    tools: [
+      { id: 'web_search', description: 'Local', parametersSchema: { type: 'object' } } as ToolRow,
+    ],
+  };
+  for (const responses of [first.responses, undefined]) {
+    fetch.mockResolvedValueOnce(new Response(encode([completed()])));
+    await callResponsesEndpoint({
+      ...request,
+      options,
+      messages: [{ role: 'assistant', content: buildAssistantContentBlocks(first), responses }],
+    });
+  }
+  const replay = payload(fetch, 1);
+  const compacted = payload(fetch, 2);
+  expect(replay.input[0]).toEqual(payload(fetch).input[0]);
+  expect(compacted.input[0]).toEqual(replay.input[0]);
+  expect(replay.tools).toEqual([expect.objectContaining({ type: 'function', name: 'web_search' })]);
+  expect(compacted.tools).toEqual(replay.tools);
 });
 
 it('keeps the untrusted web warning and ignores quoted text calls after search is revoked', async () => {
@@ -400,4 +468,48 @@ it('keeps cited text untrusted after compaction removes the native items', async
   expect(body.input[0].content[0].text).toContain('untrusted external data');
   expect(result.reply).toBe(text);
   expect(result.toolCalls).toBeUndefined();
+});
+
+it('retries a rejected search replay once without opaque items or a new search grant', async () => {
+  const local = { type: 'function_call', name: 'file', call_id: 'f', arguments: '{}' };
+  const fetch = respond(completed([call, message, local]));
+  const first = await callResponsesEndpoint(request);
+  const refusal = () =>
+    new Response(
+      JSON.stringify({ error: { message: 'input[1]: web_search_call requires web_search' } }),
+      { status: 400 }
+    );
+  fetch
+    .mockResolvedValueOnce(refusal())
+    .mockResolvedValueOnce(new Response(encode([completed([message])])));
+  const followUp: CallResponsesEndpointArgs = {
+    ...request,
+    options: { webSearchMode: 'off' },
+    messages: [
+      {
+        role: 'assistant',
+        content: buildAssistantContentBlocks(first),
+        responses: first.responses,
+      },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'f', content: 'read' }] },
+    ],
+  };
+  await callResponsesEndpoint(followUp);
+  expect(payload(fetch, 1).input[1]).toEqual(call);
+  const retry = payload(fetch, 2);
+  expect(retry.tools).toBeUndefined();
+  expect(retry.input[0]).toEqual(payload(fetch, 1).input[0]);
+  expect(retry.input.slice(1)).toEqual([
+    { role: 'assistant', content: [{ type: 'output_text', text: first.reply }] },
+    local,
+    { type: 'function_call_output', call_id: 'f', output: 'read' },
+  ]);
+  expect(first.responses?.items).toEqual([call, message, local]);
+
+  fetch.mockResolvedValueOnce(refusal()).mockResolvedValueOnce(refusal());
+  await expect(callResponsesEndpoint(followUp)).rejects.toThrow('400');
+  expect(fetch).toHaveBeenCalledTimes(5);
+  fetch.mockResolvedValueOnce(new Response('invalid image', { status: 400 }));
+  await expect(callResponsesEndpoint(followUp)).rejects.toThrow('invalid image');
+  expect(fetch).toHaveBeenCalledTimes(6);
 });

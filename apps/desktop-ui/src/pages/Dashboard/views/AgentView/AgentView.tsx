@@ -9,6 +9,7 @@ import { Button, EmptyState, HelpTooltip, Select } from '@desktop/components';
 import { useSaving } from '@desktop/pages/Dashboard/views/ChatView/ThreadAvatars/useSaving';
 import {
   isWebSearchMode,
+  DEFAULT_WEB_SEARCH_MODE,
   supportsWebSearchModel,
   type WebSearchMode,
 } from '@snaglet/shared/types/webSearch';
@@ -487,7 +488,7 @@ const WebSearchSetting: FC<{
   onSave: (mode: WebSearchMode) => Promise<void>;
 }> = ({ agent, live, onSave }) => {
   const { saving, error, run } = useSaving(onSave);
-  const mode = agent.webSearchMode ?? 'off';
+  const mode = agent.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE;
   const supported =
     (agent.provider === 'codex' || agent.provider === 'openai') &&
     supportsWebSearchModel(agent.modelId ?? '');
