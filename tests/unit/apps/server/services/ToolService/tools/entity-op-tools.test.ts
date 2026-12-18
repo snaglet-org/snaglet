@@ -29,6 +29,7 @@ jest.mock('@server/services/ToolService/handlers/agents/agentLifecycle', () => (
 }));
 jest.mock('@server/services/ToolService/handlers/agents/listModels', () => handlerMock('list'));
 jest.mock('@server/services/ToolService/handlers/agents/addModel', () => handlerMock('add'));
+jest.mock('@server/services/ToolService/handlers/agents/editModel', () => handlerMock('edit'));
 jest.mock('@server/services/ToolService/handlers/agents/mcp', () => ({
   listServers: (input: unknown) => record('mcp.list', input),
   getServer: (input: unknown) => record('mcp.get', input),
@@ -124,8 +125,8 @@ describe('agent(op) dispatch', () => {
 describe('model(op) dispatch', () => {
   const run = (input: Record<string, unknown>) => modelTool(input, {}, undefined);
 
-  it('ops are list | add', () => {
-    expect(opEnum(modelDefinition)).toEqual(['list', 'add']);
+  it('ops are list | add | edit', () => {
+    expect(opEnum(modelDefinition)).toEqual(['list', 'add', 'edit']);
   });
 
   it('list and add reach their handlers without op', async () => {
@@ -133,6 +134,17 @@ describe('model(op) dispatch', () => {
     await run({ op: 'add', provider_id: 'openai', model_id: 'gpt-x' });
     expect(calls.list).toEqual([{ operation: 'models', provider_id: 'openai' }]);
     expect(calls.add).toEqual([{ provider_id: 'openai', model_id: 'gpt-x' }]);
+  });
+
+  it('routes model edits without forwarding op', async () => {
+    const update = { provider_id: 'openai', model_id: 'gpt-x', metadata: { cacheTtl: '5m' } };
+    await run({ op: 'edit', ...update });
+    expect(calls).toEqual({ edit: [update] });
+  });
+
+  it('refuses list fields on edit before calling a handler', async () => {
+    await expect(run({ op: 'edit', operation: 'models' })).rejects.toThrow(/belongs to op list/);
+    expect(calls).toEqual({});
   });
 
   it('refuses add fields on list', async () => {

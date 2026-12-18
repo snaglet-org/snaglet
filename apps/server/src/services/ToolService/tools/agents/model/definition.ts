@@ -14,7 +14,9 @@ const definition: BuiltinToolDefinition = {
     'LLM providers and models. op list: operation:"providers" (default) lists configured ' +
     'providers; operation:"models" with provider_id lists that provider\'s live chat-model catalog. ' +
     'op add: add a custom chat model (and its metadata) to an LLM provider, or update one already there — ' +
-    'needs provider_id + model_id; blank fields keep their values; a removed model is restored.',
+    'needs provider_id + model_id; blank fields keep their values; a removed model is restored. ' +
+    "op edit: update an existing model's display_name, context_window_tokens, max_output_tokens, or " +
+    'individual metadata keys without replacing unrelated metadata; fails if the model does not exist.',
   keywords: [
     'model',
     'models',
@@ -30,7 +32,7 @@ const definition: BuiltinToolDefinition = {
     required: ['op'],
     additionalProperties: false,
     properties: {
-      op: { type: 'string', enum: ['list', 'add'] },
+      op: { type: 'string', enum: ['list', 'add', 'edit'] },
       operation: {
         type: 'string',
         enum: ['providers', 'models'],
