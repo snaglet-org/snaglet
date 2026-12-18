@@ -533,7 +533,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
           LIMIT 50
         )
         SELECT ${select},
-          COALESCE(v.vector_score, 0)::real AS "vectorScore",
+          v.vector_score::real AS "vectorScore",
           COALESCE(k.keyword_score, 0)::real AS "keywordScore",
           (COALESCE(v.vector_score, 0) * 0.7
            + COALESCE(k.keyword_score, 0) * 0.3
