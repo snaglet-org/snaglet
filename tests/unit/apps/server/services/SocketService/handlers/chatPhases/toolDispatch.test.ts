@@ -1145,18 +1145,17 @@ describe('dispatchToolCalls — thread tool access', () => {
     expect(resultText(input)).toMatchObject({ is_error: true, tool_use_id: 'call-search' });
   });
 
-  it('does not fall back to local search when the thread restricts provider access', async () => {
+  it('runs local search when provider search is not available in the thread', async () => {
     const input = makeInput({
       searchEnabled: false,
-      agent: makeAgent({ webSearchMode: 'cached' }),
+      agent: makeAgent({ provider: 'codex', modelId: 'gpt-6-astra', webSearchMode: 'cached' }),
       lookupMissingTool: jest
         .fn()
         .mockResolvedValue({ kind: 'reachable', tool: makeTool('web_search') }),
       result: { reply: '', toolCalls: [{ id: 'call-search', name: 'web_search', input: {} }] },
     });
     await dispatchToolCalls(input);
-    expect(executeMock).not.toHaveBeenCalled();
-    expect(resultText(input)).toMatchObject({ is_error: true, tool_use_id: 'call-search' });
+    expect(executeMock).toHaveBeenCalledTimes(1);
   });
 
   it('denies an advertised, thread-blocked tool with the thread reason', async () => {

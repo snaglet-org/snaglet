@@ -30,21 +30,25 @@ Open an agent from the **Agents** view.
 
 ### Provider web search
 
-Under **Capabilities**, **Provider web search** starts **Off** for every agent. With GPT-6 Astra
-or GPT-6.1 Sol on Codex or OpenAI, choose **Cached** to search the provider's index or **Live**
-to allow current web pages too. Both modes send queries to the provider. API searches can cost
-extra, and ChatGPT sign-in uses your plan's limits.
+Under **Capabilities**, **Provider web search** starts on **Live** for new and existing agents.
+With GPT-6 Astra or GPT-6.1 Sol on Codex or OpenAI, choose **Cached** to search the provider's
+index or **Live** to allow current web pages too. Both modes send queries to the provider.
+API searches can cost extra, and ChatGPT sign-in uses your plan's limits.
 
-Start a new thread after turning search on or moving from Cached to Live. Existing threads,
-including the agent's **Home** thread, keep their earlier limits. Tighter restrictions apply to
-existing threads too. If you use an allow list, include **Search Web** for the agent and the
-thread. Snaglet limits provider searches, page opens and find-in-page actions to eight per
-agent turn. With ChatGPT sign-in, Snaglet enforces this while reading the stream, so the
-provider may already have started another action when the stream stops.
+Start a new thread after turning search back on or moving from Cached to Live. Existing threads,
+including the agent's **Home** thread, keep their earlier limits. Tighter restrictions apply
+immediately. Helpers inherit the starting agent's access in the parent thread. If you use
+an allow list, include **Search Web** for the agent and the thread.
 
-**Off** disables provider search. The separate built-in **Search Web** tool can still run
-if allowed. Deny **Search Web** to block both paths. Connected MCP servers and `web_fetch`
-have their own permissions.
+After eight web actions in one agent turn, Snaglet disables further provider searches for
+that turn. Searches, page opens and finds each count as an action. With ChatGPT sign-in,
+Codex can complete more than eight actions in a single request. Snaglet keeps the answer
+and shows all of those actions. The OpenAI API also enforces a limit on the provider side.
+
+The built-in **Search Web** tool stays available when provider search is **Off**, the thread
+has no provider search grant or the model is unsupported, subject to tool permissions.
+Deny **Search Web** to block both paths. Connected MCP servers and `web_fetch` have their own
+permissions.
 
 ### Instructions for all agents
 

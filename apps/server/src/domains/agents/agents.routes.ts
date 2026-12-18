@@ -16,7 +16,11 @@ import { asyncHandler } from '@server/middleware';
 import { sendCreated, sendOk } from '@server/utils/http';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { AppError, badRequest } from '@snaglet/shared/utils';
-import { isWebSearchMode, type WebSearchMode } from '@snaglet/shared/types/webSearch';
+import {
+  DEFAULT_WEB_SEARCH_MODE,
+  isWebSearchMode,
+  type WebSearchMode,
+} from '@snaglet/shared/types/webSearch';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants';
 import { validateAgentCursorFields } from './agentCursorValidation';
 import { z } from 'zod';
@@ -176,7 +180,7 @@ router.post(
       cursorFlower: cursorFlower ?? null,
       cursorColor: cursorColor ?? null,
       cursorSpec: cursorSpec ?? null,
-      webSearchMode: webSearchMode ?? 'off',
+      webSearchMode: webSearchMode ?? DEFAULT_WEB_SEARCH_MODE,
       toolAccessMode: null,
       toolAccessAllowList: null,
       toolAccessDenyList: null,

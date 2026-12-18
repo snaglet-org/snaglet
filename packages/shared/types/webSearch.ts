@@ -2,6 +2,8 @@ export const MAX_WEB_SEARCH_ACTIONS = 8;
 
 export type WebSearchMode = 'off' | 'cached' | 'live';
 
+export const DEFAULT_WEB_SEARCH_MODE: WebSearchMode = 'live';
+
 export function isWebSearchMode(value: unknown): value is WebSearchMode {
   return value === 'off' || value === 'cached' || value === 'live';
 }

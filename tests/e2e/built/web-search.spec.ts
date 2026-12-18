@@ -24,7 +24,7 @@ test('saves provider search access and restores web activity and citations from 
     await openNodeViaPalette(page, 'Researcher');
     await page.getByRole('tab', { name: 'Capabilities' }).click();
     const mode = page.getByRole('combobox', { name: 'Provider web search' });
-    await expect(mode).toHaveValue('off');
+    await expect(mode).toHaveValue('live');
     const saved = page.waitForResponse(
       (response) =>
         response.url().endsWith('/agents/' + agentId) && response.request().method() === 'PATCH'

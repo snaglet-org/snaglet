@@ -290,6 +290,7 @@ export async function runAgentTurnLoop(
         let latestThinking = '';
         let providerReplaySaved = false;
         let searchEnabled = false;
+        let runSearches: ReturnType<typeof createSearchActivity> | undefined;
         const pendingSearches: WebSearchAction[] = [];
         // Accumulators hoisted so the catch handler can record partial usage on failure.
         // `totalInputTokens` is deliberately the last call's prompt size (see the
@@ -448,6 +449,7 @@ export async function runAgentTurnLoop(
             agentId: agent.id,
             runId,
           });
+          runSearches = searchActivity;
           tokenMeter = createRunTokenMeter({
             emit: (payload) => {
               wsService.broadcastToChannel(session.threadId, {
@@ -679,10 +681,14 @@ export async function runAgentTurnLoop(
 
             const streamResult = await (async () => {
               while (true) {
+                const startedSearches = searchActivity.started();
                 try {
                   const webSearchMode = await resolveWebSearchMode(runtimeAgent, session.threadId);
                   searchEnabled = webSearchMode !== 'off';
-                  const webSearchBudget = MAX_WEB_SEARCH_ACTIONS - searchActivity.count();
+                  const webSearchBudget = Math.max(
+                    0,
+                    MAX_WEB_SEARCH_ACTIONS - searchActivity.count()
+                  );
                   // A retry re-sends the same prompt, so it IS another provider
                   // call and is counted as one — the in-flight estimate from the
                   // abandoned attempt is dropped rather than double-counted.
@@ -728,8 +734,10 @@ export async function runAgentTurnLoop(
                     },
                   });
                 } catch (streamErr) {
-                  // A lost stream can already have incurred provider search charges.
-                  if (searchEnabled) throw streamErr;
+                  // Retrying a started search could bill the same query twice.
+                  if (searchActivity.started() > startedSearches) {
+                    throw streamErr;
+                  }
                   if (!abortController.signal.aborted && isContextOverflowError(streamErr)) {
                     const alreadyUsed = overflowRecoveryUsed;
                     overflowRecoveryUsed = true;
@@ -1306,7 +1314,11 @@ export async function runAgentTurnLoop(
           // a provider error fails the turn loudly instead of
           // abandoning the warm cache for a different provider.
           const userPinnedModel = modelCandidate.source === 'thread_override';
-          const hasNextModel = !searchEnabled && attemptIndex < modelCandidates.length - 1;
+          // Fallback restarts the entire turn, including searches from previous iterations.
+          const maySwitchModel =
+            !searchEnabled || isTransientProviderError(err) || isProviderStreamStallError(err);
+          const hasNextModel =
+            maySwitchModel && !runSearches?.started() && attemptIndex < modelCandidates.length - 1;
           const fallbackDisabled = agent.disableModelFallback;
           const compactReason = errMsg.replace(/\s+/g, ' ').trim();
           const decision = decideFallback({ hasNextModel, userPinnedModel, fallbackDisabled });
@@ -1413,6 +1425,8 @@ export async function runAgentTurnLoop(
           // falling back to the next model. A fallback starts a new run id and
           // therefore a new meter, so this one must stop emitting.
           tokenMeter?.finalize();
+          runSearches?.failOpen();
+          await runSearches?.flush();
         }
       }
 

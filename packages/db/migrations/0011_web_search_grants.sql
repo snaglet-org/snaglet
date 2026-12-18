@@ -3,6 +3,10 @@ ALTER TABLE public.agents
   ADD COLUMN web_search_cached_since timestamptz,
   ADD COLUMN web_search_live_since timestamptz;
 
+UPDATE public.agents
+   SET web_search_cached_since = created_at, web_search_live_since = created_at
+ WHERE web_search_mode = 'live';
+
 CREATE FUNCTION public.track_web_search_grants() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF NEW.web_search_mode = 'off' THEN

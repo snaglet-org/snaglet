@@ -11,7 +11,7 @@ import { logger } from '@server/config/logger';
 import { Models } from '@snaglet/db/tables/models';
 import {
   ResponsesWebSearch,
-  responsesWebSearchTool,
+  supportsResponsesWebSearch,
   WEB_SEARCH_INSTRUCTIONS,
 } from './responsesWebSearch';
 import { readSSEJsonEvents } from './sse';
@@ -666,8 +666,6 @@ export async function collectResponsesSSE(
   const parsedToolCalls: ToolCall[] = [];
   for (const toolCall of toolCalls.values()) {
     if (cutOff) continue;
-    if (sawWebSearch && toolCall.name === 'web_search')
-      throw new Error('Hosted web search cannot run as a local function.');
     if (!toolCall.name) continue;
     parsedToolCalls.push({
       id: toolCall.id || `responses-call-${parsedToolCalls.length + 1}`,
@@ -775,15 +773,18 @@ export async function callResponsesEndpoint({
   const resolvedModel = modelId ?? agent.modelId ?? '';
   const model = await Models.findByProviderAndModelId(agent.provider, resolvedModel);
   const remaining = options?.webSearchBudget ?? MAX_WEB_SEARCH_ACTIONS;
-  const budget = Number.isSafeInteger(remaining) ? Math.min(remaining, MAX_WEB_SEARCH_ACTIONS) : 0;
-  const searchTool = responsesWebSearchTool(
-    budget > 0 && model?.supportsTools !== false && agent.provider === providerLabel
-      ? options?.webSearchMode
-      : 'off',
-    resolvedModel,
-    providerLabel,
-    url
-  );
+  const budget = Number.isSafeInteger(remaining)
+    ? Math.max(0, Math.min(remaining, MAX_WEB_SEARCH_ACTIONS))
+    : 0;
+  const supportsSearch =
+    agent.provider === providerLabel &&
+    model?.supportsTools !== false &&
+    supportsResponsesWebSearch(resolvedModel, providerLabel, url);
+  const mode = options?.webSearchMode;
+  const searchTool =
+    supportsSearch && (mode === 'live' || mode === 'cached')
+      ? { type: 'web_search', external_web_access: mode === 'live' }
+      : undefined;
   const tools = options?.tools ?? [];
   if (searchTool) sanitizer.sanitize('web_search');
   for (const tool of tools) sanitizer.sanitize(tool.id);
@@ -797,27 +798,29 @@ export async function callResponsesEndpoint({
     toResponsesInputItems(m, sanitizer, preserveReasoning ? source : undefined)
   );
   // Revocation prevents new searches, but earlier results remain untrusted.
+  const replayingSearch = history.some((item) => 'type' in item && item.type === 'web_search_call');
   const hasWebContent =
     Boolean(searchTool) ||
-    messages.some((message) => message.role === 'assistant' && message.citedUrls?.length) ||
-    history.some((item) => 'type' in item && item.type === 'web_search_call');
-  const toolList = hasWebContent ? tools.filter((tool) => tool.id !== 'web_search') : tools;
+    replayingSearch ||
+    messages.some((message) => message.role === 'assistant' && message.citedUrls?.length);
+  const toolList = searchTool ? tools.filter((tool) => tool.id !== 'web_search') : tools;
   const baseInstructions = instructions ?? agent.systemPrompt ?? DEFAULT_RESPONSES_INSTRUCTIONS;
-  const resolvedInstructions = hasWebContent
-    ? baseInstructions + '\n\n' + WEB_SEARCH_INSTRUCTIONS
-    : baseInstructions;
+  // The developer prefix stays stable when search is revoked or its history is compacted.
+  const resolvedInstructions =
+    supportsSearch || hasWebContent
+      ? baseInstructions + '\n\n' + WEB_SEARCH_INSTRUCTIONS
+      : baseInstructions;
   const systemFirst = systemPromptPlacement === 'first-message';
   const systemItem: ResponsesInputItem = {
     role: 'developer',
     content: [{ type: 'input_text', text: resolvedInstructions }],
   };
-  const inputItems = systemFirst ? [systemItem, ...history] : history;
+  let inputItems = systemFirst ? [systemItem, ...history] : history;
 
   const body: Record<string, unknown> = {
     model: resolvedModel,
     store: false,
     stream: true,
-    input: inputItems,
     ...(systemFirst ? {} : { instructions: resolvedInstructions }),
     text: { verbosity: 'medium' },
   };
@@ -825,8 +828,8 @@ export async function callResponsesEndpoint({
   const include = preserveReasoning ? ['reasoning.encrypted_content'] : [];
   if (searchTool) {
     include.push('web_search_call.action.sources');
-    // ChatGPT sign-in rejects max_tool_calls, so the stream reader also bounds searches.
-    if (providerLabel === 'openai') body.max_tool_calls = budget;
+    // ChatGPT sign-in rejects max_tool_calls.
+    if (providerLabel === 'openai' && budget > 0) body.max_tool_calls = budget;
   }
   if (include.length) body.include = include;
   if (respectMaxOutputTokens && options?.maxOutputTokens)
@@ -835,24 +838,50 @@ export async function callResponsesEndpoint({
   if (toolList.length > 0 || searchTool) {
     const functions = toResponsesTools(toolList, sanitizer);
     body.tools = searchTool ? [...functions, searchTool] : functions;
+    if (searchTool && budget === 0) {
+      // Restrict the next call without changing the cached tool definitions.
+      body.tool_choice = functions.length
+        ? {
+            type: 'allowed_tools',
+            mode: 'auto',
+            tools: functions.map(({ name }) => ({ type: 'function', name })),
+          }
+        : 'none';
+    }
   }
   if (model?.supportsReasoning) {
     body.reasoning = { summary: 'auto', ...(preserveReasoning ? { effort: 'medium' } : {}) };
   }
 
-  logProviderPayload(providerLabel, agent, body, headers);
+  const send = async (input: ResponsesInputItem[]) => {
+    const request = { ...body, input };
+    logProviderPayload(providerLabel, agent, request, headers);
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(request),
+      signal: options?.signal,
+      ...(hasWebContent ? { redirect: 'error' } : {}),
+    });
+    return { res, rawBody: res.ok ? '' : await res.text().catch(() => '') };
+  };
 
   const requestStartedAt = Date.now();
-  const res = await fetch(url, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(body),
-    signal: options?.signal,
-    ...(hasWebContent ? { redirect: 'error' } : {}),
-  });
+  let { res, rawBody } = await send(inputItems);
+  if (
+    !searchTool &&
+    replayingSearch &&
+    res.status === 400 &&
+    /\bweb_search_call\b/i.test(rawBody) &&
+    !options?.signal?.aborted
+  ) {
+    // Only a rejected replay can be resent safely with the stored text and local tool pairs.
+    const plain = messages.flatMap((message) => toResponsesInputItems(message, sanitizer));
+    inputItems = systemFirst ? [systemItem, ...plain] : plain;
+    ({ res, rawBody } = await send(inputItems));
+  }
 
   if (!res.ok) {
-    const rawBody = await res.text().catch(() => '');
     const reason = extractResponsesErrorReason(rawBody);
     // The upstream reason is easily lost downstream (errorTransform, UI
     // truncation), and a bare "Bad Request" hides what the backend rejected.
@@ -881,7 +910,7 @@ export async function callResponsesEndpoint({
   if (!res.body) throw new Error(`${providerLabel} returned no response body`);
 
   const search = hasWebContent
-    ? new ResponsesWebSearch(searchTool ? budget : 0, options?.onWebSearch)
+    ? new ResponsesWebSearch(Boolean(searchTool) && budget > 0, options?.onWebSearch)
     : undefined;
   let result: ResponsesSSEResult;
   try {

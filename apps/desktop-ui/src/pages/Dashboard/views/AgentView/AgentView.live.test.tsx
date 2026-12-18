@@ -195,7 +195,7 @@ describe('AgentView live updates: fields the user is not editing', () => {
   });
 
   it('shows the saved provider search mode when another window changes it', async () => {
-    const agent = makeAgent({ provider: 'openai', modelId: 'gpt-6-astra' });
+    const agent = makeAgent({ provider: 'openai', modelId: 'gpt-6-astra', webSearchMode: 'off' });
     await openPane(agent);
     openTab('Capabilities');
     get.mockResolvedValueOnce({ ...agent, webSearchMode: 'live', updatedAt: 'rev-2' });

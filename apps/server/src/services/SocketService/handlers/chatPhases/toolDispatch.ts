@@ -324,10 +324,7 @@ export async function dispatchToolCalls(
       )
     : 0;
 
-  const providerSearch =
-    input.searchEnabled ||
-    input.agent.webSearchMode === 'cached' ||
-    input.agent.webSearchMode === 'live';
+  const providerSearch = input.searchEnabled === true;
   for (const tc of input.result.toolCalls ?? []) {
     throwIfToolDispatchAborted(input.abortSignal);
 

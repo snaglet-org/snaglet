@@ -114,14 +114,14 @@ describe('Provider web search', () => {
     });
   };
 
-  it.each(['codex', 'openai'])('defaults to Off and saves each mode for %s', async (provider) => {
+  it.each(['codex', 'openai'])('defaults to Live and saves each mode for %s', async (provider) => {
     render(
       <AgentView agent={makeAgent({ provider, modelId: 'gpt-6-astra' })} focusTab="capabilities" />
     );
     await advance(0);
-    expect(picker()).toHaveValue('off');
+    expect(picker()).toHaveValue('live');
     expect(screen.getByText(/new thread to expand access/)).toBeInTheDocument();
-    for (const webSearchMode of ['cached', 'live', 'off']) {
+    for (const webSearchMode of ['cached', 'off', 'live']) {
       await choose(webSearchMode);
       expect(update).toHaveBeenLastCalledWith('agent-1', { webSearchMode });
       expect(picker()).toHaveValue(webSearchMode);
@@ -132,7 +132,12 @@ describe('Provider web search', () => {
     ['openai', 'unknown-model'],
     ['other', 'gpt-6-astra'],
   ])('disables unsupported provider and model pairs (%s, %s)', async (provider, modelId) => {
-    render(<AgentView agent={makeAgent({ provider, modelId })} focusTab="capabilities" />);
+    render(
+      <AgentView
+        agent={makeAgent({ provider, modelId, webSearchMode: 'off' })}
+        focusTab="capabilities"
+      />
+    );
     await advance(0);
     expect(picker()).toBeDisabled();
     expect(screen.getByText(/can’t use provider web search/)).toBeInTheDocument();
