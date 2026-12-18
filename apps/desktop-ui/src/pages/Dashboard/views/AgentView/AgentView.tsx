@@ -489,9 +489,7 @@ const WebSearchSetting: FC<{
 }> = ({ agent, live, onSave }) => {
   const { saving, error, run } = useSaving(onSave);
   const mode = agent.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE;
-  const supported =
-    (agent.provider === 'codex' || agent.provider === 'openai') &&
-    supportsWebSearchModel(agent.modelId ?? '');
+  const supported = supportsWebSearchModel(agent.provider, agent.modelId);
 
   const save = (next: string) => {
     if (saving || !isWebSearchMode(next) || mode === next || (!supported && next !== 'off')) return;

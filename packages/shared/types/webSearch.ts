@@ -8,8 +8,11 @@ export function isWebSearchMode(value: unknown): value is WebSearchMode {
   return value === 'off' || value === 'cached' || value === 'live';
 }
 
-export function supportsWebSearchModel(modelId: string): boolean {
-  return modelId === 'gpt-6-astra' || modelId === 'gpt-6.1-sol';
+export function supportsWebSearchModel(provider: string, modelId?: string | null): boolean {
+  return (
+    (provider === 'codex' || provider === 'openai') &&
+    (modelId === 'gpt-6-astra' || modelId === 'gpt-6.1-sol')
+  );
 }
 
 export interface WebSearchAction {

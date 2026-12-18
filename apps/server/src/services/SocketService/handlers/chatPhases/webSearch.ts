@@ -1,10 +1,14 @@
-import { resolveHelperToolPolicy } from '@server/services/subagents/helperInheritance';
+import {
+  resolveHelperToolPolicy,
+  type HelperToolPolicy,
+} from '@server/services/subagents/helperInheritance';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { parseRule } from '@snaglet/shared/utils/toolRules';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
 import {
+  MAX_WEB_SEARCH_ACTIONS,
   supportsWebSearchModel,
   type WebSearchAction,
   type WebSearchData,
@@ -39,24 +43,27 @@ function permitsSearch(access: ToolAccessConfig): boolean {
 
 export async function resolveWebSearchMode(
   agent: SnagletAgent,
-  threadId: string
+  threadId: string,
+  helperPolicy?: HelperToolPolicy | null
 ): Promise<WebSearchMode> {
   if (
     (agent.webSearchMode !== 'live' && agent.webSearchMode !== 'cached') ||
-    (agent.provider !== 'openai' && agent.provider !== 'codex') ||
-    !supportsWebSearchModel(agent.modelId ?? '') ||
+    !supportsWebSearchModel(agent.provider, agent.modelId) ||
     agent.id === GHOST_AGENT_ID
   )
     return 'off';
 
   // A helper searches under its orchestrator's grant in the thread that started it.
-  const helper = agent.parentAgentId ? await resolveHelperToolPolicy(agent.id) : null;
-  if (agent.parentAgentId && (!helper || !permitsSearch(helper.access))) return 'off';
+  let agentId = agent.id;
+  if (agent.parentAgentId) {
+    const helper =
+      helperPolicy === undefined ? await resolveHelperToolPolicy(agent.id) : helperPolicy;
+    if (!helper || !permitsSearch(helper.access)) return 'off';
+    agentId = helper.orchestrator.id;
+    threadId = helper.parentThreadId;
+  }
   // Hosted calls cannot pause for approval, so every applicable policy must allow them.
-  const policy = await ThreadParticipants.webSearchPolicy(
-    helper?.parentThreadId ?? threadId,
-    helper?.orchestrator.id ?? agent.id
-  );
+  const policy = await ThreadParticipants.webSearchPolicy(threadId, agentId);
   if (!policy || policy.mode === 'off' || !policy.policies.every(permitsSearch)) return 'off';
   return policy.mode === 'live' && agent.webSearchMode === 'live' ? 'live' : 'cached';
 }
@@ -67,6 +74,7 @@ export function createSearchActivity(context: {
   agentId: string;
   runId: string;
 }) {
+  let pending: WebSearchAction[] = [];
   const finished = new Set<string>();
   const open = new Map<string, WebSearchAction>();
   const writes: Promise<void>[] = [];
@@ -97,12 +105,21 @@ export function createSearchActivity(context: {
       )
     );
   }
+  // Tool-only replies carry their actions forward until an utterance is saved.
+  function forReply(data?: WebSearchData): WebSearchData | undefined {
+    if (data?.actions.length) pending = pending.concat(data.actions);
+    return pending.length ? { actions: pending, citations: data?.citations ?? [] } : data;
+  }
   function failOpen() {
     for (const action of open.values()) onWebSearch({ ...action, status: 'failed' });
   }
   return {
     onWebSearch,
-    count: () => finished.size,
+    forReply,
+    markPersisted() {
+      pending = [];
+    },
+    remaining: () => Math.max(0, MAX_WEB_SEARCH_ACTIONS - finished.size),
     /** Actions the provider has started, finished or not. */
     started: () => finished.size + open.size,
     failOpen,
