@@ -57,9 +57,9 @@ describe('perceptionBlock — Finding things', () => {
     expect(text).not.toContain('before substantial new work');
   });
 
-  test('leaves the web route to the web_search tool description', async () => {
+  test('leaves the web route to the web_fetch tool description', async () => {
     const text = (await textFor(['search'])) ?? '';
-    expect(text).not.toContain('`web_search`');
+    expect(text).not.toContain('`web_fetch`');
   });
 
   test('does not carry the per-kind retrieval routes (they live in snaglet-search)', async () => {

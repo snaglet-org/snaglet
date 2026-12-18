@@ -96,7 +96,7 @@ describe('selectAdvertisedAgentTools', () => {
       expect(CORE_TOOL_IDS.has(id)).toBe(true);
     }
     for (const id of [
-      'web_search',
+      'web_fetch',
       'hook',
       'automation',
       'agent',

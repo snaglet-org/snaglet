@@ -72,7 +72,7 @@ describe('ON_DEMAND_BUILTIN_TOOL_ORDER', () => {
       'node',
       'container',
       'agent',
-      'web_search',
+      'web_fetch',
       'hook',
       'custom_tool',
       'mcp',
@@ -123,7 +123,7 @@ describe('orderAdvertisedTools', () => {
   });
 
   it('only reorders: same members, nothing added or dropped', () => {
-    const input = ['web_search', 'git', 'table_read', 'action'].map(entry);
+    const input = ['web_fetch', 'git', 'table_read', 'action'].map(entry);
     const out = orderAdvertisedTools(input);
     expect(new Set(out)).toEqual(new Set(input));
     expect(out).toHaveLength(input.length);
