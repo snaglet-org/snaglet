@@ -109,8 +109,7 @@ export const TOOLS = {
     parametersSchema: obj(['op', 'pane_key', 'target'], ['op']),
   }),
 
-  // standard (discoverable only; not inlined)
-  web_fetch: makeTool({ id: 'web_fetch', name: 'Web Search', categoryPath: 'web' }),
+  web_fetch: makeTool({ id: 'web_fetch', name: 'Fetch URL', categoryPath: 'web' }),
   memory_recall: makeTool({ id: 'memory_recall', name: 'Memory Recall', categoryPath: 'memories' }),
   memory_store: makeTool({ id: 'memory_store', name: 'Memory Store', categoryPath: 'memories' }),
   memory_forget: makeTool({ id: 'memory_forget', name: 'Memory Forget', categoryPath: 'memories' }),

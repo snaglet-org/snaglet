@@ -63,7 +63,7 @@ describe('CORE_TOOL_ORDER', () => {
 });
 
 describe('ON_DEMAND_BUILTIN_TOOL_ORDER', () => {
-  it('lists the fifteen on-demand built-ins in the block order', () => {
+  it('lists the on-demand built-ins in the block order', () => {
     expect([...ON_DEMAND_BUILTIN_TOOL_ORDER]).toEqual([
       'thread',
       'subagent',
@@ -72,7 +72,6 @@ describe('ON_DEMAND_BUILTIN_TOOL_ORDER', () => {
       'node',
       'container',
       'agent',
-      'web_fetch',
       'hook',
       'custom_tool',
       'mcp',
@@ -123,7 +122,7 @@ describe('orderAdvertisedTools', () => {
   });
 
   it('only reorders: same members, nothing added or dropped', () => {
-    const input = ['web_fetch', 'git', 'table_read', 'action'].map(entry);
+    const input = ['hook', 'git', 'table_read', 'action'].map(entry);
     const out = orderAdvertisedTools(input);
     expect(new Set(out)).toEqual(new Set(input));
     expect(out).toHaveLength(input.length);

@@ -81,7 +81,7 @@ describe('ActivityDisclosure — tool ops', () => {
 
   it('leaves a call without an op as the bare id', async () => {
     await renderRun(
-      toolStep('s1', 'web_fetch', { query: 'test' }),
+      toolStep('s1', 'web_fetch', { url: 'https://example.com' }),
       toolStep('s2', 'doc', { op: '  ' }),
       toolStep('s3', 'memory', { op: 3 })
     );

@@ -22,7 +22,7 @@ describe('resolveEffectiveToolName', () => {
   });
 
   test('unwraps the real tool id from the action gateway input', () => {
-    expect(resolveEffectiveToolName({ name: 'action', input: { tool: 'Web Search' } })).toBe(
+    expect(resolveEffectiveToolName({ name: 'action', input: { tool: 'Web Fetch' } })).toBe(
       'web_fetch'
     );
     expect(

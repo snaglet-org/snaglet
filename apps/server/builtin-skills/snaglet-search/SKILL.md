@@ -7,18 +7,18 @@ description: Load when a search came back empty or you are unsure which search f
 
 ## Which call fits
 
-| You are looking for                      | Call                                                                                                                         |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| A thing you have an id, link or path for | `search({id})` or `{ids: [...]}` (up to 20); `detail: "full"` for a doc body; `resolve_path` for a path                      |
-| A concept, decision, doc or idea         | `search({kind: "workspace", query})`                                                                                         |
-| An exact title, id, name or error string | add `mode: "keyword"`                                                                                                        |
-| "Where did we discuss X?"                | `search({kind: "conversations", query})`                                                                                     |
-| One old message                          | `search({kinds: ["message"], query})`                                                                                        |
-| Something you learned earlier            | `search({kinds: ["memory"], query})` or `memory` op `search`                                                                 |
-| Table rows, such as tracked tasks        | `search({kinds: ["entry"], query})`                                                                                          |
-| Where code lives, or an exact symbol     | `kind: "files"` (meaning) or `kind: "code"` (exact)                                                                          |
-| A project, container or thread by name   | `search({kinds: ["container"]` or `["thread"], query})`                                                                      |
-| Facts from outside Snaglet               | not `search`: use a connected search MCP tool, then `web_fetch` (if no search MCP is connected, tell the user one is needed) |
+| You are looking for                      | Call                                                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A thing you have an id, link or path for | `search({id})` or `{ids: [...]}` (up to 20); `detail: "full"` for a doc body; `resolve_path` for a path |
+| A concept, decision, doc or idea         | `search({kind: "workspace", query})`                                                                    |
+| An exact title, id, name or error string | add `mode: "keyword"`                                                                                   |
+| "Where did we discuss X?"                | `search({kind: "conversations", query})`                                                                |
+| One old message                          | `search({kinds: ["message"], query})`                                                                   |
+| Something you learned earlier            | `search({kinds: ["memory"], query})` or `memory` op `search`                                            |
+| Table rows, such as tracked tasks        | `search({kinds: ["entry"], query})`                                                                     |
+| Where code lives, or an exact symbol     | `kind: "files"` (meaning) or `kind: "code"` (exact)                                                     |
+| A project, container or thread by name   | `search({kinds: ["container"]` or `["thread"], query})`                                                 |
+| Facts from outside Snaglet               | Use a search MCP tool, then `web_fetch`. If none is connected, tell the user one is needed.             |
 
 ## Details by kind
 

@@ -57,7 +57,7 @@ describe('perceptionBlock — Finding things', () => {
     expect(text).not.toContain('before substantial new work');
   });
 
-  test('leaves the web route to the web_fetch tool description', async () => {
+  test('leaves URL fetching guidance to the search skill', async () => {
     const text = (await textFor(['search'])) ?? '';
     expect(text).not.toContain('`web_fetch`');
   });

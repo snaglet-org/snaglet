@@ -32,7 +32,6 @@ const CEILINGS: Record<string, number> = {
   memory: 578, // measured 525 — includes key-tree browsing and dotted-key guidance
   ask: 438, // measured 398
   tool: 442, // measured 402 — opens with when to use it (whenever a tool is not in your list) and the never-say-missing rule
-  web_fetch: 269, // measured 244
   get_current_datetime: 219, // measured 199
   resolve_path: 213, // measured 193
   update_plan: 210, // measured 190
