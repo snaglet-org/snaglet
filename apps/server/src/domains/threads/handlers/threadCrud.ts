@@ -39,6 +39,37 @@ const FOLDER_PLACEMENT_KEYS = ['container_id', 'containerId'] as const;
 const SORT_ORDER_KEYS = ['sort_order', 'sortOrder'] as const;
 
 /**
+ * The body keys a PATCH /api/threads/:id may carry, in both spellings. The
+ * thread tool refuses unknown keys (see threadUpdate.ts); the API refuses the
+ * same ones here, so a typo like `max_wave` is a 400 instead of a quiet no-op.
+ */
+const THREAD_UPDATE_KEYS = new Set([
+  'title',
+  'project_id',
+  'projectId',
+  'sort_order',
+  'sortOrder',
+  'max_waves',
+  'maxWaves',
+  'max_total_output_tokens',
+  'maxTotalOutputTokens',
+  'thread_system_prompt',
+  'threadSystemPrompt',
+  'dispatch_mode',
+  'dispatchMode',
+]);
+
+function rejectUnknownUpdateKeys(body: Record<string, unknown>): void {
+  const unknown = Object.keys(body).filter((key) => !THREAD_UPDATE_KEYS.has(key));
+  if (unknown.length === 0) return;
+  throw new AppError(
+    `unknown field(s): ${unknown.join(', ')}`,
+    ErrorCode.VALIDATION_ERROR,
+    HTTP_STATUS.BAD_REQUEST
+  );
+}
+
+/**
  * Threads are not placed in the folder tree: a thread is scoped by
  * `project_id` (a project container id, or null for a flat thread) and
  * ordered by `sort_order` within that list. A body that still carries a
@@ -189,13 +220,15 @@ export function registerThreadCrudRoutes(router: Router): void {
     asyncHandler(async (req, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
       rejectPlacementFields(body, 'update');
+      rejectUnknownUpdateKeys(body);
       const title = asNonEmptyString(body.title);
       const projectId = readProjectId(body);
       const sortOrder = readSortOrder(body);
 
       // Thread budget / tool-access settings are typed columns. There is no
       // `config_json` passthrough (it would let a client write keys nothing
-      // validates); unknown body keys are ignored.
+      // validates), and a body key outside `THREAD_UPDATE_KEYS` is refused by
+      // `rejectUnknownUpdateKeys` above rather than ignored.
       /**
        * Read a settings field that distinguishes three cases: absent (leave
        * alone), explicit null (clear the override), and a value.
