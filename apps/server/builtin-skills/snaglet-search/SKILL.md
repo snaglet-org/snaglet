@@ -18,7 +18,7 @@ description: Load when a search came back empty or you are unsure which search f
 | Table rows, such as tracked tasks        | `search({kinds: ["entry"], query})`                                                                     |
 | Where code lives, or an exact symbol     | `kind: "files"` (meaning) or `kind: "code"` (exact)                                                     |
 | A project, container or thread by name   | `search({kinds: ["container"]` or `["thread"], query})`                                                 |
-| Facts from outside Snaglet               | not `search`: use `web_search`, then `web_fetch`                                                        |
+| Facts from outside Snaglet               | Use a search MCP tool, then `web_fetch`. If none is connected, tell the user one is needed.             |
 
 ## Details by kind
 

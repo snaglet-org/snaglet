@@ -296,8 +296,6 @@ describe('strict advertisement token footprint', () => {
       ),
       required: ['param_0'],
     };
-    // Every built-in: the 12 core tools sent natively and the 15 on-demand
-    // ones the prompt names instead (builtinToolsBlock).
     const coreRows = [...CORE_TOOL_IDS, ...ON_DEMAND_BUILTIN_TOOL_IDS].map((id) =>
       resolved(tool(id, { parametersSchema: fatSchema }))
     );
