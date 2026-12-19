@@ -2,18 +2,29 @@ import { createHash } from 'node:crypto';
 import { isRecord, safeJsonParse } from '@snaglet/shared/utils';
 import type { ProviderMessage } from './types';
 
+/** Characters of stored search state that a replay sends back as input. */
 export function searchReplayChars(message: ProviderMessage): number {
   if (message.role !== 'assistant' || !Array.isArray(message.responses?.items)) return 0;
+  const { provider, items } = message.responses;
+  return provider === 'anthropic' ? hostedBlockChars(items) : responsesSearchChars(items);
+}
+
+/** Anthropic takes hosted tool blocks back whole, search results included. */
+function hostedBlockChars(items: unknown[]): number {
   let chars = 0;
-  for (const item of message.responses.items) {
+  for (const item of items) {
     if (!isRecord(item)) continue;
-    if (message.responses.provider === 'anthropic') {
-      // Search results are sent back whole and billed as input.
-      if (item.type === 'server_tool_use' || String(item.type).endsWith('_tool_result')) {
-        chars += JSON.stringify(item).length;
-      }
-      continue;
+    if (item.type === 'server_tool_use' || String(item.type).endsWith('_tool_result')) {
+      chars += JSON.stringify(item).length;
     }
+  }
+  return chars;
+}
+
+function responsesSearchChars(items: unknown[]): number {
+  let chars = 0;
+  for (const item of items) {
+    if (!isRecord(item)) continue;
     if (item.type === 'web_search_call') chars += JSON.stringify(item).length;
     if (item.type !== 'message' || !Array.isArray(item.content)) continue;
     for (const part of item.content) {
@@ -56,10 +67,12 @@ export function readProviderReplay(value: unknown): ProviderMessage[] | undefine
   const messages = value.map((message: unknown) => {
     if (!message || typeof message !== 'object') return message;
     const { serializedContent, ...rest } = message as Record<string, unknown>;
-    if (isRecord(rest.responses) && typeof rest.responses.serializedItems === 'string') {
+    if (isRecord(rest.responses)) {
       const { serializedItems, ...state } = rest.responses;
-      const items = safeJsonParse<unknown>(serializedItems as string, null);
-      rest.responses = Array.isArray(items) ? { ...state, items } : undefined;
+      if (typeof serializedItems === 'string') {
+        const items = safeJsonParse<unknown>(serializedItems, null);
+        rest.responses = Array.isArray(items) ? { ...state, items } : undefined;
+      }
     }
     return typeof serializedContent === 'string'
       ? { ...rest, content: safeJsonParse<unknown>(serializedContent, null) }

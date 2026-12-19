@@ -3,11 +3,12 @@ import { safeWebUrl, supportsWebSearchModel } from '@snaglet/shared/utils/webSea
 import { asStringArray, asTrimmedString, isRecord } from '@snaglet/shared/utils';
 import type { ProviderChatOptions, ResponsesOutputItem } from '../../types';
 import {
+  isWebSearchActionId,
   MAX_ACTION_QUERIES,
-  MAX_ACTION_SOURCES,
   MAX_REPLY_CITATIONS,
   WebSearchActionLog,
   webSearchLabel,
+  webSearchSources,
 } from '../../webSearchActions';
 
 export function supportsResponsesWebSearch(
@@ -37,20 +38,13 @@ function details(value: unknown): Partial<WebSearchAction> {
     .filter((q): q is string => Boolean(q));
   const single = webSearchLabel(value.query);
   if (!queries.length && single) queries.push(single);
-  const sources = new Set<string>();
-  if (Array.isArray(value.sources)) {
-    for (const source of value.sources) {
-      const link = isRecord(source) && safeWebUrl(source.url);
-      if (link) sources.add(link);
-      if (sources.size >= MAX_ACTION_SOURCES) break;
-    }
-  }
+  const sources = webSearchSources(value.sources);
   return {
     ...(type === 'open_page' || type === 'find_in_page' || type === 'search' ? { type } : {}),
     ...(url ? { url } : {}),
     ...(pattern ? { pattern } : {}),
     ...(queries.length ? { queries } : {}),
-    ...(sources.size ? { sources: [...sources] } : {}),
+    ...(sources.length ? { sources } : {}),
   };
 }
 
@@ -138,7 +132,7 @@ export class ResponsesWebSearch {
   private capture(item: unknown, phase: 'progress' | 'done' | 'terminal'): void {
     if (!isRecord(item) || item.type !== 'web_search_call') return;
     const id = asTrimmedString(item.id);
-    if (!id || !/^[a-zA-Z0-9_-]{1,256}$/.test(id)) return;
+    if (!id || !isWebSearchActionId(id)) return;
     const previous = this.actions.get(id);
     if (!this.enabled) throw new Error('The provider attempted a disabled web search.');
     // Codex can exceed the budget in one request, so finish reading the answer.

@@ -5,12 +5,11 @@
  * file; everything below is protocol-level and pure.
  */
 
-import { MAX_WEB_SEARCH_ACTIONS } from '@snaglet/shared/constants/webSearch';
 import { elapsedMs, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { Models } from '@snaglet/db/tables/models';
 import { ResponsesWebSearch, supportsResponsesWebSearch } from './responsesWebSearch';
-import { WEB_SEARCH_INSTRUCTIONS } from '../../webSearchActions';
+import { WEB_SEARCH_INSTRUCTIONS, webSearchBudget } from '../../webSearchActions';
 import { readSSEJsonEvents } from './sse';
 import { responseContentHash } from '../../responsesReplay';
 import {
@@ -769,10 +768,7 @@ export async function callResponsesEndpoint({
   const sanitizer = createToolNameSanitizer(NO_DOTS_TOOL_NAME_GRAMMAR);
   const resolvedModel = modelId ?? agent.modelId ?? '';
   const model = await Models.findByProviderAndModelId(agent.provider, resolvedModel);
-  const remaining = options?.webSearchBudget ?? MAX_WEB_SEARCH_ACTIONS;
-  const budget = Number.isSafeInteger(remaining)
-    ? Math.max(0, Math.min(remaining, MAX_WEB_SEARCH_ACTIONS))
-    : 0;
+  const budget = webSearchBudget(options?.webSearchBudget);
   const supportsSearch =
     model?.supportsTools !== false &&
     supportsResponsesWebSearch(resolvedModel, agent.provider, providerLabel, url);

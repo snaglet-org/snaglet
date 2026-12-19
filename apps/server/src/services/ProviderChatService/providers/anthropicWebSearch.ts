@@ -8,7 +8,13 @@ import type {
 import { isRecord } from '@snaglet/shared/utils';
 import { safeWebUrl, webSearchModes } from '@snaglet/shared/utils/webSearch';
 import { responseContentHash } from '../responsesReplay';
-import { MAX_ACTION_SOURCES, MAX_REPLY_CITATIONS, webSearchLabel } from '../webSearchActions';
+import {
+  isWebSearchActionId,
+  MAX_REPLY_CITATIONS,
+  webSearchLabel,
+  webSearchSources,
+} from '../webSearchActions';
+import { isThinkingBlock } from '../types';
 import type {
   AssistantTurnBlock,
   ProviderChatOptions,
@@ -40,15 +46,24 @@ export function anthropicWebSearchTool(
   return { type: 'web_search_20250305', name: SEARCH_TOOL_NAME, max_uses: MAX_WEB_SEARCH_ACTIONS };
 }
 
-const isThinking = (block: { type: string }): boolean =>
-  block.type === 'thinking' || block.type === 'redacted_thinking';
+/** A hosted tool's result block, such as `web_search_tool_result`. A client `tool_result` has no prefix. */
+const isServerResult = (block: { type: string }): boolean => block.type.endsWith('_tool_result');
 
-/** A hosted tool's result block; a client `tool_result` is not one. */
-const isServerResult = (block: { type: string }): boolean =>
-  block.type !== 'tool_result' && block.type.endsWith('_tool_result');
+const isSearchRequest = (block: AnthropicNativeBlock): boolean =>
+  block.type === 'server_tool_use' && block.name === SEARCH_TOOL_NAME;
 
 function blockId(block: AnthropicNativeBlock, key: 'id' | 'tool_use_id'): string {
-  return typeof block[key] === 'string' ? (block[key] as string) : '';
+  const id = block[key];
+  return typeof id === 'string' ? id : '';
+}
+
+/** The native blocks of an assistant message. Its content type names only the neutral ones. */
+function nativeBlocks(
+  message: AnthropicApiMessage | undefined
+): AnthropicNativeBlock[] | undefined {
+  return message?.role === 'assistant' && Array.isArray(message.content)
+    ? (message.content as AnthropicNativeBlock[])
+    : undefined;
 }
 
 /** True when the blocks carry state that only the native form can replay. */
@@ -60,7 +75,7 @@ function replayHash(content: ProviderMessage['content']): string {
   // The run may drop thinking from the stored turn without changing what it said.
   return responseContentHash(
     Array.isArray(content)
-      ? (content.filter((block) => !isThinking(block)) as ProviderMessage['content'])
+      ? (content.filter((block) => !isThinkingBlock(block)) as ProviderMessage['content'])
       : content
   );
 }
@@ -100,9 +115,11 @@ export function withNativeAnthropicTurns(
     ) {
       return message;
     }
-    const keepThinking = Array.isArray(message.content) && message.content.some(isThinking);
-    const items = keepThinking ? state.items : state.items.filter((block) => !isThinking(block));
-    return { role: 'assistant', content: items as unknown as AssistantTurnBlock[] };
+    const keepThinking = Array.isArray(message.content) && message.content.some(isThinkingBlock);
+    const items = keepThinking
+      ? state.items
+      : state.items.filter((block) => !isThinkingBlock(block));
+    return { role: 'assistant', content: items as AssistantTurnBlock[] };
   });
 }
 
@@ -114,12 +131,7 @@ export function withNativeAnthropicTurns(
  * citations that point into them.
  */
 export function dropUnpairedServerBlocks(messages: AnthropicApiMessage[]): AnthropicApiMessage[] {
-  const blocksOf = (index: number): AnthropicNativeBlock[] | undefined => {
-    const message = messages[index];
-    return message?.role === 'assistant' && Array.isArray(message.content)
-      ? (message.content as unknown as AnthropicNativeBlock[])
-      : undefined;
-  };
+  const blocksOf = (index: number) => nativeBlocks(messages[index]);
   const onlyToolResults = (index: number): boolean => {
     const message = messages[index];
     return (
@@ -164,7 +176,7 @@ export function dropUnpairedServerBlocks(messages: AnthropicApiMessage[]): Anthr
         return rest as AnthropicNativeBlock;
       });
     }
-    return { ...message, content: content as unknown as AnthropicApiMessage['content'] };
+    return { ...message, content: content as AssistantTurnBlock[] };
   });
   return out.filter((message) => !Array.isArray(message.content) || message.content.length > 0);
 }
@@ -173,10 +185,8 @@ export function dropUnpairedServerBlocks(messages: AnthropicApiMessage[]): Anthr
 export function pendingServerSearches(messages: AnthropicApiMessage[]): Map<string, string> {
   const pending = new Map<string, string>();
   const turn = messages.filter((message) => message.role === 'assistant').at(-1);
-  if (!turn || !Array.isArray(turn.content)) return pending;
-  const blocks = turn.content as unknown as AnthropicNativeBlock[];
-  for (const block of blocks) {
-    if (block.type === 'server_tool_use' && block.name === SEARCH_TOOL_NAME) {
+  for (const block of nativeBlocks(turn) ?? []) {
+    if (isSearchRequest(block)) {
       pending.set(blockId(block, 'id'), queryOf(block));
     } else if (isServerResult(block)) {
       pending.delete(blockId(block, 'tool_use_id'));
@@ -209,21 +219,19 @@ export class AnthropicWebSearch {
 
   /** A `server_tool_use` block opened. */
   begin(block: AnthropicNativeBlock): void {
-    if (block.type !== 'server_tool_use' || block.name !== SEARCH_TOOL_NAME) return;
-    this.start(blockId(block, 'id'));
+    if (isSearchRequest(block)) this.start(blockId(block, 'id'));
   }
 
   /** The block closed with its full input: show the query. */
   requested(block: AnthropicNativeBlock): void {
-    if (block.type !== 'server_tool_use' || block.name !== SEARCH_TOOL_NAME) return;
-    this.setQuery(blockId(block, 'id'), queryOf(block));
+    if (isSearchRequest(block)) this.setQuery(blockId(block, 'id'), queryOf(block));
   }
 
   /** A `web_search_tool_result` block arrived whole. */
   result(block: AnthropicNativeBlock): void {
     if (block.type !== 'web_search_tool_result') return;
     const id = blockId(block, 'tool_use_id');
-    if (!this.actions.has(id)) this.start(id);
+    this.start(id);
     const action = this.actions.get(id);
     if (!action) return;
     // A failed search is an error object in place of the result list, and is not billed.
@@ -235,17 +243,8 @@ export class AnthropicWebSearch {
       this.settle({ ...action, status: 'failed' });
       throw new Error(`Web search exceeded the remaining limit of ${this.budget} actions.`);
     }
-    const sources = new Set<string>();
-    for (const item of block.content) {
-      const url = isRecord(item) && safeWebUrl(item.url);
-      if (url) sources.add(url);
-      if (sources.size >= MAX_ACTION_SOURCES) break;
-    }
-    this.settle({
-      ...action,
-      status: 'completed',
-      ...(sources.size ? { sources: [...sources] } : {}),
-    });
+    const sources = webSearchSources(block.content);
+    this.settle({ ...action, status: 'completed', ...(sources.length ? { sources } : {}) });
   }
 
   /** A text block closed. `start` and `end` are its UTF-16 span in the reply. */
@@ -288,7 +287,7 @@ export class AnthropicWebSearch {
   }
 
   private start(id: string): void {
-    if (!id || !/^[a-zA-Z0-9_-]{1,256}$/.test(id) || this.actions.has(id)) return;
+    if (!isWebSearchActionId(id) || this.actions.has(id)) return;
     if (this.actions.size >= this.budget) this.overLimit.add(id);
     this.actions.set(id, { id, type: 'search', status: 'in_progress' });
   }

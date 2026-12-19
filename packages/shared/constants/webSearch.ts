@@ -8,6 +8,8 @@ export interface ProviderWebSearch {
   /** The levels the provider can run. A provider without a search index offers only `live`. */
   modes: readonly Exclude<WebSearchMode, 'off'>[];
   supportsModel: (modelId: string) => boolean;
+  /** The provider reports each search before running it, so a failed call that reported none ran none. */
+  announcesSearches?: boolean;
 }
 
 const RESPONSES_SEARCH: ProviderWebSearch = {
@@ -20,6 +22,7 @@ const CLAUDE_VERSION = /^claude-(?:fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{
 
 const ANTHROPIC_SEARCH: ProviderWebSearch = {
   modes: ['live'],
+  announcesSearches: true,
   supportsModel: (modelId) => {
     const match = CLAUDE_VERSION.exec(modelId);
     if (!match) return false;

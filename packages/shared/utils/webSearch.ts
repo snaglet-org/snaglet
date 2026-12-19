@@ -5,15 +5,24 @@ export function isWebSearchMode(value: unknown): value is WebSearchMode {
   return value === 'off' || value === 'cached' || value === 'live';
 }
 
+function providerWebSearch(provider: string): ProviderWebSearch | undefined {
+  return Object.prototype.hasOwnProperty.call(WEB_SEARCH_PROVIDERS, provider)
+    ? WEB_SEARCH_PROVIDERS[provider]
+    : undefined;
+}
+
 /** The search levels this provider and model can run; empty when it has no hosted search. */
 export function webSearchModes(
   provider: string,
   modelId?: string | null
 ): ProviderWebSearch['modes'] {
-  const search = Object.prototype.hasOwnProperty.call(WEB_SEARCH_PROVIDERS, provider)
-    ? WEB_SEARCH_PROVIDERS[provider]
-    : undefined;
+  const search = providerWebSearch(provider);
   return search && modelId && search.supportsModel(modelId) ? search.modes : [];
+}
+
+/** True when a failed call that reported no search is known to have run none. */
+export function announcesWebSearches(provider: string): boolean {
+  return providerWebSearch(provider)?.announcesSearches === true;
 }
 
 export function supportsWebSearchModel(provider: string, modelId?: string | null): boolean {

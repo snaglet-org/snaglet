@@ -17,6 +17,7 @@ import { emitAgentStatus, emitAgentTyping, stripThinkingTags } from '../chatHelp
 import { LogsService } from '@server/services/LogsService';
 import { logger } from '@server/config/logger';
 import { elapsedMs, getErrorMessage } from '@snaglet/shared/utils';
+import { announcesWebSearches } from '@snaglet/shared/utils/webSearch';
 import {
   persistRunErrorMessage,
   classifyRunError,
@@ -1271,11 +1272,9 @@ export async function runAgentTurnLoop(
           // abandoning the warm cache for a different provider.
           const userPinnedModel = modelCandidate.source === 'thread_override';
           // Fallback restarts the entire turn, including searches from previous iterations.
-          // Anthropic announces each search before running it, so a failed call that
-          // announced none ran none.
           const maySwitchModel =
             !searchEnabled ||
-            runtimeAgent.provider === 'anthropic' ||
+            announcesWebSearches(runtimeAgent.provider) ||
             isTransientProviderError(err) ||
             isProviderStreamStallError(err);
           const hasNextModel =

@@ -1,4 +1,5 @@
 import {
+  announcesWebSearches,
   grantedWebSearchMode,
   supportsWebSearchModel,
   webSearchModes,
@@ -17,6 +18,12 @@ describe('provider web search support', () => {
     'claude-fable-5-2',
   ])('offers Live only for Anthropic %s', (modelId) => {
     expect(webSearchModes('anthropic', modelId)).toEqual(['live']);
+  });
+
+  it('knows which providers report a search before running it', () => {
+    expect(announcesWebSearches('anthropic')).toBe(true);
+    expect(announcesWebSearches('codex')).toBe(false);
+    expect(announcesWebSearches('constructor')).toBe(false);
   });
 
   it('never turns a Cached request into Live', () => {

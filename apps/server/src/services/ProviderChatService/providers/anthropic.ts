@@ -12,7 +12,6 @@ import {
 } from '../shared';
 import { logger } from '@server/config/logger';
 import { elapsedMs, getErrorMessage, isRecord, safeJsonParse } from '@snaglet/shared/utils';
-import { MAX_WEB_SEARCH_ACTIONS } from '@snaglet/shared/constants/webSearch';
 import {
   isContextOverflowError,
   ProviderRetryHandledError,
@@ -35,6 +34,7 @@ import type {
   ProviderVerifyResult,
   ToolCall,
 } from '../types';
+import { isThinkingBlock } from '../types';
 import {
   applyMessageCacheBreakpoints,
   applySystemCacheTtl,
@@ -63,7 +63,7 @@ import {
   withNativeAnthropicTurns,
   type AnthropicNativeBlock,
 } from './anthropicWebSearch';
-import { WEB_SEARCH_INSTRUCTIONS } from '../webSearchActions';
+import { WEB_SEARCH_INSTRUCTIONS, webSearchBudget } from '../webSearchActions';
 
 /**
  * The id Anthropic's API knows for a stored model id. An agent saved on a
@@ -246,12 +246,8 @@ export async function chatAnthropic(
     return searchTool ? dropUnpairedServerBlocks(prepared.apiMessages) : prepared.apiMessages;
   };
   const apiMessages = prepare(nativeHistory);
-  const remaining = options?.webSearchBudget ?? MAX_WEB_SEARCH_ACTIONS;
   const search = searchTool
-    ? new AnthropicWebSearch(
-        Number.isSafeInteger(remaining) ? Math.min(remaining, MAX_WEB_SEARCH_ACTIONS) : 0,
-        options?.onWebSearch
-      )
+    ? new AnthropicWebSearch(webSearchBudget(options?.webSearchBudget), options?.onWebSearch)
     : undefined;
   for (const [id, query] of pendingServerSearches(apiMessages)) search?.resume(id, query);
   // Revocation prevents new searches, but earlier results remain untrusted.
@@ -266,6 +262,7 @@ export async function chatAnthropic(
   // applyMessageCacheBreakpoints for the placement rules and why the tail
   // breakpoint alone was not enough.
   const cachedMessages = applyMessageCacheBreakpoints(apiMessages, cacheTtl);
+  const cachedSystem = applySystemCacheTtl(system, cacheTtl);
 
   const body: Record<string, unknown> = {
     // `apiModelId` is the id Anthropic recognizes (a `[1m]` suffix is
@@ -275,9 +272,7 @@ export async function chatAnthropic(
     // model generation's cap.
     max_tokens: options?.maxOutputTokens ?? anthropicMaxOutput(apiModelId),
     stream: true,
-    system: hasWebContent
-      ? withSearchNotice(applySystemCacheTtl(system, cacheTtl))
-      : applySystemCacheTtl(system, cacheTtl),
+    system: hasWebContent ? withSearchNotice(cachedSystem) : cachedSystem,
     messages: cachedMessages,
   };
 
@@ -874,8 +869,7 @@ async function streamAnthropicMessage(
       (!cutOff || b.type !== 'tool_use')
   );
   const replayThinking =
-    (stopReason === 'tool_use' || cutOff) &&
-    replayBlocks.some((b) => b.type === 'thinking' || b.type === 'redacted_thinking');
+    (stopReason === 'tool_use' || cutOff) && replayBlocks.some(isThinkingBlock);
 
   return {
     native: native.filter(

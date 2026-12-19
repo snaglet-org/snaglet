@@ -149,6 +149,10 @@ type ThinkingReplayBlock =
   | { type: 'thinking'; thinking: string; signature: string }
   | { type: 'redacted_thinking'; data: string };
 
+export function isThinkingBlock(block: { type: string }): boolean {
+  return block.type === 'thinking' || block.type === 'redacted_thinking';
+}
+
 /** One block of an assistant turn in the tool loop. */
 export type AssistantTurnBlock =
   | { type: 'text'; text: string }
