@@ -174,7 +174,6 @@ router.get(
           projects: 0,
           threads: 0,
           messages: 0,
-          memories: 0,
           ...counts,
         },
       });
@@ -188,16 +187,16 @@ router.get(
 
     // Recursive descendant counts via the container_id chain, plus the live
     // threads scoped to any project container in it (the root included) —
-    // the archive cascade follows project_id as well. Type-specific children
-    // (messages, memories) join their semantic FK. Subagent helper threads
-    // (and so their messages) are archived along but not counted.
+    // the archive cascade follows project_id as well. A thread's messages
+    // join their semantic FK. Memories are not counted: they outlive their
+    // thread and stay active (#284). Subagent helper threads (and so their
+    // messages) are archived along but not counted.
     const { rows } = await pool.query<{
       sub_containers: number;
       docs: number;
       projects: number;
       threads: number;
       messages: number;
-      memories: number;
     }>(
       `WITH RECURSIVE subtree AS (
          SELECT id, type, container_id FROM nodes WHERE id = $1
@@ -226,11 +225,7 @@ router.get(
          (SELECT COUNT(*)::int FROM messages m
             JOIN nodes n ON n.id = m.id
            WHERE m.thread_id IN (SELECT id FROM threads_in_scope)
-             AND n.archived = false)                                  AS messages,
-         (SELECT COUNT(*)::int FROM memories m
-            JOIN nodes n ON n.id = m.id
-           WHERE m.source_thread_id IN (SELECT id FROM threads_in_scope)
-             AND n.archived = false)                                  AS memories
+             AND n.archived = false)                                  AS messages
        FROM subtree`,
       [id]
     );
@@ -243,7 +238,6 @@ router.get(
         projects: 0,
         threads: 0,
         messages: 0,
-        memories: 0,
       },
     });
   })

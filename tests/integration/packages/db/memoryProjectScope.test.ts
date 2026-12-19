@@ -36,7 +36,9 @@ const M = {
   global: `memory-${PREFIX}-global`,
 };
 // Source thread hard-deleted: memories_source_thread_id_fkey is ON DELETE
-// CASCADE, so the memory goes with it, never an orphan.
+// SET NULL (#284), so the memory stays with no source thread and reads as
+// agent-global, wherever its thread was. Giving it its own project is a
+// separate change.
 const M_DELETED_SOURCE = `memory-${PREFIX}-deleted-source`;
 
 // Shared keyword so every row matches the keyword arm.
@@ -87,6 +89,7 @@ describe('Memories.hybridSearch projectScope (real DB)', () => {
 
   afterAll(async () => {
     const pool = getDb();
+    await pool.query(`DELETE FROM public.nodes WHERE id = $1`, [M_DELETED_SOURCE]);
     await pool.query(`DELETE FROM public.agents WHERE id = $1`, [AGENT_ID]);
     await pool.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [
       [T_PROJECT, T_SUB, T_OTHER, T_FLAT, T_DELETED],
@@ -98,26 +101,28 @@ describe('Memories.hybridSearch projectScope (real DB)', () => {
   });
 
   it('without a scope returns every memory (explicit recall unchanged)', async () => {
-    expect(await ids()).toEqual(Object.values(M).sort());
+    expect(await ids()).toEqual([...Object.values(M), M_DELETED_SOURCE].sort());
   });
 
-  it('deleting a source thread cascades its memories (no orphan-global case)', async () => {
-    const { rows } = await getDb().query(`SELECT 1 FROM public.memories WHERE id = $1`, [
-      M_DELETED_SOURCE,
-    ]);
-    expect(rows).toHaveLength(0);
+  it('deleting a source thread keeps its memories with no source thread', async () => {
+    const { rows } = await getDb().query(
+      `SELECT source_thread_id FROM public.memories WHERE id = $1`,
+      [M_DELETED_SOURCE]
+    );
+    expect(rows).toEqual([{ source_thread_id: null }]);
   });
 
   it('single project: own + global (no source / flat source); never another project', async () => {
+    // The deleted thread's memory has no project any more, so it is global.
     expect(await ids({ allowedProjectIds: [PROJECT] })).toEqual(
-      [M.project, M.flat, M.global].sort()
+      [M.project, M.flat, M.global, M_DELETED_SOURCE].sort()
     );
   });
 
   it('nested project family: parent + subproject both allowed', async () => {
     const family = [PROJECT, SUBPROJECT];
     expect(await ids({ allowedProjectIds: family })).toEqual(
-      [M.project, M.sub, M.flat, M.global].sort()
+      [M.project, M.sub, M.flat, M.global, M_DELETED_SOURCE].sort()
     );
     // From the subproject's side the family is the same set; the other
     // project still never leaks in.
@@ -129,7 +134,9 @@ describe('Memories.hybridSearch projectScope (real DB)', () => {
   });
 
   it('empty allowed set = agent-global memories only', async () => {
-    expect(await ids({ allowedProjectIds: [] })).toEqual([M.flat, M.global].sort());
+    expect(await ids({ allowedProjectIds: [] })).toEqual(
+      [M.flat, M.global, M_DELETED_SOURCE].sort()
+    );
   });
 
   it('vector-only and hybrid arms execute with the scope parameter', async () => {

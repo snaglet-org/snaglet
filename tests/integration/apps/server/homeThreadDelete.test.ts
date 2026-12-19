@@ -116,6 +116,11 @@ interface HomeThread {
   notificationIds: string[];
   /** The live and the retired helper agent: kept, archived, after the delete. */
   helperAgentIds: string[];
+  /**
+   * A fact about the user formed in the thread. It outlives the thread (#284),
+   * and the agent delete removes only the agent's own memories, so it stays.
+   */
+  userMemoryId: string;
   imageId: string;
   imageFile: string;
 }
@@ -256,7 +261,7 @@ async function buildHomeThread(tag: string): Promise<HomeThread> {
      VALUES ($1, $2, $3, 'summarizes')`,
     [id('link'), agentMemory, threadId]
   );
-  ids.push(agentMemory, userMemory);
+  ids.push(agentMemory);
 
   // A doc elsewhere that links to the thread and to one of its messages.
   await Docs.create({
@@ -490,6 +495,7 @@ async function buildHomeThread(tag: string): Promise<HomeThread> {
     sentMessageId: sent.messageId,
     notificationIds,
     helperAgentIds: [helperAgent, retiredAgent],
+    userMemoryId: userMemory,
     imageId,
     imageFile,
   };
@@ -636,7 +642,24 @@ describe('deleting the agent of a home thread', () => {
     await request(app).delete(`/api/agents/${AGENT}`).expect(200);
 
     expect(await residue(home.ids)).toEqual(keptInOtherThread(home));
-    expect(await sentinelHits(home.sentinel)).toEqual(SENTINEL_KEPT);
+    expect(await sentinelHits(home.sentinel)).toEqual(
+      [
+        ...SENTINEL_KEPT,
+        'public.memories.content: 1 row(s)',
+        'public.memories.search_text: 1 row(s)',
+      ].sort()
+    );
+    // The user's memory stays, embedded, with no source thread.
+    expect(
+      await sql(
+        `SELECT m.member_id, m.source_thread_id, n.archived,
+                (SELECT count(*)::int FROM public.embeddings e WHERE e.node_id = m.id) AS embeddings
+           FROM public.memories m JOIN public.nodes n ON n.id = m.id WHERE m.id = $1`,
+        [home.userMemoryId]
+      )
+    ).toEqual([
+      { member_id: userMemberId, source_thread_id: null, archived: false, embeddings: 1 },
+    ]);
     expect(pendingAgentMessages.hasUnread(home.threadId, AGENT)).toBe(false);
   });
 

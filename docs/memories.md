@@ -15,6 +15,8 @@ which teammates can't read. Knowledge to share belongs in a doc.
   with facts about you marked **About you**. **Export all memories** saves all of the agent's
   memories as a Markdown file.
 - Deleting a memory (its trash button) can't be undone.
+- A memory outlives its thread. Archiving a thread leaves its memories active, and deleting a thread
+  keeps them, unless you choose to delete them with the thread or clear them with its history.
 
 ### Summaries and compaction
 
@@ -36,7 +38,8 @@ Long threads are folded: older turns become a summary so the model can keep goin
 Paths are relative to `apps/server/src/services/` unless they start with `apps/`.
 
 - Table `memories`: owner is exactly one of `agent_id` or `member_id` (a fact about a person);
-  `status` is `active` or `proposed`; project comes from `source_thread_id`. Vectors live in
+  `status` is `active` or `proposed`; project comes from `source_thread_id`, which is set to `NULL`
+  when the thread is deleted (the memory stays). Vectors live in
   `embeddings`. Summaries and compactions are `thread_summaries` rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
   (`ToolService/tools/memory/memory/`). Reusing a key updates that memory.

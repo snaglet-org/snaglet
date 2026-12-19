@@ -170,7 +170,7 @@ const archivedRow = (id: string, archived: boolean) => ({
     created_at: timestamp,
     updated_at: timestamp,
   },
-  counts: { sub_containers: 0, docs: 0, projects: 0, threads: 0, messages: 0, memories: 0 },
+  counts: { sub_containers: 0, docs: 0, projects: 0, threads: 0, messages: 0 },
 });
 
 function withSocket(state: WsContextValue['connectionState'], children: ReactNode) {
