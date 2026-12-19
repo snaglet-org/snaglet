@@ -17,7 +17,7 @@ which teammates can't read. Knowledge to share belongs in a doc.
 - Deleting a memory (its trash button) can't be undone.
 - A memory outlives its thread. Archiving a thread leaves its memories active, and deleting a thread
   keeps them, unless you choose to delete them with the thread or clear them with its history. A
-  memory from a deleted thread has no project any more, so it can be recalled in every project.
+  memory from a deleted thread has no project anymore, so it can be recalled in every project.
 
 ### Summaries and compaction
 
