@@ -103,9 +103,14 @@ it('limits a helper to the parent thread grant and its own tool permissions', as
   const parentThreadId = 'thread-parent';
   const threadId = 'thread-helper';
   const agentId = 'agent-helper';
-  await Agents.create({ id: parentAgentId, name: 'Parent', webSearchMode: 'cached' });
+  await Agents.create({ id: parentAgentId, name: 'Parent' });
   await join(parentAgentId, parentThreadId);
-  await Agents.create({ id: agentId, name: 'Helper', parentAgentId, role: 'subagent' });
+  const helper = await Agents.create({
+    id: agentId,
+    name: 'Helper',
+    parentAgentId,
+    role: 'subagent',
+  });
   await Threads.create({ id: threadId, title: 'Helper', parentThreadId });
   await ThreadParticipants.addParticipant({ agentId, threadId });
   await Subagents.create({
@@ -118,7 +123,10 @@ it('limits a helper to the parent thread grant and its own tool permissions', as
     providerId: 'codex',
     modelId: 'gpt-6.1-sol',
   });
-  const mode = () => resolveWebSearchMode({ ...runtime(agentId), parentAgentId }, threadId);
+  const agent = { ...runtime(agentId), parentAgentId, webSearchMode: helper.webSearchMode };
+  const mode = () => resolveWebSearchMode(agent, threadId);
+  expect(await mode()).toBe('live');
+  await Agents.update(parentAgentId, { webSearchMode: 'cached' });
   expect(await mode()).toBe('cached');
   await Agents.update(agentId, { toolAccessMode: 'deny_list', toolAccessDenyList: ['web_search'] });
   expect(await mode()).toBe('off');
