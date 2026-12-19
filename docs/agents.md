@@ -31,9 +31,17 @@ Open an agent from the **Agents** view.
 ### Provider web search
 
 Under **Capabilities**, **Provider web search** starts on **Live** for new and existing agents.
-With GPT-6 Astra or GPT-6.1 Sol on Codex or OpenAI, choose **Cached** to search the provider's
-index or **Live** to allow current web pages too. Both modes send queries to the provider.
-API searches can cost extra, and ChatGPT sign-in uses your plan's limits.
+The levels you can choose depend on the agent's provider and model:
+
+| Provider        | Models                   | Levels               | Sign-in                        |
+| --------------- | ------------------------ | -------------------- | ------------------------------ |
+| Codex or OpenAI | GPT-6 Astra, GPT-6.1 Sol | **Cached**, **Live** | API key or ChatGPT sign-in     |
+| Anthropic       | Claude 4.5 and later     | **Live**             | API key or Claude Code sign-in |
+
+**Cached** searches the provider's index. **Live** allows current web pages too. Both send
+queries to the provider. API searches can cost extra, and a ChatGPT or Claude Code sign-in uses
+your plan's limits. A **Cached** setting on an Anthropic model never becomes **Live**: search
+stays off until you choose another level.
 
 A change applies to every thread the agent is in, including its **Home** thread, from the
 agent's next request. Helpers inherit the starting agent's access in the parent thread. If you
@@ -42,7 +50,8 @@ use an allow list, include **Search Web** for the agent and the thread.
 After eight web actions in one agent turn, Snaglet disables further provider searches for
 that turn. Searches, page opens and finds each count as an action. With ChatGPT sign-in,
 Codex can complete more than eight actions in a single request. Snaglet keeps the answer
-and shows all of those actions. The OpenAI API also enforces a limit on the provider side.
+and shows all of those actions. The OpenAI and Anthropic APIs also enforce a limit on the
+provider side.
 
 Deny **Search Web** to block provider search. When native search is unavailable, agents can
 use a connected search MCP server. MCP tools and `web_fetch` have separate permissions.

@@ -54,6 +54,25 @@ it('applies the agent setting to every thread before the next request', async ()
   expect(await modes()).toEqual(['live', 'live']);
 });
 
+it('gives Anthropic live search only, and never in place of a cached setting', async () => {
+  const agent = {
+    id: 'agent-anthropic',
+    modelId: 'claude-sonnet-4-6',
+    provider: 'anthropic',
+    webSearchMode: 'live',
+  } as SnagletAgent;
+  await Agents.create({ id: agent.id, name: 'Claude', webSearchMode: 'live' });
+  await join(agent.id, 'thread-claude');
+  const mode = (overrides?: Partial<SnagletAgent>) =>
+    resolveWebSearchMode({ ...agent, ...overrides }, 'thread-claude');
+
+  expect(await mode()).toBe('live');
+  expect(await mode({ webSearchMode: 'cached' })).toBe('off');
+  expect(await mode({ modelId: 'claude-3-5-sonnet-20241022' })).toBe('off');
+  await Agents.update(agent.id, { webSearchMode: 'cached' });
+  expect(await mode()).toBe('off');
+});
+
 it('rechecks agent and thread policies, membership, model, and required approval', async () => {
   const agent = runtime('agent-access');
   const threadId = 'thread-policy';

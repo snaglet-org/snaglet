@@ -739,6 +739,99 @@ describe('createRunAgentTurn', () => {
     });
   });
 
+  describe('provider web search on Anthropic', () => {
+    const search = { id: 'srvtoolu_1', type: 'search', queries: ['example'] } as const;
+    const open = { ...search, status: 'in_progress' } as const;
+    type Call = (a: unknown, m: unknown, c: unknown, options: ProviderChatOptions) => unknown;
+
+    beforeEach(() => {
+      (agentService.get as jest.Mock).mockResolvedValue(
+        makeAgent({ provider: 'anthropic', modelId: 'claude-sonnet-4-6', webSearchMode: 'live' })
+      );
+      AgentActivityLog.logActivity = jest.fn().mockResolvedValue({});
+      mockBuildModelCandidates.mockResolvedValueOnce([
+        {
+          provider_id: 'anthropic',
+          model_id: 'claude-sonnet-4-6',
+          credential_id: 'cred-1',
+          source: 'agent',
+        },
+      ]);
+      ThreadParticipants.webSearchPolicy = jest.fn().mockResolvedValue({
+        mode: 'live',
+        policies: [{ mode: 'all', allowList: [], denyList: [] }],
+      });
+    });
+
+    it('retries a call that failed before any search started', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete
+        .mockRejectedValueOnce(new Error('fetch failed'))
+        .mockResolvedValueOnce({ reply: 'Done', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(complete.mock.calls[1][3].webSearchMode).toBe('live');
+    });
+
+    it('never retries once a search has started', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete.mockImplementationOnce((async (_a, _m, _c, options) => {
+        options.onWebSearch?.(open);
+        throw new Error('fetch failed');
+      }) as Call);
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(Runs.markFailed).toHaveBeenCalled();
+    });
+
+    it('never retries a call that was resuming a deferred search', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete
+        .mockImplementationOnce((async (_a, _m, _c, options) => {
+          options.onWebSearch?.(open);
+          return {
+            reply: '',
+            stopReason: 'tool_use',
+            toolCalls: [{ id: 'call', name: 'file', input: {} }],
+          };
+        }) as Call)
+        .mockRejectedValueOnce(new Error('fetch failed'));
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(2);
+      expect(Runs.markFailed).toHaveBeenCalled();
+      expect(AgentActivityLog.logActivity).toHaveBeenCalledWith(
+        expect.objectContaining({ toolOutput: expect.objectContaining({ status: 'failed' }) })
+      );
+    });
+
+    it('marks a search deferred behind a local tool call failed when the next call never runs it', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete
+        .mockImplementationOnce((async (_a, _m, _c, options) => {
+          options.onWebSearch?.(open);
+          return {
+            reply: '',
+            stopReason: 'tool_use',
+            toolCalls: [{ id: 'call', name: 'file', input: {} }],
+          };
+        }) as Call)
+        .mockResolvedValueOnce({ reply: 'Done', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      const failed = { ...search, status: 'failed' };
+      expect(AgentActivityLog.logActivity).toHaveBeenCalledTimes(1);
+      expect(AgentActivityLog.logActivity).toHaveBeenCalledWith(
+        expect.objectContaining({ toolOutput: { ...failed, error: true } })
+      );
+      expect(Messages.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: 'Done',
+          webSearch: { actions: [failed], citations: [] },
+        })
+      );
+      expect(complete.mock.calls[1][3].webSearchBudget).toBe(8);
+    });
+  });
+
   describe('interim utterance persistence (tool boundary)', () => {
     it('persists the spoken text of a non-terminal iteration as a normal assistant row', async () => {
       const mockComplete = providerChatService.complete as jest.Mock;

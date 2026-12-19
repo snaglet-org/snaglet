@@ -649,6 +649,8 @@ export async function runAgentTurnLoop(
               });
             let messagesForAgent = await buildPrompt();
 
+            // A search the model requested beside local tool calls runs in the next call.
+            const deferredSearches = searchActivity.openIds();
             const streamResult = await (async () => {
               while (true) {
                 const startedSearches = searchActivity.started();
@@ -701,7 +703,7 @@ export async function runAgentTurnLoop(
                   });
                 } catch (streamErr) {
                   // Retrying a started search could bill the same query twice.
-                  if (searchActivity.started() > startedSearches) {
+                  if (deferredSearches.length > 0 || searchActivity.started() > startedSearches) {
                     throw streamErr;
                   }
                   if (!abortController.signal.aborted && isContextOverflowError(streamErr)) {
@@ -789,6 +791,7 @@ export async function runAgentTurnLoop(
               }
             })();
             const { result, emittedTyping } = streamResult;
+            searchActivity.failOpen(deferredSearches);
             result.webSearch = searchActivity.forReply(result.webSearch);
             const estimateRatio = recordPromptUsage({
               threadId: session.threadId,
@@ -1268,8 +1271,13 @@ export async function runAgentTurnLoop(
           // abandoning the warm cache for a different provider.
           const userPinnedModel = modelCandidate.source === 'thread_override';
           // Fallback restarts the entire turn, including searches from previous iterations.
+          // Anthropic announces each search before running it, so a failed call that
+          // announced none ran none.
           const maySwitchModel =
-            !searchEnabled || isTransientProviderError(err) || isProviderStreamStallError(err);
+            !searchEnabled ||
+            runtimeAgent.provider === 'anthropic' ||
+            isTransientProviderError(err) ||
+            isProviderStreamStallError(err);
           const hasNextModel =
             maySwitchModel &&
             !searchActivity.started() &&

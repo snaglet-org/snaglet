@@ -13,7 +13,7 @@ export function webSearchModes(
   const search = Object.prototype.hasOwnProperty.call(WEB_SEARCH_PROVIDERS, provider)
     ? WEB_SEARCH_PROVIDERS[provider]
     : undefined;
-  return search && modelId && search.models.includes(modelId) ? search.modes : [];
+  return search && modelId && search.supportsModel(modelId) ? search.modes : [];
 }
 
 export function supportsWebSearchModel(provider: string, modelId?: string | null): boolean {

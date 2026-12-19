@@ -7,6 +7,13 @@ export function searchReplayChars(message: ProviderMessage): number {
   let chars = 0;
   for (const item of message.responses.items) {
     if (!isRecord(item)) continue;
+    if (message.responses.provider === 'anthropic') {
+      // Search results are sent back whole and billed as input.
+      if (item.type === 'server_tool_use' || String(item.type).endsWith('_tool_result')) {
+        chars += JSON.stringify(item).length;
+      }
+      continue;
+    }
     if (item.type === 'web_search_call') chars += JSON.stringify(item).length;
     if (item.type !== 'message' || !Array.isArray(item.content)) continue;
     for (const part of item.content) {
@@ -49,6 +56,11 @@ export function readProviderReplay(value: unknown): ProviderMessage[] | undefine
   const messages = value.map((message: unknown) => {
     if (!message || typeof message !== 'object') return message;
     const { serializedContent, ...rest } = message as Record<string, unknown>;
+    if (isRecord(rest.responses) && typeof rest.responses.serializedItems === 'string') {
+      const { serializedItems, ...state } = rest.responses;
+      const items = safeJsonParse<unknown>(serializedItems as string, null);
+      rest.responses = Array.isArray(items) ? { ...state, items } : undefined;
+    }
     return typeof serializedContent === 'string'
       ? { ...rest, content: safeJsonParse<unknown>(serializedContent, null) }
       : rest;

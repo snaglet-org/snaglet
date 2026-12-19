@@ -479,6 +479,12 @@ const SettingGroup: FC<{ title: string; hint?: string; live?: boolean; children:
   </section>
 );
 
+const WEB_SEARCH_LABELS: Record<WebSearchMode, string> = {
+  off: 'Off',
+  cached: 'Cached',
+  live: 'Live',
+};
+
 const WebSearchSetting: FC<{
   agent: SnagletAgent;
   live: boolean;
@@ -495,16 +501,17 @@ const WebSearchSetting: FC<{
     void run(next);
   };
 
+  const applies = 'A change applies to every thread from the agent’s next request.';
+  let hint =
+    'This model can’t use provider web search. Choose a model that supports it on Overview.';
+  if (offers('cached')) {
+    hint = `Cached uses the provider’s search index. Live can open current pages. Both send queries to the provider and may cost extra. ${applies}`;
+  } else if (supported) {
+    hint = `Live sends queries to the provider and may cost extra. ${applies}`;
+  }
+
   return (
-    <SettingGroup
-      title="Provider web search"
-      live={live}
-      hint={
-        supported
-          ? 'Cached uses the provider’s search index. Live can open current pages. Both send queries to the provider and may cost extra. A change applies to every thread from the agent’s next request.'
-          : 'This model can’t use provider web search. Choose a model that supports it on Overview.'
-      }
-    >
+    <SettingGroup title="Provider web search" live={live} hint={hint}>
       <Select
         aria-label="Provider web search"
         value={mode}
@@ -519,6 +526,12 @@ const WebSearchSetting: FC<{
           Live
         </option>
       </Select>
+      {supported && !offers(mode) && (
+        <p className={styles.groupHint}>
+          This model can’t use {WEB_SEARCH_LABELS[mode]}, so search is off until you choose another
+          level.
+        </p>
+      )}
       {error && (
         <p role="alert" className={styles.groupHint}>
           {error}

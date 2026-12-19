@@ -7,16 +7,30 @@ export const DEFAULT_WEB_SEARCH_MODE: WebSearchMode = 'live';
 export interface ProviderWebSearch {
   /** The levels the provider can run. A provider without a search index offers only `live`. */
   modes: readonly Exclude<WebSearchMode, 'off'>[];
-  models: readonly string[];
+  supportsModel: (modelId: string) => boolean;
 }
 
 const RESPONSES_SEARCH: ProviderWebSearch = {
   modes: ['cached', 'live'],
-  models: ['gpt-6-astra', 'gpt-6.1-sol'],
+  supportsModel: (modelId) => modelId === 'gpt-6-astra' || modelId === 'gpt-6.1-sol',
+};
+
+/** Claude 4.5 and later, in any family. A dated or `[1m]` id counts as its model. */
+const CLAUDE_VERSION = /^claude-(?:fable|mythos|opus|sonnet|haiku)-(\d+)(?:-(\d{1,2}))?(?!\d)/;
+
+const ANTHROPIC_SEARCH: ProviderWebSearch = {
+  modes: ['live'],
+  supportsModel: (modelId) => {
+    const match = CLAUDE_VERSION.exec(modelId);
+    if (!match) return false;
+    const major = Number(match[1]);
+    return major > 4 || (major === 4 && Number(match[2] ?? 0) >= 5);
+  },
 };
 
 /** Providers whose own hosted search Snaglet can use. The settings picker and the server both read this. */
 export const WEB_SEARCH_PROVIDERS: Readonly<Record<string, ProviderWebSearch>> = {
+  anthropic: ANTHROPIC_SEARCH,
   codex: RESPONSES_SEARCH,
   openai: RESPONSES_SEARCH,
 };

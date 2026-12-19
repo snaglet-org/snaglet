@@ -187,8 +187,10 @@ export function estimateMessageTokens(
   const strategy = strategyFor(provider, modelId);
   let textTokens = 0;
   let imageTokens = 0;
+  // Anthropic state records the API model id, which has no `[1m]` suffix.
   const searchTokens =
-    message.role === 'assistant' && message.responses?.model === modelId
+    message.role === 'assistant' &&
+    message.responses?.model === (modelId ?? '').replace(/\[1m\]$/i, '')
       ? Math.ceil(searchReplayChars(message) / 3)
       : 0;
   const reasoningTokens =

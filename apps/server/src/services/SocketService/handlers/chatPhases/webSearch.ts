@@ -107,8 +107,15 @@ export function createSearchActivity(context: {
     if (data?.actions.length) pending = pending.concat(data.actions);
     return pending.length ? { actions: pending, citations: data?.citations ?? [] } : data;
   }
-  function failOpen() {
-    for (const action of open.values()) onWebSearch({ ...action, status: 'failed' });
+  /** Nothing will complete these unfinished actions, or any of them when none are named. */
+  function failOpen(ids: Iterable<string> = [...open.keys()]) {
+    for (const id of ids) {
+      const action = open.get(id);
+      if (!action) continue;
+      const failed: WebSearchAction = { ...action, status: 'failed' };
+      onWebSearch(failed);
+      pending.push(failed);
+    }
   }
   return {
     onWebSearch,
@@ -119,6 +126,7 @@ export function createSearchActivity(context: {
     remaining: () => Math.max(0, MAX_WEB_SEARCH_ACTIONS - finished.size),
     /** Actions the provider has started, finished or not. */
     started: () => finished.size + open.size,
+    openIds: () => [...open.keys()],
     failOpen,
     flush: () => Promise.all(writes.splice(0)),
   };

@@ -128,9 +128,42 @@ describe('Provider web search', () => {
     }
   });
 
+  it('offers an Anthropic model Live only', async () => {
+    render(
+      <AgentView
+        agent={makeAgent({ provider: 'anthropic', modelId: 'claude-sonnet-4-6' })}
+        focusTab="capabilities"
+      />
+    );
+    await advance(0);
+    expect(picker()).toHaveValue('live');
+    expect(screen.getByRole('option', { name: 'Cached' })).toBeDisabled();
+    expect(screen.getByText(/^Live sends queries to the provider/)).toBeInTheDocument();
+    await choose('cached');
+    expect(update).not.toHaveBeenCalled();
+    await choose('off');
+    expect(update).toHaveBeenLastCalledWith('agent-1', { webSearchMode: 'off' });
+  });
+
+  it('says a stored Cached level leaves an Anthropic model without search', async () => {
+    render(
+      <AgentView
+        agent={makeAgent({
+          provider: 'anthropic',
+          modelId: 'claude-sonnet-4-6',
+          webSearchMode: 'cached',
+        })}
+        focusTab="capabilities"
+      />
+    );
+    await advance(0);
+    expect(screen.getByText(/can’t use Cached, so search is off/)).toBeInTheDocument();
+  });
+
   it.each([
     ['openai', 'unknown-model'],
     ['other', 'gpt-6-astra'],
+    ['anthropic', 'claude-sonnet-4-20250514'],
   ])('disables unsupported provider and model pairs (%s, %s)', async (provider, modelId) => {
     render(
       <AgentView

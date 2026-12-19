@@ -11,6 +11,24 @@ describe('provider web search support', () => {
   });
 
   it.each([
+    'claude-sonnet-4-6',
+    'claude-opus-4-7[1m]',
+    'claude-haiku-4-5-20251001',
+    'claude-fable-5-2',
+  ])('offers Live only for Anthropic %s', (modelId) => {
+    expect(webSearchModes('anthropic', modelId)).toEqual(['live']);
+  });
+
+  it('never turns a Cached request into Live', () => {
+    expect(grantedWebSearchMode('cached', 'anthropic', 'claude-sonnet-4-6')).toBe('off');
+    expect(grantedWebSearchMode('live', 'anthropic', 'claude-sonnet-4-6')).toBe('live');
+  });
+
+  it.each([
+    ['anthropic', 'claude-opus-4-1-20250805'],
+    ['anthropic', 'claude-sonnet-4-20250514'],
+    ['anthropic', 'claude-3-5-sonnet-20241022'],
+    ['copilot', 'claude-sonnet-4-6'],
     ['codex', 'unknown-model'],
     ['codex', null],
     ['copilot', 'gpt-6-astra'],
