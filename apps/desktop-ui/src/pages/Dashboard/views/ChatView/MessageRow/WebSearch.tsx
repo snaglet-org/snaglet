@@ -1,10 +1,6 @@
 import type { ReactNode } from 'react';
-import {
-  safeWebUrl,
-  type WebCitation,
-  type WebSearchAction,
-  type WebSearchData,
-} from '@snaglet/shared/types/webSearch';
+import type { WebCitation, WebSearchAction, WebSearchData } from '@snaglet/shared/types/webSearch';
+import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
 import { sourceKey } from '@desktop/utils/api/webSearch';
 import type { ActivityStep } from '../hooks/types';
 import styles from './MessageRow.module.scss';

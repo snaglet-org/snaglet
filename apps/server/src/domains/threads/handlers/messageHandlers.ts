@@ -1,4 +1,4 @@
-import { isCheckboxOnlyEdit } from '@snaglet/shared/types/webSearch';
+import { isCheckboxOnlyEdit } from '@snaglet/shared/utils/webSearch';
 import type { Router } from 'express';
 import { participantAgentId } from './participantAgentId';
 import { Messages } from '@snaglet/db/tables/messages';

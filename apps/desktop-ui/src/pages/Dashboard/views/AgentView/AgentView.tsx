@@ -7,12 +7,9 @@ import { LeafToggle } from '@desktop/components/Icons';
 import { Tabs } from '@desktop/components/Tabs';
 import { Button, EmptyState, HelpTooltip, Select } from '@desktop/components';
 import { useSaving } from '@desktop/pages/Dashboard/views/ChatView/ThreadAvatars/useSaving';
-import {
-  isWebSearchMode,
-  DEFAULT_WEB_SEARCH_MODE,
-  supportsWebSearchModel,
-  type WebSearchMode,
-} from '@snaglet/shared/types/webSearch';
+import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/constants/webSearch';
+import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
+import { isWebSearchMode, webSearchModes } from '@snaglet/shared/utils/webSearch';
 import { ToolAccessEditor } from '@desktop/components/ToolAccessEditor';
 import { AgentMcpServers } from './AgentMcpServers';
 import { AgentMemoriesTab } from './AgentMemoriesTab';
@@ -489,10 +486,12 @@ const WebSearchSetting: FC<{
 }> = ({ agent, live, onSave }) => {
   const { saving, error, run } = useSaving(onSave);
   const mode = agent.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE;
-  const supported = supportsWebSearchModel(agent.provider, agent.modelId);
+  const modes = webSearchModes(agent.provider, agent.modelId);
+  const supported = modes.length > 0;
+  const offers = (option: WebSearchMode) => option === 'off' || modes.some((m) => m === option);
 
   const save = (next: string) => {
-    if (saving || !isWebSearchMode(next) || mode === next || (!supported && next !== 'off')) return;
+    if (saving || !isWebSearchMode(next) || mode === next || !offers(next)) return;
     void run(next);
   };
 
@@ -503,7 +502,7 @@ const WebSearchSetting: FC<{
       hint={
         supported
           ? 'Cached uses the provider’s search index. Live can open current pages. Both send queries to the provider and may cost extra. A change applies to every thread from the agent’s next request.'
-          : 'This model can’t use provider web search. Choose a supported Codex or OpenAI model on Overview.'
+          : 'This model can’t use provider web search. Choose a model that supports it on Overview.'
       }
     >
       <Select
@@ -513,10 +512,10 @@ const WebSearchSetting: FC<{
         onChange={(event) => save(event.currentTarget.value)}
       >
         <option value="off">Off</option>
-        <option value="cached" disabled={!supported}>
+        <option value="cached" disabled={!offers('cached')}>
           Cached
         </option>
-        <option value="live" disabled={!supported}>
+        <option value="live" disabled={!offers('live')}>
           Live
         </option>
       </Select>

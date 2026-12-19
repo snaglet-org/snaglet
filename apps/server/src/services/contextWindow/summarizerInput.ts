@@ -17,7 +17,7 @@
  * it, never summarized again. The caller budgets the result against the summarizer's window.
  */
 
-import { safeWebUrl } from '@snaglet/shared/types/webSearch';
+import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
 import type { ProviderMessage } from '@server/services/ProviderChatService';
 import { classifyToolCall } from '@server/services/SocketService/handlers/chatPhases/toolCallTargeting';
 import { resolveEffectiveToolName } from '@server/services/ToolService/toolResultFormat';

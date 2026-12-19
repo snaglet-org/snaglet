@@ -5,7 +5,7 @@
  * receives the hook's state setters + refs through {@link FrameHandlerCtx}
  * and closes over nothing.
  */
-import { isCheckboxOnlyEdit } from '@snaglet/shared/types/webSearch';
+import { isCheckboxOnlyEdit } from '@snaglet/shared/utils/webSearch';
 import { readWebSearchData } from '@desktop/utils/api/webSearch';
 import { normalizeRunError, subagentResultFromBroadcast } from '@desktop/utils/api/threads';
 import type { ThreadMessage } from '@desktop/utils/api';

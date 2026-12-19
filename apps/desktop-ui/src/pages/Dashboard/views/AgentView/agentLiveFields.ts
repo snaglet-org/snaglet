@@ -7,7 +7,7 @@
  * changes only the expanded text is not a change here.
  */
 
-import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/types/webSearch';
+import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/constants/webSearch';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import type { Actor } from '@snaglet/shared/types/workspace-events';
 

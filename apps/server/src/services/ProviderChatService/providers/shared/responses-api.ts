@@ -5,15 +5,12 @@
  * file; everything below is protocol-level and pure.
  */
 
-import { MAX_WEB_SEARCH_ACTIONS } from '@snaglet/shared/types/webSearch';
+import { MAX_WEB_SEARCH_ACTIONS } from '@snaglet/shared/constants/webSearch';
 import { elapsedMs, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { Models } from '@snaglet/db/tables/models';
-import {
-  ResponsesWebSearch,
-  supportsResponsesWebSearch,
-  WEB_SEARCH_INSTRUCTIONS,
-} from './responsesWebSearch';
+import { ResponsesWebSearch, supportsResponsesWebSearch } from './responsesWebSearch';
+import { WEB_SEARCH_INSTRUCTIONS } from '../../webSearchActions';
 import { readSSEJsonEvents } from './sse';
 import { responseContentHash } from '../../responsesReplay';
 import {

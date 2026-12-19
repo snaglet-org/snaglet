@@ -1,11 +1,8 @@
-import {
-  safeWebUrl,
-  type WebCitation,
-  type WebSearchAction,
-  type WebSearchData,
-} from '@snaglet/shared/types/webSearch';
+import type { WebCitation, WebSearchAction, WebSearchData } from '@snaglet/shared/types/webSearch';
+import { isRecord } from '@snaglet/shared/utils';
+import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
 
-// The provider can add attribution parameters only to links in the reply.
+// A provider can tag the links in a reply for attribution, so one page has two spellings.
 export function sourceKey(url: string): string {
   const parsed = new URL(url);
   parsed.searchParams.delete('utm_source', 'openai');
@@ -13,8 +10,8 @@ export function sourceKey(url: string): string {
 }
 
 export function readWebSearchAction(value: unknown): WebSearchAction | undefined {
-  if (!value || typeof value !== 'object') return;
-  const { id, type, status, queries, url, pattern, sources } = value as Partial<WebSearchAction>;
+  if (!isRecord(value)) return;
+  const { id, type, status, queries, url, pattern, sources } = value;
   if (
     typeof id !== 'string' ||
     !id ||
@@ -26,7 +23,9 @@ export function readWebSearchAction(value: unknown): WebSearchAction | undefined
     id,
     type,
     status,
-    queries: Array.isArray(queries) ? queries.filter((q) => typeof q === 'string' && q) : undefined,
+    queries: Array.isArray(queries)
+      ? queries.filter((q): q is string => typeof q === 'string' && q !== '')
+      : undefined,
     url: safeWebUrl(url),
     pattern: typeof pattern === 'string' ? pattern : undefined,
     sources: Array.isArray(sources)
@@ -36,19 +35,21 @@ export function readWebSearchAction(value: unknown): WebSearchAction | undefined
 }
 
 export function readWebSearchData(value: unknown, content: string): WebSearchData | undefined {
-  if (!value || typeof value !== 'object') return;
-  const data = value as Partial<WebSearchData>;
+  if (!isRecord(value)) return;
   const actions = new Map<string, WebSearchAction>();
-  for (const item of Array.isArray(data.actions) ? data.actions : []) {
+  for (const item of Array.isArray(value.actions) ? value.actions : []) {
     const action = readWebSearchAction(item);
     if (action) actions.set(action.id, action);
   }
   const citations = new Map<string, WebCitation>();
-  for (const item of Array.isArray(data.citations) ? data.citations : []) {
-    const url = safeWebUrl(item?.url);
+  for (const item of Array.isArray(value.citations) ? value.citations : []) {
+    if (!isRecord(item)) continue;
+    const url = safeWebUrl(item.url);
     if (!url) continue;
     const { start, end, title } = item;
     if (
+      typeof start !== 'number' ||
+      typeof end !== 'number' ||
       !Number.isInteger(start) ||
       !Number.isInteger(end) ||
       start < 0 ||

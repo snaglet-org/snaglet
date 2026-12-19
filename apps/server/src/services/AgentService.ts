@@ -8,7 +8,7 @@
  * config_json blob. AgentRow carries typed fields directly.
  */
 
-import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/types/webSearch';
+import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/constants/webSearch';
 import { getErrorMessage, AppError, slugifyAgentName } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import type { SnagletAgent } from '@snaglet/shared/types';

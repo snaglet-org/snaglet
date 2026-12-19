@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
-import { WEB_SEARCH_PERMISSION } from '@snaglet/shared/types/webSearch';
+import { WEB_SEARCH_PERMISSION } from '@snaglet/shared/constants/webSearch';
 import { toolsApi } from '@desktop/utils/api';
 import { onMcpConnectionEvent } from '@desktop/utils/mcpConnectionEvents';
 import type { ToolOption } from '@desktop/components/ToolAccessEditor';

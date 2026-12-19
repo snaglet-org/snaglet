@@ -2,7 +2,8 @@ import type { Link, PhrasingContent, Root } from 'mdast';
 import type { Plugin } from 'unified';
 import { sourceKey } from '@desktop/utils/api/webSearch';
 import { visit } from 'unist-util-visit';
-import { safeWebUrl, type WebCitation } from '@snaglet/shared/types/webSearch';
+import type { WebCitation } from '@snaglet/shared/types/webSearch';
+import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
 
 function cite(link: Link, citation: WebCitation): Link {
   link.data = {

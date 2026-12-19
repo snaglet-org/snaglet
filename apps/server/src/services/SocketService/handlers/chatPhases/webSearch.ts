@@ -4,14 +4,13 @@ import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { parseRule } from '@snaglet/shared/utils/toolRules';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
-import {
-  MAX_WEB_SEARCH_ACTIONS,
-  WEB_SEARCH_PERMISSION,
-  supportsWebSearchModel,
-  type WebSearchAction,
-  type WebSearchData,
-  type WebSearchMode,
+import { MAX_WEB_SEARCH_ACTIONS, WEB_SEARCH_PERMISSION } from '@snaglet/shared/constants/webSearch';
+import type {
+  WebSearchAction,
+  WebSearchData,
+  WebSearchMode,
 } from '@snaglet/shared/types/webSearch';
+import { grantedWebSearchMode } from '@snaglet/shared/utils/webSearch';
 import type { SnagletAgent } from '@server/services/AgentService';
 import {
   evaluateHeadlessToolCall,
@@ -42,12 +41,12 @@ export async function resolveWebSearchMode(
   agent: SnagletAgent,
   threadId: string
 ): Promise<WebSearchMode> {
-  if (
-    (agent.webSearchMode !== 'live' && agent.webSearchMode !== 'cached') ||
-    !supportsWebSearchModel(agent.provider, agent.modelId) ||
-    agent.id === GHOST_AGENT_ID
-  )
-    return 'off';
+  const requested = grantedWebSearchMode(
+    agent.webSearchMode ?? 'off',
+    agent.provider,
+    agent.modelId
+  );
+  if (requested === 'off' || agent.id === GHOST_AGENT_ID) return 'off';
 
   // A helper searches under its orchestrator's grant in the thread that started it.
   let agentId = agent.id;
@@ -60,7 +59,10 @@ export async function resolveWebSearchMode(
   // Hosted calls cannot pause for approval, so every applicable policy must allow them.
   const policy = await ThreadParticipants.webSearchPolicy(threadId, agentId);
   if (!policy || policy.mode === 'off' || !policy.policies.every(permitsSearch)) return 'off';
-  return policy.mode === 'live' && agent.webSearchMode === 'live' ? 'live' : 'cached';
+  // The stored level, or a helper's orchestrator's, can be lower than this run's copy.
+  return policy.mode === 'live'
+    ? requested
+    : grantedWebSearchMode('cached', agent.provider, agent.modelId);
 }
 
 export function createSearchActivity(context: {
