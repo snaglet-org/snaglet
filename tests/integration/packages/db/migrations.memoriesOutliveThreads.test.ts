@@ -6,11 +6,11 @@ import { migrationFiles, resolveMigrationsDir } from '@snaglet/db/migration-file
 import { applyPendingMigrations } from '@snaglet/db/migrations';
 import { createEmptyTestDatabase, type EmptyTestDatabase } from '../../../support/pgTestCluster';
 
-const migration = '0010_memories_outlive_threads.sql';
+const migration = '0011_memories_outlive_threads.sql';
 
 /**
- * Upgrade a database built by the migrations before 0010, where archiving a
- * thread archived its memories, and check what 0010 restores and what it
+ * Upgrade a database built by the migrations before 0011, where archiving a
+ * thread archived its memories, and check what 0011 restores and what it
  * leaves alone.
  */
 describe('upgrade a database whose archived threads archived their memories', () => {
