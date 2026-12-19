@@ -53,7 +53,7 @@ export function matchNamedProjects(
 /**
  * Resolve the auto-recall project scope for `threadId`. Returns `null` for a
  * flat thread (unscoped). Throws on DB failure — the caller
- * (buildMemoryRecallSegment) catches and injects nothing, i.e. fails CLOSED
+ * (recallMemoriesForTurn) catches and injects nothing, i.e. fails CLOSED
  * rather than falling back to workspace-wide recall.
  */
 export async function resolveMemoryRecallProjectScope(

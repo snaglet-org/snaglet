@@ -5,7 +5,8 @@ which teammates can't read. Knowledge to share belongs in a doc.
 
 ## Using it
 
-- On every wake, Snaglet hands the agent up to five memories that match the incoming message.
+- On every wake, Snaglet hands the agent up to five memories that match the incoming message. It
+  skips a memory the agent already has in front of it in the conversation.
 - Facts about you that an agent picks up at compaction are saved straight away, in any thread where
   you are the only person who has written. Patty looks for useful
   facts about how you work in any conversation, not just onboarding. If she spots a connection you
@@ -48,6 +49,9 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   message, and adds nothing when no match stands out. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the
   query names.
+  `summary/memoryRecallInContext.ts` leaves out a memory the turn's payload already shows in full:
+  in an earlier turn's recall block, in a `memory` tool call or result, or as a `search` hit. An
+  edited memory, or one whose earlier appearance was folded away, is sent again.
 - The `search` tool returns the same memories: never another agent's, never a proposal
   (`ToolService/handlers/search/workspaceSearch/memoryScope.ts`).
 - Compaction: `compaction/compactionService.ts` is the only thing that writes a summary. It

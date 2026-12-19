@@ -322,6 +322,7 @@ const ATTEMPT_CTX = (overrides: Record<string, unknown> = {}) => {
     compactionCarryForward: '',
     contextWatermark: null,
     currentRunBoundary: HISTORY_UNITS,
+    refreshRecalledMemories: () => undefined,
     visionAccessCandidate: null,
     ...overrides,
   };
@@ -531,6 +532,7 @@ describe('turnLoop — a provider rejects the prompt as too long', () => {
         ],
         historyFold: { units: [], compaction: null },
         currentRunBoundary: 0,
+        refreshRecalledMemories: () => undefined,
       })
     );
     provider(5);

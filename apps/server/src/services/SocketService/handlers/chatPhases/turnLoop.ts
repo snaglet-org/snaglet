@@ -455,6 +455,7 @@ export async function runAgentTurnLoop(
             contextWatermark,
             currentRunBoundary: attemptRunBoundary,
             visionAccessCandidate,
+            refreshRecalledMemories,
           } = await prepareModelAttemptContext({
             ...modelContext,
             deps,
@@ -646,6 +647,7 @@ export async function runAgentTurnLoop(
                 onHistoryFolded: (removed) => {
                   currentRunBoundary -= removed;
                   runCompactor.shiftIndexes(removed);
+                  refreshRecalledMemories();
                 },
               });
             let messagesForAgent = await buildPrompt();
