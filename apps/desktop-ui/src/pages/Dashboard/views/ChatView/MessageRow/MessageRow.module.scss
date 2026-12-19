@@ -158,6 +158,36 @@
   white-space: nowrap;
 }
 
+.webSources {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+.webDetail {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.webDetail a,
+.webSources a {
+  display: block;
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+.rawCitation {
+  margin-inline: 0.3em;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
 // Raw / plain-text body. Wraps long lines and preserves whitespace so
 // the agent's literal output stays readable when markdown rendering is
 // off. Tight line-height so soft wraps and explicit `\n`s don't gap.

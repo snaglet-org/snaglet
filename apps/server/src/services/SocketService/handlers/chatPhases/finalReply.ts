@@ -30,6 +30,7 @@ import { settingsService } from '@server/services/settings';
 import { dispatchSettings } from '@server/services/settings/categories/dispatch';
 import { resolveAllModeTargets, routeMentions } from './mentionRouter';
 import type { RunTokenTotals } from './runTokenMeter';
+import { visibleWebSearch } from './webSearch';
 import { persistUtterance } from './utteranceMessages';
 import { routeReplyMentions } from './routeReplyMentions';
 import { handOverToRemainingAgent, replacementForLeaver } from './handOverToRemainingAgent';
@@ -283,7 +284,9 @@ export async function handleFinalReply(input: HandleFinalReplyInput): Promise<vo
   });
 
   const detectedMessageType = resolveMessageType(outboundReply);
+  const webSearch = visibleWebSearch(input.result.webSearch, input.result.reply, outboundReply);
   await persistFinalReply({
+    webSearch,
     input,
     finalReply: outboundReply,
     detectedMessageType,
@@ -313,6 +316,7 @@ export async function handleFinalReply(input: HandleFinalReplyInput): Promise<vo
       runId,
       // Parting-message pass: the client sees the stripped note, never the token.
       reply: outboundReply,
+      ...(webSearch ? { webSearch } : {}),
       durationMs,
       usage: {
         inputTokens: input.totalInputTokens,
@@ -707,12 +711,14 @@ async function finishRun(
 }
 
 async function persistFinalReply({
+  webSearch,
   input,
   finalReply,
   detectedMessageType,
   referenceIssues,
 }: {
   input: HandleFinalReplyInput;
+  webSearch?: ProviderChatResult['webSearch'];
   finalReply: string;
   detectedMessageType: 'message' | 'question';
   referenceIssues: readonly WorkspaceReferenceIssue[];
@@ -734,6 +740,7 @@ async function persistFinalReply({
     agentId: input.agent.id,
     runId: input.runId,
     content: finalReply,
+    webSearch,
     previewMessage,
     logLabel: 'assistant message',
     messageType: detectedMessageType,

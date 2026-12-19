@@ -26,7 +26,7 @@ import {
 } from '@server/services/SystemPromptComposer/composeTurnContextTail';
 import { buildAutomationWakeNote } from './buildAutomationWakeNote';
 import { buildPriorRunHint } from './buildPriorRunHint';
-import { createMissingToolLookup, type MissingToolLookup } from './missingToolLookup';
+import { createMissingToolLookup } from './missingToolLookup';
 import type { SystemPromptContext } from '@server/services/SystemPromptComposer/types';
 import { agentService } from '@server/services/AgentService';
 import { adoptConnectedModel } from '@server/services/agentDefaultModel';
@@ -57,35 +57,15 @@ export type AgentTurnContextResult =
   | { status: 'agent_not_found'; agentId: string }
   | { status: 'agent_archived'; agent: SnagletAgent }
   | { status: 'no_model'; agent: SnagletAgent }
-  | {
+  | (ModelContext & {
       status: 'ready';
       agent: SnagletAgent;
-      agentTools: ResolvedAgentTool[];
-      /** Runtime-routable tools. In allow-list mode this also contains hidden
-       *  misses so an explicit action-gateway invocation can escalate to ask. */
-      executionTools: ResolvedAgentTool[];
-      /** Base-access catalog: the tools array + system prompt, identical across threads. */
-      advertisedTools: ResolvedAgentTool[];
-      /** Advertised tools this thread's tool access makes unreachable. */
-      threadBlockedTools: ResolvedAgentTool[];
-      /** Effective tool-access config (thread override ?? agent base) — drives call-time permission checks. */
-      toolAccess: ToolAccessConfig;
-      /** Resolves a call to a tool the run's map lacks (missingToolLookup); absent for a tool-less run. */
-      lookupMissingTool?: MissingToolLookup;
       modelCandidates: ModelCandidate[];
-      runtimeAgentTemplate: SnagletAgent;
-      systemBlocks: Awaited<ReturnType<typeof composeSystemPrompt>>;
-      /**
-       * Leading portion of the per-turn ephemeral turn-context tail
-       * (coordinates, project scope, soft-threshold note, plus the once-per-
-       * turn auto-recalled memories block when anything cleared the relevance
-       * floor). The remaining async segment (prior-run hint) is spliced in and
-       * the message assembled in prepareModelAttemptContext. Not part of the
-       * persisted record.
-       */
-      turnContextData: string;
       startedAt: number;
-    };
+      forFallback: (candidate: ModelCandidate) => Promise<ModelContext>;
+    });
+
+type ModelContext = Awaited<ReturnType<typeof assembleModelContext>>;
 
 export interface ModelAttemptContext {
   readonly toolRows: ToolRow[];
@@ -197,11 +177,57 @@ export async function assembleAgentTurnContext({
 
   if (modelCandidates.length === 0) return { status: 'no_model', agent };
 
+  const runParams = await resolveRunParams({ threadId: deps.session.threadId });
+  const wakeNote = await buildAutomationWakeNote(deps.wakeOrigin, agent.id);
+  // Recall once per wake, even if the first model with memory tools is a fallback.
+  let recall: Promise<string | null> | undefined;
+  const turn = {
+    deps,
+    shared,
+    agent,
+    replyAgentId,
+    threadAgentOverride,
+    runParams,
+    wakeNote,
+    recallMemory: () =>
+      (recall ??= buildMemoryRecallSegment({
+        agentId: agent.id,
+        agentName: agent.name,
+        threadId: deps.session.threadId,
+        threadTitle: typeof runParams.thread_title === 'string' ? runParams.thread_title : null,
+        hasMemoryTools: true,
+      })),
+  };
+  const forModel = (candidate: ModelCandidate) => assembleModelContext(turn, candidate);
+  return {
+    status: 'ready',
+    agent,
+    modelCandidates,
+    startedAt,
+    forFallback: forModel,
+    ...(await forModel(modelCandidates[0])),
+  };
+}
+
+async function assembleModelContext(
+  turn: {
+    deps: RunAgentTurnDeps;
+    shared: RunAgentTurnSharedState;
+    agent: SnagletAgent;
+    replyAgentId: string;
+    threadAgentOverride: SystemPromptContext['threadAgentOverride'];
+    runParams: SystemPromptContext['runParams'];
+    wakeNote: string | null;
+    recallMemory: () => Promise<string | null>;
+  },
+  candidate: ModelCandidate
+) {
+  const { deps, shared, agent, replyAgentId, threadAgentOverride } = turn;
   const runtimeAgent: SnagletAgent = {
     ...agent,
-    provider: modelCandidates[0].provider_id,
-    modelId: modelCandidates[0].model_id,
-    credentialId: modelCandidates[0].credential_id,
+    provider: candidate.provider_id,
+    modelId: candidate.model_id,
+    credentialId: candidate.credential_id,
   };
 
   // A subagent helper can do exactly what its orchestrator can do in the
@@ -243,34 +269,20 @@ export async function assembleAgentTurnContext({
     );
     modelSupportsTools = modelRow?.supportsTools !== false;
   }
-  // One advertised catalog per agent across every thread: the tools
-  // array and every tool-gated system block come from the agent's base access,
-  // so the cached prefix is shared between threads. A thread's tool-access
-  // override narrows or widens only what is reachable at call time (the
-  // effective sets below); an advertised tool the thread blocks is denied at
-  // dispatch with a thread-specific error and named once in the uncached tail.
-  // The turn is about to use these tools, so it (alone) warms MCP servers
-  // whose tools aren't cached yet; listings never start one.
-  const baseSets = await resolveAdvertisedAgentToolSets(agent.id, {
-    access: baseToolAccess,
-    threadOverrides: threadToolOverrides,
-    mcpServerOverride,
-    modelSupportsTools,
-    warmMcpServers: true,
-  });
+  // Base access keeps the advertised prompt stable while thread permissions govern dispatch.
+  const resolveTools = (access: ToolAccessConfig) =>
+    resolveAdvertisedAgentToolSets(agent.id, {
+      access,
+      threadOverrides: threadToolOverrides,
+      mcpServerOverride,
+      modelSupportsTools,
+      warmMcpServers: true,
+    });
+  const baseSets = await resolveTools(baseToolAccess);
   const effectiveSets =
-    effectiveToolAccess === baseToolAccess
-      ? baseSets
-      : await resolveAdvertisedAgentToolSets(agent.id, {
-          access: effectiveToolAccess,
-          threadOverrides: threadToolOverrides,
-          mcpServerOverride,
-          modelSupportsTools,
-          warmMcpServers: true,
-        });
+    effectiveToolAccess === baseToolAccess ? baseSets : await resolveTools(effectiveToolAccess);
   const { allowedTools: agentTools, executionTools } = effectiveSets;
-  const { advertisedTools } = baseSets;
-  const { onDemandBuiltinTools } = baseSets;
+  const { advertisedTools, onDemandBuiltinTools } = baseSets;
   // The prompt names the on-demand built-ins too, so one this thread blocks
   // is reported in the tail the same way as a blocked native tool.
   const threadBlockedTools = threadBlockedAdvertisedTools(
@@ -303,7 +315,7 @@ export async function assembleAgentTurnContext({
     agentSoftThresholdNotified: shared.agentSoftThresholdNotified,
     agentDispatchCount: shared.agentDispatchCount,
     runKind: 'realtime_thread',
-    runParams: await resolveRunParams({ threadId: deps.session.threadId }),
+    runParams: turn.runParams,
     // Voice profile tail rides only while a voice session is active.
     voiceModeActive: isThreadVoiceActive(deps.session.threadId),
     // Thread segment of the system prompt (after the agent-level core).
@@ -320,38 +332,22 @@ export async function assembleAgentTurnContext({
   // data (which reads that flag for the indexed-files hint).
   const systemBlocks = await composeSystemPrompt(promptContext);
 
-  // Auto-recalled memories for this wake, built once per turn and folded into
-  // turnContextData so it rides the
-  // ephemeral tail — behind the durable cache breakpoint, never persisted,
-  // never replayed. Gated on the agent actually having memory tools (the same
-  // `memory_` prefix perceptionBlock gates its memory guidance on). Queried
-  // with the turn's inbound context (latest thread message + title).
-  // Best-effort: a recall failure logs inside the builder and injects nothing.
-  const threadTitle = promptContext.runParams?.thread_title;
-  const memoryRecallSegment = await buildMemoryRecallSegment({
-    agentId: agent.id,
-    agentName: agent.name ?? null,
-    threadId: deps.session.threadId,
-    threadTitle: typeof threadTitle === 'string' ? threadTitle : null,
-    hasMemoryTools: agentTools.some(
-      (at) => at.tool.id === 'memory' || at.tool.id.startsWith('memory_')
-    ),
-  });
+  const hasMemoryTools = agentTools.some(
+    (at) => at.tool.id === 'memory' || at.tool.id.startsWith('memory_')
+  );
   const turnContextData = [
     composeTurnContextData(promptContext),
-    await buildAutomationWakeNote(deps.wakeOrigin, agent.id),
+    turn.wakeNote,
     composeThreadBlockedToolsLine(threadBlockedTools.map((at) => at.tool.id)),
     // The search-before-you-say-no rule again, after the whole history, where
     // an agent deep in a conversation still reads it (toolDiscoveryBlock).
     toolDiscoveryReminder(advertisedTools),
-    memoryRecallSegment,
+    hasMemoryTools ? await turn.recallMemory() : null,
   ]
     .filter((s): s is string => typeof s === 'string' && s.length > 0)
     .join('\n\n');
 
   return {
-    status: 'ready',
-    agent,
     agentTools,
     executionTools,
     advertisedTools,
@@ -365,9 +361,9 @@ export async function assembleAgentTurnContext({
           mcpServerOverride,
         })
       : undefined,
-    modelCandidates,
     runtimeAgentTemplate: {
       ...runtimeAgent,
+      webSearchMode: modelSupportsTools ? runtimeAgent.webSearchMode : 'off',
       // Tool confirmation is evaluated against the runtime agent at dispatch.
       // A helper inherits the orchestrator's live trust, not its stale row.
       trustedToolCalls: isHelper
@@ -377,7 +373,6 @@ export async function assembleAgentTurnContext({
     },
     systemBlocks,
     turnContextData,
-    startedAt,
   };
 }
 

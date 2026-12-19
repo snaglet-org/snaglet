@@ -2,6 +2,7 @@
  * Type definitions for threads, messages, participants, and activity logs.
  */
 import type { RunErrorKind, SubagentNotice, SubagentStatus } from '@snaglet/shared/types';
+import type { WebSearchData } from '@snaglet/shared/types/webSearch';
 
 export type { HomeThreadSummary } from '@snaglet/shared/types';
 
@@ -92,6 +93,7 @@ export interface ThreadMessage {
   responseOptions?: Array<{ label: string; value: string }> | null;
   resolved?: boolean;
   thinkingContent?: string | null;
+  webSearch?: WebSearchData;
   toolActivity?: Array<{
     callId: string;
     toolName: string;

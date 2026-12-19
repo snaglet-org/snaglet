@@ -13,7 +13,7 @@ Open an agent from the **Agents** view.
 | ---------------- | ---------------------------------------------------------------------- |
 | **Overview**     | Model, voice and **Summary model**                                     |
 | **Behavior**     | Identity and system prompt                                             |
-| **Capabilities** | Tools, skills and MCP servers                                          |
+| **Capabilities** | Tools, provider web search, skills and MCP servers                     |
 | **Memories**     | What the agent remembers ([Memories](./memories.md))                   |
 | **Home**         | Your home thread with the agent ([Threads](./threads.md#home-threads)) |
 
@@ -27,6 +27,25 @@ Open an agent from the **Agents** view.
   you pick. An archived or deleted agent's page says so.
 - Tool access (**All**, **Allow list**, **Deny list**), approvals, and the flower that follows an
   agent using your Mac's pointer are covered in [Tools](./tools.md).
+
+### Provider web search
+
+Under **Capabilities**, **Provider web search** starts on **Live** for new and existing agents.
+With GPT-6 Astra or GPT-6.1 Sol on Codex or OpenAI, choose **Cached** to search the provider's
+index or **Live** to allow current web pages too. Both modes send queries to the provider.
+API searches can cost extra, and ChatGPT sign-in uses your plan's limits.
+
+A change applies to every thread the agent is in, including its **Home** thread, from the
+agent's next request. Helpers inherit the starting agent's access in the parent thread. If you
+use an allow list, include **Search Web** for the agent and the thread.
+
+After eight web actions in one agent turn, Snaglet disables further provider searches for
+that turn. Searches, page opens and finds each count as an action. With ChatGPT sign-in,
+Codex can complete more than eight actions in a single request. Snaglet keeps the answer
+and shows all of those actions. The OpenAI API also enforces a limit on the provider side.
+
+Deny **Search Web** to block provider search. When native search is unavailable, agents can
+use a connected search MCP server. MCP tools and `web_fetch` have separate permissions.
 
 ### Instructions for all agents
 

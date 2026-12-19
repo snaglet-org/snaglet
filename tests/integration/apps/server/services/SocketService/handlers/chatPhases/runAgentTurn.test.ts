@@ -265,6 +265,15 @@ jest.mock('@server/services/ActiveRunTracker', () => ({
   },
 }));
 
+jest.mock('@server/services/subagents/helperInheritance', () => ({
+  resolveHelperToolPolicy: jest.fn(),
+}));
+
+jest.mock('@server/services/SocketService/handlers/chatPhases/providerRetryPolicy', () => ({
+  transientProviderRetryDelayMs: () => 0,
+  waitForTransientProviderRetry: async () => undefined,
+}));
+
 // Tool execution is out of scope for these turn-lifecycle tests; stub the tool
 // dispatch phase to a no-op so a tool-use iteration advances the loop without
 // touching the DB (cwd resolution, tool registry, etc.).
@@ -278,6 +287,8 @@ import type {
   RunAgentTurnDeps,
   RunAgentTurnSharedState,
 } from '@server/services/SocketService/handlers/chatPhases/types';
+import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
+import type { ProviderChatOptions } from '@server/services/ProviderChatService/types';
 import { providerChatService } from '@server/services/ProviderChatService';
 import { agentService } from '@server/services/AgentService';
 import { wsService } from '@server/services/WebSocketService';
@@ -286,6 +297,7 @@ import { Runs } from '@snaglet/db/tables/runs';
 import { Threads } from '@snaglet/db/tables/threads';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { resolveAgentTools } from '@server/services/AgentToolResolver';
+import { resolveHelperToolPolicy } from '@server/services/subagents/helperInheritance';
 import { parseMentions } from '@server/services/MentionParser';
 import { dispatchToolCalls } from '@server/services/SocketService/handlers/chatPhases/toolDispatch';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
@@ -524,6 +536,206 @@ describe('createRunAgentTurn', () => {
       });
       expect(typeof created!.payload!.id).toBe('string');
       expect(created!.payload!.run_id).toBeDefined();
+    });
+  });
+
+  it.each([true, false])(
+    'checks native search support on each model attempt (supported first: %s)',
+    async (supportedFirst) => {
+      const supported = { provider_id: 'codex', model_id: 'gpt-6.1-sol' };
+      const unsupported = { provider_id: 'openai', model_id: 'gpt-4o' };
+      mockBuildModelCandidates.mockResolvedValueOnce([
+        { ...(supportedFirst ? supported : unsupported), credential_id: 'cred-1', source: 'agent' },
+        {
+          ...(supportedFirst ? unsupported : supported),
+          credential_id: 'cred-2',
+          source: 'fallback',
+        },
+      ]);
+      (agentService.get as jest.Mock).mockResolvedValue(makeAgent({ webSearchMode: 'live' }));
+      ThreadParticipants.webSearchPolicy = jest.fn().mockResolvedValue({
+        mode: 'live',
+        policies: [{ mode: 'all', allowList: [], denyList: [] }],
+      });
+      const complete = providerChatService.complete as jest.Mock;
+      const unavailable = new Error('request failed (503)');
+      complete
+        .mockRejectedValueOnce(unavailable)
+        .mockRejectedValueOnce(unavailable)
+        .mockResolvedValueOnce({ reply: 'Recovered', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete.mock.calls.map((call) => call[3].webSearchMode)).toEqual(
+        supportedFirst ? ['live', 'live', undefined] : [undefined, undefined, 'live']
+      );
+      expect(Runs.markCompleted).toHaveBeenCalled();
+    }
+  );
+
+  describe('provider web search', () => {
+    beforeEach(() => {
+      (agentService.get as jest.Mock).mockResolvedValue(makeAgent({ webSearchMode: 'live' }));
+      mockBuildModelCandidates.mockResolvedValueOnce([
+        { provider_id: 'codex', model_id: 'gpt-6.1-sol', credential_id: 'cred-1', source: 'agent' },
+        {
+          provider_id: 'openai',
+          model_id: 'gpt-6-astra',
+          credential_id: 'cred-2',
+          source: 'fallback',
+        },
+      ]);
+      ThreadParticipants.webSearchPolicy = jest.fn().mockResolvedValue({
+        mode: 'cached',
+        policies: [{ mode: 'all', allowList: [], denyList: [] }],
+      });
+      AgentActivityLog.logActivity = jest.fn().mockResolvedValue({});
+    });
+
+    it('revokes helper search when the parent grant disappears before sending', async () => {
+      (agentService.get as jest.Mock).mockResolvedValue(
+        makeAgent({ parentAgentId: 'parent', webSearchMode: 'live' })
+      );
+      (resolveHelperToolPolicy as jest.Mock)
+        .mockResolvedValueOnce({
+          orchestrator: { id: 'parent' },
+          parentThreadId: 'parent-thread',
+          access: { mode: 'all', allowList: [], denyList: [] },
+        })
+        .mockResolvedValueOnce(null);
+      mockSimpleReply('Done');
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(resolveHelperToolPolicy).toHaveBeenCalledTimes(2);
+      expect(ThreadParticipants.webSearchPolicy).not.toHaveBeenCalled();
+      expect(
+        jest.mocked(providerChatService.complete).mock.calls[0][3]?.webSearchMode
+      ).toBeUndefined();
+      expect(Runs.markCompleted).toHaveBeenCalled();
+    });
+
+    it.each([1, 8, 10])(
+      'can finish after a local tool step with %i hosted actions already spent',
+      async (count) => {
+        const action = {
+          id: 'ws_1',
+          type: 'search',
+          status: 'completed',
+          queries: ['example'],
+        } as const;
+        const actions = Array.from({ length: count }, (_, i) => ({
+          ...action,
+          id: 'ws_' + i,
+          queries: ['example'],
+        }));
+        const citation = { url: 'https://example.org/', title: 'Example', start: 1, end: 8 };
+        const complete = providerChatService.complete as jest.Mock;
+        complete
+          .mockImplementationOnce(
+            async (_a: unknown, _m: unknown, _c: unknown, options: ProviderChatOptions) => {
+              for (const item of actions) options.onWebSearch?.(item);
+              return {
+                reply: '',
+                stopReason: 'tool_use',
+                toolCalls: [{ id: 'call', name: 'file', input: {} }],
+                webSearch: { actions, citations: [] },
+              };
+            }
+          )
+          .mockResolvedValueOnce({
+            reply: ' Example ',
+            stopReason: 'end_turn',
+            webSearch: { actions: [], citations: [citation] },
+          });
+        await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+        expect(complete.mock.calls.map((c) => [c[3].webSearchMode, c[3].webSearchBudget])).toEqual([
+          ['cached', 8],
+          ['cached', Math.max(0, 8 - count)],
+        ]);
+        expect(dispatchToolCalls).toHaveBeenCalledTimes(1);
+        expect(AgentActivityLog.logActivity).toHaveBeenCalledTimes(count);
+        const webSearch = { actions, citations: [{ ...citation, start: 0, end: 7 }] };
+        expect(Messages.create).toHaveBeenCalledWith(
+          expect.objectContaining({ content: 'Example', webSearch })
+        );
+        for (const type of ['socket:chat:message_created', 'socket:done']) {
+          expect(wsService.broadcastToChannel).toHaveBeenCalledWith(
+            'thread-1',
+            expect.objectContaining({ type, payload: expect.objectContaining({ webSearch }) })
+          );
+        }
+      }
+    );
+
+    it('keeps the search budget after saving the interim reply that used it', async () => {
+      const action = { id: 'ws_1', type: 'search', status: 'completed' } as const;
+      const complete = providerChatService.complete as jest.Mock;
+      complete
+        .mockImplementationOnce(
+          async (_a: unknown, _m: unknown, _c: unknown, options: ProviderChatOptions) => {
+            options.onWebSearch?.(action);
+            return {
+              reply: 'I found a source.',
+              stopReason: 'tool_use',
+              toolCalls: [{ id: 'call', name: 'file', input: {} }],
+              webSearch: { actions: [action], citations: [] },
+            };
+          }
+        )
+        .mockResolvedValueOnce({ reply: 'Done', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete.mock.calls[1][3].webSearchBudget).toBe(7);
+      const rows = (Messages.create as jest.Mock).mock.calls.map(([row]) => [
+        row.content,
+        row.webSearch,
+      ]);
+      expect(rows).toEqual([
+        ['I found a source.', { actions: [action], citations: [] }],
+        ['Done', undefined],
+      ]);
+    });
+
+    it.each([429, 503])('retries HTTP %i before any hosted action starts', async (status) => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete
+        .mockRejectedValueOnce(new Error('codex request failed (' + status + ')'))
+        .mockResolvedValueOnce({ reply: 'Recovered', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete.mock.calls.map((c) => c[0].provider)).toEqual(['codex', 'codex']);
+      expect(complete.mock.calls[1][3].webSearchBudget).toBe(8);
+      expect(Runs.markCompleted).toHaveBeenCalled();
+    });
+
+    it('uses the configured fallback after the pre-search retry fails', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      const unavailable = new Error('codex request failed (503)');
+      complete
+        .mockRejectedValueOnce(unavailable)
+        .mockRejectedValueOnce(unavailable)
+        .mockResolvedValueOnce({ reply: 'Recovered', stopReason: 'end_turn' });
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete.mock.calls.map((c) => c[0].provider)).toEqual(['codex', 'codex', 'openai']);
+      expect(Runs.markCompleted).toHaveBeenCalled();
+    });
+
+    it('does not switch providers to bypass a rejected search tool', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete.mockRejectedValueOnce(
+        new Error('codex request failed (400): web_search is disabled')
+      );
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(Runs.markFailed).toHaveBeenCalled();
+    });
+
+    it('never retries or switches providers after an interrupted hosted search', async () => {
+      const complete = providerChatService.complete as jest.Mock;
+      complete.mockImplementationOnce(
+        async (_a: unknown, _m: unknown, _c: unknown, options: ProviderChatOptions) => {
+          options.onWebSearch?.({ id: 'ws_1', type: 'search', status: 'in_progress' });
+          throw new Error('fetch failed');
+        }
+      );
+      await createRunAgentTurn(makeDeps(), makeSharedState())('agent-1');
+      expect(complete).toHaveBeenCalledTimes(1);
+      expect(Runs.markFailed).toHaveBeenCalled();
     });
   });
 

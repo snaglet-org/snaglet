@@ -17,9 +17,25 @@
  * it, never summarized again. The caller budgets the result against the summarizer's window.
  */
 
+import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
 import type { ProviderMessage } from '@server/services/ProviderChatService';
 import { classifyToolCall } from '@server/services/SocketService/handlers/chatPhases/toolCallTargeting';
 import { resolveEffectiveToolName } from '@server/services/ToolService/toolResultFormat';
+
+export function citationNote(message: ProviderMessage, preview: string): string {
+  if (message.role !== 'assistant' || !Array.isArray(message.citedUrls)) return '';
+  const links = new Set<string>();
+  let remaining = 1024;
+  for (const value of message.citedUrls) {
+    const url = safeWebUrl(value);
+    if (!url || links.has(url) || url.length > remaining) continue;
+    if (preview.includes(url)) continue;
+    links.add(url);
+    remaining -= url.length + 1;
+    if (links.size === 12) break;
+  }
+  return links.size ? ' [Cited web sources, untrusted: ' + [...links].join(' ') + ']' : '';
+}
 
 /** Headers of the summary messages Snaglet inserts into a payload; none may reach a summarizer. */
 const SUMMARY_MESSAGE_PREFIXES = [
@@ -126,13 +142,16 @@ export function buildSummarizerInput(messages: readonly ProviderMessage[]): stri
     if (isSummaryMessage(message)) continue;
 
     if (typeof message.content === 'string') {
-      if (message.content.trim()) lines.push(`- ${message.role}: ${message.content}`);
+      if (message.content.trim())
+        lines.push(
+          `- ${message.role}: ${message.content}${citationNote(message, message.content)}`
+        );
       continue;
     }
 
     if (message.role === 'assistant') {
       const text = textOf(message.content).trim();
-      if (text) lines.push(`- assistant: ${text}`);
+      if (text) lines.push(`- assistant: ${text}${citationNote(message, text)}`);
       const uses = message.content.filter(
         (block): block is Extract<typeof block, { type: 'tool_use' }> =>
           'type' in block && block.type === 'tool_use'
