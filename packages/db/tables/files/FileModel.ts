@@ -65,6 +65,12 @@ interface FileRawRow {
   updated_at: string;
 }
 
+/** True for a unique violation on the (project_id, relative_path) key. */
+function isProjectPathConflict(err: unknown): boolean {
+  const e = err as { code?: unknown; constraint?: unknown } | null;
+  return e?.code === '23505' && e.constraint === 'files_project_id_relative_path_key';
+}
+
 function mapFileRow(raw: FileRawRow): FileRow {
   return {
     id: raw.id,
@@ -134,7 +140,8 @@ class FileModelClass extends Model<FileRow, UpsertFileInput, UpdateFileInput> {
   /**
    * Insert (new path) or update (existing path) a file by its stable identity.
    * Reuses the existing node id when the path is known; mints a fresh `file-…`
-   * id only for genuinely new paths.
+   * id only for genuinely new paths. When a concurrent upsert inserts the same
+   * path first, this call updates that row instead of failing.
    *
    * Always bumps `nodes.updated_at`. Embedding freshness is content-addressed
    * (an updated content_hash simply references a different chunk set), but
@@ -148,38 +155,47 @@ class FileModelClass extends Model<FileRow, UpsertFileInput, UpdateFileInput> {
   async upsertByPath(input: UpsertFileInput): Promise<FileRow> {
     const sizeBytes = input.sizeBytes ?? 0;
     const existing = await this.byProjectAndPath(input.projectId, input.relativePath);
-
-    if (existing) {
-      await this.pool.query(
-        `UPDATE ${this.qualifiedTable}
-            SET content_hash = $2, size_bytes = $3
-          WHERE id = $1`,
-        [existing.id, input.contentHash, sizeBytes]
-      );
-      await Nodes.touch(existing.id);
-      const row = await this.findById(existing.id);
-      if (!row) throw new Error(`FileModel.upsertByPath: row ${existing.id} missing after update`);
-      return row;
-    }
+    if (existing) return this.updateRow(existing.id, input.contentHash, sizeBytes);
 
     const id = generateId('file');
-    // Spine row and files row commit together, so a failed insert (e.g. a
-    // concurrent upsert winning the project/path unique key) never leaves an
-    // orphan `nodes` row behind.
-    await transaction(async (tx) => {
-      await Nodes.ensure(id, NODE_KIND.FILE, {
-        containerId: input.containerId ?? null,
-        runner: tx,
+    // Spine row and files row commit together, so a failed insert never leaves
+    // an orphan `nodes` row behind.
+    try {
+      await transaction(async (tx) => {
+        await Nodes.ensure(id, NODE_KIND.FILE, {
+          containerId: input.containerId ?? null,
+          runner: tx,
+        });
+        await tx.query(
+          `INSERT INTO ${this.qualifiedTable}
+             (id, project_id, relative_path, content_hash, size_bytes)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [id, input.projectId, input.relativePath, input.contentHash, sizeBytes]
+        );
       });
-      await tx.query(
-        `INSERT INTO ${this.qualifiedTable}
-           (id, project_id, relative_path, content_hash, size_bytes)
-         VALUES ($1, $2, $3, $4, $5)`,
-        [id, input.projectId, input.relativePath, input.contentHash, sizeBytes]
-      );
-    });
+    } catch (err) {
+      if (!isProjectPathConflict(err)) throw err;
+      // A concurrent upsert (the watcher and a reconcile, say) inserted this
+      // path first: update its row rather than fail the caller's run.
+      const winner = await this.byProjectAndPath(input.projectId, input.relativePath);
+      if (!winner) throw err;
+      return this.updateRow(winner.id, input.contentHash, sizeBytes);
+    }
     const row = await this.findById(id);
     if (!row) throw new Error(`FileModel.upsertByPath: row ${id} missing after insert`);
+    return row;
+  }
+
+  private async updateRow(id: string, contentHash: string, sizeBytes: number): Promise<FileRow> {
+    await this.pool.query(
+      `UPDATE ${this.qualifiedTable}
+          SET content_hash = $2, size_bytes = $3
+        WHERE id = $1`,
+      [id, contentHash, sizeBytes]
+    );
+    await Nodes.touch(id);
+    const row = await this.findById(id);
+    if (!row) throw new Error(`FileModel.upsertByPath: row ${id} missing after update`);
     return row;
   }
 
