@@ -202,16 +202,49 @@ function subtractTotals(a: ThreadTrimTotals, b: ThreadTrimTotals): ThreadTrimTot
   return out;
 }
 
-/**
- * $1 threadId, $2 trimPrefix, $3 trimTail, $4/$5 first retained keyset,
- * $6/$7 last retained keyset, $8 removeSummaries. A run goes when all of its
- * messages go (`bool_and`); a run with no messages (aborted before replying,
- * its activity still replays) is placed by `started_at`. Summaries are removed
- * only by `removeSummaries`; coverage picks which kept ones need repair: any
- * prefix cut, or a tail cut past the covered end (`last_message_id`, else the
- * summary's `created_at`). A repaired summary (`messages_covered = 0`) never
- * matches again.
- */
+// Preview and apply must agree on every fold deletion, even when ordinary summaries are kept.
+export const SUMMARY_FATES_SQL = `
+cut AS (
+  SELECT
+    EXISTS (
+      SELECT 1 FROM msg
+       WHERE removed AND (created_at, id) < ($4::timestamptz, $5::text)
+    ) AS prefix_cut,
+    EXISTS (
+      SELECT 1 FROM msg
+       WHERE removed AND (created_at, id) > ($6::timestamptz, $7::text)
+    ) AS tail_cut
+),
+summ AS (
+  SELECT s.id,
+         pg_column_size(s.*)::bigint AS bytes,
+         s.compaction IS NOT NULL AND (cut.prefix_cut OR cut.tail_cut) AS discard_fold,
+         (
+           s.messages_covered > 0
+           AND (
+             cut.prefix_cut
+             OR (
+               cut.tail_cut
+               AND COALESCE(
+                     (lm.created_at, lm.id) > ($6::timestamptz, $7::text),
+                     s.created_at > $6::timestamptz
+                   )
+             )
+           )
+         ) AS invalidated
+    FROM public.thread_summaries s
+    CROSS JOIN cut
+    LEFT JOIN public.messages lm ON lm.id = s.last_message_id AND lm.thread_id = $1
+   WHERE s.thread_id = $1
+),
+summ_flag AS (
+  SELECT id, bytes,
+         invalidated OR discard_fold AS invalidated,
+         $8::boolean OR discard_fold AS removed
+    FROM summ
+)`;
+
+/** $1 threadId, $2/$3 cut sides, $4/$5 and $6/$7 retained boundaries, $8 removeSummaries. */
 const IMPACT_SQL = `
 WITH msg AS (
   SELECT m.id,
@@ -254,41 +287,7 @@ act AS (
     FROM public.agent_activity_log a
     JOIN run ON run.id = a.run_id
 ),
-cut AS (
-  SELECT
-    EXISTS (
-      SELECT 1 FROM msg
-       WHERE removed AND (created_at, id) < ($4::timestamptz, $5::text)
-    ) AS prefix_cut,
-    EXISTS (
-      SELECT 1 FROM msg
-       WHERE removed AND (created_at, id) > ($6::timestamptz, $7::text)
-    ) AS tail_cut
-),
-summ AS (
-  SELECT s.id,
-         pg_column_size(s.*)::bigint AS bytes,
-         (
-           s.messages_covered > 0
-           AND (
-             cut.prefix_cut
-             OR (
-               cut.tail_cut
-               AND COALESCE(
-                     (lm.created_at, lm.id) > ($6::timestamptz, $7::text),
-                     s.created_at > $6::timestamptz
-                   )
-             )
-           )
-         ) AS invalidated
-    FROM public.thread_summaries s
-    CROSS JOIN cut
-    LEFT JOIN public.messages lm ON lm.id = s.last_message_id AND lm.thread_id = $1
-   WHERE s.thread_id = $1
-),
-summ_flag AS (
-  SELECT id, bytes, invalidated, $8::boolean AS removed FROM summ
-),
+${SUMMARY_FATES_SQL},
 summ_emb AS (
   SELECT sf.removed, pg_column_size(e.*)::bigint AS bytes
     FROM public.embeddings e

@@ -491,6 +491,29 @@ describe('TrimPanel — confirming a trim', () => {
     expect(trimButton()).toBeDisabled();
   });
 
+  it('shows invalidated summaries even when bulk removal is off', async () => {
+    const user = userEvent.setup();
+    const preview = previewOf({
+      first: ['m2', 2],
+      sides: 'prefix',
+      removedMessages: 2,
+      summaries: 3,
+    });
+    previewApi.mockResolvedValue({
+      ...preview,
+      removed: totals(2, 200, 3),
+      summaryImpact: { ...preview.summaryImpact, removedAsInvalidated: 3, removed: 3 },
+    });
+
+    render(<Harness />);
+    await waitFor(() => expect(trimButton()).toBeEnabled());
+    await user.click(trimButton());
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Removing 3 summaries of the deleted history.');
+    expect(dialog).not.toHaveTextContent('Keeping all');
+  });
+
   it('enables the action once the plan removes something', async () => {
     previewApi.mockResolvedValue(
       previewOf({ first: ['m2', 2], sides: 'prefix', removedMessages: 2 })

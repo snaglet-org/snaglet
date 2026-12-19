@@ -34,6 +34,7 @@ import {
   type RetainedInterval,
 } from './threadTrimPlan';
 import {
+  SUMMARY_FATES_SQL,
   calculateThreadTotals,
   calculateTrimImpact,
   loadRunMessageSpans,
@@ -343,7 +344,7 @@ interface ExecutedCounts {
  * The deletion itself. Order is load-bearing:
  *   1. activity (its `run_id` is ON DELETE SET NULL, so it cannot follow runs)
  *   2. runs
- *   3. summary nodes the user asked to remove
+ *   3. invalidated folds and any summaries the user asked to remove
  *   4. coverage repair on kept summaries, before the messages go, so the FK's
  *      ON DELETE SET NULL never races us for the anchor column
  *   5. message nodes, cascading the `messages` rows, embeddings and links
@@ -435,11 +436,6 @@ async function executeTrim(
     }
   }
 
-  // One statement, one predicate, two fates: `repair` splits the summaries this
-  // plan keeps-and-corrects from the ones it deletes. Deriving both from a
-  // single snapshot is what makes the pair provably disjoint — and it is the
-  // same predicate `calculateTrimImpact` measured, so the preview's promise and
-  // this execution cannot describe different rows.
   const summaryFates = (
     await tx.query<{ id: string; repair: boolean }>(
       `WITH msg AS (
@@ -452,34 +448,10 @@ async function executeTrim(
            FROM public.messages m
           WHERE m.thread_id = $1
        ),
-       cut AS (
-         SELECT
-           EXISTS (SELECT 1 FROM msg WHERE removed AND (created_at, id) < ($4::timestamptz, $5::text)) AS prefix_cut,
-           EXISTS (SELECT 1 FROM msg WHERE removed AND (created_at, id) > ($6::timestamptz, $7::text)) AS tail_cut
-       ),
-       summ AS (
-         SELECT s.id,
-                (
-                  s.messages_covered > 0
-                  AND (
-                    cut.prefix_cut
-                    OR (
-                      cut.tail_cut
-                      AND COALESCE(
-                            (lm.created_at, lm.id) > ($6::timestamptz, $7::text),
-                            s.created_at > $6::timestamptz
-                          )
-                    )
-                  )
-                ) AS invalidated
-           FROM public.thread_summaries s
-           CROSS JOIN cut
-           LEFT JOIN public.messages lm ON lm.id = s.last_message_id AND lm.thread_id = $1
-          WHERE s.thread_id = $1
-       )
-       SELECT id, (invalidated AND NOT $8::boolean) AS repair
-         FROM summ
-        WHERE $8::boolean OR invalidated`,
+       ${SUMMARY_FATES_SQL}
+       SELECT id, NOT removed AS repair
+         FROM summ_flag
+        WHERE removed OR invalidated`,
       [...params, removeSummaries]
     )
   ).rows;
@@ -496,20 +468,6 @@ async function executeTrim(
     activityDeleted = res.rowCount ?? 0;
   }
 
-  // 1b. persisted compactions. A compaction summarizes turns up to a cut; once any history is
-  //     removed it may describe turns that are gone, and a kept cut would also keep hiding the
-  //     units before it. Clearing the column makes replay use the retained history in full, and
-  //     the next fold summarizes what is still there. The text stays as an ordinary summary. Its
-  //     coverage is zeroed with the column: it counts replay units, which no longer line up.
-  if (removedMessageIds.length > 0) {
-    await tx.query(
-      `UPDATE public.thread_summaries
-          SET compaction = NULL, messages_covered = 0, last_message_id = NULL
-        WHERE thread_id = $1 AND compaction IS NOT NULL`,
-      [threadId]
-    );
-  }
-
   // 2. runs.
   let runsDeleted = 0;
   if (removedRunIds.length > 0) {
@@ -519,8 +477,7 @@ async function executeTrim(
     runsDeleted = res.rowCount ?? 0;
   }
 
-  // 3. summaries the user asked to remove, via the node spine (cascades
-  //    thread_summaries + embeddings).
+  // Delete through nodes so embeddings and links cannot outlive a discarded fold.
   let summariesDeleted = 0;
   if (removedSummaryIds.length > 0) {
     const res = await tx.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [

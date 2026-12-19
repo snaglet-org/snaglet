@@ -121,7 +121,7 @@ export function describeTrimSides(sides: TrimSides): ThreadTrimSides {
 export interface SummaryTally {
   /** Every summary on the thread. */
   total: number;
-  /** How many the plan deletes — `total` under `removeSummaries`, else 0. */
+  /** Includes discarded folds even when ordinary summaries are kept. */
   removed: number;
   /** How many cover history this plan deletes, deleted or not. */
   invalidated: number;
@@ -136,13 +136,7 @@ export interface SummaryPartition {
   repairedCoverage: number;
 }
 
-/**
- * Split a thread's summaries into what the plan deletes and what it keeps.
- * Stale coverage is not a reason to delete (a summary is the memory of the
- * history being removed): only `removeSummaries` deletes, so `invalidated` is
- * `repairedCoverage` when unchecked and `removedAsInvalidated` when checked.
- * The two removal buckets partition the deleted set without overlapping.
- */
+// Without bulk removal, only invalidated folds are deleted. Other stale summaries need repair.
 export function partitionSummaryImpact(tally: SummaryTally): SummaryPartition {
   const removed = Math.max(0, Math.min(tally.removed, tally.total));
   const invalidated = Math.max(0, Math.min(tally.invalidated, tally.total));
@@ -150,6 +144,6 @@ export function partitionSummaryImpact(tally: SummaryTally): SummaryPartition {
     removedByChoice: Math.max(0, removed - invalidated),
     removedAsInvalidated: Math.min(invalidated, removed),
     preserved: Math.max(0, tally.total - removed),
-    repairedCoverage: tally.removeSummaries ? 0 : invalidated,
+    repairedCoverage: tally.removeSummaries ? 0 : Math.max(0, invalidated - removed),
   };
 }
