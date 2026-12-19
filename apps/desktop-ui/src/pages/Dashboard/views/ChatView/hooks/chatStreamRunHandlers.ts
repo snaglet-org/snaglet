@@ -9,6 +9,7 @@
 import type {
   ClarificationRequestPayload,
   SocketAgentStatusMsg,
+  SocketWebSearchMsg,
   SocketSessionCreatedMsg,
   SocketThreadCompactedMsg,
   SocketThreadCompactingMsg,
@@ -16,6 +17,7 @@ import type {
   ToolConfirmationRequestPayload,
   WsMessage,
 } from '@snaglet/shared/types';
+import { readWebSearchAction } from '@desktop/utils/api/webSearch';
 import { isoNow } from '@snaglet/shared/utils';
 import {
   appendThinkingChunk,
@@ -244,6 +246,34 @@ export function handleThinkingChunk(
     const next = new Map(prev);
     next.set(runId, appendThinkingChunk(existing, p.text));
     return next;
+  });
+}
+
+export function handleWebSearch(raw: WsMessage, ctx: FrameHandlerCtx): void {
+  const p = raw.payload as SocketWebSearchMsg['payload'];
+  const action = readWebSearchAction(p.action);
+  if (!action || !p.runId || !p.agentId || p.threadId !== ctx.threadId) return;
+  ctx.setActivities((prev) => {
+    const run = prev.get(p.runId) ?? makeRunActivity(ctx.threadId, p.agentId, p.runId);
+    if (run.status !== 'live') return prev;
+    const index = run.steps.findIndex(
+      (step) => step.kind === 'web_search' && step.id === action.id
+    );
+    const prior = run.steps[index];
+    if (
+      prior?.kind === 'web_search' &&
+      prior.action?.status !== 'in_progress' &&
+      action.status === 'in_progress'
+    )
+      return prev;
+    const steps = [...(index < 0 ? flushPendingThinking(run).steps : run.steps)];
+    steps[index < 0 ? steps.length : index] = {
+      kind: 'web_search',
+      id: action.id,
+      action,
+      createdAt: prior?.createdAt ?? isoNow(),
+    };
+    return new Map(prev).set(p.runId, { ...run, steps });
   });
 }
 

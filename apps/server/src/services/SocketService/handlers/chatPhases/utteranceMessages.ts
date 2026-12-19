@@ -9,6 +9,8 @@
  *   - routeSpokenMentions: fire the row's @-mentions once, per dispatch mode.
  */
 
+import type { WebSearchData } from '@snaglet/shared/types/webSearch';
+import { visibleWebSearch } from './webSearch';
 import { Messages } from '@snaglet/db/tables/messages';
 import { stripFabricatedSubagentReports } from '@server/services/subagents/subagentText';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
@@ -66,6 +68,7 @@ export interface PersistUtteranceInput {
    * cannot drift. Omitted (undefined) for interim/partial utterances.
    */
   readonly usage?: UtteranceUsage;
+  readonly webSearch?: WebSearchData;
 }
 
 /**
@@ -105,6 +108,7 @@ export async function persistUtterance(input: PersistUtteranceInput): Promise<st
     if (fabricated.text.length === 0) return null;
   }
   const content = fabricated.text;
+  const webSearch = visibleWebSearch(input.webSearch, input.content, content);
   const messageId = generateId('message');
   const createdAt = isoNow();
   const messageType = input.messageType ?? 'message';
@@ -116,6 +120,7 @@ export async function persistUtterance(input: PersistUtteranceInput): Promise<st
     agentId: input.agentId,
     messageType,
     runId: input.runId,
+    ...(webSearch ? { webSearch } : {}),
     ...(input.usage ? { usage: input.usage } : {}),
   });
   // Lifecycle hook — every spoken agent utterance (interim + terminal) funnels
@@ -150,6 +155,7 @@ export async function persistUtterance(input: PersistUtteranceInput): Promise<st
       message_type: messageType,
       injected_during_run: false,
       run_id: input.runId,
+      ...(webSearch ? { webSearch } : {}),
       ...(input.usage ? { usage: input.usage } : {}),
     },
   });

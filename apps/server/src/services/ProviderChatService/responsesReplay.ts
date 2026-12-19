@@ -1,6 +1,22 @@
 import { createHash } from 'node:crypto';
-import { safeJsonParse } from '@snaglet/shared/utils';
+import { isRecord, safeJsonParse } from '@snaglet/shared/utils';
 import type { ProviderMessage } from './types';
+
+export function searchReplayChars(message: ProviderMessage): number {
+  if (message.role !== 'assistant' || !Array.isArray(message.responses?.items)) return 0;
+  let chars = 0;
+  for (const item of message.responses.items) {
+    if (!isRecord(item)) continue;
+    if (item.type === 'web_search_call') chars += JSON.stringify(item).length;
+    if (item.type !== 'message' || !Array.isArray(item.content)) continue;
+    for (const part of item.content) {
+      if (isRecord(part) && Array.isArray(part.annotations) && part.annotations.length) {
+        chars += JSON.stringify(part.annotations).length;
+      }
+    }
+  }
+  return chars;
+}
 
 export function responseContentHash(content: ProviderMessage['content']): string {
   // JSONB reorders object keys without changing the assistant turn.

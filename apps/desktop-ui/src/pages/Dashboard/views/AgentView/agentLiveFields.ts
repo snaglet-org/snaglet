@@ -7,6 +7,7 @@
  * changes only the expanded text is not a change here.
  */
 
+import { DEFAULT_WEB_SEARCH_MODE } from '@snaglet/shared/constants/webSearch';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import type { Actor } from '@snaglet/shared/types/workspace-events';
 
@@ -19,6 +20,7 @@ export type AgentLiveField =
   | 'voice'
   | 'identity'
   | 'systemPrompt'
+  | 'webSearchMode'
   | 'tools'
   | 'mcpServers'
   | 'skills'
@@ -69,6 +71,7 @@ const ROW_FIELDS: Record<Exclude<AgentLiveField, 'skills'>, (agent: SnagletAgent
   voice: (a) => a.voice ?? null,
   identity: (a) => a.rawIdentity ?? a.identity ?? '',
   systemPrompt: (a) => a.rawSystemPrompt ?? a.systemPrompt ?? '',
+  webSearchMode: (a) => a.webSearchMode ?? DEFAULT_WEB_SEARCH_MODE,
   tools: (a) => [
     a.toolAccessMode ?? null,
     a.toolAccessAllowList ?? null,
@@ -108,6 +111,7 @@ const EVENT_KEY_FIELD: Record<string, AgentLiveField> = {
   voice: 'voice',
   identity: 'identity',
   systemPrompt: 'systemPrompt',
+  webSearchMode: 'webSearchMode',
   toolAccessMode: 'tools',
   toolAccessAllowList: 'tools',
   toolAccessDenyList: 'tools',

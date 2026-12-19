@@ -8,10 +8,10 @@
  */
 
 import { randomUUID } from 'crypto';
+import { createSearchActivity, resolveWebSearchMode, visibleWebSearch } from './webSearch';
 import { Runs } from '@snaglet/db/tables/runs';
 import { Messages, type MessageRow } from '@snaglet/db/tables/messages';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
-import type { SnagletAgent } from '@server/services/AgentService';
 import type { Message } from '@server/services/SocketService/types';
 import { emitAgentStatus, emitAgentTyping, stripThinkingTags } from '../chatHelpers';
 import { LogsService } from '@server/services/LogsService';
@@ -21,15 +21,12 @@ import {
   persistRunErrorMessage,
   classifyRunError,
 } from '@server/services/SocketService/persistRunErrorMessage';
-
-// Module singletons used directly inside the turn body.
 import { wsService } from '@server/services/WebSocketService';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
 import { hooks } from '@server/services/HookService';
 import { pendingAgentMessages } from '@server/services/PendingAgentMessageService';
 import { readAgentAbortReason } from '@server/services/SocketService/abortStore';
 import { isAgentTurnTimeoutAbort } from '@server/services/SocketService/dispatch/turnTimeoutAbort';
-
 import type { RunAgentTurnDeps, RunAgentTurnSharedState } from './types';
 import { routeAllModeMidRunMessage, applyAllModeFanoutEffects } from './routeAllModeMidRunMessage';
 import { assembleAgentTurnContext, prepareModelAttemptContext } from './contextAssembly';
@@ -264,29 +261,28 @@ export async function runAgentTurnLoop(
         return;
       }
 
-      const {
-        agent,
-        agentTools,
-        executionTools,
-        advertisedTools,
-        threadBlockedTools,
-        toolAccess,
-        lookupMissingTool,
-        modelCandidates,
-        runtimeAgentTemplate,
-        systemBlocks,
-        turnContextData,
-      } = turnContext;
-
-      const t0 = turnContext.startedAt;
-      let runtimeAgent: SnagletAgent = runtimeAgentTemplate;
+      const { agent, modelCandidates, startedAt: t0 } = turnContext;
       let modelHandled = false;
 
-      for (let attemptIndex = 0; attemptIndex < modelCandidates.length; attemptIndex++) {
-        const modelCandidate = modelCandidates[attemptIndex]!;
-        let runId: string | null = null;
+      for (const [attemptIndex, modelCandidate] of modelCandidates.entries()) {
+        const modelContext =
+          attemptIndex === 0 ? turnContext : await turnContext.forFallback(modelCandidate);
+        const {
+          runtimeAgentTemplate: runtimeAgent,
+          systemBlocks,
+          lookupMissingTool,
+          toolAccess,
+        } = modelContext;
+        const runId = randomUUID();
+        const searchActivity = createSearchActivity({
+          threadId: session.threadId,
+          sessionId,
+          agentId: agent.id,
+          runId,
+        });
         let latestThinking = '';
         let providerReplaySaved = false;
+        let searchEnabled = false;
         // Accumulators hoisted so the catch handler can record partial usage on failure.
         // `totalInputTokens` is deliberately the last call's prompt size (see the
         // assignment below); the run's billed input lives on the token meter.
@@ -319,13 +315,6 @@ export async function runAgentTurnLoop(
         // and read by the abort catch to persist a partial utterance when the
         // user barges in mid-sentence — see the AbortError branch below.
         let partialIterationVisibleText = '';
-
-        runtimeAgent = {
-          ...runtimeAgentTemplate,
-          provider: modelCandidate.provider_id,
-          modelId: modelCandidate.model_id,
-          credentialId: modelCandidate.credential_id,
-        };
 
         const fanOutAllModeMidRunMessage = (
           midRunContent: string,
@@ -406,7 +395,6 @@ export async function runAgentTurnLoop(
 
         try {
           // Start run
-          runId = randomUUID();
           await Runs.create({
             id: runId,
             threadId: session.threadId,
@@ -437,7 +425,6 @@ export async function runAgentTurnLoop(
           // Live token counter for this run. Broadcast (not send-to-client) so
           // every tab watching the thread sees the same number climb, matching
           // how the rest of the run's chrome is delivered.
-          const meterRunId = runId;
           tokenMeter = createRunTokenMeter({
             emit: (payload) => {
               wsService.broadcastToChannel(session.threadId, {
@@ -447,7 +434,7 @@ export async function runAgentTurnLoop(
                   sessionId,
                   threadId: session.threadId,
                   agentId: agent.id,
-                  runId: meterRunId,
+                  runId,
                 },
               });
             },
@@ -468,15 +455,10 @@ export async function runAgentTurnLoop(
             currentRunBoundary: attemptRunBoundary,
             visionAccessCandidate,
           } = await prepareModelAttemptContext({
+            ...modelContext,
             deps,
             agent,
             runtimeAgent,
-            agentTools,
-            executionTools,
-            advertisedTools,
-            threadBlockedTools,
-            toolAccess,
-            turnContextData,
             // Created above, so the prior-run hint looks past it.
             currentRunId: runId,
           });
@@ -494,7 +476,7 @@ export async function runAgentTurnLoop(
             threadId: session.threadId,
             agentId: agent.id,
             agentName: agent.name,
-            runId: meterRunId,
+            runId,
             sessionId,
             currentRunBoundary,
             runStartIndex: agentMessages.length,
@@ -669,12 +651,18 @@ export async function runAgentTurnLoop(
 
             const streamResult = await (async () => {
               while (true) {
+                const startedSearches = searchActivity.started();
                 try {
+                  const webSearchMode = await resolveWebSearchMode(runtimeAgent, session.threadId);
+                  searchEnabled = webSearchMode !== 'off';
                   // A retry re-sends the same prompt, so it IS another provider
                   // call and is counted as one — the in-flight estimate from the
                   // abandoned attempt is dropped rather than double-counted.
                   tokenMeter?.beginCall();
                   return await streamModelCall({
+                    webSearchMode,
+                    webSearchBudget: searchActivity.remaining(),
+                    onWebSearch: searchActivity.onWebSearch,
                     onUsage: (usage) => tokenMeter?.observe(usage),
                     streamIdleTimeoutMs: deps.streamIdleTimeoutMs ?? 0,
                     agent,
@@ -700,7 +688,7 @@ export async function runAgentTurnLoop(
                       // the first completed sentence, not at persist. Guarded by
                       // voiceGated so text threads never emit (zero-touch invariant); the
                       // synthetic utterance id is keyed off (runId, iteration).
-                      if (voiceGated && runId) {
+                      if (voiceGated) {
                         emitVoiceDelta({
                           threadId: session.threadId,
                           agentId: agent.id,
@@ -712,6 +700,10 @@ export async function runAgentTurnLoop(
                     },
                   });
                 } catch (streamErr) {
+                  // Retrying a started search could bill the same query twice.
+                  if (searchActivity.started() > startedSearches) {
+                    throw streamErr;
+                  }
                   if (!abortController.signal.aborted && isContextOverflowError(streamErr)) {
                     const alreadyUsed = overflowRecoveryUsed;
                     overflowRecoveryUsed = true;
@@ -791,10 +783,13 @@ export async function runAgentTurnLoop(
                   });
                   partialIterationVisibleText = '';
                   await waitForTransientProviderRetry(abortController.signal, delayMs);
+                } finally {
+                  await searchActivity.flush();
                 }
               }
             })();
             const { result, emittedTyping } = streamResult;
+            result.webSearch = searchActivity.forReply(result.webSearch);
             const estimateRatio = recordPromptUsage({
               threadId: session.threadId,
               model: budget,
@@ -850,7 +845,7 @@ export async function runAgentTurnLoop(
             // One row per provider iteration matches the natural reading
             // granularity (thought → did → thought → did).
             const thinkingBlock = (result.thinkingContent ?? latestThinking ?? '').trim();
-            if (thinkingBlock.length > 0 && runId) {
+            if (thinkingBlock.length > 0) {
               AgentActivityLog.logActivity({
                 agentId: agent.id,
                 runId,
@@ -879,13 +874,17 @@ export async function runAgentTurnLoop(
                 result.toolCalls.length === 0 ||
                 result.stopReason !== 'tool_use');
 
+            const citedUrls = [
+              ...new Set(result.webSearch?.citations.map((citation) => citation.url)),
+            ];
+            const assistantContent = buildAssistantContentBlocks(result);
             const responseMessage: ProviderMessage = {
               role: 'assistant',
-              content: buildAssistantContentBlocks(result),
+              content: assistantContent,
               ...(result.responses ? { responses: result.responses } : {}),
+              ...(citedUrls.length ? { citedUrls } : {}),
             };
             const saveProviderReplay = async (tail: ProviderMessage[]): Promise<void> => {
-              if (!runId) return;
               const replay = buildProviderReplaySnapshot(messagesForAgent, tail);
               if (replay || providerReplaySaved) {
                 await Runs.saveProviderReplay(runId, replay ?? []);
@@ -899,7 +898,7 @@ export async function runAgentTurnLoop(
             // persisted utterance row is the routing substrate, so it routes
             // its own @-mentions exactly once, through the same policy
             // handleFinalReply uses for the terminal reply.
-            if (!isTerminalIteration && runId) {
+            if (!isTerminalIteration) {
               const spokenText = stripThinkingTags(result.reply ?? '').reply.trim();
               if (spokenText.length > 0) {
                 // Unverified workspace ids are logged only (observability). No
@@ -935,6 +934,7 @@ export async function runAgentTurnLoop(
                   agentId: agent.id,
                   runId,
                   content: utteranceContent,
+                  webSearch: visibleWebSearch(result.webSearch, result.reply, utteranceContent),
                   previewMessage,
                   logLabel: 'interim utterance persisted',
                 });
@@ -947,6 +947,7 @@ export async function runAgentTurnLoop(
                 // and the utterance was dropped. Skip mention routing so a
                 // removed agent cannot wake teammates on its way out.
                 if (utteranceId !== null) {
+                  searchActivity.markPersisted();
                   // Re-reads the roster first if an agent joined or left.
                   await routeReplyMentions({
                     deps,
@@ -981,6 +982,7 @@ export async function runAgentTurnLoop(
                 agentMessages.push({
                   role: 'assistant',
                   content: cutOffTurn,
+                  ...(citedUrls.length ? { citedUrls } : {}),
                   ...(!result.toolCalls?.length && result.responses
                     ? { responses: result.responses }
                     : {}),
@@ -1047,13 +1049,7 @@ export async function runAgentTurnLoop(
               threadId: session.threadId,
             });
 
-            // Model requested tool use — build assistant message with content blocks
-            const assistantContent = keepThinking(buildAssistantContentBlocks(result));
-            agentMessages.push({
-              role: 'assistant',
-              content: assistantContent,
-              ...(result.responses ? { responses: result.responses } : {}),
-            } as Message);
+            agentMessages.push({ ...responseMessage, content: keepThinking(assistantContent) });
 
             // Dropping into silent tool execution: release the floor immediately
             // so a parked peer may generate while this agent works —
@@ -1170,7 +1166,7 @@ export async function runAgentTurnLoop(
             // model emitting literal <thinking> text inline must not persist raw
             // tags on barge-in. Persist only if non-empty after stripping.
             const partialUtterance = stripThinkingTags(partialIterationVisibleText).reply.trim();
-            if (runId && partialUtterance.length > 0) {
+            if (partialUtterance.length > 0) {
               // Best-effort: a transient DB failure here must not skip the run
               // cleanup below (markFailed / tracker.finish / status reset /
               // socket:chat:aborted) — otherwise the thread wedges as "run
@@ -1195,19 +1191,17 @@ export async function runAgentTurnLoop(
               }
             }
             try {
-              if (runId) {
-                // Partial usage on an abort is still real spend: persist the
-                // billed total (Σ across the calls that completed), matching the
-                // completed-run path so `runs` never mixes the two meanings.
-                const abortedTotals = meterTotals();
-                await endFailedRun(runId, `Aborted by ${abortedByLabel}`, abortedTotals);
-                hooks.emit('run:end', {
-                  runId,
-                  agentId: agent.id,
-                  threadId: session.threadId,
-                  status: 'aborted',
-                });
-              }
+              // Partial usage on an abort is still real spend: persist the
+              // billed total (Σ across the calls that completed), matching the
+              // completed-run path so `runs` never mixes the two meanings.
+              const abortedTotals = meterTotals();
+              await endFailedRun(runId, `Aborted by ${abortedByLabel}`, abortedTotals);
+              hooks.emit('run:end', {
+                runId,
+                agentId: agent.id,
+                threadId: session.threadId,
+                status: 'aborted',
+              });
             } finally {
               emitAgentTyping(meta.clientId, sessionId, agent.id, false, {
                 agentName: agent.name,
@@ -1245,15 +1239,13 @@ export async function runAgentTurnLoop(
           });
 
           try {
-            if (runId) {
-              await endFailedRun(runId, errMsg, meterTotals());
-              hooks.emit('run:end', {
-                runId,
-                agentId: agent.id,
-                threadId: session.threadId,
-                status: 'failed',
-              });
-            }
+            await endFailedRun(runId, errMsg, meterTotals());
+            hooks.emit('run:end', {
+              runId,
+              agentId: agent.id,
+              threadId: session.threadId,
+              status: 'failed',
+            });
           } finally {
             emitAgentTyping(meta.clientId, sessionId, agent.id, false, {
               agentName: agent.name,
@@ -1275,7 +1267,13 @@ export async function runAgentTurnLoop(
           // a provider error fails the turn loudly instead of
           // abandoning the warm cache for a different provider.
           const userPinnedModel = modelCandidate.source === 'thread_override';
-          const hasNextModel = attemptIndex < modelCandidates.length - 1;
+          // Fallback restarts the entire turn, including searches from previous iterations.
+          const maySwitchModel =
+            !searchEnabled || isTransientProviderError(err) || isProviderStreamStallError(err);
+          const hasNextModel =
+            maySwitchModel &&
+            !searchActivity.started() &&
+            attemptIndex < modelCandidates.length - 1;
           const fallbackDisabled = agent.disableModelFallback;
           const compactReason = errMsg.replace(/\s+/g, ' ').trim();
           const decision = decideFallback({ hasNextModel, userPinnedModel, fallbackDisabled });
@@ -1382,6 +1380,8 @@ export async function runAgentTurnLoop(
           // falling back to the next model. A fallback starts a new run id and
           // therefore a new meter, so this one must stop emitting.
           tokenMeter?.finalize();
+          searchActivity.failOpen();
+          await searchActivity.flush();
         }
       }
 
