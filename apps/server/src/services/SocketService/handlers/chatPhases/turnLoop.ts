@@ -647,8 +647,8 @@ export async function runAgentTurnLoop(
                 onHistoryFolded: (removed) => {
                   currentRunBoundary -= removed;
                   runCompactor.shiftIndexes(removed);
-                  refreshRecalledMemories();
                 },
+                refreshTurnContextTail: refreshRecalledMemories,
               });
             let messagesForAgent = await buildPrompt();
 

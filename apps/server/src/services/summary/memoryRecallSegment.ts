@@ -110,6 +110,8 @@ export function formatMemoryAge(createdAt: string, nowMs: number = Date.now()): 
   return `${Math.round(days / 365.25)}y ago`;
 }
 
+export const MEMORY_RECALL_LINE_PREFIX = '· ';
+
 /** One line per memory: `· <content> (<owner>, <age>)`. Exported for tests. */
 export function renderMemoryLine(
   row: MemorySearchResult,
@@ -124,7 +126,7 @@ export function renderMemoryLine(
   }
   const age = formatMemoryAge(row.createdAt, nowMs);
   const meta = age ? `${ownerName}, ${age}` : ownerName;
-  return `· ${content} (${meta})`;
+  return `${MEMORY_RECALL_LINE_PREFIX}${content} (${meta})`;
 }
 
 /**

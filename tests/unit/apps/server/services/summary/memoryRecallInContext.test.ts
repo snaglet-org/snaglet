@@ -157,6 +157,24 @@ describe('a memory the agent read through a tool call', () => {
     expect(kept([recalled()], history)).toEqual([ID]);
   });
 
+  it('sends a memory cut back to its first paragraph since the search or update', async () => {
+    const longer = `${CONTENT}\n\nThen post the link.`;
+    recall.mockResolvedValue([row({ content: longer }), row({ id: 'memory-2', key: 'other' })]);
+    const searched = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(kept([recalled()], searched)).toEqual([ID]);
+    expect(kept([recalled({ content: longer })], searched)).toEqual([]);
+
+    edit.mockResolvedValue({ status: 'updated', id: ID, key: KEY, content: longer });
+    const updated = await memoryExchange({
+      op: 'update',
+      key: KEY,
+      mode: 'overwrite',
+      content: longer,
+    });
+    expect(kept([recalled()], updated)).toEqual([ID]);
+    expect(kept([recalled({ content: longer })], updated)).toEqual([]);
+  });
+
   it('leaves out a memory that browse showed in full, and sends one it only previewed', async () => {
     const long = row({
       id: 'memory-2222222222222-bbbbbbbbb',
@@ -220,7 +238,7 @@ describe('a memory the agent saved in the conversation', () => {
     expect(kept([recalled({ content: 'Hand finished pull requests' })], history)).toEqual([ID]);
   });
 
-  it('sends a created memory that was edited afterwards', async () => {
+  it('sends a created memory that was edited later', async () => {
     store.mockResolvedValue({ id: ID, key: KEY, isDuplicate: false });
     const history = await memoryExchange({ op: 'create', key: KEY, content: 'An older text.' });
     expect(kept([recalled()], history)).toEqual([ID]);

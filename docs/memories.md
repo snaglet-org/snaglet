@@ -51,7 +51,7 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   query names.
   `summary/memoryRecallInContext.ts` leaves out a memory the turn's payload already shows in full:
   in an earlier turn's recall block, in a `memory` tool call or result, or as a `search` hit. An
-  edited memory, or one whose earlier appearance was folded away, is sent again.
+  edited memory, or one whose earlier appearance was condensed or folded away, is sent again.
 - The `search` tool returns the same memories: never another agent's, never a proposal
   (`ToolService/handlers/search/workspaceSearch/memoryScope.ts`).
 - Compaction: `compaction/compactionService.ts` is the only thing that writes a summary. It

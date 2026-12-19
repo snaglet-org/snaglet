@@ -5,7 +5,7 @@
  * Only the places that carry a memory as a memory count: an earlier turn's
  * recalled-memories block, a `memory` tool call and its result, and a memory
  * hit of the `search` tool. The same words in a chat message do not. A memory
- * counts only when the payload shows its whole current text, so one that was
+ * counts only when the payload shows it as it reads now, so one that was
  * edited since, cut short, or folded out of the history is sent again.
  */
 
@@ -13,13 +13,17 @@ import {
   flattenToolResultContentToText,
   type ProviderMessage,
 } from '@server/services/ProviderChatService/types';
+import { normalizeWhitespace } from '@snaglet/shared/utils';
 import { TURN_CONTEXT_SENTINEL } from '@server/services/SystemPromptComposer/composeTurnContextTail';
 import { neutralizeSystemFraming } from '@server/services/ToolService/lib/untrustedContent';
-import { MEMORY_RECALL_HEADER, type RecalledMemory } from './memoryRecallSegment';
+import {
+  MEMORY_RECALL_HEADER,
+  MEMORY_RECALL_LINE_PREFIX,
+  type RecalledMemory,
+} from './memoryRecallSegment';
 
 const MEMORY_TOOL = 'memory';
 const SEARCH_TOOL = 'search';
-const RECALL_LINE_PREFIX = '· ';
 
 interface ToolExchange {
   tool: string;
@@ -43,7 +47,7 @@ function earlierRecallLines(messages: readonly ProviderMessage[]): Set<string> {
     if (headerAt < 0) continue;
     const lines = message.content.slice(headerAt + MEMORY_RECALL_HEADER.length).split('\n');
     for (const line of lines.slice(1)) {
-      if (!line.startsWith(RECALL_LINE_PREFIX)) break;
+      if (!line.startsWith(MEMORY_RECALL_LINE_PREFIX)) break;
       bodies.add(recallLineBody(line));
     }
   }
@@ -72,13 +76,12 @@ function memoryToolExchanges(messages: readonly ProviderMessage[]): ToolExchange
   return exchanges;
 }
 
-const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+/** The numbered heading that starts the next hit of a memory search. */
+const NEXT_SEARCH_HIT = /^\n\n\d+\. \[/;
 
-/** Whether `content` sits at `from` and is the whole entry, not the start of a longer one. */
-function isWholeEntryAt(text: string, from: number, content: string): boolean {
-  if (!text.startsWith(content, from)) return false;
-  const rest = text.slice(from + content.length);
-  return rest === '' || rest.startsWith('\n\n');
+/** What follows `content` at `from`, or null when `content` is not there. */
+function textAfter(text: string, from: number, content: string): string | null {
+  return text.startsWith(content, from) ? text.slice(from + content.length) : null;
 }
 
 function shownBySearchOp(result: string, memory: RecalledMemory, content: string): boolean {
@@ -87,7 +90,9 @@ function shownBySearchOp(result: string, memory: RecalledMemory, content: string
   for (let at = result.indexOf(lead); at >= 0; at = result.indexOf(lead, at + 1)) {
     const bodyAt = result.indexOf(bodyLead, at + lead.length);
     if (bodyAt < 0) return false;
-    if (isWholeEntryAt(result, bodyAt + bodyLead.length, content)) return true;
+    // A blank line alone is not the end of the hit: a memory can hold paragraphs.
+    const rest = textAfter(result, bodyAt + bodyLead.length, content);
+    if (rest === '' || (rest !== null && NEXT_SEARCH_HIT.test(rest))) return true;
   }
   return false;
 }
@@ -95,7 +100,7 @@ function shownBySearchOp(result: string, memory: RecalledMemory, content: string
 function shownByUpdateOp(result: string, memory: RecalledMemory, content: string): boolean {
   const lead = `(id: ${memory.id})\n\n`;
   const at = result.indexOf(lead);
-  return at >= 0 && isWholeEntryAt(result, at + lead.length, content);
+  return at >= 0 && textAfter(result, at + lead.length, content) === '';
 }
 
 function shownByCreateOp(exchange: ToolExchange, memory: RecalledMemory): boolean {
@@ -106,12 +111,15 @@ function shownByCreateOp(exchange: ToolExchange, memory: RecalledMemory): boolea
 
 /** A browse line shows a preview; it counts only when the preview is the whole memory. */
 function shownByBrowseOp(result: string, memory: RecalledMemory, content: string): boolean {
-  return memory.key !== null && result.split('\n').includes(`[${memory.key}] ${oneLine(content)}`);
+  return (
+    memory.key !== null &&
+    result.split('\n').includes(`[${memory.key}] ${normalizeWhitespace(content)}`)
+  );
 }
 
 /** A `search` hit names the memory by id and ends with a one-line preview of it. */
 function shownBySearchTool(result: string, memory: RecalledMemory, content: string): boolean {
-  const preview = `  ${oneLine(content)}`;
+  const preview = `  ${normalizeWhitespace(content)}`;
   return result
     .split('\n\n')
     .some((hit) => hit.includes(`](${memory.id})`) && hit.split('\n').includes(preview));

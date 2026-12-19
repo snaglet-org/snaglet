@@ -3,8 +3,8 @@
  * `prepareModelAttemptContext` and inspects `agentMessages`, the array that
  * becomes the provider request: a recalled memory the replayed history already
  * shows stays out of the turn-context tail, the header goes with the last one,
- * a history fold brings back a memory whose earlier appearance it removed, and
- * only the tail ever changes. Only DB-bound collaborators are mocked.
+ * a memory whose earlier appearance is gone from the payload finally sent comes
+ * back, and only the tail ever changes. Only DB-bound collaborators are mocked.
  */
 
 const replayMessagesMock = jest.fn();
@@ -152,18 +152,32 @@ describe('recalled memories at the provider boundary', () => {
     const ctx = await attempt([handoff]);
     expect(tailOf(ctx.agentMessages)).not.toContain(handoff.line);
 
-    ctx.refreshRecalledMemories();
+    ctx.refreshRecalledMemories(ctx.agentMessages);
     expect(tailOf(ctx.agentMessages)).not.toContain(handoff.line);
 
     const summary = { role: 'user', content: 'Summary of earlier turns.' };
     ctx.agentMessages.splice(0, earlier.length, summary as never);
     const before = [...ctx.agentMessages];
-    ctx.refreshRecalledMemories();
+    ctx.refreshRecalledMemories(ctx.agentMessages);
 
     expect(tailOf(ctx.agentMessages)).toContain([MEMORY_RECALL_HEADER, handoff.line].join('\n'));
     const tailAt = ctx.agentMessages.findIndex((message) => 'ephemeral' in message);
     expect(ctx.agentMessages.filter((_, index) => index !== tailAt)).toEqual(
       before.filter((_, index) => index !== tailAt)
     );
+  });
+
+  it('sends a memory again when only the sent copy lost its earlier appearance', async () => {
+    const earlier = earlierRun([handoff]);
+    replayMessagesMock.mockReturnValue([...earlier, { role: 'user', content: 'what next?' }]);
+    const ctx = await attempt([handoff]);
+    const summary = { role: 'user', content: 'Summary of earlier turns.' };
+    const sent = [summary, ...ctx.agentMessages.slice(earlier.length)] as typeof ctx.agentMessages;
+
+    ctx.refreshRecalledMemories(sent);
+
+    const block = [MEMORY_RECALL_HEADER, handoff.line].join('\n');
+    expect(tailOf(sent)).toContain(block);
+    expect(tailOf(ctx.agentMessages)).toContain(block);
   });
 });

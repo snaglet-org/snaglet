@@ -14,6 +14,7 @@ import {
   type ContextBudget,
 } from '@server/services/ContextWindowService';
 import type { Message } from '@server/services/SocketService/types';
+import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import type { HistoryFoldState } from '@server/services/contextWindow/historyFold';
 import { composeSystemPrompt } from '@server/services/SystemPromptComposer';
 import { toolDiscoveryReminder } from '@server/services/SystemPromptComposer/blocks/toolDiscoveryBlock';
@@ -123,10 +124,11 @@ export interface ModelAttemptContext {
    */
   readonly currentRunBoundary: number;
   /**
-   * Rebuilds the turn-context tail in `agentMessages` after a history fold, so
-   * a recalled memory whose earlier appearance was folded away is sent after all.
+   * Rebuilds the turn-context tail against `sent`, the payload about to go out,
+   * so a recalled memory whose earlier appearance was condensed, compressed or
+   * folded out of it is sent after all. Updates `sent` and `agentMessages`.
    */
-  readonly refreshRecalledMemories: () => void;
+  readonly refreshRecalledMemories: (sent: ProviderMessage[]) => void;
 }
 
 export async function assembleAgentTurnContext({
@@ -540,20 +542,24 @@ export async function prepareModelAttemptContext({
     currentRunId,
   });
   const who = `${agent.name ?? agent.id} @ thread ${deps.session.threadId}`;
-  const buildTail = (): ReturnType<typeof buildTurnContextMessage> =>
+  const buildTail = (
+    sent: readonly ProviderMessage[] = agentMessages
+  ): ReturnType<typeof buildTurnContextMessage> =>
     buildTurnContextMessage([
       turnContextData,
-      renderMemoryRecallSegment(dropRecalledMemoriesInPayload(recalledMemories, agentMessages)),
+      renderMemoryRecallSegment(dropRecalledMemoriesInPayload(recalledMemories, sent)),
       priorRunHint?.text ?? null,
       visionAccessSegment,
     ]);
   const turnContextMessage = buildTail();
-  const refreshRecalledMemories = (): void => {
+  const refreshRecalledMemories = (sent: ProviderMessage[]): void => {
     if (recalledMemories.length === 0) return;
-    const at = agentMessages.findIndex((message) => 'ephemeral' in message && message.ephemeral);
-    if (at < 0) return;
-    const tail = buildTail();
-    if (tail && tail.content !== agentMessages[at].content) agentMessages[at] = tail as Message;
+    const tail = buildTail(sent);
+    if (!tail) return;
+    for (const list of new Set<ProviderMessage[]>([agentMessages, sent])) {
+      const at = list.findIndex((message) => 'ephemeral' in message && message.ephemeral);
+      if (at >= 0 && list[at].content !== tail.content) list[at] = tail;
+    }
   };
   // Non-null only when a vision segment genuinely landed in this attempt's
   // payload. Carried out so the caller can confirm it against this attempt's

@@ -97,6 +97,7 @@ export async function buildPromptMessagesForIteration({
   historyCompactor,
   historyFold,
   onHistoryFolded,
+  refreshTurnContextTail,
 }: {
   agent: SnagletAgent;
   runtimeAgent: SnagletAgent;
@@ -137,6 +138,8 @@ export async function buildPromptMessagesForIteration({
    * message that replaced them): everything the caller indexes into the list shifts by that.
    */
   onHistoryFolded?: (removed: number) => void;
+  /** Rebuilds the turn-context tail against the payload as it is finally sent. */
+  refreshTurnContextTail?: (sent: ProviderMessage[]) => void;
 }): Promise<ProviderMessage[]> {
   const condenseMinChars = await settingsService.read(toolSettings.condenseMinChars);
   const toolBulkBudget = await settingsService.read(toolSettings.toolBulkTokenBudget);
@@ -214,6 +217,7 @@ export async function buildPromptMessagesForIteration({
   }
   const { messages } = compression;
   if (compression.compressed) stripResponsesState(messages);
+  refreshTurnContextTail?.(messages);
 
   logLlmPayload({
     agentName: agent.name,
