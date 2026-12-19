@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
+import { WEB_SEARCH_PERMISSION } from '@snaglet/shared/types/webSearch';
 import { toolsApi } from '@desktop/utils/api';
 import { onMcpConnectionEvent } from '@desktop/utils/mcpConnectionEvents';
 import type { ToolOption } from '@desktop/components/ToolAccessEditor';
@@ -35,27 +36,20 @@ export function useToolOptions(): ToolOption[] {
       .then((rows) => {
         if (canceled) return;
         const options: ToolOption[] = rows
-          .slice()
+          .filter((row) => row.id !== WEB_SEARCH_PERMISSION.id)
           .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
           .map((r) => ({
             id: r.id,
             name: r.name || r.id,
             categoryPath: r.categoryPath,
-            description:
-              r.id === 'web_search'
-                ? 'Allow web search, including provider search when enabled for this agent.'
-                : r.description,
+            description: r.description,
             aliases: r.aliases ?? [],
           }));
-        // Hosted search follows the same permissions even without a local tool row.
-        if (!options.some((tool) => tool.id === 'web_search')) {
-          options.push({
-            id: 'web_search',
-            name: 'Search Web',
-            categoryPath: 'web',
-            description: 'Search through the model provider when enabled for this agent.',
-          });
-        }
+        options.push({
+          ...WEB_SEARCH_PERMISSION,
+          categoryPath: 'web',
+          description: 'Search through the model provider when enabled for this agent.',
+        });
         setTools(options);
       })
       .catch((error: unknown) => {

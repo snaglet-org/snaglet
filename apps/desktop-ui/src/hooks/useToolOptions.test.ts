@@ -21,12 +21,18 @@ describe('useToolOptions', () => {
   });
 
   it.each([[], [tool('web_search')]].map((rows) => ({ rows })))(
-    'lists one web search permission with or without a registry entry ($rows)',
+    'lists one provider search permission regardless of the tool catalog ($rows)',
     async ({ rows }) => {
       api.list.mockResolvedValue(rows);
       const hook = renderHook(() => useToolOptions());
       await waitFor(() =>
-        expect(hook.result.current.map((tool) => tool.id)).toEqual(['web_search'])
+        expect(hook.result.current).toEqual([
+          expect.objectContaining({
+            id: 'web_search',
+            name: 'Search Web',
+            description: expect.stringContaining('model provider'),
+          }),
+        ])
       );
     }
   );

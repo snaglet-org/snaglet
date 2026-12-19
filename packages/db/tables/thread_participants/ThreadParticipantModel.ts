@@ -263,8 +263,7 @@ class ThreadParticipantModelClass extends Model<ThreadParticipantRow> {
          JOIN public.threads t ON t.id = tp.thread_id
         WHERE tp.thread_id = $1 AND a.id = $2 AND NOT a.archived AND a.parent_agent_id IS NULL
           AND (a.tool_overrides #>> '{web_search,requiresConfirmation}') IS DISTINCT FROM 'true'
-          AND (tp.tool_overrides #>> '{web_search,requiresConfirmation}') IS DISTINCT FROM 'true'
-          AND NOT EXISTS (SELECT 1 FROM public.tools WHERE id = 'web_search' AND NOT enabled)`,
+          AND (tp.tool_overrides #>> '{web_search,requiresConfirmation}') IS DISTINCT FROM 'true'`,
       [threadId, agentId]
     );
   }

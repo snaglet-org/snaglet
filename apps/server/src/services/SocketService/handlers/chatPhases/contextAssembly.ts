@@ -1,4 +1,3 @@
-import { resolveWebSearchMode } from './webSearch';
 import { Threads } from '@snaglet/db/tables/threads';
 import { Models } from '@snaglet/db/tables/models';
 import type { ToolRow } from '@snaglet/db/tables/tools';
@@ -283,14 +282,7 @@ async function assembleModelContext(
   const effectiveSets =
     effectiveToolAccess === baseToolAccess ? baseSets : await resolveTools(effectiveToolAccess);
   const { allowedTools: agentTools, executionTools } = effectiveSets;
-  // The provider's search stands in for the built-in tool only where it can run.
-  const providerSearch =
-    modelSupportsTools &&
-    (await resolveWebSearchMode(runtimeAgent, deps.session.threadId, helperPolicy)) !== 'off';
-  const localCatalog = (tools: ResolvedAgentTool[]) =>
-    providerSearch ? tools.filter((at) => at.tool.id !== 'web_search') : tools;
-  const advertisedTools = localCatalog(baseSets.advertisedTools);
-  const onDemandBuiltinTools = localCatalog(baseSets.onDemandBuiltinTools);
+  const { advertisedTools, onDemandBuiltinTools } = baseSets;
   // The prompt names the on-demand built-ins too, so one this thread blocks
   // is reported in the tail the same way as a blocked native tool.
   const threadBlockedTools = threadBlockedAdvertisedTools(

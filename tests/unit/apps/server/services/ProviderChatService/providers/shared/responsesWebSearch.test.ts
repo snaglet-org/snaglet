@@ -9,7 +9,6 @@ jest.mock('@server/services/ProviderChatService/shared', () => ({
 import { Models } from '@snaglet/db/tables/models';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 import type { SnagletAgent } from '@server/services/AgentService';
-import type { ProviderChatOptions } from '@server/services/ProviderChatService/types';
 import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
 import {
   callResponsesEndpoint,
@@ -77,16 +76,17 @@ afterEach(() => {
 });
 
 it.each([
-  ['codex', oauth, 'gpt-6.1-sol', 'cached', false],
-  ['openai', api, 'gpt-6-astra', 'live', true],
+  ['codex', 'codex', oauth, 'gpt-6.1-sol', 'cached', false],
+  ['codex', 'openai', api, 'gpt-6.1-sol', 'live', true],
+  ['openai', 'openai', api, 'gpt-6-astra', 'live', true],
 ] as const)(
-  'adds a native search with no functions for %s',
-  async (providerLabel, endpoint, modelId, webSearchMode, live) => {
+  'adds native search for a %s agent using the %s endpoint',
+  async (provider, providerLabel, endpoint, modelId, webSearchMode, live) => {
     const fetch = respond(completed());
     const result = await callResponsesEndpoint({
       ...request,
       providerLabel,
-      agent: { ...agent, provider: providerLabel },
+      agent: { ...agent, provider },
       url: endpoint,
       modelId,
       options: { webSearchMode },
@@ -108,7 +108,9 @@ it.each([
   { mode: 'live', modelId: 'unsupported' },
   { mode: 'live', url: 'https://chatgpt.com.evil.test/backend-api/codex/responses' },
   { mode: 'cached', providerLabel: 'copilot' },
-  { mode: 'live', providerLabel: 'openai', url: api },
+  { mode: 'live', agent: { ...agent, provider: 'openai' } },
+  { mode: 'live', providerLabel: 'openai', url: oauth },
+  { mode: 'live', providerLabel: 'codex', url: api },
   { mode: 'live', providerLabel: 'openai', url: api, agent: { ...agent, provider: 'together' } },
   {
     mode: 'live',
@@ -146,10 +148,13 @@ it('keeps search activity separate from local dispatch and replays opaque output
     completed(output)
   );
   const onWebSearch = jest.fn();
-  const tools = ['file', 'web_search'].map(
-    (id) =>
-      ({ id, description: id, parametersSchema: { type: 'object', properties: {} } }) as ToolRow
-  );
+  const tools = [
+    {
+      id: 'file',
+      description: 'File',
+      parametersSchema: { type: 'object', properties: {} },
+    } as ToolRow,
+  ];
   const options = { ...request.options, onWebSearch, tools };
   const result = await callResponsesEndpoint({ ...request, options });
   expect(payload(fetch).tools).toEqual([
@@ -295,17 +300,6 @@ it('retains search activity but never executes or replays an incomplete local ca
   expect(result.responses).toBeUndefined();
 });
 
-it('keeps a stale web_search function paired for dispatch to return a tool error', async () => {
-  respond(
-    completed([{ type: 'function_call', name: 'web_search', call_id: 'f', arguments: '{}' }])
-  );
-  const result = await callResponsesEndpoint(request);
-  expect(result.stopReason).toBe('tool_use');
-  expect(result.toolCalls).toEqual([{ id: 'f', name: 'web_search', input: {} }]);
-  expect(result.responses?.items).toEqual([expect.objectContaining({ call_id: 'f' })]);
-  expect(result.webSearch).toBeUndefined();
-});
-
 it('preserves user cancellation and closes active searches', async () => {
   const controller = new AbortController();
   const reader = new ReadableStream<Uint8Array>({
@@ -374,9 +368,9 @@ it('counts terminal-only actions once even when the provider overshoots its rema
 
 it('keeps the same prefix and restricts calls to the advertised function names after exhaustion', async () => {
   const fetch = respond(completed());
-  const tools = ['a.b', 'web_search'].map(
-    (id) => ({ id, description: id, parametersSchema: { type: 'object' } }) as ToolRow
-  );
+  const tools = [
+    { id: 'a.b', description: 'Test', parametersSchema: { type: 'object' } } as ToolRow,
+  ];
   for (const webSearchBudget of [8, 0]) {
     await callResponsesEndpoint({
       ...request,
@@ -399,20 +393,14 @@ it('keeps the same prefix and restricts calls to the advertised function names a
   ).rejects.toThrow('disabled web search');
 });
 
-it('keeps the developer notice stable across revocation and compaction without hiding permitted local search', async () => {
+it('keeps the developer notice stable across revocation and compaction', async () => {
   const fetch = respond(completed([call, message]));
   const first = await callResponsesEndpoint(request);
-  const options: ProviderChatOptions = {
-    webSearchMode: 'off',
-    tools: [
-      { id: 'web_search', description: 'Local', parametersSchema: { type: 'object' } } as ToolRow,
-    ],
-  };
   for (const responses of [first.responses, undefined]) {
     fetch.mockResolvedValueOnce(new Response(encode([completed()])));
     await callResponsesEndpoint({
       ...request,
-      options,
+      options: { webSearchMode: 'off' },
       messages: [{ role: 'assistant', content: buildAssistantContentBlocks(first), responses }],
     });
   }
@@ -420,8 +408,8 @@ it('keeps the developer notice stable across revocation and compaction without h
   const compacted = payload(fetch, 2);
   expect(replay.input[0]).toEqual(payload(fetch).input[0]);
   expect(compacted.input[0]).toEqual(replay.input[0]);
-  expect(replay.tools).toEqual([expect.objectContaining({ type: 'function', name: 'web_search' })]);
-  expect(compacted.tools).toEqual(replay.tools);
+  expect(replay.tools).toBeUndefined();
+  expect(compacted.tools).toBeUndefined();
 });
 
 it('keeps the untrusted web warning and ignores quoted text calls after search is revoked', async () => {

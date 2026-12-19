@@ -45,10 +45,8 @@ that turn. Searches, page opens and finds each count as an action. With ChatGPT 
 Codex can complete more than eight actions in a single request. Snaglet keeps the answer
 and shows all of those actions. The OpenAI API also enforces a limit on the provider side.
 
-The built-in **Search Web** tool stays available when provider search is **Off**, the thread
-has no provider search grant or the model is unsupported, subject to tool permissions.
-Deny **Search Web** to block both paths. Connected MCP servers and `web_fetch` have their own
-permissions.
+Deny **Search Web** to block provider search. When native search is unavailable, agents can
+use a connected search MCP server. MCP tools and `web_fetch` have separate permissions.
 
 ### Instructions for all agents
 

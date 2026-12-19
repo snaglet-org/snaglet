@@ -1061,7 +1061,6 @@ export async function runAgentTurnLoop(
             }
 
             const toolDispatchResult = await dispatchToolCalls({
-              searchEnabled,
               result,
               agent,
               runtimeAgent,

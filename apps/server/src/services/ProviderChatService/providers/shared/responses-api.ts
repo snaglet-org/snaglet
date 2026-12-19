@@ -777,9 +777,8 @@ export async function callResponsesEndpoint({
     ? Math.max(0, Math.min(remaining, MAX_WEB_SEARCH_ACTIONS))
     : 0;
   const supportsSearch =
-    agent.provider === providerLabel &&
     model?.supportsTools !== false &&
-    supportsResponsesWebSearch(resolvedModel, providerLabel, url);
+    supportsResponsesWebSearch(resolvedModel, agent.provider, providerLabel, url);
   const mode = options?.webSearchMode;
   const searchTool =
     supportsSearch && (mode === 'live' || mode === 'cached')
@@ -803,7 +802,6 @@ export async function callResponsesEndpoint({
     Boolean(searchTool) ||
     replayingSearch ||
     messages.some((message) => message.role === 'assistant' && message.citedUrls?.length);
-  const toolList = searchTool ? tools.filter((tool) => tool.id !== 'web_search') : tools;
   const baseInstructions = instructions ?? agent.systemPrompt ?? DEFAULT_RESPONSES_INSTRUCTIONS;
   // The developer prefix stays stable when search is revoked or its history is compacted.
   const resolvedInstructions =
@@ -835,8 +833,8 @@ export async function callResponsesEndpoint({
   if (respectMaxOutputTokens && options?.maxOutputTokens)
     body.max_output_tokens = options.maxOutputTokens;
 
-  if (toolList.length > 0 || searchTool) {
-    const functions = toResponsesTools(toolList, sanitizer);
+  if (tools.length > 0 || searchTool) {
+    const functions = toResponsesTools(tools, sanitizer);
     body.tools = searchTool ? [...functions, searchTool] : functions;
     if (searchTool && budget === 0) {
       // Restrict the next call without changing the cached tool definitions.

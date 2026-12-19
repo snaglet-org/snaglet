@@ -1,7 +1,4 @@
-import {
-  resolveHelperToolPolicy,
-  type HelperToolPolicy,
-} from '@server/services/subagents/helperInheritance';
+import { resolveHelperToolPolicy } from '@server/services/subagents/helperInheritance';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { parseRule } from '@snaglet/shared/utils/toolRules';
@@ -9,6 +6,7 @@ import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
 import {
   MAX_WEB_SEARCH_ACTIONS,
+  WEB_SEARCH_PERMISSION,
   supportsWebSearchModel,
   type WebSearchAction,
   type WebSearchData,
@@ -23,8 +21,7 @@ import { wsService } from '@server/services/WebSocketService';
 import { LogsService } from '@server/services/LogsService';
 
 const searchTool = {
-  id: 'web_search',
-  name: 'Search Web',
+  ...WEB_SEARCH_PERMISSION,
   aliases: [],
   parametersSchema: {},
   type: 'builtin' as const,
@@ -43,8 +40,7 @@ function permitsSearch(access: ToolAccessConfig): boolean {
 
 export async function resolveWebSearchMode(
   agent: SnagletAgent,
-  threadId: string,
-  helperPolicy?: HelperToolPolicy | null
+  threadId: string
 ): Promise<WebSearchMode> {
   if (
     (agent.webSearchMode !== 'live' && agent.webSearchMode !== 'cached') ||
@@ -56,8 +52,7 @@ export async function resolveWebSearchMode(
   // A helper searches under its orchestrator's grant in the thread that started it.
   let agentId = agent.id;
   if (agent.parentAgentId) {
-    const helper =
-      helperPolicy === undefined ? await resolveHelperToolPolicy(agent.id) : helperPolicy;
+    const helper = await resolveHelperToolPolicy(agent.id);
     if (!helper || !permitsSearch(helper.access)) return 'off';
     agentId = helper.orchestrator.id;
     threadId = helper.parentThreadId;

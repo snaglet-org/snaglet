@@ -74,7 +74,6 @@ import {
 
 export interface DispatchToolCallsInput {
   readonly result: ProviderChatResult;
-  readonly searchEnabled?: boolean;
   readonly agent: SnagletAgent;
   readonly runtimeAgent: SnagletAgent;
   readonly agentMessages: Message[];
@@ -324,7 +323,6 @@ export async function dispatchToolCalls(
       )
     : 0;
 
-  const providerSearch = input.searchEnabled === true;
   for (const tc of input.result.toolCalls ?? []) {
     throwIfToolDispatchAborted(input.abortSignal);
 
@@ -359,8 +357,7 @@ export async function dispatchToolCalls(
         continue;
       }
     }
-    // Replayed gateway aliases must not reach a second dispatcher behind this check.
-    if ((isActionGateway || providerSearch) && agentTool.tool.id === 'action') {
+    if (isActionGateway && agentTool.tool.id === 'action') {
       toolResults.push({
         type: 'tool_result',
         tool_use_id: tc.id,
@@ -371,15 +368,6 @@ export async function dispatchToolCalls(
     }
 
     const executionName = agentTool.tool.id;
-    if (providerSearch && executionName === 'web_search') {
-      toolResults.push({
-        type: 'tool_result',
-        tool_use_id: tc.id,
-        content: 'Local web search is disabled. Use provider search only if available.',
-        is_error: true,
-      });
-      continue;
-    }
     let executionInput = isActionGateway
       ? extractActionParams(tc.input as Record<string, unknown>)
       : (tc.input as Record<string, unknown>);

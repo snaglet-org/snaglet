@@ -1,4 +1,5 @@
 export const MAX_WEB_SEARCH_ACTIONS = 8;
+export const WEB_SEARCH_PERMISSION = { id: 'web_search', name: 'Search Web' } as const;
 
 export type WebSearchMode = 'off' | 'cached' | 'live';
 
