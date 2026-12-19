@@ -37,26 +37,21 @@ async function join(agentId: string, threadId: string) {
   await ThreadParticipants.addParticipant({ agentId, threadId });
 }
 
-it('grants upgrades only to new threads and applies downgrades before the next request', async () => {
+it('applies the agent setting to every thread before the next request', async () => {
   const agent = runtime('agent-grants');
   await Agents.create({ id: agent.id, name: 'Grants', webSearchMode: 'off' });
-  await join(agent.id, 'thread-old');
+  await join(agent.id, 'thread-first');
   await Agents.update(agent.id, { webSearchMode: 'cached' });
-  await join(agent.id, 'thread-cached');
-  await Agents.update(agent.id, { webSearchMode: 'live' });
-  await join(agent.id, 'thread-live');
+  await join(agent.id, 'thread-second');
   const modes = () =>
-    Promise.all(
-      ['thread-old', 'thread-cached', 'thread-live'].map((id) => resolveWebSearchMode(agent, id))
-    );
-  expect(await modes()).toEqual(['off', 'cached', 'live']);
-  await Agents.update(agent.id, { webSearchMode: 'cached' });
-  expect(await modes()).toEqual(['off', 'cached', 'cached']);
+    Promise.all(['thread-first', 'thread-second'].map((id) => resolveWebSearchMode(agent, id)));
+  expect(await modes()).toEqual(['cached', 'cached']);
   await Agents.update(agent.id, { webSearchMode: 'live' });
-  expect(await modes()).toEqual(['off', 'cached', 'cached']);
+  expect(await modes()).toEqual(['live', 'live']);
   await Agents.update(agent.id, { webSearchMode: 'off' });
+  expect(await modes()).toEqual(['off', 'off']);
   await Agents.update(agent.id, { webSearchMode: 'live' });
-  expect(await modes()).toEqual(['off', 'off', 'off']);
+  expect(await modes()).toEqual(['live', 'live']);
 });
 
 it('rechecks agent and thread policies, membership, model, and required approval', async () => {

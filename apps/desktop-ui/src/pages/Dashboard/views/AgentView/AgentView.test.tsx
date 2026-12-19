@@ -120,7 +120,7 @@ describe('Provider web search', () => {
     );
     await advance(0);
     expect(picker()).toHaveValue('live');
-    expect(screen.getByText(/new thread to expand access/)).toBeInTheDocument();
+    expect(screen.getByText(/applies to every thread/)).toBeInTheDocument();
     for (const webSearchMode of ['cached', 'off', 'live']) {
       await choose(webSearchMode);
       expect(update).toHaveBeenLastCalledWith('agent-1', { webSearchMode });

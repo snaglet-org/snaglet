@@ -502,7 +502,7 @@ const WebSearchSetting: FC<{
       live={live}
       hint={
         supported
-          ? 'Cached uses the provider’s search index. Live can open current pages. Both send queries to the provider and may cost extra. Start a new thread to expand access. Existing threads, including Home, keep their earlier limits.'
+          ? 'Cached uses the provider’s search index. Live can open current pages. Both send queries to the provider and may cost extra. A change applies to every thread from the agent’s next request.'
           : 'This model can’t use provider web search. Choose a supported Codex or OpenAI model on Overview.'
       }
     >

@@ -243,11 +243,7 @@ class ThreadParticipantModelClass extends Model<ThreadParticipantRow> {
   /** Read current grants and restrictions together before a provider can search. */
   async webSearchPolicy(threadId: string, agentId: string) {
     return this.queryOne<{ mode: WebSearchMode; policies: ToolAccessConfig[] }>(
-      `SELECT CASE
-                WHEN a.web_search_mode = 'live' AND a.web_search_live_since <= t.created_at THEN 'live'
-                WHEN a.web_search_mode IN ('cached', 'live') AND a.web_search_cached_since <= t.created_at THEN 'cached'
-                ELSE 'off'
-              END AS mode,
+      `SELECT a.web_search_mode AS mode,
               (SELECT jsonb_agg(jsonb_build_object(
                  'mode', COALESCE(p.mode, 'all'),
                  'allowList', COALESCE(p.allow_list, '[]'::jsonb),

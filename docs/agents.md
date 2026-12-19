@@ -35,10 +35,9 @@ With GPT-6 Astra or GPT-6.1 Sol on Codex or OpenAI, choose **Cached** to search 
 index or **Live** to allow current web pages too. Both modes send queries to the provider.
 API searches can cost extra, and ChatGPT sign-in uses your plan's limits.
 
-Start a new thread after turning search back on or moving from Cached to Live. Existing threads,
-including the agent's **Home** thread, keep their earlier limits. Tighter restrictions apply
-immediately. Helpers inherit the starting agent's access in the parent thread. If you use
-an allow list, include **Search Web** for the agent and the thread.
+A change applies to every thread the agent is in, including its **Home** thread, from the
+agent's next request. Helpers inherit the starting agent's access in the parent thread. If you
+use an allow list, include **Search Web** for the agent and the thread.
 
 After eight web actions in one agent turn, Snaglet disables further provider searches for
 that turn. Searches, page opens and finds each count as an action. With ChatGPT sign-in,
