@@ -100,6 +100,16 @@ describe('which project a saved memory belongs to', () => {
     await expect(
       run({ op: 'create', key: 'bad.three', content: 'x', project_id: 42 }, T_PROJECT)
     ).rejects.toThrow(/project_id must be/);
+    for (const empty of ['', '   ']) {
+      await expect(
+        run({ op: 'create', key: 'bad.four', content: 'x', project_id: empty }, T_PROJECT)
+      ).rejects.toThrow(/project_id is empty: leave it out .* or pass null for workspace-wide/);
+      await expect(
+        run({ op: 'update', key: 'a.deploy', project_id: empty }, T_PROJECT)
+      ).rejects.toThrow(/project_id is empty/);
+    }
+    expect(await projectOf('bad.four')).toBeUndefined();
+    expect(await projectOf('a.deploy')).toBe(PROJECT);
     expect(await projectOf('bad.one')).toBeUndefined();
     expect(await projectOf('bad.two')).toBeUndefined();
   });
