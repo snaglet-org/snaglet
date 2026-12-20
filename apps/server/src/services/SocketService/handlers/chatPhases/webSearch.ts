@@ -105,7 +105,12 @@ export function createSearchActivity(context: {
   // Tool-only replies carry their actions forward until an utterance is saved.
   function forReply(data?: WebSearchData): WebSearchData | undefined {
     if (data?.actions.length) pending = pending.concat(data.actions);
-    return pending.length ? { actions: pending, citations: data?.citations ?? [] } : data;
+    if (!pending.length) return data;
+    return {
+      actions: pending,
+      citations: data?.citations ?? [],
+      ...(data?.searchSuggestions ? { searchSuggestions: data.searchSuggestions } : {}),
+    };
   }
   /** Nothing will complete these unfinished actions, or any of them when none are named. */
   function failOpen(ids: Iterable<string> = [...open.keys()]) {
@@ -152,5 +157,9 @@ export function visibleWebSearch(
       return [];
     return [{ ...citation, start, end: start + label.length }];
   });
-  return { actions: data.actions, citations };
+  return {
+    actions: data.actions,
+    citations,
+    ...(data.searchSuggestions ? { searchSuggestions: data.searchSuggestions } : {}),
+  };
 }

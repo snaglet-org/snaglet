@@ -2,8 +2,15 @@ import type { SnagletAgent } from '@server/services/AgentService';
 import { toGeminiTools } from '@server/services/ToolService';
 import { logger } from '@server/config/logger';
 import { elapsedMs } from '@snaglet/shared/utils';
-import { assertSecret, logProviderPayload, pickSecret } from '../shared';
+import { assertSecret, logProviderPayload, pickCredentialId, pickSecret } from '../shared';
+import { WEB_SEARCH_INSTRUCTIONS } from '../webSearchActions';
 import { readSSEJsonEvents } from './shared/sse';
+import {
+  GeminiWebSearch,
+  geminiTurnState,
+  geminiWebSearchRequest,
+  nativeGeminiParts,
+} from './geminiWebSearch';
 import type {
   AssistantTurnBlock,
   GeminiCallState,
@@ -52,9 +59,21 @@ export async function chatGemini(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(agent.modelId ?? '')}` +
     `:streamGenerateContent?alt=sse&key=${encodeURIComponent(secret)}`;
 
+  const model = agent.modelId ?? '';
+  const search = geminiWebSearchRequest(options?.webSearchMode, model);
+  // Search parts are bound to the model and credential that produced them.
+  const source = { model, credentialId: search ? await pickCredentialId(agent) : null };
+
   const toolUses = indexToolUses(messages);
   const contents: Record<string, unknown>[] = [];
   for (const message of messages) {
+    // A turn that searched goes back exactly as Gemini sent it, search steps
+    // and signatures included, so the searches are not run (and billed) again.
+    const native = search ? nativeGeminiParts(message, source) : undefined;
+    if (native) {
+      contents.push({ role: 'model', parts: native });
+      continue;
+    }
     if (typeof message.content === 'string') {
       contents.push({
         role: message.role === 'assistant' ? 'model' : 'user',
@@ -152,8 +171,11 @@ export async function chatGemini(
     }
   }
 
+  const systemText = search
+    ? `${agent.systemPrompt}\n\n${WEB_SEARCH_INSTRUCTIONS}`
+    : agent.systemPrompt;
   const body: Record<string, unknown> = {
-    systemInstruction: { parts: [{ text: agent.systemPrompt }] },
+    systemInstruction: { parts: [{ text: systemText }] },
     contents,
   };
 
@@ -161,9 +183,13 @@ export async function chatGemini(
     body.generationConfig = { maxOutputTokens: options.maxOutputTokens };
   }
 
-  if (options?.tools && options.tools.length > 0) {
-    body.tools = [toGeminiTools(options.tools)];
+  const tools: unknown[] = [];
+  if (options?.tools && options.tools.length > 0) tools.push(toGeminiTools(options.tools));
+  if (search) {
+    tools.push(search.tool);
+    body.toolConfig = search.toolConfig;
   }
+  if (tools.length > 0) body.tools = tools;
 
   logProviderPayload('gemini', agent, body, {
     'Content-Type': 'application/json',
@@ -196,6 +222,7 @@ export async function chatGemini(
   const callStates: GeminiCallState[] = [];
   const requestStartedAt = Date.now();
   let finishReason = '';
+  const webSearch = search ? new GeminiWebSearch(options?.onWebSearch) : undefined;
 
   for await (const ev of readSSEJsonEvents(res.body, options?.onStreamActivity)) {
     const candidates = ev.candidates as Array<Record<string, unknown>> | undefined;
@@ -211,8 +238,10 @@ export async function chatGemini(
 
     const finish = candidates?.[0]?.finishReason;
     if (typeof finish === 'string' && finish) finishReason = finish;
+    webSearch?.ground(candidates?.[0]?.groundingMetadata);
 
     for (const part of content?.parts ?? []) {
+      webSearch?.part(part as Record<string, unknown>);
       if (part.text) {
         reply += part.text;
         onChunk?.(part.text);
@@ -279,11 +308,24 @@ export async function chatGemini(
     });
   }
 
+  // A turn that searched keeps its parts, search steps included, bound to
+  // the content the run stores for it (what buildAssistantContentBlocks
+  // returns), so the next request can send it back unchanged. A cut-off turn
+  // is rebuilt by the run, so its parts no longer match.
+  const storedContent: AssistantTurnBlock[] =
+    assistantContent.length > 0 ? assistantContent : reply ? [{ type: 'text', text: reply }] : [];
+  const searchData = webSearch?.finish(reply);
+  const replayable = webSearch?.searched && stopReason !== 'max_tokens';
+
   return {
     reply,
     toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
     stopReason,
     ...(assistantContent.length > 0 ? { assistantContent } : {}),
+    ...(searchData ? { webSearch: searchData } : {}),
+    ...(replayable && webSearch
+      ? { responses: geminiTurnState(source, storedContent, webSearch.parts) }
+      : {}),
     // `inputTokens` (promptTokenCount) already INCLUDES cached reads —
     // no roll-up needed here, unlike anthropic.
     usage: { inputTokens, outputTokens, thinkingTokens, cacheReadTokens },

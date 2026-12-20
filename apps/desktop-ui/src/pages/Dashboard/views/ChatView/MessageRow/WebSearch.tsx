@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { WebCitation, WebSearchAction, WebSearchData } from '@snaglet/shared/types/webSearch';
 import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
-import { sourceKey } from '@desktop/utils/api/webSearch';
+import { citationLabel, sourceKey } from '@desktop/utils/api/webSearch';
 import type { ActivityStep } from '../hooks/types';
 import styles from './MessageRow.module.scss';
 
@@ -105,7 +105,7 @@ export function CitedText({ content, citations }: { content: string; citations: 
         target="_blank"
         rel="noopener noreferrer"
       >
-        {new URL(url).hostname}
+        {citationLabel({ url, title: c.title })}
       </a>
     );
     cursor = c.end;
