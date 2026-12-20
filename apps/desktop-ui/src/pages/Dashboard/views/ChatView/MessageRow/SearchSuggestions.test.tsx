@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { citationLabel, readWebSearchData } from '@desktop/utils/api/webSearch';
+import { citationLabel, readWebSearchData, sourceLabel } from '@desktop/utils/api/webSearch';
 
 const launch = vi.fn();
 vi.mock('@desktop/utils/externalLinks', async (original) => ({
@@ -87,6 +87,8 @@ describe("Google's Search Suggestions, rebuilt from an allowlist", () => {
       '@font-face{font-family:x}',
       '.chip{color:\\72 ed}',
       '/* x */ .chip{color:red}',
+      '.chip{background:image-set("https://evil.test/x.png" 1x)}',
+      ':host{position:absolute !important;inset:0}',
     ]) {
       expect(
         rendered(`<style>${css}</style><div class="chip">x</div>`).querySelector('style')
@@ -146,5 +148,11 @@ describe('reading Gemini search data', () => {
     expect(citationLabel({ url: 'https://example.com/a', title: 'Example Site' })).toBe(
       'example.com'
     );
+  });
+
+  it('lists a Google redirect source by its place, and any other source by its link', () => {
+    const redirect = 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/abc';
+    expect(sourceLabel(redirect, 2)).toBe('Source 2 (via Google)');
+    expect(sourceLabel('https://example.com/a', 2)).toBe('https://example.com/a');
   });
 });

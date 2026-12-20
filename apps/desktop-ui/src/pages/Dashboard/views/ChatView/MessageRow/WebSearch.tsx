@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { WebCitation, WebSearchAction, WebSearchData } from '@snaglet/shared/types/webSearch';
 import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
-import { citationLabel, sourceKey } from '@desktop/utils/api/webSearch';
+import { citationLabel, sourceKey, sourceLabel } from '@desktop/utils/api/webSearch';
 import type { ActivityStep } from '../hooks/types';
 import styles from './MessageRow.module.scss';
 
@@ -78,9 +78,9 @@ export function WebSearchDetails({ data, steps }: { data: WebSearchData; steps?:
           <summary>
             {cited.size ? 'Other sources consulted' : 'Sources consulted'} ({sources.size})
           </summary>
-          {[...sources.values()].map((url) => (
+          {[...sources.values()].map((url, index) => (
             <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-              {url}
+              {sourceLabel(url, index + 1)}
             </a>
           ))}
         </details>

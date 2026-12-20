@@ -7,8 +7,9 @@
  * disallowed element goes with everything inside it. Links must be https,
  * checked after parsing, so an entity-encoded scheme can't slip by. Styles
  * keep Google's look but may not escape the strip: a stylesheet with escapes,
- * comments, `url()`, `@import` or other at-rules than its color-scheme
- * queries is dropped, and `fixed`/`sticky` positioning becomes `absolute`.
+ * comments, `url()`, `image-set()`, `:host`, `@import` or other at-rules than
+ * its color-scheme queries is dropped, and `fixed`/`sticky` positioning
+ * becomes `absolute`.
  * Removing handlers and scripts changes nothing a user sees, which is what
  * Google's terms protect.
  */
@@ -42,7 +43,8 @@ function forColorScheme(css: string, scheme: 'light' | 'dark'): string {
 
 /** Google's stylesheet if it stays inside the strip, else nothing. */
 function safeSuggestionsCss(css: string): string | undefined {
-  if (/[\\]|\/\*|url\s*\(|expression\s*\(|binding|behavior/i.test(css)) return;
+  // `image-set()` loads a remote image without `url()`; `:host` styles the strip's own box.
+  if (/[\\]|\/\*|url\s*\(|image-set\s*\(|:host|expression\s*\(|binding|behavior/i.test(css)) return;
   // Only Google's color-scheme queries; no @import, @font-face or the like.
   const atRules = css.match(/@[a-z-]+[^{;]*/gi) ?? [];
   if (

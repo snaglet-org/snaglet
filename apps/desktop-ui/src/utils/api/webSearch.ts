@@ -83,6 +83,13 @@ export function readWebSearchData(value: unknown, content: string): WebSearchDat
  */
 const GOOGLE_GROUNDING_REDIRECT = 'vertexaisearch.cloud.google.com';
 
+/** What the sources list shows for a link: the link, or its place in the list when it is an opaque redirect. */
+export function sourceLabel(url: string, position: number): string {
+  return new URL(url).hostname === GOOGLE_GROUNDING_REDIRECT
+    ? `Source ${position} (via Google)`
+    : url;
+}
+
 /** The short name a citation chip shows: the site the link leads to. */
 export function citationLabel(citation: Pick<WebCitation, 'url' | 'title'>): string {
   const host = new URL(citation.url).hostname;

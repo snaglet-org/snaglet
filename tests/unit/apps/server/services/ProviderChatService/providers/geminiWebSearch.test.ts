@@ -172,6 +172,11 @@ describe('which Gemini models search natively', () => {
     expect(geminiWebSearchRequest('cached', 'gemini-3.8-flash')).toBeUndefined();
     expect(geminiWebSearchRequest('live', 'gemini-2.5-flash')).toBeUndefined();
   });
+
+  it('withholds the search tool once the turn has spent its searches', () => {
+    expect(geminiWebSearchRequest('live', 'gemini-3.8-flash', 3)).toBeDefined();
+    expect(geminiWebSearchRequest('live', 'gemini-3.8-flash', 0)).toBeUndefined();
+  });
 });
 
 describe('UTF-8 byte offsets as UTF-16', () => {
@@ -249,6 +254,15 @@ describe('a Gemini turn that searched', () => {
     expect(
       searchReplayChars({ role: 'assistant', content: REPLY, responses: result.responses })
     ).toBe(JSON.stringify(SEARCH_CALL).length + JSON.stringify(SEARCH_RESPONSE).length);
+  });
+
+  it('pairs a search and its result when Google sends no ids', () => {
+    const log = new GeminiWebSearch(undefined);
+    log.part({ toolCall: { toolType: 'GOOGLE_SEARCH_WEB', args: { queries: ['first'] } } });
+    log.part({ toolResponse: { toolType: 'GOOGLE_SEARCH_WEB' } });
+    expect(log.finish('')?.actions).toEqual([
+      { id: 'gemini-search-0', type: 'search', status: 'completed', queries: ['first'] },
+    ]);
   });
 
   it('a search left unanswered when the stream ends counts as failed', () => {

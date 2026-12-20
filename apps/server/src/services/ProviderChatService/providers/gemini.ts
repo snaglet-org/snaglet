@@ -60,7 +60,7 @@ export async function chatGemini(
     `:streamGenerateContent?alt=sse&key=${encodeURIComponent(secret)}`;
 
   const model = agent.modelId ?? '';
-  const search = geminiWebSearchRequest(options?.webSearchMode, model);
+  const search = geminiWebSearchRequest(options?.webSearchMode, model, options?.webSearchBudget);
   // Search parts are bound to the model and credential that produced them.
   const source = { model, credentialId: search ? await pickCredentialId(agent) : null };
 

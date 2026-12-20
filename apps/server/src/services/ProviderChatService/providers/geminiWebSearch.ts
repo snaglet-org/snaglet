@@ -12,6 +12,7 @@ import {
   MAX_ACTION_QUERIES,
   MAX_ACTION_SOURCES,
   MAX_REPLY_CITATIONS,
+  webSearchBudget,
   webSearchLabel,
 } from '../webSearchActions';
 import type {
@@ -46,9 +47,12 @@ export type GeminiPart = ResponsesOutputItem;
 /** The search tool and its config, or nothing when this request may not search. */
 export function geminiWebSearchRequest(
   mode: WebSearchMode | undefined,
-  model: string
+  model: string,
+  remaining?: number
 ): { tool: Record<string, unknown>; toolConfig: Record<string, unknown> } | undefined {
   if (mode !== 'live') return;
+  // Google has no per-request cap, so a spent budget withholds the tool.
+  if (webSearchBudget(remaining) === 0) return;
   if (!webSearchModes('google', model).includes('live')) return;
   return {
     tool: { googleSearch: {} },
@@ -76,12 +80,11 @@ export function utf8ToUtf16Offsets(text: string, byteOffsets: number[]): number[
   let bytes = 0;
   let next = 0;
   for (let i = 0; i < text.length && next < wanted.length; ) {
-    while (next < wanted.length && wanted[next]! <= bytes) map.set(wanted[next++]!, i);
-    const code = text.codePointAt(i)!;
+    for (; next < wanted.length && wanted[next] <= bytes; next++) map.set(wanted[next], i);
+    const code = text.codePointAt(i) ?? 0;
     bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
     i += code > 0xffff ? 2 : 1;
   }
-  for (; next < wanted.length; next++) map.set(wanted[next]!, text.length);
   return byteOffsets.map((offset) => map.get(offset) ?? text.length);
 }
 
@@ -101,7 +104,7 @@ export class GeminiWebSearch {
     const response = isRecord(part.toolResponse) ? part.toolResponse : undefined;
     const step = call ?? response;
     if (!step || step.toolType !== SEARCH_TOOL_TYPE) return;
-    const id = typeof step.id === 'string' ? step.id : `gemini-search-${this.actions.size}`;
+    const id = typeof step.id === 'string' ? step.id : this.unnamedId(Boolean(response));
     if (!isWebSearchActionId(id)) return;
     if (call) {
       const queries = (
@@ -152,6 +155,12 @@ export class GeminiWebSearch {
     return { actions, citations, ...(suggestions ? { searchSuggestions: suggestions } : {}) };
   }
 
+  /** A step without an id: a result answers the oldest search still running. */
+  private unnamedId(isResult: boolean): string {
+    const running = [...this.actions.values()].find((action) => action.status === 'in_progress');
+    return isResult && running ? running.id : `gemini-search-${this.actions.size}`;
+  }
+
   private settle(action: WebSearchAction): void {
     this.actions.set(action.id, action);
     this.notify?.(action);
@@ -190,8 +199,8 @@ export class GeminiWebSearch {
     );
     const citations: WebCitation[] = [];
     spans.forEach(({ indexes }, i) => {
-      const start = offsets[i * 2]!;
-      const end = offsets[i * 2 + 1]!;
+      const start = offsets[i * 2] ?? reply.length;
+      const end = offsets[i * 2 + 1] ?? reply.length;
       if (end <= start) return;
       const seen = new Set<string>();
       for (const index of indexes) {
