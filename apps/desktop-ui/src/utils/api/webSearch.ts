@@ -87,5 +87,5 @@ const GOOGLE_GROUNDING_REDIRECT = 'vertexaisearch.cloud.google.com';
 export function citationLabel(citation: Pick<WebCitation, 'url' | 'title'>): string {
   const host = new URL(citation.url).hostname;
   const title = citation.title.trim();
-  return host === GOOGLE_GROUNDING_REDIRECT && title && !/\s/.test(title) ? title : host;
+  return host === GOOGLE_GROUNDING_REDIRECT && title ? title : host;
 }

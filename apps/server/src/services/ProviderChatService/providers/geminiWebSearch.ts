@@ -59,7 +59,7 @@ export function geminiWebSearchRequest(
 }
 
 /** A search part (`toolCall` / `toolResponse`): Gemini ran it, not Snaglet. */
-export function isServerSidePart(part: unknown): boolean {
+function isServerSidePart(part: unknown): boolean {
   if (!isRecord(part)) return false;
   const step = isRecord(part.toolCall) ? part.toolCall : part.toolResponse;
   return isRecord(step) && step.toolType === SEARCH_TOOL_TYPE;
