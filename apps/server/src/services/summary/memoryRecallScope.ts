@@ -2,7 +2,7 @@
  * memoryRecallScope — which projects' memories auto-recall may surface for a
  * thread.
  *
- * Each memory has its own project (`memories.project_id`; NULL is
+ * A memory may be associated with a project (`memories.project_id`; NULL is
  * workspace-wide), and `Memories.hybridSearch` `projectScope` filters by it.
  * This module computes the ALLOWED project set for the recalling thread:
  *

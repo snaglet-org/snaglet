@@ -42,7 +42,7 @@ export interface MemoryRow {
   key: string | null;
   content: string;
   sourceThreadId: string | null;
-  /** The project this memory belongs to; null means workspace-wide. */
+  /** The project this memory is associated with, if any; null means workspace-wide. */
   projectId: string | null;
   /** False for machine-extracted, unreviewed facts. */
   verified: boolean;
@@ -449,7 +449,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
    * approval must never surface as recalled knowledge.
    *
    * Optional `projectScope` (auto-recall only): a memory is a candidate only
-   * if it is workspace-wide (`project_id` NULL) or its own project is in
+   * if it is workspace-wide (`project_id` NULL) or its project is in
    * `allowedProjectIds`. The predicate sits inside every candidate arm so
    * other-project memories never consume the candidate pool. No scope means
    * unscoped (explicit memory-tool recall); an empty `allowedProjectIds`

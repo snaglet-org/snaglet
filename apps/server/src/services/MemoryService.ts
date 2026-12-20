@@ -38,8 +38,8 @@ export interface StoreMemoryInput {
   key: string;
   content: string;
   /**
-   * The project the memory belongs to: a project container's id, or null for
-   * workspace-wide. Omitted: a new memory takes the thread's project (null in
+   * The optional project the memory is associated with: a project container's
+   * id, or null for workspace-wide. Omitted: a new memory takes the thread's project (null in
    * a workspace-wide thread); an update by key keeps the memory's own.
    */
   projectId?: string | null;
@@ -208,7 +208,7 @@ function withBaseScores(results: MemorySearchResult[]): MemorySearchResult[] {
   }));
 }
 
-/** The thread's project, which a new memory belongs to by default; null when workspace-wide. */
+/** The thread's project, which a new memory goes with by default; null when workspace-wide. */
 async function threadProjectId(threadId: string | undefined): Promise<string | null> {
   if (!threadId) return null;
   return (await Threads.findById(threadId))?.projectId ?? null;

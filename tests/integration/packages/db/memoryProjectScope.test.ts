@@ -2,7 +2,7 @@
  * Memories.hybridSearch `projectScope` (auto-recall project filter), against
  * the real database.
  *
- * A memory has its own project (`memories.project_id`; NULL is
+ * A memory may be associated with a project (`memories.project_id`; NULL is
  * workspace-wide). With a scope, a memory is a candidate only when it is
  * workspace-wide or its project is in `allowedProjectIds`; its source thread
  * no longer matters. Without a scope the search is unscoped (explicit
@@ -36,7 +36,7 @@ const M = {
   global: `memory-${PREFIX}-global`,
 };
 // Source thread hard-deleted: memories_source_thread_id_fkey is ON DELETE
-// SET NULL (#284). The memory keeps its own project, so it stays in
+// SET NULL (#284). The memory keeps its project, so it stays in
 // OTHER_PROJECT and never leaks into every project.
 const M_DELETED_SOURCE = `memory-${PREFIX}-deleted-source`;
 // Saved in a project thread but filed workspace-wide (project_id null).
