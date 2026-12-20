@@ -17,7 +17,7 @@ Pick the operation with `op`:
   memories. A single kebab-case key is fine for a one-off fact. The reply names
   the branches beside the new key: if one of them is where the fact belonged,
   save it there and delete the stray.
-  - `project_id` — the project it belongs to. Leave it out for the project of
+  - `project_id` — optional project to associate it with. Leave it out for the project of
     the thread you are in (workspace-wide in a thread outside any project);
     `null` for something useful everywhere (the user's preferences, facts about
     them, general lessons); another project's id for a memory about that project.

@@ -32,7 +32,7 @@ async function projectOf(key: string): Promise<string | null | undefined> {
   return (await Memories.findByKey({ agentId: AGENT_ID }, key))?.projectId;
 }
 
-describe('which project a saved memory belongs to', () => {
+describe('which project a saved memory is associated with', () => {
   beforeAll(async () => {
     await Agents.create({ id: AGENT_ID, name: `${PREFIX} agent` });
     await Containers.create({ id: PROJECT, name: `${PREFIX} A`, category: 'project' });

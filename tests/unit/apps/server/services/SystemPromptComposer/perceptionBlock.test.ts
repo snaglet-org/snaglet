@@ -166,8 +166,8 @@ describe('perceptionBlock — Memory', () => {
     expect(text).toContain('a dot path from general to specific (`user.preferences.reply-tone`');
     expect(text).toContain('`memory` op `browse` shows the branches you have');
     expect(text).toContain("Don't save what a doc already holds, passing details, or secrets");
-    expect(text).toContain('Each memory belongs to a project or to the whole workspace');
-    expect(text).toContain('workspace-wide (`project_id: null`)');
+    expect(text).toContain('A memory can be associated with a project');
+    expect(text).toContain('with no project (`project_id: null`) so they come back everywhere');
   });
 
   test('stays closed without it (memory_* alias ids do not reach agents)', async () => {
