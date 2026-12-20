@@ -137,7 +137,7 @@ router.post(
       threadId,
       ...(force === true ? { force: true } : {}),
     });
-    // A near-duplicate writes nothing: 200 with the match, not 201 (#294).
+    // A near-duplicate writes nothing: 200 with the match, not 201.
     if (result.status === 'similar') {
       sendOk(res, result);
       return;

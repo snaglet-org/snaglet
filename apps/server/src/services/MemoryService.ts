@@ -290,16 +290,22 @@ export const memoryService = {
       };
     }
 
+    const projectId =
+      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
+
     // A memory that reads nearly the same as an existing active one is never
-    // overwritten (#294): similar text can be a different fact ("flight is
-    // May 3" / "May 10"). Nothing is written; the caller gets the match and
-    // decides (append, overwrite, or `force` a separate save). Only runs with
-    // embeddings on; a proposal never checks, so it is never blocked by one.
+    // overwritten: similar text can be a different fact ("flight is May 3" /
+    // "May 10"). Nothing is written; the caller gets the match and decides
+    // (append, overwrite, or `force` a separate save). Only memories the new
+    // one would be recalled beside count, so another project's memory is
+    // never shown or appended to. Only runs with embeddings on; a proposal
+    // never checks, so it is never blocked by one.
     if (embedding && status !== 'proposed' && !input.force) {
       const existing = await Memories.findNearDuplicate(
         owner,
         embedding,
-        NEAR_DUPLICATE_SIMILARITY
+        NEAR_DUPLICATE_SIMILARITY,
+        { projectId }
       );
       if (existing) {
         return {
@@ -315,8 +321,6 @@ export const memoryService = {
     }
 
     const id = generateId('memory');
-    const projectId =
-      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
     await Memories.create({
       id,
       agentId: owner.agentId ?? null,

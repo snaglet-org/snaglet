@@ -1,6 +1,6 @@
 /**
  * A memory that reads nearly the same as an existing one is returned, never
- * overwritten (#294), against the real database and pgvector. Embeddings are
+ * overwritten, against the real database and pgvector. Embeddings are
  * stubbed so each text gets a known vector: the two "flight" texts are over
  * the 0.95 similarity line, the "editor" text is far from both.
  */
@@ -43,7 +43,7 @@ jest.mock('@server/services/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn(async () => undefined),
 }));
 
-import { getDb, Agents, Memories } from '@snaglet/db';
+import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
 import { errorHandler } from '@server/middleware';
 import memoryRoutes from '@server/domains/memories/memories.routes';
 import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
@@ -52,6 +52,10 @@ import { memoryService } from '@server/services/MemoryService';
 const PREFIX = 'mem-near-dup';
 const AGENT_ID = `agent-${PREFIX}`;
 const PROVIDER = 'provider-5555555555555-memneardup';
+const PROJECT_A = 'container-5555555555555-memneardA';
+const PROJECT_B = 'container-5555555555555-memneardB';
+const T_A = 'thread-5555555555555-memneardA';
+const T_B = 'thread-5555555555555-memneardB';
 const ctx = { agentId: AGENT_ID };
 const previousLocalIntelligence = process.env.SNAGLET_LOCAL_INTELLIGENCE;
 
@@ -87,6 +91,10 @@ describe('near-duplicate memories are returned, not overwritten', () => {
       [EMBEDDING_MODEL, PROVIDER]
     );
     await Agents.create({ id: AGENT_ID, name: `${PREFIX} agent` });
+    await Containers.create({ id: PROJECT_A, name: `${PREFIX} A`, category: 'project' });
+    await Containers.create({ id: PROJECT_B, name: `${PREFIX} B`, category: 'project' });
+    await Threads.create({ id: T_A, title: 'in A', projectId: PROJECT_A });
+    await Threads.create({ id: T_B, title: 'in B', projectId: PROJECT_B });
   });
 
   beforeEach(async () => {
@@ -106,6 +114,10 @@ describe('near-duplicate memories are returned, not overwritten', () => {
       [AGENT_ID]
     );
     await pool.query(`DELETE FROM public.agents WHERE id = $1`, [AGENT_ID]);
+    await pool.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [[T_A, T_B]]);
+    await pool.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [
+      [PROJECT_A, PROJECT_B],
+    ]);
     await pool.query(`DELETE FROM public.models WHERE id = $1`, [EMBEDDING_MODEL]);
     await pool.query(`DELETE FROM public.providers WHERE id = $1`, [PROVIDER]);
   });
@@ -168,6 +180,49 @@ describe('near-duplicate memories are returned, not overwritten', () => {
 
     expect(outcome.status).toBe('similar');
     expect(await mine()).toEqual(before);
+  });
+
+  describe('only memories the new one would be recalled beside count', () => {
+    const inThread = (threadId: string, input: Record<string, unknown>) =>
+      memoryTool(input, {}, { agentId: AGENT_ID, threadId }).then(String);
+
+    beforeEach(async () => {
+      const [existing] = await mine();
+      await Memories.update(existing!.id, { projectId: PROJECT_A });
+    });
+
+    it("a near match in another project saves normally and isn't shown", async () => {
+      const out = await inThread(T_B, { op: 'create', key: 'trip.flight-b', content: FLIGHT_B });
+
+      expect(out).toContain("Memory stored: 'trip.flight-b'");
+      expect(out).not.toContain(FLIGHT_A);
+      expect((await mine()).map((m) => [m.key, m.content])).toEqual([
+        ['trip.flight', FLIGHT_A],
+        ['trip.flight-b', FLIGHT_B],
+      ]);
+    });
+
+    it('a near match in the same project is returned', async () => {
+      const out = await inThread(T_A, { op: 'create', key: 'trip.flight-2', content: FLIGHT_B });
+      expect(out).toContain('Not saved: a similar memory already exists');
+    });
+
+    it('a workspace-wide near match is returned in any project', async () => {
+      const [existing] = await mine();
+      await Memories.update(existing!.id, { projectId: null });
+      const out = await inThread(T_B, { op: 'create', key: 'trip.flight-2', content: FLIGHT_B });
+      expect(out).toContain('Not saved: a similar memory already exists');
+    });
+
+    it('a workspace-wide save still matches a memory in any project', async () => {
+      const out = await inThread(T_B, {
+        op: 'create',
+        key: 'trip.flight-2',
+        content: FLIGHT_B,
+        project_id: null,
+      });
+      expect(out).toContain('Not saved: a similar memory already exists');
+    });
   });
 
   it('a proposed memory is never the match', async () => {

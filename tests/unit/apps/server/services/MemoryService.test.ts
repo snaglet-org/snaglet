@@ -224,7 +224,7 @@ describe('MemoryService.store', () => {
     expect(createMemory).not.toHaveBeenCalled();
   });
 
-  describe('a near-duplicate is returned, never overwritten (#294)', () => {
+  describe('a near-duplicate is returned, never overwritten', () => {
     const match = {
       id: 'memory-flight',
       key: 'trip.flight',
@@ -255,6 +255,21 @@ describe('MemoryService.store', () => {
       expect(updateMemory).not.toHaveBeenCalled();
       expect(createMemory).not.toHaveBeenCalled();
       expect(createEmbedding).not.toHaveBeenCalled();
+    });
+
+    it("passes the new memory's project to the check (workspace-wide here)", async () => {
+      await memoryService.store({
+        agentId: 'agent-1',
+        key: 'b.note',
+        content: 'Something.',
+        projectId: null,
+      });
+      expect(findNearDuplicate).toHaveBeenCalledWith(
+        { agentId: 'agent-1' },
+        expect.any(Array),
+        0.95,
+        { projectId: null }
+      );
     });
 
     it('force saves a separate memory without checking', async () => {

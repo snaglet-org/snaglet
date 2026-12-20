@@ -595,23 +595,36 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return rows;
   }
 
-  /** The owner's active memory most similar to `embedding`, if above `threshold`. */
+  /**
+   * The owner's active memory most similar to `embedding`, if above
+   * `threshold`. With a `projectId`, only that project's memories and
+   * workspace-wide ones count (what recall in that project would show); a
+   * null or absent `projectId` (a workspace-wide memory) matches any project.
+   */
   async findNearDuplicate(
     ownerArg: OwnerArg,
     embedding: number[],
-    threshold = 0.95
+    threshold = 0.95,
+    opts?: { projectId?: string | null }
   ): Promise<MemoryRow | null> {
     const owner = normalizeOwner(ownerArg);
     const column = ownerColumn(owner);
+    const params: unknown[] = [ownerId(owner), vectorLiteral(embedding), threshold];
+    let scopeSql = '';
+    if (opts?.projectId) {
+      params.push(opts.projectId);
+      scopeSql = `AND (m.project_id IS NULL OR m.project_id = $${params.length})`;
+    }
     const raw = await this.rawQueryOne<MemoryRawRow>(
       `${this.memorySelect}
        JOIN public.embeddings e ON e.node_id = m.id
        WHERE m.${column} = $1
          AND m.status = 'active'
          AND 1 - (e.vector <=> $2::vector) > $3
+         ${scopeSql}
        ORDER BY e.vector <=> $2::vector
        LIMIT 1`,
-      [ownerId(owner), vectorLiteral(embedding), threshold]
+      params
     );
     return raw ? mapRow(raw) : null;
   }

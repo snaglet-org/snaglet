@@ -80,7 +80,7 @@ export interface MemoryExtractionResult {
   proposed: number;
   /**
    * Candidates not written as new rows: an existing key refreshed, or a
-   * near-duplicate of an existing memory skipped (never overwritten, #294).
+   * near-duplicate of an existing memory skipped (never overwritten).
    */
   duplicates: number;
   /** Candidates discarded: invalid shape, unresolvable member, failed save. */

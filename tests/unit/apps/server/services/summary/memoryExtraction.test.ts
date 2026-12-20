@@ -162,7 +162,7 @@ describe('extractMemoriesFromCompaction', () => {
     listKeyed.mockResolvedValue([]);
   });
 
-  it('counts a near match as a duplicate, not a save, and never forces it (#294)', async () => {
+  it('counts a near match as a duplicate, not a save, and never forces it', async () => {
     storeMemory.mockResolvedValueOnce({
       status: 'similar',
       existing: { id: 'memory-old', key: 'connection.db', content: 'Close text.', projectId: null },
