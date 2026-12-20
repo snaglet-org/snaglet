@@ -24,7 +24,7 @@ Pick the operation with `op`:
   - A new memory that reads nearly the same as one you already have is **not
     saved**: the reply shows that memory. `update` it (`append` to add,
     `overwrite` to replace its text), or `create` again with `force: true` to
-    keep both. `force` is unlisted: see `tool(op: "schema", name: "memory")`.
+    keep both. `force` is unlisted: see `tool({op: "schema", name: "memory"})`.
 - `update` — change one existing memory. Target it with `memory_id` **or** `key`
   (exactly one), then `mode`:
   - `overwrite` — replace the content with `content`.

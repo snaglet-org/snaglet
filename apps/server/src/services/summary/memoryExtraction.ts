@@ -449,6 +449,7 @@ export async function extractMemoriesFromCompaction(
             duplicates += 1;
           } else {
             saved += 1;
+            kindTally.push(candidate.kind);
             if (outcome.isDuplicate) duplicates += 1;
           }
         } else {
@@ -466,10 +467,10 @@ export async function extractMemoriesFromCompaction(
             duplicates += 1;
           } else {
             saved += 1;
+            kindTally.push(candidate.kind);
             if (outcome.isDuplicate) duplicates += 1;
           }
         }
-        kindTally.push(candidate.kind);
       } catch (error) {
         dropped += 1;
         logger.debug(

@@ -241,7 +241,7 @@ describe('memory proposed-status exclusion (real DB)', () => {
       status: 'proposed',
     });
 
-    expect(result.isDuplicate).toBe(true);
+    expect(result).toMatchObject({ status: 'saved', isDuplicate: true });
     const row = await Memories.findByKey({ memberId }, 'axolotl-ruling');
     expect(row?.content).toBe('Test User ruled axolotl naming is final.');
     expect(row?.status).toBe('active');

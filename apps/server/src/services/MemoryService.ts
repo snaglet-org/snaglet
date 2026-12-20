@@ -297,9 +297,10 @@ export const memoryService = {
     // overwritten: similar text can be a different fact ("flight is May 3" /
     // "May 10"). Nothing is written; the caller gets the match and decides
     // (append, overwrite, or `force` a separate save). Only memories the new
-    // one would be recalled beside count, so another project's memory is
-    // never shown or appended to. Only runs with embeddings on; a proposal
-    // never checks, so it is never blocked by one.
+    // one would be recalled beside count: a project memory is compared with
+    // that project's and the workspace-wide ones, a workspace-wide memory
+    // with every project's. Only runs with embeddings on; a proposal never
+    // checks, so it is never blocked by one.
     if (embedding && status !== 'proposed' && !input.force) {
       const existing = await Memories.findNearDuplicate(
         owner,

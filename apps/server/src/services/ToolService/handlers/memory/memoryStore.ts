@@ -77,6 +77,11 @@ const tool: ToolHandler = async (input, _settings, context) => {
   }
 
   const projectId = readMemoryProjectId(input);
+  // A string "true" would otherwise be ignored and the save refused again
+  // with no reason given.
+  if (input.force !== undefined && typeof input.force !== 'boolean') {
+    throw new Error('force must be true or false.');
+  }
   const result = await memoryService.store({
     ...owner,
     threadId: context?.threadId,
@@ -90,7 +95,6 @@ const tool: ToolHandler = async (input, _settings, context) => {
 
   const where = memoryProjectLabel(result.projectId);
   if (result.isDuplicate) {
-    // Only a same-key save lands here now: a near match is returned above.
     return `Memory updated (same key): '${key}' (id: ${result.id}), ${where}.`;
   }
   // `(id: …)` stays exactly so: recall matches a saved memory by it (memoryRecallInContext).

@@ -78,6 +78,12 @@ async function mine() {
   return rows;
 }
 
+async function first() {
+  const [memory] = await mine();
+  if (!memory) throw new Error('expected a saved memory');
+  return memory;
+}
+
 describe('near-duplicate memories are returned, not overwritten', () => {
   beforeAll(async () => {
     process.env.SNAGLET_LOCAL_INTELLIGENCE = 'true';
@@ -127,7 +133,7 @@ describe('near-duplicate memories are returned, not overwritten', () => {
     const out = await run({ op: 'create', key: 'trip.flight-2', content: FLIGHT_B });
 
     expect(out).toContain('Not saved: a similar memory already exists');
-    expect(out).toContain(`'trip.flight', id ${before[0]!.id}`);
+    expect(out).toContain(`'trip.flight', id ${before[0]?.id}`);
     expect(out).toContain(FLIGHT_A);
     expect(out).toContain('force: true');
     expect(await mine()).toEqual(before);
@@ -149,10 +155,10 @@ describe('near-duplicate memories are returned, not overwritten', () => {
   });
 
   it('append and overwrite work on the returned id', async () => {
-    const [existing] = await mine();
-    await run({ op: 'update', memory_id: existing!.id, mode: 'append', content: 'Return May 10.' });
-    expect((await mine())[0]!.content).toBe(`${FLIGHT_A}\nReturn May 10.`);
-    await run({ op: 'update', memory_id: existing!.id, mode: 'overwrite', content: FLIGHT_B });
+    const existing = await first();
+    await run({ op: 'update', memory_id: existing.id, mode: 'append', content: 'Return May 10.' });
+    expect((await mine())[0]?.content).toBe(`${FLIGHT_A}\nReturn May 10.`);
+    await run({ op: 'update', memory_id: existing.id, mode: 'overwrite', content: FLIGHT_B });
     expect(await mine()).toEqual([
       expect.objectContaining({ key: 'trip.flight', content: FLIGHT_B }),
     ]);
@@ -168,7 +174,7 @@ describe('near-duplicate memories are returned, not overwritten', () => {
 
   it('extraction skips a near match and leaves its content, key and verified flag alone', async () => {
     const before = await mine();
-    expect(before[0]!.verified).toBe(true);
+    expect(before[0]?.verified).toBe(true);
 
     const outcome = await memoryService.store({
       agentId: AGENT_ID,
@@ -187,8 +193,8 @@ describe('near-duplicate memories are returned, not overwritten', () => {
       memoryTool(input, {}, { agentId: AGENT_ID, threadId }).then(String);
 
     beforeEach(async () => {
-      const [existing] = await mine();
-      await Memories.update(existing!.id, { projectId: PROJECT_A });
+      const existing = await first();
+      await Memories.update(existing.id, { projectId: PROJECT_A });
     });
 
     it("a near match in another project saves normally and isn't shown", async () => {
@@ -208,8 +214,8 @@ describe('near-duplicate memories are returned, not overwritten', () => {
     });
 
     it('a workspace-wide near match is returned in any project', async () => {
-      const [existing] = await mine();
-      await Memories.update(existing!.id, { projectId: null });
+      const existing = await first();
+      await Memories.update(existing.id, { projectId: null });
       const out = await inThread(T_B, { op: 'create', key: 'trip.flight-2', content: FLIGHT_B });
       expect(out).toContain('Not saved: a similar memory already exists');
     });
@@ -226,8 +232,8 @@ describe('near-duplicate memories are returned, not overwritten', () => {
   });
 
   it('a proposed memory is never the match', async () => {
-    const [existing] = await mine();
-    await Memories.update(existing!.id, { status: 'proposed' });
+    const existing = await first();
+    await Memories.update(existing.id, { status: 'proposed' });
 
     const out = await run({ op: 'create', key: 'trip.flight-2', content: FLIGHT_B });
 
@@ -252,7 +258,7 @@ describe('near-duplicate memories are returned, not overwritten', () => {
       expect(similar.status).toBe(200);
       expect(similar.body.data).toMatchObject({
         status: 'similar',
-        existing: { id: before[0]!.id, key: 'trip.flight', content: FLIGHT_A },
+        existing: { id: before[0]?.id, key: 'trip.flight', content: FLIGHT_A },
       });
       expect(await mine()).toEqual(before);
 

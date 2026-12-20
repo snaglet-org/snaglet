@@ -121,11 +121,18 @@ router.post(
       key?: string;
       content?: string;
       threadId?: string;
-      force?: boolean;
+      force?: unknown;
     };
     if (!agentId || !key || !content) {
       throw new AppError(
         'agentId, key, and content are required',
+        ErrorCode.VALIDATION_ERROR,
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
+    if (force !== undefined && typeof force !== 'boolean') {
+      throw new AppError(
+        'force must be true or false',
         ErrorCode.VALIDATION_ERROR,
         HTTP_STATUS.BAD_REQUEST
       );
