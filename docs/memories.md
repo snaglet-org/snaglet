@@ -53,7 +53,9 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   (`ToolService/tools/memory/memory/`). Reusing a key updates that memory. A new memory whose
   embedding is over 0.95 similar to one of the owner's active memories is not saved: `store` returns
   that memory (`status: 'similar'`) and the caller chooses to append, overwrite, or save it anyway
-  with `force: true`. Compaction extraction skips near matches.
+  with `force: true`. A project memory is compared with that project's and the workspace-wide
+  ones; a workspace-wide memory with workspace-wide ones only. Compaction extraction skips near
+  matches.
 - Recall: `summary/memoryRecallSegment.ts` queries with the thread title and latest inbound
   message, and adds nothing when no match stands out. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the

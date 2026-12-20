@@ -598,8 +598,10 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   /**
    * The owner's active memory most similar to `embedding`, if above
    * `threshold`. With a `projectId`, only that project's memories and
-   * workspace-wide ones count (what recall in that project would show); a
-   * null or absent `projectId` (a workspace-wide memory) matches any project.
+   * workspace-wide ones count (what recall in that project would show). A
+   * null `projectId` (a workspace-wide memory) counts workspace-wide ones
+   * only, so a match is never a memory filed under some project. No
+   * `projectId` at all compares with every memory.
    */
   async findNearDuplicate(
     ownerArg: OwnerArg,
@@ -614,6 +616,8 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     if (opts?.projectId) {
       params.push(opts.projectId);
       scopeSql = `AND (m.project_id IS NULL OR m.project_id = $${params.length})`;
+    } else if (opts?.projectId === null) {
+      scopeSql = 'AND m.project_id IS NULL';
     }
     const raw = await this.rawQueryOne<MemoryRawRow>(
       `${this.memorySelect}

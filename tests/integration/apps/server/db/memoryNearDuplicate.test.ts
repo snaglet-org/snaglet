@@ -220,7 +220,20 @@ describe('near-duplicate memories are returned, not overwritten', () => {
       expect(out).toContain('Not saved: a similar memory already exists');
     });
 
-    it('a workspace-wide save still matches a memory in any project', async () => {
+    it("a workspace-wide save saves normally beside a project's near match", async () => {
+      const out = await inThread(T_B, {
+        op: 'create',
+        key: 'trip.flight-2',
+        content: FLIGHT_B,
+        project_id: null,
+      });
+      expect(out).toContain("Memory stored: 'trip.flight-2'");
+      expect(out).not.toContain(FLIGHT_A);
+    });
+
+    it('a workspace-wide save is matched by a workspace-wide memory', async () => {
+      const existing = await first();
+      await Memories.update(existing.id, { projectId: null });
       const out = await inThread(T_B, {
         op: 'create',
         key: 'trip.flight-2',
