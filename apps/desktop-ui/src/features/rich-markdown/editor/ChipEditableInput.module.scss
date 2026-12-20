@@ -128,12 +128,12 @@
     margin: 0;
   }
 
-  // Each table is a `div.tableFrame` (DeletableTableView) holding
-  // prosemirror-tables' `div.tableWrapper`, the table's delete × and its
-  // Expand. The frame sizes to the table and doesn't scroll, so the controls
-  // stay on the table's corner while a wide table scrolls.
+  // Keep the controls in the frame's hover area while only the table scrolls.
   :global(.tableFrame) {
-    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    row-gap: 4px;
     width: fit-content;
     max-width: 100%;
     margin: 12px 0;
@@ -143,8 +143,9 @@
   // overflow, so a wide table scrolls inside its frame instead of widening
   // the doc.
   :global(.tableWrapper) {
-    width: fit-content;
-    max-width: 100%;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    min-width: 0;
     overflow-x: auto;
     border: 1px solid var(--color-border);
     border-radius: 8px;
@@ -153,15 +154,10 @@
     @include layout-scrollbar-thin($axis: x, $size: 4px, $native: false);
   }
 
-  // The controls sit inside the table's top-right corner, over the right end
-  // of its header row, out of the flow: showing them moves nothing, and they
-  // never cover the blocks around the table or get clipped above a doc's
-  // first table. Hidden, they let the pointer through to the header.
+  // Reserve the row even when hidden so hover and focus never shift the table.
   :global(.tableDelete),
   :global(.tableBar) {
-    position: absolute;
-    top: 3px;
-    z-index: 1;
+    grid-row: 1;
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--transition-fast);
@@ -183,7 +179,8 @@
   // The delete ×: a small square button in the corner. Always shown to a
   // keyboard focus and on touch screens. Read-only editors hide it.
   :global(.tableDelete) {
-    right: 3px;
+    grid-column: 2;
+    margin-left: 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -227,10 +224,9 @@
     }
   }
 
-  // Expand, left of the ×, or in the corner when the × is hidden. Shown to
-  // a keyboard focus too.
   :global(.tableBar) {
-    right: 25px;
+    grid-column: 1;
+    justify-self: end;
     display: flex;
     white-space: nowrap;
     user-select: none;
@@ -239,10 +235,6 @@
       opacity: 1;
       pointer-events: auto;
     }
-  }
-
-  :global(.tableDelete)[hidden] + :global(.tableBar) {
-    right: 3px;
   }
 
   // Tables. `.markdown` sizes the cells, but ProseMirror puts header `th`
