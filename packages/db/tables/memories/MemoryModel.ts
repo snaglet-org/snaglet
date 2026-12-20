@@ -42,6 +42,8 @@ export interface MemoryRow {
   key: string | null;
   content: string;
   sourceThreadId: string | null;
+  /** The project this memory belongs to; null means workspace-wide. */
+  projectId: string | null;
   /** False for machine-extracted, unreviewed facts. */
   verified: boolean;
   status: MemoryStatus;
@@ -57,6 +59,8 @@ export interface CreateMemoryInput {
   key?: string | null;
   content: string;
   sourceThreadId?: string | null;
+  /** A project container's id, or null (the default) for workspace-wide. */
+  projectId?: string | null;
   /** Defaults to false: unspecified writes are treated as unreviewed. */
   verified?: boolean;
   /** Defaults to 'active'. */
@@ -84,6 +88,8 @@ export interface UpdateMemoryInput {
   key?: string | null;
   content?: string;
   sourceThreadId?: string | null;
+  /** A project container's id, or null for workspace-wide. Omitted keeps it. */
+  projectId?: string | null;
   verified?: boolean;
   status?: MemoryStatus;
 }
@@ -116,6 +122,7 @@ interface MemoryRawRow {
   key: string | null;
   content: string;
   source_thread_id: string | null;
+  project_id: string | null;
   verified: boolean;
   status: MemoryStatus;
   created_at: string;
@@ -130,6 +137,7 @@ function mapRow(raw: MemoryRawRow): MemoryRow {
     key: raw.key,
     content: raw.content,
     sourceThreadId: raw.source_thread_id,
+    projectId: raw.project_id,
     verified: raw.verified,
     status: raw.status,
     createdAt: raw.created_at,
@@ -148,6 +156,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
         memberId: 'member_id',
         key: 'memory_key',
         sourceThreadId: 'source_thread_id',
+        projectId: 'project_id',
       },
     });
   }
@@ -157,7 +166,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return `
       SELECT
         m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-        m.verified, m.status, m.created_at, n.updated_at
+        m.project_id, m.verified, m.status, m.created_at, n.updated_at
       FROM ${this.qualifiedTable} m
       JOIN ${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')} n ON n.id = m.id
     `.trim();
@@ -169,8 +178,8 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     await transaction(async (tx) => {
       await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
       await tx.query(
-        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, verified, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, verified, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           input.id,
           input.agentId ?? null,
@@ -178,6 +187,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
           input.key ?? null,
           input.content,
           input.sourceThreadId ?? null,
+          input.projectId ?? null,
           input.verified ?? false,
           input.status ?? 'active',
         ]
@@ -204,6 +214,10 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     if (input.sourceThreadId !== undefined) {
       values.push(input.sourceThreadId);
       fields.push(`source_thread_id = $${values.length}`);
+    }
+    if (input.projectId !== undefined) {
+      values.push(input.projectId);
+      fields.push(`project_id = $${values.length}`);
     }
     if (input.verified !== undefined) {
       values.push(input.verified);
@@ -245,7 +259,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     >(
       `SELECT
          m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-         m.verified, m.status, m.created_at, n.updated_at,
+         m.project_id, m.verified, m.status, m.created_at, n.updated_at,
          a.name AS agent_name,
          CASE WHEN tn.archived = false THEN t.title END AS source_thread_title
        FROM ${this.qualifiedTable} m
@@ -434,15 +448,12 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
    * Proposed rows are excluded in every arm: a proposal awaiting human
    * approval must never surface as recalled knowledge.
    *
-   * Optional `projectScope` (auto-recall only): memories have no project
-   * column, so a memory's project is its source thread's nodes.project_id.
-   * With a scope, a memory is a candidate only if it is agent-global (no
-   * source thread, or a flat one; a deleted source thread cascades its
-   * memories away) or its source thread's project is in `allowedProjectIds`.
-   * The predicate sits inside every candidate arm so other-project memories
-   * never consume the candidate pool. No scope means unscoped (explicit
-   * memory-tool recall); an empty `allowedProjectIds` means agent-global
-   * memories only.
+   * Optional `projectScope` (auto-recall only): a memory is a candidate only
+   * if it is workspace-wide (`project_id` NULL) or its own project is in
+   * `allowedProjectIds`. The predicate sits inside every candidate arm so
+   * other-project memories never consume the candidate pool. No scope means
+   * unscoped (explicit memory-tool recall); an empty `allowedProjectIds`
+   * means workspace-wide memories only.
    */
   async hybridSearch(
     embedding: number[] | null,
@@ -465,7 +476,6 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const limit = opts?.limit ?? 10;
     const scopeIds = opts?.projectScope ? [...new Set(opts.projectScope.allowedProjectIds)] : null;
     const alsoMemberId = opts?.alsoMemberId ?? null;
-    const nodesTable = `${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')}`;
     // Each arm binds its own params first ($1..$base), then the optional
     // member and project-scope params after them. Returns those trailing
     // params with the owner and scope SQL that reference them.
@@ -479,18 +489,13 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       let scopeSql = '';
       if (scopeIds !== null) {
         params.push(scopeIds);
-        scopeSql = `AND NOT EXISTS (
-            SELECT 1 FROM ${nodesTable} st
-            WHERE st.id = m.source_thread_id
-              AND st.project_id IS NOT NULL
-              AND st.project_id <> ALL($${base + params.length}::text[])
-          )`;
+        scopeSql = `AND (m.project_id IS NULL OR m.project_id = ANY($${base + params.length}::text[]))`;
       }
       return { params, owner: ownerSql, scope: scopeSql };
     };
     const select = `
       m.id, m.agent_id AS "agentId", m.member_id AS "memberId", m.memory_key AS "key", m.content,
-      m.source_thread_id AS "sourceThreadId", m.verified, m.status,
+      m.source_thread_id AS "sourceThreadId", m.project_id AS "projectId", m.verified, m.status,
       m.created_at AS "createdAt", n.updated_at AS "updatedAt"
     `;
     const fromJoin = `

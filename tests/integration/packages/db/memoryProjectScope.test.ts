@@ -2,10 +2,10 @@
  * Memories.hybridSearch `projectScope` (auto-recall project filter), against
  * the real database.
  *
- * A memory's project is derived: source_thread_id → nodes.project_id. With a
- * scope, a memory is a candidate only when it is agent-global (no source
- * thread, or source thread flat) or its source thread's project is in
- * `allowedProjectIds`. Without a scope the search is unscoped (explicit
+ * A memory has its own project (`memories.project_id`, #285; NULL is
+ * workspace-wide). With a scope, a memory is a candidate only when it is
+ * workspace-wide or its project is in `allowedProjectIds`; its source thread
+ * no longer matters. Without a scope the search is unscoped (explicit
  * memory-tool recall).
  *
  * Every arm (keyword-only, vector-only, hybrid) is executed so the extra
@@ -36,10 +36,13 @@ const M = {
   global: `memory-${PREFIX}-global`,
 };
 // Source thread hard-deleted: memories_source_thread_id_fkey is ON DELETE
-// SET NULL (#284), so the memory stays with no source thread and reads as
-// agent-global, wherever its thread was. Giving it its own project is a
-// separate change.
+// SET NULL (#284). The memory keeps its own project (#285), so it stays in
+// OTHER_PROJECT and never leaks into every project.
 const M_DELETED_SOURCE = `memory-${PREFIX}-deleted-source`;
+// Saved in a project thread but filed workspace-wide (project_id null).
+const M_FILED_GLOBAL = `memory-${PREFIX}-filed-global`;
+// Saved in a workspace-wide thread but filed under PROJECT.
+const M_FILED_PROJECT = `memory-${PREFIX}-filed-project`;
 
 // Shared keyword so every row matches the keyword arm.
 const WORD = 'zephyrquokka';
@@ -70,26 +73,31 @@ describe('Memories.hybridSearch projectScope (real DB)', () => {
     await Threads.create({ id: T_FLAT, title: 'f' });
     await Threads.create({ id: T_DELETED, title: 'd', projectId: OTHER_PROJECT });
 
-    const mk = (id: string, sourceThreadId: string | null) =>
+    const mk = (id: string, sourceThreadId: string | null, projectId: string | null) =>
       Memories.create({
         id,
         agentId: AGENT_ID,
         key: id,
         content: `${WORD} probe for ${id}`,
         sourceThreadId,
+        projectId,
       });
-    await mk(M.project, T_PROJECT);
-    await mk(M.sub, T_SUB);
-    await mk(M.other, T_OTHER);
-    await mk(M.flat, T_FLAT);
-    await mk(M.global, null);
-    await mk(M_DELETED_SOURCE, T_DELETED);
+    await mk(M.project, T_PROJECT, PROJECT);
+    await mk(M.sub, T_SUB, SUBPROJECT);
+    await mk(M.other, T_OTHER, OTHER_PROJECT);
+    await mk(M.flat, T_FLAT, null);
+    await mk(M.global, null, null);
+    await mk(M_DELETED_SOURCE, T_DELETED, OTHER_PROJECT);
+    await mk(M_FILED_GLOBAL, T_OTHER, null);
+    await mk(M_FILED_PROJECT, T_FLAT, PROJECT);
     await getDb().query(`DELETE FROM public.nodes WHERE id = $1`, [T_DELETED]);
   });
 
   afterAll(async () => {
     const pool = getDb();
-    await pool.query(`DELETE FROM public.nodes WHERE id = $1`, [M_DELETED_SOURCE]);
+    await pool.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [
+      [M_DELETED_SOURCE, M_FILED_GLOBAL, M_FILED_PROJECT],
+    ]);
     await pool.query(`DELETE FROM public.agents WHERE id = $1`, [AGENT_ID]);
     await pool.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [
       [T_PROJECT, T_SUB, T_OTHER, T_FLAT, T_DELETED],
@@ -101,28 +109,38 @@ describe('Memories.hybridSearch projectScope (real DB)', () => {
   });
 
   it('without a scope returns every memory (explicit recall unchanged)', async () => {
-    expect(await ids()).toEqual([...Object.values(M), M_DELETED_SOURCE].sort());
+    expect(await ids()).toEqual(
+      [...Object.values(M), M_DELETED_SOURCE, M_FILED_GLOBAL, M_FILED_PROJECT].sort()
+    );
   });
 
-  it('deleting a source thread keeps its memories with no source thread', async () => {
+  it('deleting a source thread keeps its memories, in their own project', async () => {
     const { rows } = await getDb().query(
-      `SELECT source_thread_id FROM public.memories WHERE id = $1`,
+      `SELECT source_thread_id, project_id FROM public.memories WHERE id = $1`,
       [M_DELETED_SOURCE]
     );
-    expect(rows).toEqual([{ source_thread_id: null }]);
+    expect(rows).toEqual([{ source_thread_id: null, project_id: OTHER_PROJECT }]);
   });
 
-  it('single project: own + global (no source / flat source); never another project', async () => {
-    // The deleted thread's memory has no project any more, so it is global.
+  it('single project: own + workspace-wide; never another project', async () => {
+    // The deleted thread's memory stays in OTHER_PROJECT, so it is left out.
     expect(await ids({ allowedProjectIds: [PROJECT] })).toEqual(
-      [M.project, M.flat, M.global, M_DELETED_SOURCE].sort()
+      [M.project, M.flat, M.global, M_FILED_GLOBAL, M_FILED_PROJECT].sort()
     );
+  });
+
+  it("scope follows the memory's own project, not its source thread", async () => {
+    // Filed workspace-wide from OTHER_PROJECT's thread: recalled everywhere.
+    expect(await ids({ allowedProjectIds: [SUBPROJECT] })).toContain(M_FILED_GLOBAL);
+    // Filed under PROJECT from a workspace-wide thread: only in PROJECT.
+    expect(await ids({ allowedProjectIds: [SUBPROJECT] })).not.toContain(M_FILED_PROJECT);
+    expect(await ids({ allowedProjectIds: [PROJECT] })).toContain(M_FILED_PROJECT);
   });
 
   it('nested project family: parent + subproject both allowed', async () => {
     const family = [PROJECT, SUBPROJECT];
     expect(await ids({ allowedProjectIds: family })).toEqual(
-      [M.project, M.sub, M.flat, M.global, M_DELETED_SOURCE].sort()
+      [M.project, M.sub, M.flat, M.global, M_FILED_GLOBAL, M_FILED_PROJECT].sort()
     );
     // From the subproject's side the family is the same set; the other
     // project still never leaks in.
@@ -130,13 +148,44 @@ describe('Memories.hybridSearch projectScope (real DB)', () => {
   });
 
   it('a project named in the query can be allowed explicitly', async () => {
-    expect(await ids({ allowedProjectIds: [PROJECT, OTHER_PROJECT] })).toContain(M.other);
+    const both = await ids({ allowedProjectIds: [PROJECT, OTHER_PROJECT] });
+    expect(both).toContain(M.other);
+    expect(both).toContain(M_DELETED_SOURCE);
   });
 
-  it('empty allowed set = agent-global memories only', async () => {
-    expect(await ids({ allowedProjectIds: [] })).toEqual(
-      [M.flat, M.global, M_DELETED_SOURCE].sort()
-    );
+  it('empty allowed set = workspace-wide memories only', async () => {
+    expect(await ids({ allowedProjectIds: [] })).toEqual([M.flat, M.global, M_FILED_GLOBAL].sort());
+  });
+
+  it('deleting a project makes its memories workspace-wide', async () => {
+    const doomed = 'container-3333333333333-memscope9';
+    const memory = `memory-${PREFIX}-doomed`;
+    await Containers.create({ id: doomed, name: `${PREFIX} doomed`, category: 'project' });
+    await Memories.create({
+      id: memory,
+      agentId: AGENT_ID,
+      key: memory,
+      content: `${WORD} doomed`,
+      projectId: doomed,
+    });
+    await getDb().query(`DELETE FROM public.nodes WHERE id = $1`, [doomed]);
+    const { rows } = await getDb().query(`SELECT project_id FROM public.memories WHERE id = $1`, [
+      memory,
+    ]);
+    expect(rows).toEqual([{ project_id: null }]);
+    await getDb().query(`DELETE FROM public.nodes WHERE id = $1`, [memory]);
+  });
+
+  it('refuses a project id that is not a project container', async () => {
+    await expect(
+      Memories.create({
+        id: `memory-${PREFIX}-bad`,
+        agentId: AGENT_ID,
+        key: 'bad',
+        content: 'x',
+        projectId: T_PROJECT,
+      })
+    ).rejects.toThrow(/not a project container/);
   });
 
   it('vector-only and hybrid arms execute with the scope parameter', async () => {

@@ -16,6 +16,8 @@ import { Memories } from '@snaglet/db/tables/memories';
 import { Embeddings } from '@snaglet/db/tables/embeddings';
 import { Links } from '@snaglet/db/tables/links';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
+import { Threads } from '@snaglet/db/tables/threads';
+import { Projects } from '@snaglet/db/tables/projects';
 import type {
   MemoryDetailRow,
   MemoryRow,
@@ -35,6 +37,12 @@ export interface StoreMemoryInput {
   threadId?: string;
   key: string;
   content: string;
+  /**
+   * The project the memory belongs to: a project container's id, or null for
+   * workspace-wide. Omitted: a new memory takes the thread's project (null in
+   * a workspace-wide thread); an update by key keeps the memory's own.
+   */
+  projectId?: string | null;
   /**
    * Trust. Defaults to true here — an explicit `store` call (the
    * memory tool's create op, a member saving their own note) is a deliberate act.
@@ -93,7 +101,10 @@ export interface EditMemoryInput {
   /** Exactly one of memoryId/key — see `toEditTarget`. */
   memoryId?: string;
   key?: string;
-  edit: MemoryEdit;
+  /** The content change; omitted when only the project moves. */
+  edit?: MemoryEdit;
+  /** Move the memory: a project container's id, or null for workspace-wide. Omitted keeps it. */
+  projectId?: string | null;
 }
 
 /**
@@ -105,7 +116,13 @@ export interface EditMemoryInput {
  * job, not an edit's).
  */
 export type EditMemoryResult =
-  | { status: 'updated'; id: string; key: string | null; content: string }
+  | {
+      status: 'updated';
+      id: string;
+      key: string | null;
+      content: string;
+      projectId: string | null;
+    }
   | { status: 'not_found' }
   | { status: 'find_absent' }
   | { status: 'would_blank' };
@@ -191,11 +208,28 @@ function withBaseScores(results: MemorySearchResult[]): MemorySearchResult[] {
   }));
 }
 
+/** The thread's project, which a new memory belongs to by default; null when workspace-wide. */
+async function threadProjectId(threadId: string | undefined): Promise<string | null> {
+  if (!threadId) return null;
+  return (await Threads.findById(threadId))?.projectId ?? null;
+}
+
+/** A stored memory: its id and key, whether an existing one was updated, and its project. */
+export interface StoreMemoryResult {
+  id: string;
+  key: string;
+  isDuplicate: boolean;
+  projectId: string | null;
+}
+
 export const memoryService = {
-  async store(input: StoreMemoryInput): Promise<{ id: string; key: string; isDuplicate: boolean }> {
+  async store(input: StoreMemoryInput): Promise<StoreMemoryResult> {
     const owner = toOwnerRef(input, 'memoryService.store');
     const status: MemoryStatus = input.status ?? 'active';
     const verified = input.verified ?? true;
+    // A project the caller names must be a live project; refused before any
+    // write, with the reason.
+    if (input.projectId) await Projects.assertProjectContainer(input.projectId);
 
     // Memory persistence is always available. Automatic semantic dedup and
     // indexing run only after positive local-intelligence opt-in.
@@ -212,13 +246,20 @@ export const memoryService = {
       // explicit active store onto a proposed row promotes it — an owner
       // re-saving the key IS the approval.
       if (status === 'proposed' && existingByKey.status === 'active') {
-        return { id: existingByKey.id, key: input.key, isDuplicate: true };
+        return {
+          id: existingByKey.id,
+          key: input.key,
+          isDuplicate: true,
+          projectId: existingByKey.projectId,
+        };
       }
+      // An update by key keeps the memory's project unless one is given.
       await Memories.update(existingByKey.id, {
         content: input.content,
         key: input.key,
         verified,
         status,
+        ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
       });
       if (embedding && modelRowId) {
         await Embeddings.create({
@@ -227,7 +268,12 @@ export const memoryService = {
           vector: embedding,
         }).catch(logBestEffortFailure('update embedding'));
       }
-      return { id: existingByKey.id, key: input.key, isDuplicate: true };
+      return {
+        id: existingByKey.id,
+        key: input.key,
+        isDuplicate: true,
+        projectId: input.projectId !== undefined ? input.projectId : existingByKey.projectId,
+      };
     }
 
     // Near-duplicate semantic dedup is an ACTIVE-store path only. A proposal
@@ -242,6 +288,7 @@ export const memoryService = {
           key: input.key,
           verified,
           status,
+          ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
         });
         if (modelRowId) {
           await Embeddings.create({
@@ -250,11 +297,18 @@ export const memoryService = {
             vector: embedding,
           }).catch(logBestEffortFailure('near-duplicate embedding'));
         }
-        return { id: existing.id, key: input.key, isDuplicate: true };
+        return {
+          id: existing.id,
+          key: input.key,
+          isDuplicate: true,
+          projectId: input.projectId !== undefined ? input.projectId : existing.projectId,
+        };
       }
     }
 
     const id = generateId('memory');
+    const projectId =
+      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
     await Memories.create({
       id,
       agentId: owner.agentId ?? null,
@@ -262,6 +316,7 @@ export const memoryService = {
       key: input.key,
       content: input.content,
       sourceThreadId: input.threadId ?? null,
+      projectId,
       verified,
       status,
     });
@@ -314,7 +369,7 @@ export const memoryService = {
         .catch(logBestEffortFailure('create summary provenance link'));
     }
 
-    return { id, key: input.key, isDuplicate: false };
+    return { id, key: input.key, isDuplicate: false, projectId };
   },
 
   async recall(input: RecallMemoryInput): Promise<MemorySearchResult[]> {
@@ -364,9 +419,14 @@ export const memoryService = {
   async edit(input: EditMemoryInput): Promise<EditMemoryResult> {
     const owner = toOwnerRef(input, 'memoryService.edit');
     const target = toEditTarget(input, 'memoryService.edit');
-    if (input.edit.mode === 'replace' && !input.edit.find) {
+    const edit = input.edit;
+    if (!edit && input.projectId === undefined) {
+      throw new Error('memoryService.edit: give an edit, a projectId, or both');
+    }
+    if (edit?.mode === 'replace' && !edit.find) {
       throw new Error('memoryService.edit: replace requires a non-empty find string');
     }
+    if (input.projectId) await Projects.assertProjectContainer(input.projectId);
 
     const existing =
       target.by === 'key'
@@ -380,13 +440,29 @@ export const memoryService = {
       return { status: 'not_found' };
     }
 
-    const applied = applyMemoryEdit(existing.content, input.edit);
+    const projectId = input.projectId !== undefined ? input.projectId : existing.projectId;
+    if (!edit) {
+      // A move only: the content and its embedding are unchanged.
+      await Memories.update(existing.id, { projectId });
+      return {
+        status: 'updated',
+        id: existing.id,
+        key: existing.key,
+        content: existing.content,
+        projectId,
+      };
+    }
+
+    const applied = applyMemoryEdit(existing.content, edit);
     if (!applied.ok) return { status: 'find_absent' };
     // Blanking a memory is `forget`'s job. Refuse rather than silently leaving
     // an empty row that still ranks in search.
     if (!applied.content.trim()) return { status: 'would_blank' };
 
-    await Memories.update(existing.id, { content: applied.content });
+    await Memories.update(existing.id, {
+      content: applied.content,
+      ...(input.projectId !== undefined ? { projectId } : {}),
+    });
 
     // Re-index so `recall` reflects the edit. Computed after the write (unlike
     // `store`, which needs the vector for its dedup lookup first) — a rejected
@@ -402,7 +478,13 @@ export const memoryService = {
       }
     }
 
-    return { status: 'updated', id: existing.id, key: existing.key, content: applied.content };
+    return {
+      status: 'updated',
+      id: existing.id,
+      key: existing.key,
+      content: applied.content,
+      projectId,
+    };
   },
 
   async listKeyed(owner: OwnerRef) {

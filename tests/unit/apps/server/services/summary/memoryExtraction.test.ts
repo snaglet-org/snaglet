@@ -178,6 +178,8 @@ describe('extractMemoriesFromCompaction', () => {
       content: 'Test User prefers short reports in plain language.',
       verified: false,
       status: 'active',
+      // A fact about the person holds everywhere: saved workspace-wide (#285).
+      projectId: null,
     });
 
     for (const [input] of storeMemory.mock.calls as Array<[{ status?: string }]>) {
@@ -483,6 +485,7 @@ describe('extractMemoriesFromCompaction', () => {
       content: 'Test User prefers short reports in plain language.',
       verified: false,
       status: 'active',
+      projectId: null,
     });
   });
 

@@ -29,7 +29,7 @@ const CEILINGS: Record<string, number> = {
   container: 726, // measured 660 — includes op get (a project's linked folder and indexing)
   shell: 489, // measured 444
   pane: 475, // measured 431
-  memory: 578, // measured 525 — includes key-tree browsing and dotted-key guidance
+  memory: 663, // measured 603 (was 525) — includes key-tree browsing, dotted-key guidance and project_id
   ask: 438, // measured 398
   tool: 442, // measured 402 — opens with when to use it (whenever a tool is not in your list) and the never-say-missing rule
   get_current_datetime: 219, // measured 199

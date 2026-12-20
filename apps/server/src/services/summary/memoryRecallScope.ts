@@ -2,9 +2,9 @@
  * memoryRecallScope — which projects' memories auto-recall may surface for a
  * thread.
  *
- * Memories carry no project column; a memory's project is derived in SQL from
- * its `source_thread_id` (see `Memories.hybridSearch` `projectScope`). This
- * module computes the ALLOWED project set for the recalling thread:
+ * Each memory has its own project (`memories.project_id`; NULL is
+ * workspace-wide), and `Memories.hybridSearch` `projectScope` filters by it.
+ * This module computes the ALLOWED project set for the recalling thread:
  *
  *   - flat thread (no enclosing project)       → `null` = unscoped (today's
  *     workspace-wide behavior),
@@ -14,8 +14,8 @@
  *   - plus any other active project the recall query NAMES (case-insensitive,
  *     whole word, names ≥ 4 chars so short names can't match by accident).
  *
- * Agent-global memories (no source thread, or a flat source thread) always
- * pass the SQL filter regardless of this set. Filter-only: no ranking change.
+ * Workspace-wide memories always pass the SQL filter regardless of this set.
+ * Filter-only: no ranking change.
  */
 
 import { Projects } from '@snaglet/db/tables/projects';
