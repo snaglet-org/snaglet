@@ -1,12 +1,11 @@
--- Each memory belongs to a project or to the whole workspace (#285).
+-- Each memory belongs to a project or to the whole workspace.
 --
 -- Until now a memory's project was worked out from its source thread, so a
 -- memory whose thread was deleted (source_thread_id NULL since 0011) was
 -- recalled in every project, and moving a thread moved its memories' scope.
 -- `memories.project_id` holds the project container's id; NULL means
 -- workspace-wide. Deleting the project makes its memories workspace-wide
--- (ON DELETE SET NULL, as table_catalog.project_id does); #287 will flag
--- them instead.
+-- (ON DELETE SET NULL, as table_catalog.project_id does).
 --
 -- Backfill: each memory takes its source thread's project, archived threads
 -- included, which keeps what every memory is recalled with today. A memory
