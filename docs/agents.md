@@ -116,6 +116,12 @@ system prompt, replays the history, appends a short turn-context message, calls 
 its tool calls and sends the reply (`SocketService/handlers/chatPhases/runAgentTurn.ts`,
 `turnLoop.ts`).
 
+A thread can change model or provider at any turn, so stored history stays provider-neutral and
+each provider's adapter builds its request from only the fields its API accepts. It never sends a
+stored block as is: a field one provider keeps on a tool call (Gemini's call state, for example)
+never reaches another. Anthropic's adapter does this in `toAnthropicBlock`
+(`providers/anthropicMessagePrep.ts`).
+
 `resolveAgentConfig` expands transclusions in Identity and System prompt on every read of the
 agent row, so each turn uses the doc as it is.
 
