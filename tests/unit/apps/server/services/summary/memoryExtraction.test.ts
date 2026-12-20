@@ -178,7 +178,7 @@ describe('extractMemoriesFromCompaction', () => {
       content: 'Test User prefers short reports in plain language.',
       verified: false,
       status: 'active',
-      // A fact about the person holds everywhere: saved workspace-wide (#285).
+      // A fact about the person holds everywhere: saved workspace-wide.
       projectId: null,
     });
 

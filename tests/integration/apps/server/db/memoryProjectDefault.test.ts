@@ -1,5 +1,5 @@
 /**
- * Where a saved memory belongs (#285), through the `memory` tool against the
+ * Where a saved memory belongs, through the `memory` tool against the
  * real database: a new memory takes the thread's project by default, the
  * agent can file it workspace-wide (`project_id: null`) or under another
  * project, an id that isn't a live project is refused, an update by key
