@@ -2,6 +2,7 @@ import { resolveMemoryOwner } from '@server/services/ToolService/ToolValidation'
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { memoryService, type MemoryEdit } from '@server/services/MemoryService';
 import { asTrimmedString } from '@snaglet/shared/utils';
+import { memoryProjectLabel, readMemoryProjectId } from './memoryProject';
 
 const MODES = ['overwrite', 'append', 'replace'] as const;
 type Mode = (typeof MODES)[number];
@@ -58,18 +59,32 @@ const tool: ToolHandler = async (input, _settings, context) => {
     throw new Error('memory update requires one of memory_id or key.');
   }
 
+  const projectId = readMemoryProjectId(input);
   const mode = input.mode;
-  if (!isMode(mode)) {
-    throw new Error(`mode is required and must be one of ${MODES.join(' | ')}.`);
+  // Only a move may leave mode out.
+  if (mode !== undefined || projectId === undefined) {
+    if (!isMode(mode)) {
+      throw new Error(
+        `mode is required and must be one of ${MODES.join(' | ')} (leave it out only to move the memory with project_id).`
+      );
+    }
   }
-  const edit = buildEdit(mode, input);
+  const edit = isMode(mode) ? buildEdit(mode, input) : undefined;
 
   const owner = await resolveMemoryOwner(context, 'memory (update)');
-  const result = await memoryService.edit({ ...owner, memoryId, key, edit });
+  const result = await memoryService.edit({
+    ...owner,
+    memoryId,
+    key,
+    ...(edit ? { edit } : {}),
+    ...(projectId !== undefined ? { projectId } : {}),
+  });
 
   switch (result.status) {
     case 'updated':
-      return `Memory updated: '${result.key ?? result.id}' (id: ${result.id})\n\n${result.content}`;
+      // `(id: …)` then a blank line then the content: recall matches an updated
+      // memory by exactly that (memoryRecallInContext), so the project goes first.
+      return `Memory updated: '${result.key ?? result.id}', ${memoryProjectLabel(result.projectId)} (id: ${result.id})\n\n${result.content}`;
     case 'not_found':
       // Also the answer when the memory belongs to someone else — update
       // never reaches outside its own owner.
@@ -78,7 +93,7 @@ const tool: ToolHandler = async (input, _settings, context) => {
       } did not resolve to one of your memories. Nothing was changed — update only changes memories you already have; use memory op "create" to make one.`;
     case 'find_absent':
       throw new Error(
-        `replace failed: '${edit.mode === 'replace' ? edit.find : ''}' does not appear in that memory's content. Nothing was changed — read the memory first (memory op "search") and match its text exactly.`
+        `replace failed: '${edit?.mode === 'replace' ? edit.find : ''}' does not appear in that memory's content. Nothing was changed — read the memory first (memory op "search") and match its text exactly.`
       );
     case 'would_blank':
       throw new Error(

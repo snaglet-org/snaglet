@@ -32,7 +32,12 @@ import { runWithActor } from '@server/realtime/actorContext';
 describe('memory_store tool', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    storeMemory.mockResolvedValue({ id: 'memory-1', key: 'project-plan', isDuplicate: false });
+    storeMemory.mockResolvedValue({
+      id: 'memory-1',
+      key: 'project-plan',
+      isDuplicate: false,
+      projectId: null,
+    });
     listKeyed.mockResolvedValue([]);
   });
 
@@ -91,7 +96,7 @@ describe('memory_store tool', () => {
     );
 
     expect(result).toBe(
-      "Memory stored: 'user.prefs' (id: memory-1). Also under 'user': user.interests (1), user.preferences (1)."
+      "Memory stored: 'user.prefs' (id: memory-1), workspace-wide. Also under 'user': user.interests (1), user.preferences (1)."
     );
   });
 
@@ -104,7 +109,32 @@ describe('memory_store tool', () => {
       { agentId: 'agent-1' }
     );
 
-    expect(result).toBe("Memory stored: 'user.prefs' (id: memory-1).");
+    expect(result).toBe("Memory stored: 'user.prefs' (id: memory-1), workspace-wide.");
+  });
+
+  it('passes project_id through and names the project it was saved in', async () => {
+    storeMemory.mockResolvedValue({
+      id: 'memory-1',
+      key: 'b.owner',
+      isDuplicate: false,
+      projectId: 'container-b',
+    });
+
+    const result = await memoryStoreTool(
+      { key: 'b.owner', content: 'B is owned by Sam.', project_id: 'container-b' },
+      {},
+      { agentId: 'agent-1', threadId: 'thread-1' }
+    );
+
+    expect(storeMemory).toHaveBeenCalledWith(
+      expect.objectContaining({ threadId: 'thread-1', projectId: 'container-b' })
+    );
+    expect(result).toContain("Memory stored: 'b.owner' (id: memory-1), project container-b.");
+  });
+
+  it('leaves projectId out when project_id is not given, so the thread default applies', async () => {
+    await memoryStoreTool({ key: 'a.note', content: 'A note.' }, {}, { agentId: 'agent-1' });
+    expect(storeMemory.mock.calls[0]?.[0]).not.toHaveProperty('projectId');
   });
 
   it('rejects a key with nothing usable in it, naming the format', async () => {

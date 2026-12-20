@@ -9,6 +9,7 @@ import {
   normalizeMemoryKey,
 } from '@server/services/memoryKey';
 import { asTrimmedString, normalizeWhitespace } from '@snaglet/shared/utils';
+import { memoryProjectLabel, readMemoryProjectId } from './memoryProject';
 
 const AUTO_KEY_MAX_WORDS = 8;
 const AUTO_KEY_MAX_LENGTH = 64;
@@ -65,17 +66,21 @@ const tool: ToolHandler = async (input, _settings, context) => {
     throw new Error(`key '${givenKey}' is not usable. A key is ${MEMORY_KEY_GUIDANCE}.`);
   }
 
+  const projectId = readMemoryProjectId(input);
   const result = await memoryService.store({
     ...owner,
     threadId: context?.threadId,
     key,
     content,
+    ...(projectId !== undefined ? { projectId } : {}),
   });
 
+  const where = memoryProjectLabel(result.projectId);
   if (result.isDuplicate) {
-    return `Memory updated (near-duplicate found): '${key}' (id: ${result.id})`;
+    return `Memory updated (near-duplicate found): '${key}' (id: ${result.id}), ${where}.`;
   }
-  return `Memory stored: '${key}' (id: ${result.id}).${await neighborNote(owner, key)}`;
+  // `(id: …)` stays exactly so: recall matches a saved memory by it (memoryRecallInContext).
+  return `Memory stored: '${key}' (id: ${result.id}), ${where}.${await neighborNote(owner, key)}`;
 };
 
 export default tool;

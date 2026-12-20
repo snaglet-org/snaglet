@@ -50,6 +50,18 @@ export const MEMORY_KINDS = ['connection', 'user', 'agent', 'understanding'] as 
 
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
+/**
+ * Kinds that hold everywhere, saved workspace-wide: facts about the person
+ * and lessons about how an agent works. The rest describe this
+ * conversation's work and belong to the thread's project.
+ */
+const WORKSPACE_WIDE_KINDS: ReadonlySet<MemoryKind> = new Set(['user', 'agent']);
+
+/** Where an extracted memory belongs: workspace-wide (null), or omitted for the thread's project. */
+export function extractedMemoryProject(kind: MemoryKind): { projectId?: null } {
+  return WORKSPACE_WIDE_KINDS.has(kind) ? { projectId: null } : {};
+}
+
 /** Kind applied when the model omits one or emits something unrecognized. */
 export const DEFAULT_MEMORY_KIND: MemoryKind = 'understanding';
 
@@ -427,6 +439,7 @@ export async function extractMemoriesFromCompaction(
             content: candidate.content,
             verified: false,
             status: 'active',
+            ...extractedMemoryProject(candidate.kind),
           });
           saved += 1;
           if (outcome?.isDuplicate) duplicates += 1;
@@ -438,6 +451,7 @@ export async function extractMemoriesFromCompaction(
             content: candidate.content,
             verified: false,
             status: 'active',
+            ...extractedMemoryProject(candidate.kind),
           });
           saved += 1;
           if (outcome?.isDuplicate) duplicates += 1;

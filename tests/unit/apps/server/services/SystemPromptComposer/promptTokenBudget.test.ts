@@ -362,7 +362,7 @@ const BLOCK_CEILINGS: Record<string, number> = {
   operatingContextBlock: 1265, // measured 1150 (1136 in a home thread)
   goldenRulesBlock: 980, // measured 891 (778 for a helper); was 1206 with the default attitude
   howToActBlock: 429, // measured 390 for a helper, 378 otherwise
-  perceptionBlock: 551, // measured 501 (406 before memory gained save-early and dotted keys)
+  perceptionBlock: 612, // measured 556 (501 before memory gained project or global saving; 406 before save-early and dotted keys)
   runModeBlock: 436, // measured 396 in a group thread; 126 in a home thread
   subagentBlock: 356, // measured 324; 303 in a home thread
   toolCatalogBlock: 348, // measured 316 in C (12 pinned MCP tools), 287 in G (71 tools, text budget); 0 without

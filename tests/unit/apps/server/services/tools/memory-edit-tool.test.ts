@@ -27,6 +27,7 @@ describe('memory update handler', () => {
       id: 'memory-1',
       key: 'plan',
       content: 'updated content',
+      projectId: 'container-a',
     });
   });
 
@@ -45,7 +46,7 @@ describe('memory update handler', () => {
           edit: { mode: 'overwrite', content: 'updated content' },
         })
       );
-      expect(result).toContain("Memory updated: 'plan' (id: memory-1)");
+      expect(result).toContain("Memory updated: 'plan', project container-a (id: memory-1)");
       expect(result).toContain('updated content');
     });
 

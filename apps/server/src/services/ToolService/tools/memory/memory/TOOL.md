@@ -17,6 +17,10 @@ Pick the operation with `op`:
   memories. A single kebab-case key is fine for a one-off fact. The reply names
   the branches beside the new key: if one of them is where the fact belonged,
   save it there and delete the stray.
+  - `project_id` — optional project to associate it with. Leave it out for the project of
+    the thread you are in (workspace-wide in a thread outside any project);
+    `null` for global to the whole workspace (the user's preferences, facts about
+    them, general lessons); another project's id for a memory about that project.
 - `update` — change one existing memory. Target it with `memory_id` **or** `key`
   (exactly one), then `mode`:
   - `overwrite` — replace the content with `content`.
@@ -24,5 +28,7 @@ Pick the operation with `op`:
   - `replace` — swap the literal `find` text for `replace_with` (first occurrence
     unless `all: true`). A `find` that is absent is an error, not a no-op.
     `update` never creates or blanks a memory.
+  - `project_id` moves it (`null` for workspace-wide); on its own, with no
+    `mode`, it moves the memory without changing its text.
 - `delete` — remove by `memory_id`, or every memory whose key/content matches
   the substring `query`.
