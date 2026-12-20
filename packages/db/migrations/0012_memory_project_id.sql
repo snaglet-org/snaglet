@@ -1,4 +1,5 @@
--- Memories can be associated with a project (`memories.project_id`); NULL means workspace-wide.
+-- A memory can be associated with a project or be global to the whole workspace
+-- (`memories.project_id`; NULL is global).
 --
 -- Until now a memory's project was worked out from its source thread, so a
 -- memory whose thread was deleted (source_thread_id NULL since 0011) was

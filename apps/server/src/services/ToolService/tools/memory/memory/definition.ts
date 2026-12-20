@@ -52,7 +52,7 @@ const definition: BuiltinToolDefinition = {
       project_id: {
         type: ['string', 'null'],
         description:
-          'create/update: optional project to associate it with. Omit for the thread\u2019s project; null for workspace-wide (preferences, facts about people, general lessons); another project\u2019s id for one about that project. update without mode: just move it.',
+          'create/update: optional project to associate it with. Omit for the thread\u2019s project; null for global to the whole workspace (preferences, facts about people, general lessons); another project\u2019s id for one about that project. update without mode: just move it.',
       },
       mode: {
         type: 'string',

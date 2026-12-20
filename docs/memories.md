@@ -18,11 +18,11 @@ which teammates can't read. Knowledge to share belongs in a doc.
 - Deleting a memory (its trash button) can't be undone.
 - A memory outlives its thread. Archiving a thread leaves its memories active, and deleting a thread
   keeps them, unless you choose to delete them with the thread or clear them with its history.
-- A memory can be associated with a project; one with no project is workspace-wide. A memory saved
-  in a project thread goes with that project unless the agent saves it with no project
-  (preferences, facts about you, general lessons) or under another project. It comes back in its
-  project (and the projects nested with it); a workspace-wide one comes back everywhere. Moving or deleting its thread doesn't
-  move it; deleting its project makes it workspace-wide.
+- A memory can be associated with a project or be global to the whole workspace. A memory saved in
+  a project thread goes with that project unless the agent saves it as global (preferences, facts
+  about you, general lessons) or under another project. It comes back in its project (and the
+  projects nested with it); a global one comes back everywhere. Moving or deleting its thread
+  doesn't move it; deleting its project makes it global.
 
 ### Summaries and compaction
 
