@@ -25,6 +25,13 @@ const definition: BuiltinToolDefinition = {
     'preference',
     'prior decision',
   ],
+  unlisted_params: {
+    force: {
+      type: 'boolean',
+      description:
+        'create: save even though a similar memory exists (after create returned the match and you want both).',
+    },
+  },
   parameters_schema: {
     type: 'object',
     properties: {

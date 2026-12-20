@@ -50,7 +50,10 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   stays). Compaction extraction files `user` and `agent` kinds workspace-wide. Vectors live in
   `embeddings`. Summaries and compactions are `thread_summaries` rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
-  (`ToolService/tools/memory/memory/`). Reusing a key updates that memory.
+  (`ToolService/tools/memory/memory/`). Reusing a key updates that memory. A new memory whose
+  embedding is over 0.95 similar to one of the owner's active memories is not saved: `store` returns
+  that memory (`status: 'similar'`) and the caller chooses to append, overwrite, or save it anyway
+  with `force: true`. Compaction extraction skips near matches.
 - Recall: `summary/memoryRecallSegment.ts` queries with the thread title and latest inbound
   message, and adds nothing when no match stands out. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the

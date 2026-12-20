@@ -152,8 +152,28 @@ describe('extractMemoriesFromCompaction', () => {
     ]);
     findSoleHumanAuthorId.mockResolvedValue(null);
     findMemberByUser.mockResolvedValue(null);
-    storeMemory.mockResolvedValue({ id: 'memory-x', key: 'k', isDuplicate: false });
+    storeMemory.mockResolvedValue({
+      status: 'saved',
+      id: 'memory-x',
+      key: 'k',
+      isDuplicate: false,
+      projectId: null,
+    });
     listKeyed.mockResolvedValue([]);
+  });
+
+  it('counts a near match as a duplicate, not a save, and never forces it (#294)', async () => {
+    storeMemory.mockResolvedValueOnce({
+      status: 'similar',
+      existing: { id: 'memory-old', key: 'connection.db', content: 'Close text.', projectId: null },
+    });
+
+    const result = await extractMemoriesFromCompaction(FOLD);
+
+    expect(result).toEqual({ saved: 1, proposed: 0, duplicates: 1, dropped: 0 });
+    for (const [input] of storeMemory.mock.calls as Array<[{ force?: boolean }]>) {
+      expect(input.force).toBeUndefined();
+    }
   });
 
   it('saves agent facts and facts about the human as active verified=false memories', async () => {

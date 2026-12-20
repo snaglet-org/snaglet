@@ -55,6 +55,16 @@ async function neighborNote(owner: OwnerRef, key: string): Promise<string> {
   }
 }
 
+/** Nothing was saved: show the near match and how to act on it. */
+function similarMemoryReply(existing: { id: string; key: string | null; content: string }): string {
+  const name = existing.key ? `'${existing.key}', id ${existing.id}` : `id ${existing.id}`;
+  return (
+    `Not saved: a similar memory already exists (${name}):\n\n${existing.content}\n\n` +
+    `To add to it, use memory op "update" with mode "append"; to replace its text, mode "overwrite"; ` +
+    `to save yours separately, use op "create" again with force: true.`
+  );
+}
+
 const tool: ToolHandler = async (input, _settings, context) => {
   const content = typeof input.content === 'string' ? input.content : String(input.content ?? '');
   if (!content.trim()) throw new Error('content is required');
@@ -73,11 +83,15 @@ const tool: ToolHandler = async (input, _settings, context) => {
     key,
     content,
     ...(projectId !== undefined ? { projectId } : {}),
+    ...(input.force === true ? { force: true } : {}),
   });
+
+  if (result.status === 'similar') return similarMemoryReply(result.existing);
 
   const where = memoryProjectLabel(result.projectId);
   if (result.isDuplicate) {
-    return `Memory updated (near-duplicate found): '${key}' (id: ${result.id}), ${where}.`;
+    // Only a same-key save lands here now: a near match is returned above.
+    return `Memory updated (same key): '${key}' (id: ${result.id}), ${where}.`;
   }
   // `(id: …)` stays exactly so: recall matches a saved memory by it (memoryRecallInContext).
   return `Memory stored: '${key}' (id: ${result.id}), ${where}.${await neighborNote(owner, key)}`;

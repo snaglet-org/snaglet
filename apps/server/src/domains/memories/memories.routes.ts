@@ -116,11 +116,12 @@ router.get(
 router.post(
   '/',
   asyncHandler(async (req, res) => {
-    const { agentId, key, content, threadId } = req.body as {
+    const { agentId, key, content, threadId, force } = req.body as {
       agentId?: string;
       key?: string;
       content?: string;
       threadId?: string;
+      force?: boolean;
     };
     if (!agentId || !key || !content) {
       throw new AppError(
@@ -129,7 +130,18 @@ router.post(
         HTTP_STATUS.BAD_REQUEST
       );
     }
-    const result = await memoryService.store({ agentId, key, content, threadId });
+    const result = await memoryService.store({
+      agentId,
+      key,
+      content,
+      threadId,
+      ...(force === true ? { force: true } : {}),
+    });
+    // A near-duplicate writes nothing: 200 with the match, not 201 (#294).
+    if (result.status === 'similar') {
+      sendOk(res, result);
+      return;
+    }
     sendCreated(res, result);
   })
 );

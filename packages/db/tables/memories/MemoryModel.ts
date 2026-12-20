@@ -595,6 +595,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return rows;
   }
 
+  /** The owner's active memory most similar to `embedding`, if above `threshold`. */
   async findNearDuplicate(
     ownerArg: OwnerArg,
     embedding: number[],
@@ -606,6 +607,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       `${this.memorySelect}
        JOIN public.embeddings e ON e.node_id = m.id
        WHERE m.${column} = $1
+         AND m.status = 'active'
          AND 1 - (e.vector <=> $2::vector) > $3
        ORDER BY e.vector <=> $2::vector
        LIMIT 1`,
