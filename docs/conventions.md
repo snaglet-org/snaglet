@@ -85,20 +85,39 @@ try {
 
 ## Where code goes
 
-| Code                                | Where it goes                                                                                     | Example                                                                                                                                                            |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| One server feature                  | Keep its routes, services and types in `apps/server/src/domains/<domain>/`.                       | [Calendar routes](../apps/server/src/domains/calendar/calendar.routes.ts)                                                                                          |
-| Service shared across features      | `apps/server/src/services/`                                                                       | [AgentService](../apps/server/src/services/AgentService.ts)                                                                                                        |
-| Standalone service                  | Keep it in a single file.                                                                         | [UpdateCheckService](../apps/server/src/services/UpdateCheckService.ts)                                                                                            |
-| Related files for one feature       | Reuse the feature folder or create one named for the feature in lower camel case.                 | [Archive service](../apps/server/src/services/archive/ArchiveService.ts) and [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts) in `archive/` |
-| Business logic                      | Use a domain service or a `packages/db` model. Keep route handlers small.                         | [createEvent](../apps/server/src/domains/calendar/calendarService.ts)                                                                                              |
-| Database access                     | Use `packages/db` models and `getDbClient()` from `@snaglet/db`. Only `packages/db` imports `pg`. | [CalendarEvents](../packages/db/tables/calendar_events/CalendarEventModel.ts)                                                                                      |
-| Local type                          | Next to the code that uses it                                                                     | [UpdateCheckState](../apps/server/src/services/UpdateCheckService.ts)                                                                                              |
-| App-wide type                       | The app's `src/types/`                                                                            | [ServerEnvironmentVariables](../apps/server/src/types/environment.ts)                                                                                              |
-| Type shared across apps or packages | `packages/shared/types/`                                                                          | [CalendarEvent](../packages/shared/types/calendar.ts)                                                                                                              |
-| Reusable helper                     | Check `packages/shared/utils/` before writing a new helper.                                       | [getErrorMessage](../packages/shared/utils/errors.ts)                                                                                                              |
-| SCSS token                          | Check `apps/desktop-ui/src/styles/` for existing tokens.                                          | [`--font-body`](../apps/desktop-ui/src/styles/_tokens.scss)                                                                                                        |
-| UI component                        | Check `apps/desktop-ui/src/components/` for existing components.                                  | [Spinner](../apps/desktop-ui/src/components/Spinner/Spinner.tsx)                                                                                                   |
+Before adding a helper, style token or component, check its directory for one
+you can reuse.
+
+| Code                                              | Where it goes                             | Example                                                                       |
+| ------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| Routes, services and types for one server feature | `apps/server/src/domains/<domain>/`       | [Calendar routes](../apps/server/src/domains/calendar/calendar.routes.ts)     |
+| Service shared across server features             | `apps/server/src/services/`               | [AgentService](../apps/server/src/services/AgentService.ts)                   |
+| Business logic                                    | A domain service or a `packages/db` model | [createEvent](../apps/server/src/domains/calendar/calendarService.ts)         |
+| Database queries                                  | `packages/db` models                      | [CalendarEvents](../packages/db/tables/calendar_events/CalendarEventModel.ts) |
+| Local type                                        | Next to the code that uses it             | [UpdateCheckState](../apps/server/src/services/UpdateCheckService.ts)         |
+| App-wide type                                     | The app's `src/types/`                    | [ServerEnvironmentVariables](../apps/server/src/types/environment.ts)         |
+| Type shared across apps or packages               | `packages/shared/types/`                  | [CalendarEvent](../packages/shared/types/calendar.ts)                         |
+| Reusable helper                                   | `packages/shared/utils/`                  | [getErrorMessage](../packages/shared/utils/errors.ts)                         |
+| SCSS token                                        | `apps/desktop-ui/src/styles/`             | [`--font-body`](../apps/desktop-ui/src/styles/_tokens.scss)                   |
+| UI component                                      | `apps/desktop-ui/src/components/`         | [Spinner](../apps/desktop-ui/src/components/Spinner/Spinner.tsx)              |
+
+## When to create a directory
+
+Keep a standalone service like
+[`UpdateCheckService.ts`](../apps/server/src/services/UpdateCheckService.ts)
+in a single file. When several files work together on one feature, group them
+in the same directory. Reuse an existing directory if it fits. Name a new
+directory after the feature in lower camel case.
+
+For example, `apps/server/src/services/archive/` keeps the
+[archive and restore logic](../apps/server/src/services/archive/ArchiveService.ts)
+alongside the [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts)
+that deletes expired items.
+
+## Routes and database access
+
+Keep route handlers small. Access data through `packages/db` models and
+`getDbClient()` from `@snaglet/db`. Only `packages/db` imports `pg`.
 
 ## Unused code
 
