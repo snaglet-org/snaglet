@@ -8,9 +8,10 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
+import { getDb, transaction, Agents, Containers, Memories, Threads } from '@snaglet/db';
 import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
 import { memoryService } from '@server/services/MemoryService';
+import { overlapProjectWrites } from './memoryProjectBarrier';
 
 const PREFIX = 'mem-project-removed';
 const AGENT_ID = `agent-${PREFIX}`;
@@ -95,6 +96,51 @@ describe('memories of a removed project', () => {
     await pool().query(`DELETE FROM public.agents WHERE id = $1`, [AGENT_ID]);
     await pool().query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [[T_OTHER, T_FLAT]]);
     await pool().query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [[DOOMED, OTHER]]);
+  });
+
+  const save = () =>
+    Memories.create({
+      id: `memory-${PREFIX}-concurrent`,
+      agentId: AGENT_ID,
+      content: WORD,
+      projectId: DOOMED,
+    });
+  const archiveProject = () =>
+    transaction((tx) =>
+      tx.query('UPDATE public.nodes SET archived = true, archived_at = now() WHERE id = $1', [
+        DOOMED,
+      ])
+    );
+
+  it.each(['save first', 'archive first'])('serializes save and archive (%s)', async (order) => {
+    if (order === 'save first') await overlapProjectWrites(save, () => archive(DOOMED));
+    else await overlapProjectWrites(archiveProject, save);
+    const id = `memory-${PREFIX}-concurrent`;
+    expect(await row(id)).toEqual({ projectId: DOOMED, removed: true });
+    expect(await row(M_DOOMED)).toEqual({ projectId: DOOMED, removed: true });
+    expect(await recalled()).toEqual([M_GLOBAL, M_OTHER].sort());
+  });
+
+  it('moves into an archiving project with the removal flag', async () => {
+    await overlapProjectWrites(archiveProject, () =>
+      Memories.update(M_GLOBAL, { projectId: DOOMED })
+    );
+    expect(await row(M_GLOBAL)).toEqual({ projectId: DOOMED, removed: true });
+    expect(await recalled()).toEqual([M_OTHER]);
+  });
+
+  it('waits for a restore before reading the project state', async () => {
+    await archive(DOOMED);
+    await overlapProjectWrites(
+      () =>
+        transaction((tx) =>
+          tx.query('UPDATE public.nodes SET archived = false, archived_at = NULL WHERE id = $1', [
+            DOOMED,
+          ])
+        ),
+      save
+    );
+    expect(await row(`memory-${PREFIX}-concurrent`)).toEqual({ projectId: DOOMED, removed: false });
   });
 
   it('archiving a project flags its memories; restoring clears the flag', async () => {

@@ -147,6 +147,11 @@ interface MemoryRawRow {
 const PROJECT_REMOVED_AT_SQL = (param: string): string =>
   `(SELECT COALESCE(p.archived_at, now()) FROM public.nodes p WHERE p.id = ${param}::text AND p.archived)`;
 
+// Lock before reading placement so the next statement sees any concurrent archive or restore.
+async function lockProject(tx: NodeRunner, projectId: string) {
+  await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR SHARE', [projectId]);
+}
+
 function mapRow(raw: MemoryRawRow): MemoryRow {
   return {
     id: raw.id,
@@ -196,6 +201,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     // Spine row and memories row commit together, so a failed insert never
     // leaves an orphan `nodes` row behind.
     await transaction(async (tx) => {
+      if (input.projectId) await lockProject(tx, input.projectId);
       await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
       await tx.query(
         `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, verified, status)
@@ -256,10 +262,16 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     if (fields.length === 0) return this.findById(id);
 
     values.push(id);
-    await this.pool.query(
-      `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`,
-      values
-    );
+    const sql = `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`;
+    const { projectId } = input;
+    if (projectId) {
+      await transaction(async (tx) => {
+        await lockProject(tx, projectId);
+        await tx.query(sql, values);
+      });
+    } else {
+      await this.pool.query(sql, values);
+    }
     return this.findById(id);
   }
 
