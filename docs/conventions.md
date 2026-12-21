@@ -85,25 +85,20 @@ try {
 
 ## Where code goes
 
-| Code                                              | Where it goes                                                                                     |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Routes, services and types for one server feature | `apps/server/src/domains/<domain>/`                                                               |
-| Services shared across server features            | `apps/server/src/services/`                                                                       |
-| Standalone service                                | Keep it in a single file.                                                                         |
-| Related files for one feature                     | Reuse the feature folder if one exists. Name new folders after the feature in lower camel case.   |
-| Business logic                                    | Put it in a domain service or a `packages/db` model. Keep route handlers small.                   |
-| Database access                                   | Use `packages/db` models and `getDbClient()` from `@snaglet/db`. Only `packages/db` imports `pg`. |
-| Type used in one place                            | Next to the code that uses it                                                                     |
-| Type shared across one app                        | The app's `src/types/`                                                                            |
-| Type shared by multiple apps or packages          | `packages/shared/types/`                                                                          |
-| Reusable helpers                                  | Check `packages/shared/utils/` before writing a new helper.                                       |
-| SCSS tokens                                       | Check `apps/desktop-ui/src/styles/` for existing tokens.                                          |
-| UI components                                     | Check `apps/desktop-ui/src/components/` for existing components.                                  |
-
-For example, `services/archive/` groups the
-[archive and restore logic](../apps/server/src/services/archive/ArchiveService.ts)
-with the [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts)
-that deletes expired items.
+| Code                                | Where it goes                                                                                     | Example                                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| One server feature                  | Keep its routes, services and types in `apps/server/src/domains/<domain>/`.                       | [Calendar routes](../apps/server/src/domains/calendar/calendar.routes.ts)                                                                                          |
+| Service shared across features      | `apps/server/src/services/`                                                                       | [AgentService](../apps/server/src/services/AgentService.ts)                                                                                                        |
+| Standalone service                  | Keep it in a single file.                                                                         | [UpdateCheckService](../apps/server/src/services/UpdateCheckService.ts)                                                                                            |
+| Related files for one feature       | Reuse the feature folder or create one named for the feature in lower camel case.                 | [Archive service](../apps/server/src/services/archive/ArchiveService.ts) and [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts) in `archive/` |
+| Business logic                      | Use a domain service or a `packages/db` model. Keep route handlers small.                         | [createEvent](../apps/server/src/domains/calendar/calendarService.ts)                                                                                              |
+| Database access                     | Use `packages/db` models and `getDbClient()` from `@snaglet/db`. Only `packages/db` imports `pg`. | [CalendarEvents](../packages/db/tables/calendar_events/CalendarEventModel.ts)                                                                                      |
+| Local type                          | Next to the code that uses it                                                                     | [UpdateCheckState](../apps/server/src/services/UpdateCheckService.ts)                                                                                              |
+| App-wide type                       | The app's `src/types/`                                                                            | [ServerEnvironmentVariables](../apps/server/src/types/environment.ts)                                                                                              |
+| Type shared across apps or packages | `packages/shared/types/`                                                                          | [CalendarEvent](../packages/shared/types/calendar.ts)                                                                                                              |
+| Reusable helper                     | Check `packages/shared/utils/` before writing a new helper.                                       | [getErrorMessage](../packages/shared/utils/errors.ts)                                                                                                              |
+| SCSS token                          | Check `apps/desktop-ui/src/styles/` for existing tokens.                                          | [`--font-body`](../apps/desktop-ui/src/styles/_tokens.scss)                                                                                                        |
+| UI component                        | Check `apps/desktop-ui/src/components/` for existing components.                                  | [Spinner](../apps/desktop-ui/src/components/Spinner/Spinner.tsx)                                                                                                   |
 
 ## Unused code
 
