@@ -1,6 +1,7 @@
 import { resolveMemoryOwner } from '@server/services/ToolService/ToolValidation';
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { memoryService } from '@server/services/MemoryService';
+import { REMOVED_PROJECT_LABEL } from './memoryProject';
 
 const tool: ToolHandler = async (input, _settings, context) => {
   const query = String(input.query ?? '');
@@ -15,12 +16,20 @@ const tool: ToolHandler = async (input, _settings, context) => {
     threadId: context?.threadId,
     query,
     limit,
+    // An explicit search still finds a removed project's memories, labeled
+    // below; only automatic recall leaves them out.
+    includeProjectRemoved: true,
   });
 
   if (results.length === 0) return 'No memories found matching your query.';
 
   const formatted = results
-    .map((m, i) => `${i + 1}. [${m.key}] (score: ${m.combinedScore.toFixed(3)})\n   ${m.content}`)
+    // The label goes after the score: recall matches a shown memory by the
+    // `[key] (score: ` lead and the `)\n   ` before its text (memoryRecallInContext).
+    .map((m, i) => {
+      const note = m.projectRemovedAt ? `, ${REMOVED_PROJECT_LABEL}` : '';
+      return `${i + 1}. [${m.key}] (score: ${m.combinedScore.toFixed(3)}${note})\n   ${m.content}`;
+    })
     .join('\n\n');
   return `Found ${results.length} memory(ies):\n\n${formatted}`;
 };

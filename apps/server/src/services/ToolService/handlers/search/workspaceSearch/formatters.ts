@@ -256,6 +256,7 @@ export function renderHit(hit: SearchHit, threadEnrichment: ThreadEnrichmentMap)
   if (hit.kind === 'memory') {
     const link = linkForm('memory', hit.id, hit.key || 'Memory');
     const lines = [`🧠 ${link} · ${updated}`];
+    if (hit.projectRemoved) lines.push('  From a removed project');
     if (hit.agentId) lines.push(`  Owner: ${hit.agentId}`);
     if (hit.sourceThreadId)
       lines.push(`  Source thread: ${linkForm('thread', hit.sourceThreadId, hit.sourceThreadId)}`);

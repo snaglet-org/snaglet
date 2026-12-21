@@ -54,6 +54,8 @@ function agentMemory(content: string, overrides: Record<string, unknown> = {}) {
     key: 'plan',
     content,
     sourceThreadId: null,
+    projectId: null,
+    projectRemovedAt: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -99,7 +101,35 @@ describe('MemoryService.edit', () => {
         id: 'memory-1',
         key: 'plan',
         content: 'Ship the other thing',
+        projectId: null,
+        projectRemoved: false,
       });
+    });
+
+    it('reports a memory whose project was removed, and that a move cleared it', async () => {
+      const flagged = agentMemory('Ship the thing', {
+        projectRemovedAt: '2026-01-02T00:00:00.000Z',
+      });
+      findById.mockResolvedValue(flagged);
+
+      // A text edit keeps the flag: the model returns the row still flagged.
+      updateMemory.mockResolvedValueOnce({ ...flagged, content: 'Ship it' });
+      const edited = await memoryService.edit({
+        agentId: 'agent-1',
+        memoryId: 'memory-1',
+        edit: { mode: 'overwrite', content: 'Ship it' },
+      });
+      expect(edited).toMatchObject({ status: 'updated', projectRemoved: true });
+
+      // A move clears it: the model returns the row with the flag cleared.
+      updateMemory.mockResolvedValueOnce({ ...flagged, projectRemovedAt: null });
+      const moved = await memoryService.edit({
+        agentId: 'agent-1',
+        memoryId: 'memory-1',
+        projectId: null,
+      });
+      expect(updateMemory).toHaveBeenLastCalledWith('memory-1', { projectId: null });
+      expect(moved).toMatchObject({ status: 'updated', projectId: null, projectRemoved: false });
     });
 
     it('edits the memory found by key, resolved inside the caller owner scope', async () => {

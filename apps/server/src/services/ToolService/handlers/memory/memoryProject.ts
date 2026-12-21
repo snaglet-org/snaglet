@@ -21,7 +21,14 @@ export function readMemoryProjectId(input: Record<string, unknown>): string | nu
   return id;
 }
 
-/** How a saved memory's project reads to the agent. */
-export function memoryProjectLabel(projectId: string | null): string {
+/** What a memory from an archived or deleted project is called wherever it is shown. */
+export const REMOVED_PROJECT_LABEL = 'from a removed project';
+
+/**
+ * How a saved memory's project reads to the agent. A memory whose project was
+ * archived or deleted is never called workspace-wide, even with no project id.
+ */
+export function memoryProjectLabel(projectId: string | null, projectRemoved = false): string {
+  if (projectRemoved) return REMOVED_PROJECT_LABEL;
   return projectId ? `project ${projectId}` : 'workspace-wide';
 }

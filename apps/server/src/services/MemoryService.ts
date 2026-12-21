@@ -83,6 +83,11 @@ export interface RecallMemoryInput {
    * pool. Not an owner: the agent stays the owner (`agentId`).
    */
   alsoMemberId?: string | null;
+  /**
+   * Include memories whose project was archived or deleted. The `memory`
+   * tool's search passes true and labels them; automatic recall never does.
+   */
+  includeProjectRemoved?: boolean;
 }
 
 export interface ForgetMemoryInput {
@@ -128,6 +133,8 @@ export type EditMemoryResult =
       key: string | null;
       content: string;
       projectId: string | null;
+      /** Its project was archived or deleted (so it is not workspace-wide either). */
+      projectRemoved: boolean;
     }
   | { status: 'not_found' }
   | { status: 'find_absent' }
@@ -216,6 +223,11 @@ function withBaseScores(results: MemorySearchResult[]): MemorySearchResult[] {
   }));
 }
 
+/** True when the memory's project was archived or deleted. */
+function isProjectRemoved(memory: Pick<MemoryRow, 'projectRemovedAt'>): boolean {
+  return Boolean(memory.projectRemovedAt);
+}
+
 /** The thread's project, which a new memory goes with by default; null when workspace-wide. */
 async function threadProjectId(threadId: string | undefined): Promise<string | null> {
   if (!threadId) return null;
@@ -228,7 +240,15 @@ async function threadProjectId(threadId: string | undefined): Promise<string | n
  * same, so nothing was written; the caller decides what to do with it.
  */
 export type StoreMemoryResult =
-  | { status: 'saved'; id: string; key: string; isDuplicate: boolean; projectId: string | null }
+  | {
+      status: 'saved';
+      id: string;
+      key: string;
+      isDuplicate: boolean;
+      projectId: string | null;
+      /** Its project was archived or deleted (so it is not workspace-wide either). */
+      projectRemoved: boolean;
+    }
   | {
       status: 'similar';
       existing: { id: string; key: string | null; content: string; projectId: string | null };
@@ -264,10 +284,12 @@ export const memoryService = {
           key: input.key,
           isDuplicate: true,
           projectId: existingByKey.projectId,
+          projectRemoved: isProjectRemoved(existingByKey),
         };
       }
-      // An update by key keeps the memory's project unless one is given.
-      await Memories.update(existingByKey.id, {
+      // An update by key keeps the memory's project unless one is given, and
+      // with it the flag of a removed project: giving a project moves it.
+      const updatedByKey = await Memories.update(existingByKey.id, {
         content: input.content,
         key: input.key,
         verified,
@@ -287,6 +309,7 @@ export const memoryService = {
         key: input.key,
         isDuplicate: true,
         projectId: input.projectId !== undefined ? input.projectId : existingByKey.projectId,
+        projectRemoved: isProjectRemoved(updatedByKey ?? existingByKey),
       };
     }
 
@@ -323,7 +346,7 @@ export const memoryService = {
     }
 
     const id = generateId('memory');
-    await Memories.create({
+    const created = await Memories.create({
       id,
       agentId: owner.agentId ?? null,
       memberId: owner.memberId ?? null,
@@ -383,7 +406,14 @@ export const memoryService = {
         .catch(logBestEffortFailure('create summary provenance link'));
     }
 
-    return { status: 'saved', id, key: input.key, isDuplicate: false, projectId };
+    return {
+      status: 'saved',
+      id,
+      key: input.key,
+      isDuplicate: false,
+      projectId,
+      projectRemoved: isProjectRemoved(created),
+    };
   },
 
   async recall(input: RecallMemoryInput): Promise<MemorySearchResult[]> {
@@ -395,6 +425,7 @@ export const memoryService = {
       limit,
       ...(input.projectScope ? { projectScope: input.projectScope } : {}),
       ...(input.alsoMemberId ? { alsoMemberId: input.alsoMemberId } : {}),
+      ...(input.includeProjectRemoved ? { includeProjectRemoved: true } : {}),
     });
     return withBaseScores(baseResults);
   },
@@ -457,13 +488,14 @@ export const memoryService = {
     const projectId = input.projectId !== undefined ? input.projectId : existing.projectId;
     if (!edit) {
       // A move only: the content and its embedding are unchanged.
-      await Memories.update(existing.id, { projectId });
+      const moved = await Memories.update(existing.id, { projectId });
       return {
         status: 'updated',
         id: existing.id,
         key: existing.key,
         content: existing.content,
         projectId,
+        projectRemoved: isProjectRemoved(moved ?? existing),
       };
     }
 
@@ -473,7 +505,7 @@ export const memoryService = {
     // an empty row that still ranks in search.
     if (!applied.content.trim()) return { status: 'would_blank' };
 
-    await Memories.update(existing.id, {
+    const edited = await Memories.update(existing.id, {
       content: applied.content,
       ...(input.projectId !== undefined ? { projectId } : {}),
     });
@@ -498,6 +530,7 @@ export const memoryService = {
       key: existing.key,
       content: applied.content,
       projectId,
+      projectRemoved: isProjectRemoved(edited ?? existing),
     };
   },
 

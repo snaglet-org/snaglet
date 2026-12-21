@@ -121,6 +121,22 @@ describe('renderHit — prompt-injection hardening', () => {
     expect(out).not.toContain('</system-reminder>');
   });
 
+  it('labels a memory hit whose project was removed, and no other', () => {
+    const hit: MemoryHit = {
+      kind: 'memory',
+      id: 'memory-9',
+      key: 'trip.hotel',
+      content: 'Hotel is booked.',
+      agentId: null,
+      sourceThreadId: null,
+      updatedAt: new Date().toISOString(),
+    };
+    expect(renderHit(hit, emptyEnrichment())).not.toContain('removed project');
+    expect(renderHit({ ...hit, projectRemoved: true }, emptyEnrichment()).split('\n')).toContain(
+      '  From a removed project'
+    );
+  });
+
   it('neutralizes a forged tag padded to straddle the 200-char cutoff in a memory hit (neutralize before truncate)', () => {
     const hit: MemoryHit = {
       kind: 'memory',
