@@ -7,8 +7,9 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import { getDb, Agents, Containers, Memories } from '@snaglet/db';
+import { getDb, transaction, Agents, Containers, Memories } from '@snaglet/db';
 import renameNode from '@server/services/ToolService/handlers/workspace/renameNode';
+import { overlapProjectWrites } from './memoryProjectBarrier';
 
 const PREFIX = 'mem-project-rename';
 const AGENT_ID = `agent-${PREFIX}`;
@@ -55,6 +56,27 @@ describe('renaming a removed project', () => {
     );
     await pool().query(`DELETE FROM public.agents WHERE id = $1`, [AGENT_ID]);
     await pool().query(`DELETE FROM public.nodes WHERE id = $1`, [TRAVEL]);
+  });
+
+  it('waits for archive before updating the name on linked memories', async () => {
+    await overlapProjectWrites(
+      () =>
+        transaction((tx) =>
+          tx.query('UPDATE public.nodes SET archived = true, archived_at = now() WHERE id = $1', [
+            TRAVEL,
+          ])
+        ),
+      () => Containers.update(TRAVEL, { name: 'Trips' })
+    );
+    expect(await projectName(M_TRAVEL)).toBe('Trips');
+  });
+
+  it('archives under the new name when rename gets the node first', async () => {
+    await overlapProjectWrites(
+      () => Containers.update(TRAVEL, { name: 'Trips' }),
+      () => archive(TRAVEL)
+    );
+    expect(await projectName(M_TRAVEL)).toBe('Trips');
   });
 
   it('renaming an archived project renames it on its memories', async () => {

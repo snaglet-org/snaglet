@@ -117,6 +117,7 @@ describe('memories of a removed project', () => {
     else await overlapProjectWrites(archiveProject, save);
     const id = `memory-${PREFIX}-concurrent`;
     expect(await row(id)).toEqual({ projectId: DOOMED, removed: true });
+    expect((await Memories.findById(id))?.projectName).toBe(`${PREFIX} A`);
     expect(await row(M_DOOMED)).toEqual({ projectId: DOOMED, removed: true });
     expect(await recalled()).toEqual([M_GLOBAL, M_OTHER].sort());
   });
@@ -126,6 +127,7 @@ describe('memories of a removed project', () => {
       Memories.update(M_GLOBAL, { projectId: DOOMED })
     );
     expect(await row(M_GLOBAL)).toEqual({ projectId: DOOMED, removed: true });
+    expect((await Memories.findById(M_GLOBAL))?.projectName).toBe(`${PREFIX} A`);
     expect(await recalled()).toEqual([M_OTHER]);
   });
 

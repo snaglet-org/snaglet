@@ -368,21 +368,22 @@ class ContainerModelClass extends Model<ContainerRow, CreateContainerInput, Upda
 
     if (nodeSets.length === 0 && containerSets.length === 0) return this.findById(id);
 
-    if (nodeSets.length > 0) {
-      nodeValues.push(id);
-      await this.pool.query(
+    // Lock the node before the rename trigger reads memories, in the same order as archive and restore.
+    nodeSets.push('updated_at = NOW()');
+    nodeValues.push(id);
+    await transaction(async (tx) => {
+      await tx.query(
         `UPDATE ${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')} SET ${nodeSets.join(', ')} WHERE id = $${nodeValues.length}`,
         nodeValues
       );
-    }
-    if (containerSets.length > 0) {
-      containerValues.push(id);
-      await this.pool.query(
-        `UPDATE ${this.qualifiedTable} SET ${containerSets.join(', ')} WHERE id = $${containerValues.length}`,
-        containerValues
-      );
-    }
-    await Nodes.touch(id);
+      if (containerSets.length > 0) {
+        containerValues.push(id);
+        await tx.query(
+          `UPDATE ${this.qualifiedTable} SET ${containerSets.join(', ')} WHERE id = $${containerValues.length}`,
+          containerValues
+        );
+      }
+    });
 
     return this.findById(id);
   }
