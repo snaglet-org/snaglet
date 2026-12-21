@@ -56,7 +56,7 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   row with no project is a deleted project's memory, never a workspace-wide one. Recall and the
   near-duplicate check skip flagged rows; the `memory` tool's search and workspace search include
   and label them. `project_name` holds that project's name, set and cleared with the flag; deleting
-  the project keeps it. Setting `project_id` through `Memories.update` clears both. `source_thread_id` is provenance only, set to `NULL` when the thread is deleted (the memory
+  the project keeps it, and renaming an archived project renames it there too. Setting `project_id` through `Memories.update` clears both. `source_thread_id` is provenance only, set to `NULL` when the thread is deleted (the memory
   stays). Compaction extraction files `user` and `agent` kinds workspace-wide. Vectors live in
   `embeddings`. Summaries and compactions are `thread_summaries` rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
