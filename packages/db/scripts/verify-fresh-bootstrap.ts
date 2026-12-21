@@ -383,7 +383,6 @@ async function main(): Promise<void> {
     );
     assert(groqRows[0]?.n === '0', 'groq must not be seeded into a fresh install');
 
-    // Provider marks come from the provider id in the UI; providers has no icon column.
     const { rows: providerIcon } = await db.query<{ present: boolean }>(
       `SELECT EXISTS (
          SELECT 1 FROM information_schema.columns
