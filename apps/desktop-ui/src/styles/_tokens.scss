@@ -1,7 +1,7 @@
 // The color layer (palette, derived tokens and every --color-* role) is
-// @snaglet/theme's tokens.scss, generated from the default theme (Soft Pastel
-// Garden). Edit colors in packages/theme/src, then run
-// `pnpm --filter @snaglet/theme generate`. This file holds everything else.
+// @snaglet/theme's tokens.scss, generated from the default theme.
+// Edit colors in packages/theme/src; the theme
+// build writes tokens.scss to dist/theme. This file holds everything else.
 @use '@snaglet/theme/tokens.scss';
 
 :root {

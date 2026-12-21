@@ -1,10 +1,8 @@
 /**
  * @snaglet/theme: Snaglet's color theme as data.
  *
- * `defaultTheme` (Soft Pastel Garden) is the single source of truth for the
- * app's default palette. Everything else is generated from this file by
- * `scripts/generate.ts` and committed: `index.js` and `index.d.ts` (this
- * module), `defaultTheme.json`, `theme.css` and `tokens.scss`.
+ * `defaultTheme` is the single source of truth for the app's default palette.
+ * CSS and SCSS outputs are generated from this file by `scripts/generate.ts`.
  *
  * No runtime dependencies, so the app, the server and the website can all
  * read the same values.
@@ -47,6 +45,176 @@ export const THEME_TOKEN_KEYS = [
 
 export type ThemeTokenKey = (typeof THEME_TOKEN_KEYS)[number];
 
+/** The Theme view's three sections. */
+export type ThemeTokenGroup = 'base' | 'container' | 'node';
+
+export interface ThemeTokenInfo {
+  label: string;
+  /** What the color paints on screen, in plain words, most visible first. */
+  description: string;
+  group: ThemeTokenGroup;
+}
+
+/** The name, description and section of every theme token, as people and agents read them. */
+export const themeTokenInfo: Readonly<Record<ThemeTokenKey, ThemeTokenInfo>> = {
+  disabled: {
+    label: 'Disabled',
+    description:
+      'The dim veil behind dialogs, the search palette and image previews. Also blended into faded text (placeholders, disabled buttons) and soft shadows.',
+    group: 'base',
+  },
+  background: {
+    label: 'Background',
+    description:
+      'The main page inside every pane, behind docs, chats, tables and the calendar. Also the text on accent-colored buttons and tooltips.',
+    group: 'base',
+  },
+  foreground: {
+    label: 'Foreground',
+    description:
+      'Fill of pop-up panels, menus and cards: right-click menus, the search palette, date pickers, dialogs, your own chat bubbles, table header rows in docs and chats, and board columns.',
+    group: 'base',
+  },
+  'activity-bar': {
+    label: 'Activity Bar',
+    description:
+      'Background of the narrow strip of icons on the far left edge of the window. The icons themselves use Detail 2.',
+    group: 'base',
+  },
+  sidebar: {
+    label: 'Sidebar',
+    description:
+      'Background of the panel beside the activity bar that holds the workspace tree and the other sidebar lists. Its header strip mixes in some Selected.',
+    group: 'base',
+  },
+  'status-bar': {
+    label: 'Status Bar',
+    description:
+      'Background of the thin strip along the bottom of the window that shows connection, agent and notification status. Its text uses Text Muted.',
+    group: 'base',
+  },
+  raised: {
+    label: 'Raised',
+    description:
+      'Fill of ordinary buttons, the box you type chat messages into, the find bar and small badges. Also blended into every hover highlight.',
+    group: 'base',
+  },
+  chrome: {
+    label: 'Chrome',
+    description:
+      "The title bar across the top of each pane, with the back and forward buttons and the item's path. The focused pane's bar mixes in Selected.",
+    group: 'base',
+  },
+  field: {
+    label: 'Field',
+    description:
+      'Inside of text boxes, dropdowns and date fields. Also chat code blocks, the code editor, switches turned off and the pale fill of error and warning notes.',
+    group: 'base',
+  },
+  selected: {
+    label: 'Selected',
+    description:
+      'Highlight for chosen things: the selected sidebar row, active tabs, switches turned on, pressed buttons, highlighted text and the spot a dragged item will land. Also tints hover highlights.',
+    group: 'base',
+  },
+  text: {
+    label: 'Text',
+    description:
+      'The color of almost all words: doc and chat text, headings, names in the sidebar tree, button and menu labels, and pane titles.',
+    group: 'base',
+  },
+  'text-muted': {
+    label: 'Text Muted',
+    description:
+      "Secondary words and small icons: timestamps, hints, labels, status bar text, the item's path in pane title bars, and close, copy and add buttons.",
+    group: 'base',
+  },
+  line: {
+    label: 'Line',
+    description:
+      'The thin lines everywhere: the edges of the sidebar, status bar and each pane, and the outlines of inputs, buttons, cards, menus and table cells.',
+    group: 'base',
+  },
+  border: {
+    label: 'Border',
+    description:
+      'Strong outlines: the thick frame around the focused pane in a split view, the line between split panes, the shaded edge of buttons, and most other scrollbars.',
+    group: 'base',
+  },
+  detail: {
+    label: 'Detail',
+    description:
+      "Main accent: main buttons, links, checkboxes, the hovered right-click menu item, tooltips, focus outlines (including the focused pane's), find highlights, warnings, and scrollbars in the sidebar, docs and chats.",
+    group: 'base',
+  },
+  'detail-2': {
+    label: 'Detail 2',
+    description:
+      'Second accent: the activity bar icons, table icons and expand arrows in the sidebar tree, sidebar section titles, and tab labels that are not selected.',
+    group: 'base',
+  },
+  'color-container-project': {
+    label: 'Project',
+    description:
+      "Project icons in the sidebar tree, container views and pane title bars, the small 'project' badge, and the top stripe of a focused project pane.",
+    group: 'container',
+  },
+  'color-container-default': {
+    label: 'Default',
+    description:
+      'Icons of plain containers (not projects) in the sidebar tree, container views and pane title bars.',
+    group: 'container',
+  },
+  'color-node-doc': {
+    label: 'Doc',
+    description:
+      'Doc icons in the sidebar tree, container views, pane title bars and search results, and the colored doc links (chips) in docs and chats.',
+    group: 'node',
+  },
+  'color-node-thread': {
+    label: 'Thread',
+    description:
+      'Thread icons and thread links (chips) across the app. Also the error and delete color: error messages, failed runs, delete buttons and memory chips.',
+    group: 'node',
+  },
+  agent: {
+    label: 'Agent',
+    description:
+      "The little mood bubble on agents' flower pictures (like … or ?), the frame behind an uploaded agent picture, and @-mention chips for agents and people.",
+    group: 'node',
+  },
+  'color-node-tool': {
+    label: 'Tool',
+    description:
+      "Tool icons in the sidebar's Tools list. Also the 'red' option color in table select fields.",
+    group: 'node',
+  },
+  'color-node-memory': {
+    label: 'Memory',
+    description:
+      "Used in only a few spots: one of the automatic calendar colors and some agents' flower pictures. Memory chips use the Thread color instead.",
+    group: 'node',
+  },
+  'color-node-image': {
+    label: 'Image',
+    description:
+      "Image icons in the sidebar tree, container views and pane title bars. Also the 'red' calendar color.",
+    group: 'node',
+  },
+  'color-node-file': {
+    label: 'File',
+    description:
+      'File chips in docs and chats, and file icons in the sidebar tree, search results and pane title bars.',
+    group: 'node',
+  },
+  'color-node-folder': {
+    label: 'Folder',
+    description:
+      'Folder chips in docs and chats, and folder icons in the sidebar tree and search results.',
+    group: 'node',
+  },
+};
+
 /** A six-digit, lowercase hex color: `#rrggbb`. */
 export type HexColor = `#${string}`;
 
@@ -57,42 +225,52 @@ export type ThemePalette = Readonly<Record<ThemeTokenKey, HexColor>>;
 export const DEFAULT_THEME_NAME = 'Soft Pastel Garden';
 
 /**
- * The default theme, Soft Pastel Garden ({@link DEFAULT_THEME_NAME}):
- * near-black surfaces, off-white text and pastel accents. A dark theme,
- * whatever the operating system's light or dark setting. What a fresh install
- * shows and what every reset returns to.
+ * The default theme: what a fresh install shows and what every reset returns
+ * to. Dark, whatever the operating system's light or dark setting.
  */
 export const defaultTheme: ThemePalette = Object.freeze({
-  // Base
-  disabled: '#2a2a2a', // dim overlay
-  background: '#0a0a0a', // deep black
-  foreground: '#1a1a1a', // dark panels
-  'activity-bar': '#0f0f0f', // left edge
+  disabled: '#2a2a2a',
+  background: '#0a0a0a',
+  foreground: '#1a1a1a',
+  'activity-bar': '#0f0f0f',
   sidebar: '#0f0f0f',
-  'status-bar': '#0f0f0f', // bottom bar
-  raised: '#1a1a1a', // buttons
-  chrome: '#0f0f0f', // title bars
-  field: '#1e1e1e', // input backgrounds
-  selected: '#f5b398', // peachy orange: highlights, selections
-  text: '#f5f5f5', // off-white
+  'status-bar': '#0f0f0f',
+  raised: '#1a1a1a',
+  chrome: '#0f0f0f',
+  field: '#1e1e1e',
+  selected: '#f5b398',
+  text: '#f5f5f5',
   'text-muted': '#a1a1a1',
-  line: '#f5d5e8', // light pink: thin borders
-  border: '#e291b5', // dusty pink: strong borders
-  detail: '#e291b5', // dusty pink: main accent (links, buttons, focus)
-  'detail-2': '#d4a5d6', // soft purple: icons, secondary elements
-  // Containers
-  'color-container-project': '#b8e6d5', // soft mint green
-  'color-container-default': '#d4e8e1', // pale seafoam
-  // Node kinds
-  'color-node-doc': '#9ed4d1', // soft mint
-  'color-node-thread': '#f5b398', // peachy coral
-  agent: '#e291b5', // dusty pink
-  'color-node-tool': '#e8c4a6', // soft tan
-  'color-node-memory': '#d4a5d6', // light lavender
-  'color-node-image': '#f5b398', // peachy coral
+  line: '#f5d5e8',
+  border: '#e291b5',
+  detail: '#e291b5',
+  'detail-2': '#d4a5d6',
+  'color-container-project': '#b8e6d5',
+  'color-container-default': '#d4e8e1',
+  'color-node-doc': '#9ed4d1',
+  'color-node-thread': '#f5b398',
+  agent: '#e291b5',
+  'color-node-tool': '#e8c4a6',
+  'color-node-memory': '#d4a5d6',
+  'color-node-image': '#f5b398',
   'color-node-file': '#ff80b7',
   'color-node-folder': '#fceee8',
 });
+
+/**
+ * Colors a saved theme cannot change, keyed like the palette: the CSS custom
+ * property without its `--`.
+ */
+export const fixedColors = Object.freeze({
+  'color-success': '#8ab99a',
+  'color-status-online': '#ffffff',
+  'color-node-container': '#25778b',
+  'color-select-pink': '#f982b0',
+  'color-select-gray': '#b6afb3',
+  'color-select-yellow': '#ffdb57',
+  'color-select-orange': '#f9a658',
+  'color-select-purple': '#8a79c7',
+} as const satisfies Record<string, HexColor>);
 
 const lightDefaults: ThemePalette = Object.freeze({
   ...defaultTheme,

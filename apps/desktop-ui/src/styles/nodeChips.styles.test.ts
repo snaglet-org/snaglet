@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { renderTokensScss } from '@snaglet/theme/stylesheet';
 import { contrastRatio, mixHex } from '@desktop/features/calendar/calendarColors';
 
 const source = readFileSync(resolve(process.cwd(), 'src/styles/globals/_node-chips.scss'), 'utf8');
-// The color layer is @snaglet/theme's generated tokens.scss.
-const tokens = readFileSync(resolve(process.cwd(), '../../packages/theme/tokens.scss'), 'utf8');
+const tokens = renderTokensScss();
 
 /** The stylesheet without comments, so only real declarations are checked. */
 const rules = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

@@ -1,5 +1,4 @@
 import {
-  ALL_THEME_TOKENS,
   CENTER_TOKENS,
   EMOTIONS,
   EMOTION_IDS,
@@ -20,10 +19,10 @@ import {
   seedFromId,
   validateCursorSpec,
 } from '@snaglet/shared/cursor';
-import { defaultTheme } from '@snaglet/theme';
+import { defaultTheme, THEME_TOKEN_KEYS } from '@snaglet/theme';
 
 const palette = Object.fromEntries(
-  ALL_THEME_TOKENS.map((t, i) => [t, `hsl(${(i * 47) % 360}, 60%, ${20 + ((i * 13) % 60)}%)`])
+  THEME_TOKEN_KEYS.map((t, i) => [t, `hsl(${(i * 47) % 360}, 60%, ${20 + ((i * 13) % 60)}%)`])
 );
 
 describe('prng', () => {

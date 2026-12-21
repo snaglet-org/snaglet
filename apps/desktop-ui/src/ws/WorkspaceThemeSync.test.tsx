@@ -5,11 +5,10 @@
  * ignored; every socket open re-reads, so a missed frame or a failed first
  * load (cold start while the server boots) recovers.
  */
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import type { WsMessage } from '@snaglet/shared/types';
+import { renderTokensScss } from '@snaglet/theme/stylesheet';
 import { defaultTheme } from '@snaglet/theme';
 
 const ws = vi.hoisted(() => {
@@ -129,7 +128,7 @@ it('recovers a window whose first load failed once the socket opens', async () =
 
 it('resets a saved color by removing it, so the stylesheet default shows here and after the sync', async () => {
   // The shipped default, as the stylesheet declares it (@snaglet/theme's color layer).
-  const tokens = readFileSync(resolve(process.cwd(), '../../packages/theme/tokens.scss'), 'utf8');
+  const tokens = renderTokensScss();
   const stylesheetDetail = /^\s*--detail:\s*(#[0-9a-f]{6});/im.exec(tokens)![1]!;
   const sheet = document.createElement('style');
   sheet.textContent = `:root { --detail: ${stylesheetDetail}; }`;
