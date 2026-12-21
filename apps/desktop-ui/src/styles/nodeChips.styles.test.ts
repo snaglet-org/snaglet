@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, mixHex } from '@desktop/features/calendar/calendarColors';
+import { contrastRatio, mixHex } from '@snaglet/theme';
 
 const source = readFileSync(resolve(process.cwd(), 'src/styles/globals/_node-chips.scss'), 'utf8');
 // The color layer is @snaglet/theme's generated tokens.scss.
@@ -60,10 +60,10 @@ describe('node chip label color', () => {
     const all = [...kinds, { selectors: '.md-chip (no kind)', accent: 'color-primary', share: 50 }];
     for (const kind of all) {
       const accent = tokenHex(kind.accent);
-      const ink = mixHex(accent, text, 1 - kind.share / 100);
+      const ink = mixHex(text, 1 - kind.share / 100, accent);
       for (const surface of SURFACES) {
         for (const tint of TINTS) {
-          const background = mixHex(tokenHex(surface), accent, tint);
+          const background = mixHex(accent, tint, tokenHex(surface));
           expect(
             contrastRatio(ink, background),
             `${kind.selectors} on ${surface} at ${tint * 100}% tint`
