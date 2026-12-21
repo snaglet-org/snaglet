@@ -36,7 +36,7 @@ import {
   ArchivePurgeIncompleteError,
   purgeExpiredArchivedNodes,
   type ArchivePurgeResult,
-} from '@server/services/ArchivePurge';
+} from './ArchivePurge';
 import { onWorkerPolicyChange, resolveWorkerPolicy } from '@server/services/workers/workerPolicy';
 import { beginSweep, endSweep, registerWorker } from '@server/services/workers/workerStatus';
 

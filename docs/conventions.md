@@ -88,6 +88,13 @@ try {
 - A server feature lives in `apps/server/src/domains/<domain>/` (its routes,
   services and types). Services shared across features live in
   `apps/server/src/services/`.
+- Keep standalone services as single files. When several files work together
+  on one feature, group them in a folder named for that feature. Reuse an
+  existing folder when it fits. Use lower camel case for new feature folders.
+  For example, `services/archive/` groups
+  [archive and restore logic](../apps/server/src/services/archive/ArchiveService.ts)
+  with the [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts)
+  that deletes expired items.
 - Keep route handlers small. Put logic in a domain service or a `packages/db`
   model.
 - Data access goes through `packages/db` models and `getDbClient()` from

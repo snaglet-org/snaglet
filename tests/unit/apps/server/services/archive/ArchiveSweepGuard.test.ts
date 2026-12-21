@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { assertNoArchiveSweep, runArchiveSweep } from '@server/services/ArchiveSweepGuard';
+import { assertNoArchiveSweep, runArchiveSweep } from '@server/services/archive/ArchiveSweepGuard';
 
 const SWEEP_RUNNING = 'A sweep is running; try again in a moment.';
 

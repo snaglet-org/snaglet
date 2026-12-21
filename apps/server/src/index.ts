@@ -70,7 +70,7 @@ import { setBrowserEmotion } from '@server/services/BrowserController';
 import { initUiSurface } from '@server/realtime/surfaces/ui';
 import { initSettingsSurface } from '@server/realtime/surfaces/settings';
 import { socketService } from '@server/services/SocketService';
-import { archiveTtlSweeper } from '@server/services/ArchiveTtlSweeper';
+import { archiveTtlSweeper } from '@server/services/archive/ArchiveTtlSweeper';
 import { updateCheckService } from '@server/services/UpdateCheckService';
 import archiveRoutes from '@server/routes/archive';
 import exportRoutes from '@server/routes/export';
