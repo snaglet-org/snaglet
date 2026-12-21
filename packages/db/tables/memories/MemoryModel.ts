@@ -201,8 +201,8 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     // Spine row and memories row commit together, so a failed insert never
     // leaves an orphan `nodes` row behind.
     await transaction(async (tx) => {
-      if (input.projectId) await lockProject(tx, input.projectId);
       await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
+      if (input.projectId) await lockProject(tx, input.projectId);
       await tx.query(
         `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, verified, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, $8, $9)`,
