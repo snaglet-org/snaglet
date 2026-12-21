@@ -15,6 +15,7 @@
  */
 
 import { Router } from 'express';
+import { defaultTheme } from '@snaglet/theme';
 import { providerService } from '@server/services/ProviderService';
 import { providerCredentialService } from '@server/services/ProviderCredentialService';
 import { parseProviderCredentialInput } from '@server/services/ProviderCredentialService/format';
@@ -70,10 +71,10 @@ function escapeHtml(value: string): string {
 function oauthResultPage(title: string, body: string): string {
   return (
     `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>` +
-    `<style>body{font-family:system-ui,sans-serif;background:#0b0b0f;color:#e6e6ea;` +
+    `<style>body{font-family:system-ui,sans-serif;background:${defaultTheme.background};color:${defaultTheme.text};` +
     `display:flex;align-items:center;justify-content:center;height:100vh;margin:0}` +
     `.card{text-align:center;max-width:420px;padding:32px}h1{font-size:18px;margin:0 0 8px}` +
-    `p{color:#9a9aa6;font-size:14px;line-height:1.5}</style></head>` +
+    `p{color:${defaultTheme['text-muted']};font-size:14px;line-height:1.5}</style></head>` +
     `<body><div class="card">${body}</div>` +
     `<script>setTimeout(()=>{try{window.close()}catch(e){}},2500)</script></body></html>`
   );
