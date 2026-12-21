@@ -25,18 +25,16 @@ try {
     const stagedDirectory = join(tempModules, packageInfo.name.split('/')[1]);
     await access(join(compiledDirectory, 'index.js'));
     await cp(compiledDirectory, stagedDirectory, { recursive: true });
-    const exportsMap =
-      packageInfo.name === '@snaglet/theme'
-        ? {
-            '.': { types: './index.d.ts', default: './index.js' },
-            './package.json': './package.json',
-          }
-        : Object.fromEntries(
-            Object.entries(sourceManifest.exports).map(([specifier, target]) => [
-              specifier,
-              target.replace(/\.ts$/, '.js'),
-            ])
-          );
+    const compiledTarget = (target) =>
+      (typeof target === 'string' ? target : target.default)
+        .replace(/^\.\/src\//, './')
+        .replace(/\.ts$/, '.js');
+    const exportsMap = Object.fromEntries(
+      Object.entries(sourceManifest.exports).map(([specifier, target]) => [
+        specifier,
+        compiledTarget(target),
+      ])
+    );
     await writeFile(
       join(stagedDirectory, 'package.json'),
       JSON.stringify({ name: packageInfo.name, type: 'module', exports: exportsMap }, null, 2)
@@ -59,6 +57,7 @@ try {
       "await import('@snaglet/sdk');",
       "const theme = await import('@snaglet/theme');",
       "if (theme.defaultTheme.background !== '#0a0a0a') throw new Error('@snaglet/theme default');",
+      "await import('@snaglet/theme/stylesheet');",
       "console.log('compiled package exports verified');",
     ].join('\n')
   );

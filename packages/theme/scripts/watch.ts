@@ -16,10 +16,18 @@ function runGenerator(): void {
     return;
   }
 
+  // Windows installs pnpm as a .cmd shim, which only a shell can run.
   generation = spawn('pnpm', ['run', 'generate'], {
     cwd: PACKAGE_DIR,
     env: process.env,
     stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+
+  generation.on('error', (error) => {
+    generation = undefined;
+    process.exitCode = 1;
+    console.error(`@snaglet/theme: could not run the generator: ${error.message}`);
   });
 
   generation.on('exit', (code) => {

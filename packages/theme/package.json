@@ -16,13 +16,14 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && tsx scripts/generate.ts",
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths --resolve-full-extension .js && tsx scripts/generate.ts",
     "dev": "tsx scripts/watch.ts",
     "generate": "tsx scripts/generate.ts",
     "typecheck": "tsc -p tsconfig.typecheck.json"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
+    "tsc-alias": "^1.8.16",
     "typescript": "^5.4.5"
   }
 }
