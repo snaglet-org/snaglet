@@ -1,6 +1,8 @@
 import { type CSSProperties, type FC, useCallback, useEffect, useRef, useState } from 'react';
 import type { CursorApprovalDecision } from '@snaglet/shared/constants/agentCursor';
-import { FlowerIcon } from '@desktop/components/agentCursor/FlowerIcon';
+import { FlowerAvatar } from '@desktop/components/agentCursor/FlowerAvatar';
+import { useAgentSpecs } from '@desktop/components/agentCursor/useAgentSpecs';
+import { useThemePalette } from '@desktop/components/agentCursor/useThemePalette';
 import { getApiUrl } from '@desktop/utils/api';
 import { useCursorRequests, type RequestAction } from './useCursorRequests';
 import { approvalButtons, approvalPhrase, type PendingRequest } from './requestReducer';
@@ -15,6 +17,9 @@ const Card: FC<{
   onAnswer: (req: PendingRequest, d: CursorApprovalDecision) => void;
 }> = ({ req, focusFirst, onAnswer }) => {
   const ref = useRef<HTMLDivElement>(null);
+  const { specFor } = useAgentSpecs();
+  const palette = useThemePalette();
+  const spec = specFor(req.agentId);
   const [now, setNow] = useState(() => Date.now());
   const [total] = useState(() => Math.max(1, req.expiresAt - Date.now()));
 
@@ -46,7 +51,7 @@ const Card: FC<{
       role="alertdialog"
       aria-label={`${req.name} ${approvalPhrase(req)}`}
       className={`snaglet-cursor-approval__card${req.expired ? ' is-expired' : ''}`}
-      style={{ '--snaglet-cursor-agent-color': req.color } as CSSProperties}
+      style={{ '--snaglet-cursor-agent-color': palette[spec.colors.petal] } as CSSProperties}
       onKeyDown={onKeyDown}
       data-testid="agent-cursor-approval-card"
     >
@@ -55,7 +60,7 @@ const Card: FC<{
       ) : (
         <>
           <div className="snaglet-cursor-approval__head">
-            <FlowerIcon flower={req.flower} color={req.color} size={32} />
+            <FlowerAvatar spec={spec} emotion="curious" size={32} animate={false} />
             <div>
               <strong>{req.name}</strong> {approvalPhrase(req)}
               {req.kind === 'browser' && req.profile ? (

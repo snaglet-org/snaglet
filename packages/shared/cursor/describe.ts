@@ -147,13 +147,9 @@ export function describeFlower(
     contrastRatio(outline, ringFill) >= 1.5 ? outline : pickReadable(outlineAlts, ringFill, 3);
   const centerStroke =
     contrastRatio(outline, centerFill) >= 1.5 ? outline : pickReadable(outlineAlts, centerFill, 3);
-  const cheekWanted = resolve(spec.colors.cheek);
-  const cheekBase = e.cheekColor ?? cheekWanted;
-  const cheek = e.cheekColor
-    ? contrastRatio(cheekBase, centerFill) >= 1.25
-      ? cheekBase
-      : '#e8527a'
-    : contrastRatio(cheekWanted, centerFill) >= 1.25
+  const cheekWanted = resolve(e.cheekToken ?? spec.colors.cheek);
+  const cheek =
+    contrastRatio(cheekWanted, centerFill) >= 1.25
       ? cheekWanted
       : pickReadable(
           [
@@ -166,8 +162,8 @@ export function describeFlower(
           centerFill,
           1.25
         );
-  const light = '#ffffff';
-  const dark = '#111111';
+  const light = resolve('text');
+  const dark = resolve('background');
   const readableOn = (bg: string): string =>
     contrastRatio(light, bg) >= contrastRatio(dark, bg) ? light : dark;
   const glint = readableOn(feature);

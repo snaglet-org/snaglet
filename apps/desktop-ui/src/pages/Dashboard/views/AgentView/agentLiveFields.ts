@@ -101,8 +101,6 @@ const EVENT_KEY_FIELD: Record<string, AgentLiveField> = {
   name: 'name',
   avatarUrl: 'avatar',
   cursorSpec: 'avatar',
-  cursorFlower: 'avatar',
-  cursorColor: 'avatar',
   role: 'role',
   providerId: 'model',
   modelId: 'model',

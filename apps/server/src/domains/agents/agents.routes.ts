@@ -132,8 +132,6 @@ router.post(
       systemPrompt?: string;
       webSearchMode?: unknown;
       voice?: string | null;
-      cursorFlower?: string | null;
-      cursorColor?: string | null;
       cursorSpec?: CursorSpec | null;
     };
     const {
@@ -147,12 +145,10 @@ router.post(
       systemPrompt,
       webSearchMode,
       voice,
-      cursorFlower,
-      cursorColor,
       cursorSpec,
     } = body;
     validateWebSearchMode(webSearchMode);
-    validateAgentCursorFields({ cursorFlower, cursorColor, cursorSpec });
+    validateAgentCursorFields({ cursorSpec });
     if (!name) {
       throw new AppError('name is required', ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
     }
@@ -175,8 +171,6 @@ router.post(
       rawSystemPrompt: systemPrompt ?? null,
       systemPrompt: '',
       voice: voice ?? null,
-      cursorFlower: cursorFlower ?? null,
-      cursorColor: cursorColor ?? null,
       cursorSpec: cursorSpec ?? null,
       webSearchMode: webSearchMode ?? DEFAULT_WEB_SEARCH_MODE,
       toolAccessMode: null,

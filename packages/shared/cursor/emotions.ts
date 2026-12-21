@@ -1,3 +1,5 @@
+import type { ThemeToken } from './tokens';
+
 export const EMOTION_IDS = [
   'neutral',
   'happy',
@@ -47,8 +49,8 @@ export interface EmotionDef {
   tilt?: number;
   /** Fast side-to-side shake: [horizontal travel in avatar units, seconds per cycle]. Still when motion is off. */
   shake?: [number, number];
-  /** Cheek color override (a #hex): a red flush or a rosy blush instead of the flower's own cheek. */
-  cheekColor?: string;
+  /** Theme token for a flush or blush that replaces the flower's own cheek color. */
+  cheekToken?: ThemeToken;
   /** Cheek size multiplier. Default 1. */
   cheekScale?: number;
   /** Pupils roll up and around, then settle; motion off holds them looking up and aside (see `look`). */
@@ -182,7 +184,7 @@ export const EMOTIONS: Record<EmotionId, EmotionDef> = {
     badge: '',
     look: [0, 0.2],
     shake: [6, 0.12],
-    cheekColor: '#ff7a8a',
+    cheekToken: 'color-node-thread',
     cheekScale: 1.2,
   },
   embarrassed: {
@@ -196,7 +198,7 @@ export const EMOTIONS: Record<EmotionId, EmotionDef> = {
     opacity: 1,
     badge: '',
     look: [-0.5, 0.45],
-    cheekColor: '#ff9db8',
+    cheekToken: 'detail',
     cheekScale: 1.6,
   },
   annoyed: {
