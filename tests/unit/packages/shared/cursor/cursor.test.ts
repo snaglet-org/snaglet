@@ -1,5 +1,4 @@
 import {
-  ALL_THEME_TOKENS,
   CENTER_TOKENS,
   EMOTIONS,
   EMOTION_IDS,
@@ -20,10 +19,10 @@ import {
   seedFromId,
   validateCursorSpec,
 } from '@snaglet/shared/cursor';
-import { defaultTheme } from '@snaglet/theme';
+import { defaultTheme, THEME_TOKEN_KEYS } from '@snaglet/theme';
 
 const palette = Object.fromEntries(
-  ALL_THEME_TOKENS.map((t, i) => [t, `hsl(${(i * 47) % 360}, 60%, ${20 + ((i * 13) % 60)}%)`])
+  THEME_TOKEN_KEYS.map((t, i) => [t, `hsl(${(i * 47) % 360}, 60%, ${20 + ((i * 13) % 60)}%)`])
 );
 
 describe('prng', () => {
@@ -163,6 +162,16 @@ describe('describeFlower', () => {
     const d = describeFlower(s, 'neutral', pal);
     expect(contrastRatio(d.colors.feature, d.colors.centerFill)).toBeGreaterThanOrEqual(4.5);
     expect(d.colors.feature).not.toBe('#ffffff');
+  });
+  it('keeps badge text readable when the theme text and background are both mid-tone', () => {
+    const pal = { ...palette, text: '#555555', background: '#cccccc', agent: '#888888' };
+    const d = describeFlower(spec, 'neutral', pal);
+    expect(contrastRatio(d.colors.badgeText, d.colors.badgeFill)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('uses the default theme text or background for badge text', () => {
+    const d = describeFlower(spec, 'neutral', defaultTheme);
+    expect([defaultTheme.text, defaultTheme.background]).toContain(d.colors.badgeText);
+    expect(contrastRatio(d.colors.badgeText, d.colors.badgeFill)).toBeGreaterThanOrEqual(4.5);
   });
   it('keeps center distinct from petal', () => {
     const s = {

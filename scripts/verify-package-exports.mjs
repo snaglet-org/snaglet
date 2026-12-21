@@ -8,6 +8,7 @@ const packages = [
   { directory: 'shared', name: '@snaglet/shared' },
   { directory: 'db', name: '@snaglet/db' },
   { directory: 'snaglet-sdk', name: '@snaglet/sdk' },
+  { directory: 'theme', name: '@snaglet/theme' },
 ];
 const tempRoot = join(repoRoot, 'dist', '.package-exports-smoke');
 const tempModules = join(tempRoot, 'node_modules', '@snaglet');
@@ -24,10 +25,14 @@ try {
     const stagedDirectory = join(tempModules, packageInfo.name.split('/')[1]);
     await access(join(compiledDirectory, 'index.js'));
     await cp(compiledDirectory, stagedDirectory, { recursive: true });
+    const compiledTarget = (target) =>
+      (typeof target === 'string' ? target : target.default)
+        .replace(/^\.\/src\//, './')
+        .replace(/\.ts$/, '.js');
     const exportsMap = Object.fromEntries(
       Object.entries(sourceManifest.exports).map(([specifier, target]) => [
         specifier,
-        target.replace(/\.ts$/, '.js'),
+        compiledTarget(target),
       ])
     );
     await writeFile(
@@ -35,13 +40,6 @@ try {
       JSON.stringify({ name: packageInfo.name, type: 'module', exports: exportsMap }, null, 2)
     );
   }
-  // @snaglet/theme ships committed JavaScript, CSS and JSON, no build: stage the
-  // files its manifest publishes, as they are.
-  const themeDirectory = join(repoRoot, 'packages', 'theme');
-  const themeManifest = JSON.parse(await readFile(join(themeDirectory, 'package.json'), 'utf8'));
-  for (const file of [...themeManifest.files, 'package.json'])
-    await cp(join(themeDirectory, file), join(tempModules, 'theme', file));
-
   const entry = join(tempRoot, 'verify.mjs');
   await writeFile(
     entry,
@@ -59,11 +57,16 @@ try {
       "await import('@snaglet/sdk');",
       "const theme = await import('@snaglet/theme');",
       "if (theme.defaultTheme.background !== '#0a0a0a') throw new Error('@snaglet/theme default');",
-      "await import('@snaglet/theme/defaultTheme.json', { with: { type: 'json' } });",
+      "await import('@snaglet/theme/stylesheet');",
       "console.log('compiled package exports verified');",
     ].join('\n')
   );
   await import(pathToFileURL(entry).href);
+  // The workspace resolves @snaglet/theme to its TypeScript source, which Node loads as is.
+  for (const source of ['index.ts', 'stylesheet.ts']) {
+    await import(pathToFileURL(join(repoRoot, 'packages', 'theme', 'src', source)).href);
+  }
+  console.log('theme source exports verified');
 } finally {
   await rm(tempRoot, { recursive: true, force: true });
 }

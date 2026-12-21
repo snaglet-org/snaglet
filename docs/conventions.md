@@ -34,6 +34,17 @@ Path aliases live in `tsconfig.base.json`:
 - Shared components use named exports and are imported from their group
   barrel. Use a default export only when a framework requires one.
 - Add a folder `index.ts` only when the folder has several public exports.
+- A package's `exports` point at its source, and its build writes to
+  `dist/<package>`, which is never committed. Do not commit generated files
+  into a package folder.
+- `@snaglet/theme` is a workspace package, not an alias. Import theme data from
+  `@snaglet/theme` and the stylesheet renderer from `@snaglet/theme/stylesheet`.
+  In SCSS, load the color layer with `@use '@snaglet/theme/tokens.scss'`; the
+  UI's Vite config points that at the built file in `dist/theme`.
+- `packages/theme/src/index.ts` imports no other file in its package, and the
+  package's other source files import it as `@snaglet/theme`. Node loads this
+  source directly, for example when Vite reads its config, and Node cannot
+  resolve an extensionless TypeScript import.
 
 ```ts
 // good
@@ -100,6 +111,10 @@ you can reuse.
 | Reusable helper                                   | `packages/shared/utils/`                  | [getErrorMessage](../packages/shared/utils/errors.ts)                         |
 | SCSS token                                        | `apps/desktop-ui/src/styles/`             | [`--font-body`](../apps/desktop-ui/src/styles/_tokens.scss)                   |
 | UI component                                      | `apps/desktop-ui/src/components/`         | [Spinner](../apps/desktop-ui/src/components/Spinner/Spinner.tsx)              |
+| Hex color, theme key label and description        | `packages/theme/src/index.ts`             | [defaultTheme](../packages/theme/src/index.ts)                                |
+
+Everywhere outside that theme file, use a theme token: `var(--color-…)` in
+styles, and `defaultTheme`, `fixedColors` or the workspace palette in code.
 
 ## When to create a directory
 

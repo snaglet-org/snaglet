@@ -5,7 +5,7 @@ How to set up, run and check Snaglet from a source checkout.
 ## Prerequisites
 
 - macOS 14 or later on Apple Silicon.
-- Node.js 22 or newer, and pnpm through Corepack (`package.json` pins it). If
+- Node.js 22.18 or newer, and pnpm through Corepack (`package.json` pins it). If
   your Node.js has no `corepack` command, install it with
   `npm install -g corepack`. If `corepack enable` can't write next to your Node.js
   installation, run it with `sudo`.
@@ -21,6 +21,8 @@ How to set up, run and check Snaglet from a source checkout.
   `source ~/.cargo/env`. The desktop scripts run the Tauri CLI with that
   version through `RUSTUP_TOOLCHAIN`, so no rustup default is needed, and they
   stop with the `rustup toolchain install` command to run when it is missing.
+  Running `cargo` directly needs `pnpm --filter @snaglet/theme build` first: the
+  shell reads the default theme from `dist/theme` when it compiles.
 - Apple's on-device dictation: it runs on macOS 26 or later, and its helper
   (`apps/server/native/apple-stt`) builds only with the macOS 26 SDK, from
   Xcode 26 or its Command Line Tools (they need macOS 15.6 or later). With an

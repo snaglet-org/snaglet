@@ -12,7 +12,6 @@ import type {
   AgentCursorRequestEvent,
   AgentCursorRequestResolvedEvent,
   CursorApprovalDecision,
-  CursorFlower,
 } from '@snaglet/shared/constants/agentCursor';
 import { wsService } from '@server/services/WebSocketService';
 
@@ -22,8 +21,6 @@ export interface ApprovalRequestInput {
   agentId: string;
   name: string;
   reason?: string;
-  flower: CursorFlower;
-  color: string;
   /** What is being approved. Absent means the desktop cursor. */
   kind?: 'cursor' | 'browser' | 'handoff';
   /** For kind 'browser': the profile the agent wants to use. */
@@ -148,8 +145,6 @@ export class CursorApprovalService {
       ...(input.kind === 'handoff' ? { kind: 'handoff' as const } : {}),
       agentId: input.agentId,
       name: input.name,
-      flower: input.flower,
-      color: input.color,
       reason: input.reason,
       expiresAt: this.deps.now() + timeoutMs,
     };

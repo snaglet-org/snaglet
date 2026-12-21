@@ -11,11 +11,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { renderTokensScss } from '@snaglet/theme/stylesheet';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
 const SCAN_ROOTS = ['apps/desktop-ui/src'];
 // The generated color layer (@snaglet/theme) declares the Doc color.
-const TOKENS_FILE = 'packages/theme/tokens.scss';
 const DOC_TOKEN = '--color-node-doc';
 
 const DOC_SURFACES = new Map<string, string>([
@@ -60,11 +60,9 @@ const readers = SCAN_ROOTS.flatMap((root) => collect(join(REPO_ROOT, root)))
   .map((file) => relative(REPO_ROOT, file).split(sep).join('/'));
 
 const tokens = new Map(
-  [
-    ...readFileSync(join(REPO_ROOT, TOKENS_FILE), 'utf8').matchAll(
-      /(--[a-z0-9-]+)\s*:\s*([^;]+);/g
-    ),
-  ].map((m) => [m[1]!, m[2]!] as const)
+  [...renderTokensScss().matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(
+    (m) => [m[1]!, m[2]!] as const
+  )
 );
 /** Whether a token's value reaches the Doc color through any chain of var()s. */
 function followsDoc(name: string, seen = new Set<string>()): boolean {

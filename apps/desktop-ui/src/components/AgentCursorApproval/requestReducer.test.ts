@@ -14,8 +14,6 @@ const req = (over: Partial<AgentCursorRequestEvent> = {}): AgentCursorRequestEve
   requestId: 'r1',
   agentId: 'a1',
   name: 'Ada',
-  flower: 'daisy',
-  color: '#fff',
   expiresAt: 1000,
   ...over,
 });

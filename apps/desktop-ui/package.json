@@ -5,8 +5,8 @@
   "version": "1.0.4",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && cross-env NODE_OPTIONS=\"--max-old-space-size=4096 $NODE_OPTIONS\" vite build",
+    "dev": "pnpm --filter @snaglet/theme build && vite",
+    "build": "pnpm --filter @snaglet/theme build && tsc && cross-env NODE_OPTIONS=\"--max-old-space-size=4096 $NODE_OPTIONS\" vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
