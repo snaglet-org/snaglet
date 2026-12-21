@@ -95,23 +95,43 @@ try {
 
 ## Where code goes
 
-- A server feature lives in `apps/server/src/domains/<domain>/` (its routes,
-  services and types). Services shared across features live in
-  `apps/server/src/services/`.
-- Keep route handlers small. Put logic in a domain service or a `packages/db`
-  model.
-- Data access goes through `packages/db` models and `getDbClient()` from
-  `@snaglet/db`. Only `packages/db` imports the `pg` client.
-- Keep a type next to its only user. Move it to an app's `src/types/` when the
-  whole app uses it, and to `packages/shared/types/` only when more than one app
-  or package does.
-- Write a hex color only in `packages/theme/src/index.ts`. Everywhere else use
-  a theme token: `var(--color-…)` in styles, and `defaultTheme`, `fixedColors`
-  or the workspace palette in code. A theme key's label and description live
-  there too, in `themeTokenInfo`.
-- Before you write a helper, look in `packages/shared/utils/`, the SCSS tokens
-  in `apps/desktop-ui/src/styles/`, and the components in
-  `apps/desktop-ui/src/components/`.
+Before adding a helper, style token or component, check its directory for one
+you can reuse.
+
+| Code                                              | Where it goes                             | Example                                                                       |
+| ------------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------- |
+| Routes, services and types for one server feature | `apps/server/src/domains/<domain>/`       | [Calendar routes](../apps/server/src/domains/calendar/calendar.routes.ts)     |
+| Service shared across server features             | `apps/server/src/services/`               | [AgentService](../apps/server/src/services/AgentService.ts)                   |
+| Business logic                                    | A domain service or a `packages/db` model | [createEvent](../apps/server/src/domains/calendar/calendarService.ts)         |
+| Database queries                                  | `packages/db` models                      | [CalendarEvents](../packages/db/tables/calendar_events/CalendarEventModel.ts) |
+| Local type                                        | Next to the code that uses it             | [UpdateCheckState](../apps/server/src/services/UpdateCheckService.ts)         |
+| App-wide type                                     | The app's `src/types/`                    | [ServerEnvironmentVariables](../apps/server/src/types/environment.ts)         |
+| Type shared across apps or packages               | `packages/shared/types/`                  | [CalendarEvent](../packages/shared/types/calendar.ts)                         |
+| Reusable helper                                   | `packages/shared/utils/`                  | [getErrorMessage](../packages/shared/utils/errors.ts)                         |
+| SCSS token                                        | `apps/desktop-ui/src/styles/`             | [`--font-body`](../apps/desktop-ui/src/styles/_tokens.scss)                   |
+| UI component                                      | `apps/desktop-ui/src/components/`         | [Spinner](../apps/desktop-ui/src/components/Spinner/Spinner.tsx)              |
+| Hex color, theme key label and description        | `packages/theme/src/index.ts`             | [defaultTheme](../packages/theme/src/index.ts)                                |
+
+Everywhere outside that theme file, use a theme token: `var(--color-…)` in
+styles, and `defaultTheme`, `fixedColors` or the workspace palette in code.
+
+## When to create a directory
+
+Keep a standalone service like
+[`UpdateCheckService.ts`](../apps/server/src/services/UpdateCheckService.ts)
+in a single file. When several files work together on one feature, group them
+in the same directory. Reuse an existing directory if it fits. Name a new
+directory after the feature in lower camel case.
+
+For example, `apps/server/src/services/archive/` keeps the
+[archive and restore logic](../apps/server/src/services/archive/ArchiveService.ts)
+alongside the [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts)
+that deletes expired items.
+
+## Routes and database access
+
+Keep route handlers small. Access data through `packages/db` models and
+`getDbClient()` from `@snaglet/db`. Only `packages/db` imports `pg`.
 
 ## Unused code
 

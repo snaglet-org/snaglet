@@ -23,7 +23,7 @@ import { runWithActor } from '@server/realtime/actorContext';
 import { createTable } from '@server/domains/tables/tableCatalog';
 import { createTableField } from '@server/domains/tables/tableFields';
 import { archiveTable, archiveTableField } from '@server/domains/tables/tableLifecycle';
-import { loadNodeLocations } from '@server/services/ArchiveService';
+import { loadNodeLocations } from '@server/services/archive/ArchiveService';
 import archiveRouter from '@server/routes/archive';
 import { errorHandler } from '@server/middleware/errorHandler';
 

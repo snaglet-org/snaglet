@@ -44,14 +44,14 @@ jest.mock('@server/realtime/surfaces/tree', () => ({
 import { runWithActor } from '@server/realtime/actorContext';
 import { createTable } from '@server/domains/tables/tableCatalog';
 import { createTableField } from '@server/domains/tables/tableFields';
-import { archiveItem, restoreItem } from '@server/services/ArchiveService';
+import { archiveItem, restoreItem } from '@server/services/archive/ArchiveService';
 import { restoreTable } from '@server/domains/tables/tableLifecycle';
 import { emitTableRemoved } from '@server/realtime/surfaces/tables';
 import { TableLifecycle } from '@snaglet/db/tables/table_history';
 import { TableFields } from '@snaglet/db/tables/table_fields';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
-import { purgeExpiredArchivedNodes } from '@server/services/ArchivePurge';
-import { archiveTtlSweeper } from '@server/services/ArchiveTtlSweeper';
+import { purgeExpiredArchivedNodes } from '@server/services/archive/ArchivePurge';
+import { archiveTtlSweeper } from '@server/services/archive/ArchiveTtlSweeper';
 import archiveRouter from '@server/routes/archive';
 import { errorHandler } from '@server/middleware/errorHandler';
 import { getPanelToken } from '@server/middleware/panelAuth';

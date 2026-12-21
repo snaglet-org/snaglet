@@ -92,7 +92,7 @@ WebSocket services, connects the database and starts background work.
 | ------------------------------------------- | ------------------------------------------------------- |
 | `services/ScheduleService.ts`               | Fires automations and scheduled hooks                   |
 | `domains/reminders/reminderScheduler.ts`    | Fires calendar reminders                                |
-| `services/ArchiveTtlSweeper.ts`             | Removes expired archived items and orphaned row repeats |
+| `services/archive/ArchiveTtlSweeper.ts`     | Removes expired archived items and orphaned row repeats |
 | `workers/EmbeddingWorker.ts`                | Embeds content that is missing or out of date           |
 | `services/fileIndexing/`                    | Watches linked project folders and indexes their files  |
 | Hook, skill and custom-tool folder scanners | Build and register what is saved under the Snaglet home |

@@ -10,7 +10,7 @@ import {
   ArchivePurgeIncompleteError,
   planSweepCutoffs,
   type ArchivePurgeResult,
-} from '@server/services/ArchivePurge';
+} from '@server/services/archive/ArchivePurge';
 
 const group = (due: string, tables: number) => ({ due, tables });
 

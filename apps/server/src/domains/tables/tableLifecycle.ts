@@ -40,7 +40,7 @@ import {
   emitTableRemoved,
   emitTableRestored,
 } from '@server/realtime/surfaces/tables';
-import { assertNoArchiveSweep } from '@server/services/ArchiveSweepGuard';
+import { assertNoArchiveSweep } from '@server/services/archive/ArchiveSweepGuard';
 import { afterTableWrite, historyContext } from './tableHistory';
 import { tableBadRequest } from './tableValidation';
 
