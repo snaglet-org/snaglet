@@ -7,7 +7,7 @@
  */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import { getDb, transaction, Agents, Containers, Memories } from '@snaglet/db';
+import { getDb, transaction, Agents, Containers, Memories, Projects } from '@snaglet/db';
 import renameNode from '@server/services/ToolService/handlers/workspace/renameNode';
 import { overlapProjectWrites } from './memoryProjectBarrier';
 
@@ -58,7 +58,7 @@ describe('renaming a removed project', () => {
     await pool().query(`DELETE FROM public.nodes WHERE id = $1`, [TRAVEL]);
   });
 
-  it('waits for archive before updating the name on linked memories', async () => {
+  it.each(['container', 'project'])('waits for archive before a %s rename', async (kind) => {
     await overlapProjectWrites(
       () =>
         transaction((tx) =>
@@ -66,7 +66,7 @@ describe('renaming a removed project', () => {
             TRAVEL,
           ])
         ),
-      () => Containers.update(TRAVEL, { name: 'Trips' })
+      () => (kind === 'project' ? Projects : Containers).update(TRAVEL, { name: 'Trips' })
     );
     expect(await projectName(M_TRAVEL)).toBe('Trips');
   });
