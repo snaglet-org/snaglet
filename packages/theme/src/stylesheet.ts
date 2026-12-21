@@ -12,7 +12,7 @@ import {
   fixedColors,
   THEME_TOKEN_KEYS,
   type ThemePalette,
-} from './index';
+} from '@snaglet/theme';
 
 /** One `name: value` line, with an optional trailing note. */
 export type Declaration = readonly [name: string, value: string, note?: string];

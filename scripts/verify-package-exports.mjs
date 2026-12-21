@@ -62,6 +62,11 @@ try {
     ].join('\n')
   );
   await import(pathToFileURL(entry).href);
+  // The workspace resolves @snaglet/theme to its TypeScript source, which Node loads as is.
+  for (const source of ['index.ts', 'stylesheet.ts']) {
+    await import(pathToFileURL(join(repoRoot, 'packages', 'theme', 'src', source)).href);
+  }
+  console.log('theme source exports verified');
 } finally {
   await rm(tempRoot, { recursive: true, force: true });
 }

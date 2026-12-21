@@ -1,3 +1,4 @@
+import { contrastInk } from '@snaglet/theme';
 import { defaultWorkspaceColors } from '../constants/workspaceTheme';
 import { contrastRatio, pickReadable } from './contrast';
 import { EMOTIONS, type EmotionId } from './emotions';
@@ -164,8 +165,15 @@ export function describeFlower(
         );
   const text = resolve('text');
   const background = resolve('background');
-  const readableOn = (bg: string): string =>
-    contrastRatio(text, bg) >= contrastRatio(background, bg) ? text : background;
+  // The theme's own text or background where one reads on `bg`; a theme with
+  // mid-tone text and background can leave neither readable on a mid-tone fill.
+  const readableOn = (bg: string): string => {
+    const themed =
+      contrastRatio(text, bg) >= contrastRatio(background, bg)
+        ? [text, background]
+        : [background, text];
+    return pickReadable([...themed, contrastInk.light, contrastInk.dark], bg);
+  };
   const glint = readableOn(feature);
   const badgeFill = resolve('agent');
   const badgeText = readableOn(badgeFill);

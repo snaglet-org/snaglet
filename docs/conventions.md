@@ -41,9 +41,10 @@ Path aliases live in `tsconfig.base.json`:
   `@snaglet/theme` and the stylesheet renderer from `@snaglet/theme/stylesheet`.
   In SCSS, load the color layer with `@use '@snaglet/theme/tokens.scss'`; the
   UI's Vite config points that at the built file in `dist/theme`.
-- `packages/theme/src/index.ts` imports no other file in its package. Vite
-  loads it through Node when it reads its config, and Node cannot resolve an
-  extensionless TypeScript import.
+- `packages/theme/src/index.ts` imports no other file in its package, and the
+  package's other source files import it as `@snaglet/theme`. Node loads this
+  source directly, for example when Vite reads its config, and Node cannot
+  resolve an extensionless TypeScript import.
 
 ```ts
 // good

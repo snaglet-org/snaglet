@@ -163,6 +163,16 @@ describe('describeFlower', () => {
     expect(contrastRatio(d.colors.feature, d.colors.centerFill)).toBeGreaterThanOrEqual(4.5);
     expect(d.colors.feature).not.toBe('#ffffff');
   });
+  it('keeps badge text readable when the theme text and background are both mid-tone', () => {
+    const pal = { ...palette, text: '#555555', background: '#cccccc', agent: '#888888' };
+    const d = describeFlower(spec, 'neutral', pal);
+    expect(contrastRatio(d.colors.badgeText, d.colors.badgeFill)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('uses the default theme text or background for badge text', () => {
+    const d = describeFlower(spec, 'neutral', defaultTheme);
+    expect([defaultTheme.text, defaultTheme.background]).toContain(d.colors.badgeText);
+    expect(contrastRatio(d.colors.badgeText, d.colors.badgeFill)).toBeGreaterThanOrEqual(4.5);
+  });
   it('keeps center distinct from petal', () => {
     const s = {
       ...spec,

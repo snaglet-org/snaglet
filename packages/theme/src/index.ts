@@ -272,6 +272,12 @@ export const fixedColors = Object.freeze({
   'color-select-purple': '#8a79c7',
 } as const satisfies Record<string, HexColor>);
 
+/** Ink for a mark on a color that neither the theme's text nor its background reads on. */
+export const contrastInk = Object.freeze({
+  light: '#ffffff',
+  dark: '#111111',
+} as const satisfies Record<string, HexColor>);
+
 const lightDefaults: ThemePalette = Object.freeze({
   ...defaultTheme,
   'color-node-file': '#28649b',
