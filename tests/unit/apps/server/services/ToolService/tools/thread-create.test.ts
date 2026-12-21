@@ -108,7 +108,6 @@ function fakeThread(id: string, projectId: string | null = null) {
     projectId,
     sortOrder: 0,
     dispatchMode: 'mentioned',
-    maxAgentDispatches: null,
     threadSystemPrompt: null,
     configJson: {},
     createdAt: '2026-01-01T00:00:00.000Z',

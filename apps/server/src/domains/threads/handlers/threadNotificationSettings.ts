@@ -25,13 +25,9 @@ import {
   type ThreadNotificationSettingsResponse,
   type UpdateThreadNotificationSettingsRequest,
 } from '@snaglet/shared/types';
-import { AppError } from '@snaglet/shared/utils';
+import { AppError, badRequest } from '@snaglet/shared/utils';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 function parseBoolean(value: unknown, field: string): boolean {
   if (typeof value !== 'boolean') throw badRequest(`${field} must be true or false`);

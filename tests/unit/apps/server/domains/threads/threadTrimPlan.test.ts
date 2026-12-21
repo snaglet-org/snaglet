@@ -172,52 +172,11 @@ describe('describeTrimSides', () => {
 });
 
 /**
- * Summaries are the compressed memory OF the history a trim deletes, so the
- * plan must never destroy one on coverage grounds alone — destroying the
- * messages and the summary loses the information outright, which is the
- * opposite of reclaiming context. Only the explicit `removeSummaries` choice
- * deletes; stale coverage is repaired in place.
+ * Any trim that removes messages deletes every summary in the thread.
  */
 describe('partitionSummaryImpact', () => {
-  it('keeps and repairs a stale-coverage summary when removal was not asked for', () => {
-    expect(
-      partitionSummaryImpact({ total: 10, removed: 0, invalidated: 10, removeSummaries: false })
-    ).toEqual({
-      removedByChoice: 0,
-      removedAsInvalidated: 0,
-      preserved: 10,
-      repairedCoverage: 10,
-    });
-  });
-
-  it('leaves a summary covering only retained messages entirely alone', () => {
-    expect(
-      partitionSummaryImpact({ total: 3, removed: 0, invalidated: 0, removeSummaries: false })
-    ).toEqual({
-      removedByChoice: 0,
-      removedAsInvalidated: 0,
-      preserved: 3,
-      repairedCoverage: 0,
-    });
-  });
-
-  it('repairs only the stale ones, keeping the rest untouched', () => {
-    expect(
-      partitionSummaryImpact({ total: 5, removed: 0, invalidated: 2, removeSummaries: false })
-    ).toEqual({
-      removedByChoice: 0,
-      removedAsInvalidated: 0,
-      preserved: 5,
-      repairedCoverage: 2,
-    });
-  });
-
-  it('deletes everything and repairs nothing when the user asks for removal', () => {
-    // The two reasons partition the deleted set: the 4 stale ones would have
-    // been flagged anyway, so only the 6 still-valid ones bill to the checkbox.
-    expect(
-      partitionSummaryImpact({ total: 10, removed: 10, invalidated: 4, removeSummaries: true })
-    ).toEqual({
+  it('deletes everything and repairs nothing when summaries are removed', () => {
+    expect(partitionSummaryImpact({ total: 10, removed: 10, invalidated: 4 })).toEqual({
       removedByChoice: 6,
       removedAsInvalidated: 4,
       preserved: 0,
@@ -225,10 +184,8 @@ describe('partitionSummaryImpact', () => {
     });
   });
 
-  it('bills every deletion to the checkbox when nothing was stale', () => {
-    expect(
-      partitionSummaryImpact({ total: 4, removed: 4, invalidated: 0, removeSummaries: true })
-    ).toEqual({
+  it('bills every deletion when nothing was invalidated', () => {
+    expect(partitionSummaryImpact({ total: 4, removed: 4, invalidated: 0 })).toEqual({
       removedByChoice: 4,
       removedAsInvalidated: 0,
       preserved: 0,
@@ -237,16 +194,12 @@ describe('partitionSummaryImpact', () => {
   });
 
   it('reports nothing for a thread with no summaries', () => {
-    for (const removeSummaries of [true, false]) {
-      expect(
-        partitionSummaryImpact({ total: 0, removed: 0, invalidated: 0, removeSummaries })
-      ).toEqual({
-        removedByChoice: 0,
-        removedAsInvalidated: 0,
-        preserved: 0,
-        repairedCoverage: 0,
-      });
-    }
+    expect(partitionSummaryImpact({ total: 0, removed: 0, invalidated: 0 })).toEqual({
+      removedByChoice: 0,
+      removedAsInvalidated: 0,
+      preserved: 0,
+      repairedCoverage: 0,
+    });
   });
 
   /**
@@ -256,10 +209,9 @@ describe('partitionSummaryImpact', () => {
    */
   it('accounts for every summary exactly once across the whole input space', () => {
     for (let total = 0; total <= 6; total += 1) {
-      for (const removeSummaries of [true, false]) {
-        const removed = removeSummaries ? total : 0;
+      for (const removed of [0, total]) {
         for (let invalidated = 0; invalidated <= total; invalidated += 1) {
-          const p = partitionSummaryImpact({ total, removed, invalidated, removeSummaries });
+          const p = partitionSummaryImpact({ total, removed, invalidated });
           expect(p.removedByChoice + p.removedAsInvalidated).toBe(removed);
           expect(p.preserved).toBe(total - removed);
           expect(p.repairedCoverage).toBeLessThanOrEqual(p.preserved);
@@ -269,10 +221,14 @@ describe('partitionSummaryImpact', () => {
     }
   });
 
-  it('clamps a measurement that claims more rows than the thread holds', () => {
+  it('counts deleted folds separately from stale coverage on kept summaries', () => {
     expect(
-      partitionSummaryImpact({ total: 2, removed: 9, invalidated: 9, removeSummaries: true })
-    ).toEqual({
+      partitionSummaryImpact({ total: 5, removed: 2, invalidated: 3, removeSummaries: false })
+    ).toEqual({ removedByChoice: 0, removedAsInvalidated: 2, preserved: 3, repairedCoverage: 1 });
+  });
+
+  it('clamps a measurement that claims more rows than the thread holds', () => {
+    expect(partitionSummaryImpact({ total: 2, removed: 9, invalidated: 9 })).toEqual({
       removedByChoice: 0,
       removedAsInvalidated: 2,
       preserved: 0,

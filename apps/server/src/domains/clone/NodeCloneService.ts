@@ -453,9 +453,9 @@ export async function cloneNode(
       await tx.query(
         `INSERT INTO public.threads
            (id, title, dispatch_mode, thread_system_prompt,
-            max_waves, max_total_output_tokens, max_agent_dispatches,
+            max_waves, max_total_output_tokens,
             tool_access_mode, tool_access_allow_list, tool_access_deny_list)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)`,
         [
           d.newId,
           d.titleOverride !== null ? d.titleOverride : t.title,
@@ -463,7 +463,6 @@ export async function cloneNode(
           t.threadSystemPrompt,
           t.maxWaves,
           t.maxTotalOutputTokens,
-          t.maxAgentDispatches,
           t.toolAccessMode,
           t.toolAccessAllowList == null ? null : JSON.stringify(t.toolAccessAllowList),
           t.toolAccessDenyList == null ? null : JSON.stringify(t.toolAccessDenyList),

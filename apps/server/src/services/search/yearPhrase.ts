@@ -12,8 +12,9 @@
  * after a lead-in word ("in 2025", "since 2023") so a number in a title is left
  * alone. Dates are `YYYY-MM-DD` in the user's zone.
  */
+import { addDays } from '@snaglet/shared/utils';
 import { clean, group, LEAD, type MonthPhrase, type MonthRange } from './monthPhrase';
-import { addDays, COUNT, countGroup, countOf, range } from './weekPhrase';
+import { COUNT, countGroup, countOf, range } from './weekPhrase';
 
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2200;

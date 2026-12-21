@@ -70,6 +70,9 @@ whatever your system setting.
 **Settings → Theme** lists every color with what it paints.
 
 - Change a color with its swatch or hex box.
+- File and Folder control chips and listing icons separately. Their defaults follow the
+  workspace's light or dark colors. Page and folder icons distinguish the two even when
+  you choose the same color for both.
 - ↺ puts one color back. **Reset to Soft Pastel Garden** puts them all back.
 - Colors are saved for the whole workspace. An agent can change them with the
   `change_color_theme` tool.

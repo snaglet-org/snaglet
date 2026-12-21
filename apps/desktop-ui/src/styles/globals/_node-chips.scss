@@ -118,6 +118,24 @@
   --md-chip-color: var(--color-node-doc);
   --md-chip-ink-share: 45%;
 }
+.md-chip-file {
+  --md-chip-color: var(--color-node-file);
+}
+.md-chip-folder {
+  --md-chip-color: var(--color-node-folder);
+}
+.md-chip-file,
+.md-chip-folder {
+  &::before {
+    content: none;
+  }
+  > svg {
+    flex: none;
+    width: 1em;
+    height: 1em;
+    color: var(--md-chip-color);
+  }
+}
 .md-chip-thread,
 .md-chip-thread_summary,
 .md-chip-message {

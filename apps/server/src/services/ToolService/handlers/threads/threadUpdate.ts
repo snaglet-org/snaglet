@@ -36,7 +36,6 @@ const THREAD_KEYS = new Set([
   'system_prompt',
   'max_waves',
   'max_total_output_tokens',
-  'max_agent_dispatches',
   'tool_access_mode',
   'tool_access_allow_list',
   'tool_access_deny_list',
@@ -174,7 +173,6 @@ function parseThreadPatch(raw: unknown): ParsedThreadPatch {
     changed.push('thread.max_waves');
   }
   assign('max_total_output_tokens', 'maxTotalOutputTokens', nullablePositiveInteger);
-  assign('max_agent_dispatches', 'maxAgentDispatches', nullablePositiveInteger);
   assign('tool_access_mode', 'toolAccessMode', toolAccessMode);
   assign('tool_access_allow_list', 'toolAccessAllowList', nullableStringArray);
   assign('tool_access_deny_list', 'toolAccessDenyList', nullableStringArray);

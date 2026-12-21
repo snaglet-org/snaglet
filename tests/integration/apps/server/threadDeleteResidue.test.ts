@@ -111,14 +111,18 @@ async function helperRun(sub: SubagentRow): Promise<string> {
 
 interface BuiltThread {
   threadId: string;
+  /** What the delete must take along. */
   ids: string[];
+  /** The thread's own memory: it outlives the thread (#284). */
+  memoryId: string;
 }
 
 /**
  * A workspace thread (in `projectId`, or flat) with what a delete must take
- * along: messages, a run with activity, a digest, a memory, a live helper,
- * an automation with a run log and a reminder, a tray notification and a
- * hook run. Its text carries `sentinel`.
+ * along: messages, a run with activity, a digest, a live helper with a
+ * memory of its own, an automation with a run log and a reminder, a tray
+ * notification and a hook run. It also has a memory of its own, which the
+ * delete keeps. Its text carries `sentinel`.
  */
 async function threadWithResidue(
   tag: string,
@@ -163,6 +167,14 @@ async function threadWithResidue(
   });
   const helper = await startHelper(threadId, 'Scout');
   const helperRunId = await helperRun(helper);
+  // A helper's memory goes with its thread, as a retire deletes it.
+  await Memories.create({
+    id: id('memory', 8),
+    agentId: helper.agentId,
+    key: `scout-${tag}`,
+    content: `Scout filed the ${sentinel} notes.`,
+    sourceThreadId: helper.threadId!,
+  });
   const automation = await automationService.create(
     {
       name: `Launch check ${tag}`,
@@ -197,7 +209,7 @@ async function threadWithResidue(
       id('message', 2),
       run,
       id('thread_summary', 4),
-      id('memory', 5),
+      id('memory', 8),
       helper.threadId!,
       helper.id,
       helperRunId,
@@ -206,7 +218,33 @@ async function threadWithResidue(
       id('notif', 6),
       id('hookrun', 7),
     ],
+    memoryId: id('memory', 5),
   };
+}
+
+/** The threads' own memories are still there, active, with no source thread. */
+async function expectMemoriesKept(built: BuiltThread[]): Promise<void> {
+  expect(
+    await sql(
+      `SELECT m.id, m.source_thread_id, n.archived
+         FROM public.memories m JOIN public.nodes n ON n.id = m.id
+        WHERE m.id = ANY($1::text[]) ORDER BY m.id`,
+      [built.map((thread) => thread.memoryId)]
+    )
+  ).toEqual(
+    built
+      .map((thread) => thread.memoryId)
+      .sort()
+      .map((id) => ({ id, source_thread_id: null, archived: false }))
+  );
+}
+
+/** Where the sentinel stays: the kept memories' text, one row per thread. */
+function sentinelInKeptMemories(threads: number): string[] {
+  return [
+    `public.memories.content: ${threads} row(s)`,
+    `public.memories.search_text: ${threads} row(s)`,
+  ];
 }
 
 async function memberOf(agentId: string): Promise<string> {
@@ -355,7 +393,26 @@ describe('deleting a thread with subagent helpers', () => {
     await request(app).delete(`/api/containers/${projectId}`).expect(200);
 
     expect(await residue(ids)).toEqual([]);
-    expect(await sentinelHits(sentinel)).toEqual([]);
+    await expectMemoriesKept(built);
+    expect(await sentinelHits(sentinel)).toEqual(sentinelInKeptMemories(2));
+  });
+
+  it('a sweep of an archived thread keeps the memories the archive left active', async () => {
+    const sentinel = 'zqxarchivesentinelzqx';
+    const built = await threadWithResidue('7', sentinel, null);
+    await archiveItem(built.threadId);
+    // Archiving it leaves the memory active, still pointing at the thread.
+    expect(
+      await sql(
+        `SELECT m.source_thread_id, n.archived FROM public.memories m
+           JOIN public.nodes n ON n.id = m.id WHERE m.id = $1`,
+        [built.memoryId]
+      )
+    ).toEqual([{ source_thread_id: built.threadId, archived: false }]);
+
+    await purgeExpiredArchivedNodes('0 seconds');
+
+    await expectMemoriesKept([built]);
   });
 
   it('an archive sweep of several threads takes what they leave behind', async () => {
@@ -371,6 +428,7 @@ describe('deleting a thread with subagent helpers', () => {
     await purgeExpiredArchivedNodes('0 seconds');
 
     expect(await residue(ids)).toEqual([]);
-    expect(await sentinelHits(sentinel)).toEqual([]);
+    await expectMemoriesKept(built);
+    expect(await sentinelHits(sentinel)).toEqual(sentinelInKeptMemories(2));
   });
 });

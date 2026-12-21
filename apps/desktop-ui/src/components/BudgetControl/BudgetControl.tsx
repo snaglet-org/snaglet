@@ -29,8 +29,6 @@ interface NumericField {
   placeholder: string;
 }
 
-// Per-agent budget knobs. Conversation-wide caps (maxWaves, maxAgentDispatches)
-// are thread-scoped and edited in the Routing settings pane, not here.
 const AGENT_NUMERIC_FIELDS: NumericField[] = [
   { key: 'maxToolCallsPerTurn', label: 'Tool calls per turn', placeholder: '1000' },
 ];

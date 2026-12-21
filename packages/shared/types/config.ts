@@ -42,13 +42,6 @@ export interface BudgetConfig {
    * Do not set it.
    */
   maxTotalToolIterations?: number;
-  /**
-   * Conversation-wide cap on per-agent participation (thread scope).
-   * Positive N = soft threshold (hard ceiling is 2x). `0` = explicitly
-   * unlimited. undefined/null (including the key being absent) = settings
-   * default, not unlimited.
-   */
-  maxAgentDispatches?: number;
   /** Per-turn cap on tool calls within a single agent run (agent scope). */
   maxToolCallsPerTurn?: number;
   /**

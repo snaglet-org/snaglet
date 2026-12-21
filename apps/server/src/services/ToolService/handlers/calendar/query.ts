@@ -20,7 +20,7 @@ import {
   type TableEntryValue,
   type TableField,
 } from '@snaglet/shared/types';
-import { formatAutomationDuration, userTimeZone } from '@snaglet/shared/utils';
+import { addDays, formatAutomationDuration, userTimeZone } from '@snaglet/shared/utils';
 import { listOccurrences } from '@server/domains/calendar/occurrences';
 import { getTableEntry } from '@server/domains/tables/tableEntries';
 import { listTableFields } from '@server/domains/tables/tableFields';
@@ -47,7 +47,6 @@ import {
 import { ROW_REV_LENGTH } from './errors';
 import {
   DATE_ONLY,
-  addDays,
   dateInput,
   dayDiff,
   instantInput,

@@ -1,4 +1,9 @@
-// Shared theme tokens and baseline styles load once from @snaglet/ui in main.tsx.
+// The app's global stylesheet, loaded once from main.tsx.
+
+// Fonts, theme tokens and the baseline element rules
+@use './globals/fonts';
+@use './tokens';
+@use './globals/base';
 
 // SCSS abstracts (compile-time helpers)
 @use './abstracts/index' as *;

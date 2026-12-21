@@ -49,7 +49,8 @@ jest.mock('@server/services/summary/memoryRecallScope', () => ({
 }));
 
 import {
-  buildMemoryRecallSegment,
+  recallMemoriesForTurn,
+  renderMemoryRecallSegment,
   findInboundMessage,
   formatMemoryAge,
   renderMemoryLine,
@@ -95,6 +96,12 @@ function baseInput(overrides: Record<string, unknown> = {}) {
     hasMemoryTools: true,
     ...overrides,
   };
+}
+
+async function buildMemoryRecallSegment(
+  input: Parameters<typeof recallMemoriesForTurn>[0]
+): Promise<string | null> {
+  return renderMemoryRecallSegment(await recallMemoriesForTurn(input));
 }
 
 beforeEach(() => {
@@ -260,7 +267,7 @@ describe('failure never breaks the turn', () => {
     const out = await buildMemoryRecallSegment(baseInput());
     expect(out).toBeNull();
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('buildMemoryRecallSegment failed'),
+      expect.stringContaining('recallMemoriesForTurn failed'),
       expect.objectContaining({ agentId: 'agent-1', err: 'embedding provider down' })
     );
   });
@@ -278,10 +285,9 @@ describe('ephemeral tail placement', () => {
   it('rides the ephemeral turn-context message, not a durable message row', async () => {
     recall.mockResolvedValue([memory()]);
     const segment = await buildMemoryRecallSegment(baseInput());
-    // The runtime folds the segment into turnContextData, which is wrapped by
-    // buildTurnContextMessage — the one structurally `ephemeral: true` user
-    // message that anthropicMessagePrep keeps behind the durable cache
-    // breakpoint (never persisted, never replayed).
+    // The runtime passes the segment to buildTurnContextMessage — the one
+    // structurally `ephemeral: true` user message that anthropicMessagePrep
+    // keeps behind the durable cache breakpoint (never a message row).
     const msg = buildTurnContextMessage(['**Your current coordinates:**\n- Thread: `t`', segment]);
     expect(msg).not.toBeNull();
     expect(msg!.ephemeral).toBe(true);

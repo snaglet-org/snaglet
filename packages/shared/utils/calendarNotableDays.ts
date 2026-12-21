@@ -5,13 +5,7 @@
  * `YYYY-MM-DD` strings.
  */
 import type { CalendarOccurrence } from '../types/calendar';
-
-const DAY_MS = 86_400_000;
-
-/** The day `n` days after `day`. */
-function addDays(day: string, n: number): string {
-  return new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
-}
+import { addDays } from './dateTime';
 
 /** A series with more occurrences than this in the year repeats too often to circle. */
 export const FEW_A_YEAR = 12;

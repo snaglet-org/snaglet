@@ -64,8 +64,8 @@ async function modelsFingerprint(client: Pick<DbClient, 'query'>): Promise<strin
 // on a freshly provisioned database. Machine-local providers (ollama,
 // lm-studio) are deliberately absent — their models describe one laptop.
 const SEEDED_MODEL_COUNTS: Record<string, number> = {
-  anthropic: 18,
-  codex: 12,
+  anthropic: 16,
+  codex: 11,
   copilot: 30,
   deepseek: 2,
   google: 14,
@@ -152,12 +152,11 @@ describe('provider-models seed — shipped catalog, replayed safely (real DB)', 
     const { rows: marked } = await getDb().query<{ id: string; lifecycle: string | null }>(
       `SELECT id, metadata->>'lifecycle' AS lifecycle FROM public.models
         WHERE id = ANY($1::text[]) ORDER BY id`,
-      [['anthropic:claude-fable-5-2', 'anthropic:claude-opus-4-8', 'anthropic:claude-sonnet-4-5']]
+      [['anthropic:claude-fable-5-2', 'anthropic:claude-opus-4-8']]
     );
     expect(marked).toEqual([
       { id: 'anthropic:claude-fable-5-2', lifecycle: null },
       { id: 'anthropic:claude-opus-4-8', lifecycle: 'legacy' },
-      { id: 'anthropic:claude-sonnet-4-5', lifecycle: 'deprecated' },
     ]);
 
     const { rows: pins } = await getDb().query<{

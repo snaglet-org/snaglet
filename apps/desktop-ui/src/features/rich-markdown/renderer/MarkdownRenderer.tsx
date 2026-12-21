@@ -2,10 +2,11 @@ import { memo, useEffect, useMemo, useState, type FC, type ReactNode } from 'rea
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
 import remarkMessagePaths from './remarkMessagePaths';
 import remarkGfm from 'remark-gfm';
-
+import type { WebCitation } from '@snaglet/shared/types/webSearch';
+import remarkWebCitations from './remarkWebCitations';
 import { WikiLinkPreviewModal } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
 import { Chip } from './Chip';
-import { CodeBlock } from '@desktop/components/CodeBlock';
+import { CodeBlock } from '@desktop/features/rich-markdown/blocks/code';
 import { ExpandableCell } from './ExpandableCell';
 import { MarkdownTable } from './MarkdownTable';
 import { MermaidDiagram } from './MermaidDiagram';
@@ -85,6 +86,7 @@ function StoredImagePreview({ imageId, alt }: { imageId: string; alt?: string | 
 interface MarkdownRendererProps {
   /** Stable host identity, supplied only by persisted message rows (never by Markdown). */
   messageKey?: string;
+  citations?: WebCitation[];
   content: string;
   /** File previews use these loaders instead of looking up workspace nodes. */
   renderFileLink?: (href: string, children: ReactNode) => ReactNode;
@@ -115,6 +117,7 @@ interface MarkdownRendererProps {
 const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
   content,
   messageKey,
+  citations,
   renderFileLink,
   renderFileImage,
   className,
@@ -168,12 +171,25 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
   // Memoized so react-markdown sees a stable components identity.
   const components = useMemo<Components>(
     () => ({
-      a: ({ href, children, node }) => {
+      a: ({ href, children, node, title }) => {
         // A link to a heading of the same doc (`#h=…`, `#slug`) has no doc
         // view to scroll here: it opens nothing, never a new window. A file
         // preview handles its own fragments (it scrolls inside the preview).
         if (filePreview)
           return (href && renderFileLink?.(href, children)) || <span>{children}</span>;
+        if (href && node?.properties['data-web-citation']) {
+          return (
+            <a
+              href={href}
+              title={title}
+              className={styles.webCitation}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {children}
+            </a>
+          );
+        }
         if (href?.startsWith('#')) {
           return (
             <a href={href} onClick={(event) => event.preventDefault()}>
@@ -408,6 +424,9 @@ const MarkdownRendererImpl: FC<MarkdownRendererProps> = ({
         key={lookupVersion}
         remarkPlugins={[
           remarkGfm,
+          ...(citations?.length && !filePreview
+            ? [[remarkWebCitations, citations] as [typeof remarkWebCitations, WebCitation[]]]
+            : []),
           ...(messageKey ? [remarkMessagePaths] : []),
           remarkTableCellBreaks,
           remarkTableCellTasks,

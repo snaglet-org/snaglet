@@ -2,7 +2,7 @@
   "name": "@snaglet/desktop-ui",
   "private": true,
   "license": "MIT",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,7 +22,6 @@
     "@lezer/highlight": "^1.2.3",
     "@snaglet/shared": "workspace:*",
     "@snaglet/theme": "workspace:*",
-    "@snaglet/ui": "workspace:*",
     "@tauri-apps/api": "^2.0.0",
     "@tiptap/core": "3.26.1",
     "@tiptap/extension-code-block": "3.26.1",

@@ -9,9 +9,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "paths": {
-      "@snaglet/ui": ["./packages/ui/src/index.ts"],
-      "@snaglet/ui/sidebar-tree": ["./packages/ui/src/components/SidebarTree/index.ts"],
-      "@snaglet/ui/leaf-toggle": ["./packages/ui/src/components/LeafToggle/index.ts"],
       "@snaglet/shared": ["./packages/shared/index.ts"],
       "@snaglet/shared/*": ["./packages/shared/*"],
       "@snaglet/db": ["./packages/db/index.ts"],

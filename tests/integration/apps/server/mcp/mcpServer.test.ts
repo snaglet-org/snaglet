@@ -565,7 +565,6 @@ describe('MCP server surface (/mcp)', () => {
             system_prompt: 'Coordinate the external review.',
             max_waves: 4,
             max_total_output_tokens: 1200,
-            max_agent_dispatches: 6,
           },
         },
         34
@@ -584,13 +583,13 @@ describe('MCP server surface (/mcp)', () => {
       );
 
       const persistedThread = await Threads.findById(threadId);
+      expect(persistedThread).not.toHaveProperty('maxAgentDispatches');
       expect(persistedThread).toMatchObject({
         title: `${threadTitle}-updated`,
         dispatchMode: 'all',
         threadSystemPrompt: 'Coordinate the external review.',
         maxWaves: 4,
         maxTotalOutputTokens: 1200,
-        maxAgentDispatches: 6,
       });
 
       const partial = await callTool(
@@ -609,7 +608,6 @@ describe('MCP server surface (/mcp)', () => {
         threadSystemPrompt: 'Coordinate the external review.',
         maxWaves: 4,
         maxTotalOutputTokens: 1200,
-        maxAgentDispatches: 6,
       });
       await expect(ThreadParticipants.listByThread(threadId)).resolves.toEqual(
         expect.arrayContaining([expect.objectContaining({ agentId: agentPayload.agent_id })])

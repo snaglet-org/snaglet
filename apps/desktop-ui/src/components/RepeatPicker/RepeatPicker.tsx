@@ -27,6 +27,7 @@ import {
   type TableRepeat,
   type TableRepeatInput,
   type TableRepeatWeekday,
+  addDays,
 } from '@snaglet/shared/utils';
 import { CALENDAR_INTERVAL_MIN_SECONDS } from '@snaglet/shared/types';
 import { Button, DateInput, Select, TextInput } from '@desktop/components';
@@ -86,14 +87,6 @@ const INTERVAL_PARTS: { key: keyof RepeatEvery; name: string; word: string; max:
   { key: 'minutes', name: 'Minutes', word: 'minute', max: 59 },
   { key: 'seconds', name: 'Seconds', word: 'second', max: 59 },
 ];
-const DAY_MS = 86_400_000;
-
-function addDays(date: string, n: number): string {
-  const [y, m, d] = date.slice(0, 10).split('-').map(Number);
-  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1) + n * DAY_MS)
-    .toISOString()
-    .slice(0, 10);
-}
 
 const dayName = (n: number) => (n === -1 ? 'last day' : ordinal(n));
 const dayList = (days: number[]) =>
@@ -280,7 +273,10 @@ export function RepeatPicker({
     update({
       ends:
         ends === 'on'
-          ? { kind: 'on', date: s.ends.kind === 'on' ? s.ends.date : addDays(s.anchor, 90) }
+          ? {
+              kind: 'on',
+              date: s.ends.kind === 'on' ? s.ends.date : addDays(s.anchor.slice(0, 10), 90),
+            }
           : ends === 'after'
             ? { kind: 'after', count: s.ends.kind === 'after' ? s.ends.count : 10 }
             : { kind: 'never' },

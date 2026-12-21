@@ -21,12 +21,8 @@ import {
   type PaneMsgToken,
 } from './typeScale';
 
-// Vitest runs with cwd at the desktop-ui package root. @snaglet/ui owns the
-// canonical runtime tokens; the local _tokens.scss is only a forwarding shim.
-const tokensScss = readFileSync(
-  resolve(process.cwd(), '../../packages/ui/styles/_tokens.scss'),
-  'utf8'
-);
+// Vitest runs with cwd at the desktop-ui package root.
+const tokensScss = readFileSync(resolve(process.cwd(), 'src/styles/_tokens.scss'), 'utf8');
 const paneChromeScss = readFileSync(
   resolve(process.cwd(), 'src/pages/Dashboard/chrome/PaneChrome/PaneChrome.module.scss'),
   'utf8'

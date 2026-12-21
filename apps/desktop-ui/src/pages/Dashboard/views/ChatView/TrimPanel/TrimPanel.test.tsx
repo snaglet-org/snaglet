@@ -81,7 +81,6 @@ function previewOf(spec: PreviewSpec): ThreadTrimPreview {
   return {
     threadId: THREAD_ID,
     sides: spec.sides,
-    removeSummaries: false,
     requested: { firstRetainedIndex: first[1], lastRetainedIndex: last[1] },
     firstRetained: boundary(...first),
     lastRetained: boundary(...last),
@@ -396,7 +395,8 @@ describe('TrimPanel — figures in flight', () => {
         })
     );
 
-    await user.click(screen.getByRole('checkbox'));
+    firstHandle().focus();
+    await user.keyboard('{ArrowRight}');
 
     await waitFor(() => expect(tally().dataset.stale).toBe('true'));
     // Stale, NOT blank: the previous answer is still readable.
@@ -422,53 +422,6 @@ describe('TrimPanel — figures in flight', () => {
   });
 });
 
-/* remove summaries */
-
-describe('TrimPanel — Remove summaries', () => {
-  it('is not offered when the thread has no summaries', async () => {
-    render(<Harness />);
-    await settled();
-    expect(screen.queryByRole('checkbox', { name: /remove summaries/i })).toBeNull();
-    expect(previewApi).toHaveBeenLastCalledWith(
-      THREAD_ID,
-      expect.objectContaining({ removeSummaries: false })
-    );
-  });
-
-  it('is offered when the thread has summaries, and prices the choice', async () => {
-    const user = userEvent.setup();
-    getStats.mockResolvedValue(stats({ totals: totals(10, 1000, 3) }));
-    previewApi.mockResolvedValue(previewOf({ sides: 'none', removedMessages: 0, summaries: 3 }));
-    render(<Harness />);
-    await settled();
-
-    await user.click(screen.getByRole('checkbox', { name: /remove summaries/i }));
-    await waitFor(() =>
-      expect(previewApi).toHaveBeenLastCalledWith(
-        THREAD_ID,
-        expect.objectContaining({ removeSummaries: true })
-      )
-    );
-  });
-
-  it('drops a checked choice once the thread has no summaries left', async () => {
-    const user = userEvent.setup();
-    getStats.mockResolvedValue(stats({ totals: totals(10, 1000, 1) }));
-    previewApi.mockResolvedValue(previewOf({ sides: 'none', removedMessages: 0, summaries: 1 }));
-    let latest!: UseThreadTrimResult;
-    render(<Harness expose={(trim) => (latest = trim)} />);
-    await settled();
-    await user.click(screen.getByRole('checkbox', { name: /remove summaries/i }));
-    await waitFor(() => expect(latest.removeSummaries).toBe(true));
-
-    // The next preview reports none left (they were trimmed away).
-    previewApi.mockResolvedValue(previewOf({ sides: 'none', removedMessages: 0, summaries: 0 }));
-    latest.refresh();
-    await waitFor(() => expect(latest.removeSummaries).toBe(false));
-    expect(screen.queryByRole('checkbox', { name: /remove summaries/i })).toBeNull();
-  });
-});
-
 /* the destructive action */
 
 describe('TrimPanel — confirming a trim', () => {
@@ -489,6 +442,29 @@ describe('TrimPanel — confirming a trim', () => {
 
     expect(await screen.findByRole('status')).toHaveTextContent('An agent is running');
     expect(trimButton()).toBeDisabled();
+  });
+
+  it('shows invalidated summaries even when bulk removal is off', async () => {
+    const user = userEvent.setup();
+    const preview = previewOf({
+      first: ['m2', 2],
+      sides: 'prefix',
+      removedMessages: 2,
+      summaries: 3,
+    });
+    previewApi.mockResolvedValue({
+      ...preview,
+      removed: totals(2, 200, 3),
+      summaryImpact: { ...preview.summaryImpact, removedAsInvalidated: 3, removed: 3 },
+    });
+
+    render(<Harness />);
+    await waitFor(() => expect(trimButton()).toBeEnabled());
+    await user.click(trimButton());
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Removing 3 summaries of the deleted history.');
+    expect(dialog).not.toHaveTextContent('Keeping all');
   });
 
   it('enables the action once the plan removes something', async () => {
@@ -530,7 +506,6 @@ describe('TrimPanel — confirming a trim', () => {
     applyApi.mockResolvedValue({
       threadId: THREAD_ID,
       sides: 'prefix',
-      removeSummaries: false,
       firstRetainedMessageId: 'm2',
       lastRetainedMessageId: 'm9',
       removed: totals(2),
@@ -557,7 +532,6 @@ describe('TrimPanel — confirming a trim', () => {
       expect(applyApi).toHaveBeenCalledWith(THREAD_ID, {
         firstRetainedMessageId: 'm2',
         lastRetainedMessageId: 'm9',
-        removeSummaries: false,
         token: 'plan-token',
       })
     );

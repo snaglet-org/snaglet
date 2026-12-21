@@ -13,13 +13,13 @@
  * (`table`, `entry_id`, `field_id`, `rev`, `occurrence`).
  */
 import type { CalendarOccurrence, CalendarRowOccurrence } from '@snaglet/shared/types';
-import { userTimeZone } from '@snaglet/shared/utils';
+import { addDays, userTimeZone } from '@snaglet/shared/utils';
 import { listOccurrences } from '@server/domains/calendar/occurrences';
 import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
 import type { CalendarCaller } from './access';
 import { TABLE_ROWS_HIDDEN, activeCalendars, resolveCalendar, tooFrequentNote } from './calendars';
 import { ROW_REV_LENGTH } from './errors';
-import { addDays, dateInput, dayDiff, isoInZone, todayIn, zoneInput } from './time';
+import { dateInput, dayDiff, isoInZone, todayIn, zoneInput } from './time';
 
 type Input = Record<string, unknown>;
 

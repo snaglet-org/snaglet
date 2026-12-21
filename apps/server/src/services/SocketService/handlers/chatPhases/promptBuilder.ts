@@ -15,6 +15,7 @@ import type { RunCompactor } from './runCompactor';
 import type { HistoryCompactor } from './historyCompactor';
 import type { HistoryFoldState } from '@server/services/contextWindow/historyFold';
 import { stripResponsesState } from '@server/services/ProviderChatService/responsesReplay';
+import { isThinkingBlock } from '@server/services/ProviderChatService/types';
 
 /**
  * Build the ordered content-block array for an assistant message that
@@ -45,9 +46,6 @@ export function buildAssistantContentBlocks(result: ProviderChatResult): Assista
   return assistantContent;
 }
 
-const isThinking = (block: { type: string }): boolean =>
-  block.type === 'thinking' || block.type === 'redacted_thinking';
-
 /**
  * The assistant turn a cut-off reply leaves in context before the model is
  * asked to continue: the provider's own blocks without tool calls (thinking
@@ -65,7 +63,7 @@ export function buildCutOffTurnBlocks(result: ProviderChatResult): AssistantTurn
 
 /** The same blocks without thinking. */
 export function withoutThinkingBlocks(blocks: AssistantTurnBlock[]): AssistantTurnBlock[] {
-  return blocks.filter((block) => !isThinking(block));
+  return blocks.filter((block) => !isThinkingBlock(block));
 }
 
 /**
@@ -77,8 +75,8 @@ export function stripThinkingFromMessages(messages: Message[]): void {
   for (const message of messages) {
     if (message.role !== 'assistant' || !Array.isArray(message.content)) continue;
     const blocks = message.content as Array<{ type: string }>;
-    if (!blocks.some(isThinking)) continue;
-    message.content = blocks.filter((block) => !isThinking(block)) as typeof message.content;
+    if (!blocks.some(isThinkingBlock)) continue;
+    message.content = blocks.filter((block) => !isThinkingBlock(block)) as typeof message.content;
   }
 }
 
@@ -99,6 +97,7 @@ export async function buildPromptMessagesForIteration({
   historyCompactor,
   historyFold,
   onHistoryFolded,
+  refreshTurnContextTail,
 }: {
   agent: SnagletAgent;
   runtimeAgent: SnagletAgent;
@@ -139,6 +138,8 @@ export async function buildPromptMessagesForIteration({
    * message that replaced them): everything the caller indexes into the list shifts by that.
    */
   onHistoryFolded?: (removed: number) => void;
+  /** Rebuilds the turn-context tail against the payload as it is finally sent. */
+  refreshTurnContextTail?: (sent: ProviderMessage[]) => void;
 }): Promise<ProviderMessage[]> {
   const condenseMinChars = await settingsService.read(toolSettings.condenseMinChars);
   const toolBulkBudget = await settingsService.read(toolSettings.toolBulkTokenBudget);
@@ -216,6 +217,7 @@ export async function buildPromptMessagesForIteration({
   }
   const { messages } = compression;
   if (compression.compressed) stripResponsesState(messages);
+  refreshTurnContextTail?.(messages);
 
   logLlmPayload({
     agentName: agent.name,

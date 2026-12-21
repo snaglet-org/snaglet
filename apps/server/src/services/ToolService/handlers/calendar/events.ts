@@ -8,7 +8,7 @@
  * all-day event is dates (its end given and shown as the last day), never
  * moved through UTC. Single events only: rows already repeat.
  */
-import { userTimeZone } from '@snaglet/shared/utils';
+import { addDays, userTimeZone } from '@snaglet/shared/utils';
 import { Calendars } from '@snaglet/db/tables/calendars';
 import type { CalendarEvent, CalendarEventTime } from '@snaglet/shared/types';
 import {
@@ -20,7 +20,7 @@ import {
 } from '@server/domains/calendar/calendarService';
 import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
 import { activeCalendars, resolveCalendar } from './calendars';
-import { DATE_ONLY, addDays, dateInput, dayDiff, instantInput, isoInZone, zoneInput } from './time';
+import { DATE_ONLY, dateInput, dayDiff, instantInput, isoInZone, zoneInput } from './time';
 
 type Input = Record<string, unknown>;
 

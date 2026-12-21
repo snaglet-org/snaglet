@@ -2,7 +2,7 @@
  * container(op) — each op hands its handler exactly the input it validates,
  * and a field that belongs only to the other op is refused before any handler
  * runs. `container_id` / `container_path` keep their op-specific meanings
- * (create: the parent; update: the target).
+ * (create: the parent; get and update: the target).
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
@@ -11,6 +11,10 @@ function record(name: string, input: unknown) {
   (calls[name] ??= []).push(input);
 }
 
+jest.mock('@server/services/ToolService/handlers/containers/getContainer', () => ({
+  __esModule: true,
+  default: jest.fn(async (input: unknown) => (record('get', input), 'got')),
+}));
 jest.mock('@server/services/ToolService/handlers/containers/createContainer', () => ({
   __esModule: true,
   default: jest.fn(async (input: unknown) => (record('create', input), 'created')),
@@ -22,6 +26,12 @@ jest.mock('@server/services/ToolService/handlers/containers/updateContainer', ()
 
 import containerTool from '@server/services/ToolService/tools/containers/container/tool';
 import definition from '@server/services/ToolService/tools/containers/container/definition';
+import {
+  listToolFolders,
+  loadToolDefinition,
+} from '@server/services/ToolService/scripts/lib/tool-metadata';
+import { findResolvedAgentTool } from '@server/services/ToolService/lib/resolveAgentTool';
+import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
 
 const run = (input: Record<string, unknown>) => containerTool(input, {}, undefined);
 
@@ -30,6 +40,18 @@ beforeEach(() => {
 });
 
 describe('container(op) dispatch', () => {
+  it('get → get_container handler input (the target only)', async () => {
+    await run({ op: 'get', id: 'c-1' });
+    await run({ op: 'get', path: '/Snaglet/x' });
+    await run({ op: 'get', container_id: 'target-1', id: 'other' });
+    expect(calls.get).toEqual([
+      { container_id: 'c-1' },
+      { container_path: '/Snaglet/x' },
+      { container_id: 'target-1' },
+    ]);
+    expect(calls.update).toBeUndefined();
+  });
+
   it('create → create_container handler input unchanged, no op', async () => {
     await run({
       op: 'create',
@@ -85,7 +107,7 @@ describe('container(op) dispatch', () => {
 
   it('refuses a missing or unknown op', async () => {
     await expect(run({ name: 'N' })).rejects.toThrow(/op is required/);
-    await expect(run({ op: 'delete', id: 'c-1' })).rejects.toThrow(/create, update/);
+    await expect(run({ op: 'delete', id: 'c-1' })).rejects.toThrow(/get, create, update/);
     expect(calls).toEqual({});
   });
 
@@ -98,6 +120,9 @@ describe('container(op) dispatch', () => {
     ['update', { id: 'c-1', name: 'N' }, 'name'],
     ['update', { id: 'c-1', category: 'project' }, 'category'],
     ['update', { id: 'c-1', sort_order: 1 }, 'sort_order'],
+    ['get', { id: 'c-1', description: 'd' }, 'description'],
+    ['get', { id: 'c-1', folder_path: '/p' }, 'folder_path'],
+    ['get', { id: 'c-1', name: 'N' }, 'name'],
   ])('op %s refuses %j (field %s) before any handler runs', async (op, fields, field) => {
     await expect(run({ op, ...fields })).rejects.toThrow(
       new RegExp(`\`${field}\` belongs to op .*Nothing was changed`)
@@ -111,8 +136,15 @@ describe('container definition', () => {
     properties: Record<string, { enum?: string[] }>;
   };
 
-  it('ops are create | update', () => {
-    expect(schema.properties.op.enum).toEqual(['create', 'update']);
+  it('ops are get | create | update', () => {
+    expect(schema.properties.op.enum).toEqual(['get', 'create', 'update']);
+  });
+
+  it('is findable as project and by linked-folder words', () => {
+    expect(definition.aliases).toEqual(['project']);
+    expect(definition.keywords).toEqual(
+      expect.arrayContaining(['linked folder', 'project properties'])
+    );
   });
 
   it('is core and nothing is confirm-gated (neither old tool was destructive)', () => {
@@ -127,5 +159,35 @@ describe('container definition', () => {
     expect(schema.properties).not.toHaveProperty('container_id');
     expect(schema.properties).not.toHaveProperty('container_path');
     expect(definition.param_aliases).toBeUndefined();
+  });
+});
+
+describe('project alias', () => {
+  it('no other builtin uses project as its id, name or alias', async () => {
+    const loaded = await Promise.all(listToolFolders().map(loadToolDefinition));
+    const claimants = loaded
+      .map(({ definition: d }) => d)
+      .filter((d) =>
+        [d.id, d.name, ...(d.aliases ?? [])].some((name) => name.toLowerCase() === 'project')
+      )
+      .map((d) => d.id);
+    expect(claimants).toEqual(['container']);
+  });
+
+  it('a call to project resolves to container, as chat dispatch and action look it up', () => {
+    const asResolved = (d: { id: string; name: string; aliases?: string[] }) =>
+      ({
+        agentId: 'a',
+        tool: { id: d.id, name: d.name, aliases: d.aliases ?? [] },
+        settings: {},
+        requiresConfirmation: false,
+      }) as unknown as ResolvedAgentTool;
+    const tools = [
+      asResolved({ id: 'node', name: 'Node' }),
+      asResolved(definition),
+      asResolved({ id: 'doc', name: 'Doc' }),
+    ];
+    expect(findResolvedAgentTool(tools, 'project')?.tool.id).toBe('container');
+    expect(findResolvedAgentTool(tools, 'Project')?.tool.id).toBe('container');
   });
 });

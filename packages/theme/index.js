@@ -41,6 +41,8 @@ export const THEME_TOKEN_KEYS = [
     'color-node-tool',
     'color-node-memory',
     'color-node-image',
+    'color-node-file',
+    'color-node-folder',
 ];
 /** The default theme's name, as the Theme view shows it. */
 export const DEFAULT_THEME_NAME = 'Soft Pastel Garden';
@@ -78,7 +80,22 @@ export const defaultTheme = Object.freeze({
     'color-node-tool': '#e8c4a6', // soft tan
     'color-node-memory': '#d4a5d6', // light lavender
     'color-node-image': '#f5b398', // peachy coral
+    'color-node-file': '#ff80b7',
+    'color-node-folder': '#fceee8',
 });
+const lightDefaults = Object.freeze({
+    ...defaultTheme,
+    'color-node-file': '#28649b',
+    'color-node-folder': '#885715',
+});
+function colorScheme(background, text) {
+    return relativeLuminance(background) < relativeLuminance(text) ? 'dark' : 'light';
+}
+/** Defaults for missing colors, including themes saved before files and folders had colors. */
+export function themeDefaults(colors) {
+    const scheme = colorScheme(colors.background ?? defaultTheme.background, colors.text ?? defaultTheme.text);
+    return scheme === 'light' ? lightDefaults : defaultTheme;
+}
 // Contrast
 /** WCAG AA contrast for body text. */
 export const TEXT_CONTRAST = 4.5;
@@ -146,6 +163,6 @@ export function deriveThemeTokens(palette) {
             : 'var(--on-selected)',
         'hover-mix': `${hover}%`,
         'hover-mix-soft': `${Math.round(hover * HOVER_SOFT_SHARE)}%`,
-        'color-scheme': relativeLuminance(background) < relativeLuminance(text) ? 'dark' : 'light',
+        'color-scheme': colorScheme(background, text),
     };
 }

@@ -26,13 +26,12 @@ const CEILINGS: Record<string, number> = {
   subagent: 904, // measured 821 — pause's for/until are unlisted_params
   node: 789, // measured 717 — kind and the safety switches are unlisted_params
   file: 763, // measured 693
-  container: 624, // measured 567
+  container: 726, // measured 660 — includes op get (a project's linked folder and indexing)
   shell: 489, // measured 444
   pane: 475, // measured 431
   memory: 578, // measured 525 — includes key-tree browsing and dotted-key guidance
   ask: 438, // measured 398
   tool: 442, // measured 402 — opens with when to use it (whenever a tool is not in your list) and the never-say-missing rule
-  web_search: 269, // measured 244
   get_current_datetime: 219, // measured 199
   resolve_path: 213, // measured 193
   update_plan: 210, // measured 190

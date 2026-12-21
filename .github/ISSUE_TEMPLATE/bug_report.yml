@@ -8,6 +8,14 @@ body:
         Thanks for taking the time to file a bug report. The more detail you include, the faster we can help.
 
   - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is broken, in one or two sentences.
+    validations:
+      required: true
+
+  - type: textarea
     id: description
     attributes:
       label: What happened?
@@ -80,6 +88,19 @@ body:
         `LOG_LEVEL=info` in `.env.local`. Remove anything private first, and never paste API
         keys or the contents of `.env`.
       render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: related_prs
+    attributes:
+      label: Related PRs
+      description: >-
+        One pull request per line, as
+        `- #<number> by @<author> (<state>): <PR title>. <What it does, in one or two sentences, and how it relates to this issue.> cc @<participants, if relevant>`.
+        GitHub turns `#<number>` and `@<author>` into links, so the people who wrote and reviewed that work get notified.
+      placeholder: |-
+        - #123 by @contributor (merged): fix(scope): short PR title. One or two sentences on what the change did and how this issue builds on it. cc @reviewer
     validations:
       required: false
 

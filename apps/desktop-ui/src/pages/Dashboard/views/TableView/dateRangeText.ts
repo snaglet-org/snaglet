@@ -13,7 +13,12 @@
  *
  * Times are the viewer's wall clock.
  */
-import { parseTableDateRange, userTimeZone, type TableDateRangeKind } from '@snaglet/shared/utils';
+import {
+  addDays,
+  parseTableDateRange,
+  userTimeZone,
+  type TableDateRangeKind,
+} from '@snaglet/shared/utils';
 import {
   defaultLocale,
   formatDayLabel,
@@ -21,12 +26,7 @@ import {
   formatValue,
   isIsoDate,
 } from '@desktop/components/controls/DateInput/dateText';
-import {
-  addDays,
-  formatClock,
-  instantToZoned,
-  todayIn,
-} from '@desktop/features/calendar/calendarDates';
+import { formatClock, instantToZoned, todayIn } from '@desktop/features/calendar/calendarDates';
 import { toDateTimeInput } from './dateTimeInput';
 
 interface DateRangeText {

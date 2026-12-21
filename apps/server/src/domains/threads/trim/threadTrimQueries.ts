@@ -31,7 +31,6 @@ export interface TrimImpactInput {
   trimTail: boolean;
   first: BoundaryKey;
   last: BoundaryKey;
-  removeSummaries: boolean;
 }
 
 export interface TrimImpact {
@@ -84,7 +83,6 @@ export async function calculateTrimImpact(
     first.id,
     last.createdAt,
     last.id,
-    input.removeSummaries,
   ]);
   const raw = rows[0];
   if (!raw) {
@@ -92,7 +90,7 @@ export async function calculateTrimImpact(
     // statement shape changed underneath this function.
     throw new Error('calculateTrimImpact: impact query returned no row');
   }
-  return shapeImpact(raw, input.removeSummaries);
+  return shapeImpact(raw);
 }
 
 interface TrimImpactRawRow {
@@ -124,7 +122,7 @@ const num = (value: string | null): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-function shapeImpact(raw: TrimImpactRawRow, removeSummaries: boolean): TrimImpact {
+function shapeImpact(raw: TrimImpactRawRow): TrimImpact {
   const totals: ThreadTrimTotals = {
     messages: num(raw.total_messages),
     summaries: num(raw.total_summaries),
@@ -162,7 +160,6 @@ function shapeImpact(raw: TrimImpactRawRow, removeSummaries: boolean): TrimImpac
     total: totals.summaries,
     removed: removed.summaries,
     invalidated: num(raw.invalidated_summaries),
-    removeSummaries,
   });
   return {
     totals,
@@ -204,13 +201,10 @@ function subtractTotals(a: ThreadTrimTotals, b: ThreadTrimTotals): ThreadTrimTot
 
 /**
  * $1 threadId, $2 trimPrefix, $3 trimTail, $4/$5 first retained keyset,
- * $6/$7 last retained keyset, $8 removeSummaries. A run goes when all of its
+ * $6/$7 last retained keyset. A run goes when all of its
  * messages go (`bool_and`); a run with no messages (aborted before replying,
- * its activity still replays) is placed by `started_at`. Summaries are removed
- * only by `removeSummaries`; coverage picks which kept ones need repair: any
- * prefix cut, or a tail cut past the covered end (`last_message_id`, else the
- * summary's `created_at`). A repaired summary (`messages_covered = 0`) never
- * matches again.
+ * its activity still replays) is placed by `started_at`. Any trim that removes
+ * messages deletes every summary in the thread.
  */
 const IMPACT_SQL = `
 WITH msg AS (
@@ -287,7 +281,12 @@ summ AS (
    WHERE s.thread_id = $1
 ),
 summ_flag AS (
-  SELECT id, bytes, invalidated, $8::boolean AS removed FROM summ
+  SELECT s.id,
+         s.bytes,
+         s.invalidated,
+         (cut.prefix_cut OR cut.tail_cut) AS removed
+    FROM summ s
+    CROSS JOIN cut
 ),
 summ_emb AS (
   SELECT sf.removed, pg_column_size(e.*)::bigint AS bytes
@@ -330,7 +329,6 @@ export async function calculateThreadTotals(
       trimTail: false,
       first: NO_CUT_LOW,
       last: NO_CUT_HIGH,
-      removeSummaries: false,
     },
     runner
   );

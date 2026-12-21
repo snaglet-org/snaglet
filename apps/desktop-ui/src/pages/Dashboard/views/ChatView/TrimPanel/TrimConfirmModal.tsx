@@ -41,6 +41,28 @@ function sidesLabel(sides: ThreadTrimPreview['sides']): string {
   }
 }
 
+function summaryLabel({ removeSummaries, summaryImpact }: ThreadTrimPreview): string {
+  const { removed, removedAsInvalidated, preserved, repairedCoverage } = summaryImpact;
+  if (removeSummaries) return `Removing all ${removed.toLocaleString()} summaries as requested.`;
+
+  const parts: string[] = [];
+  if (removedAsInvalidated > 0) {
+    const noun = removedAsInvalidated === 1 ? 'summary' : 'summaries';
+    parts.push(`Removing ${removedAsInvalidated.toLocaleString()} ${noun} of the deleted history.`);
+  }
+  if (preserved > 0) {
+    parts.push(
+      `Keeping ${preserved.toLocaleString()} ${preserved === 1 ? 'summary' : 'summaries'}.`
+    );
+  }
+  if (repairedCoverage > 0) {
+    parts.push(
+      `Resetting coverage to zero for ${repairedCoverage.toLocaleString()} of those kept.`
+    );
+  }
+  return parts.join(' ') || 'No summaries.';
+}
+
 const when = (iso: string): string => new Date(iso).toLocaleString();
 
 export const TrimConfirmModal: FC<TrimConfirmModalProps> = ({
@@ -50,7 +72,7 @@ export const TrimConfirmModal: FC<TrimConfirmModalProps> = ({
   onCancel,
   onConfirm,
 }) => {
-  const { removed, remaining, summaryImpact } = preview;
+  const { removed, remaining } = preview;
 
   return (
     <Modal onClose={submitting ? () => undefined : onCancel}>
@@ -99,11 +121,9 @@ export const TrimConfirmModal: FC<TrimConfirmModalProps> = ({
 
           <dt>Summaries</dt>
           <dd>
-            {preview.removeSummaries
-              ? `Removing all ${summaryImpact.removed.toLocaleString()} summaries as requested.`
-              : summaryImpact.repairedCoverage > 0
-                ? `Keeping all ${summaryImpact.preserved.toLocaleString()}. ${summaryImpact.repairedCoverage.toLocaleString()} summarize history this trim deletes — their text stays, their coverage counter resets to zero.`
-                : `Keeping all ${summaryImpact.preserved.toLocaleString()} — none of them cover deleted history.`}
+            {summaryImpact.removed > 0
+              ? `Removing all ${summaryImpact.removed.toLocaleString()} summaries.`
+              : 'No summaries in this thread.'}
           </dd>
         </dl>
 

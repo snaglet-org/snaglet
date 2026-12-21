@@ -91,12 +91,11 @@ describe('AgentToolResolver always-available tools', () => {
 describe('selectAdvertisedAgentTools', () => {
   it('keeps the stable core in one shared constant; the other built-ins are on demand', () => {
     expect(CORE_TOOL_IDS.size).toBe(12);
-    expect(ON_DEMAND_BUILTIN_TOOL_IDS.size).toBe(15);
+    expect(ON_DEMAND_BUILTIN_TOOL_IDS.size).toBe(14);
     for (const id of ['action', 'search', 'file', 'shell', 'doc', 'table', 'tool', 'skill']) {
       expect(CORE_TOOL_IDS.has(id)).toBe(true);
     }
     for (const id of [
-      'web_search',
       'hook',
       'automation',
       'agent',

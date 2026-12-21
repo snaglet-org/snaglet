@@ -16,29 +16,16 @@
  */
 
 import type { Router } from 'express';
-import { AppError, isRecord } from '@snaglet/shared/utils';
-import {
-  ErrorCode,
-  HTTP_STATUS,
-  type ThreadTrimApplyRequest,
-  type ThreadTrimmedBroadcast,
-  type ThreadTrimPreviewRequest,
+import { badRequest, isRecord } from '@snaglet/shared/utils';
+import type {
+  ThreadTrimApplyRequest,
+  ThreadTrimmedBroadcast,
+  ThreadTrimPreviewRequest,
 } from '@snaglet/shared/types';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
 import { wsService } from '@server/services/WebSocketService';
 import { applyThreadTrim, getThreadTrimStats, previewThreadTrim } from '../trim/threadTrimService';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
-
-/** Booleans arrive as real booleans; anything else is a client bug, not a default. */
-function readBoolean(body: Record<string, unknown>, key: string): boolean {
-  const value = body[key];
-  if (typeof value !== 'boolean') throw badRequest(`\`${key}\` must be a boolean.`);
-  return value;
-}
 
 function readOptionalIndex(body: Record<string, unknown>, key: string): number | undefined {
   const value = body[key];
@@ -81,9 +68,7 @@ export function registerTrimRoutes(router: Router): void {
     '/:id/trim/preview',
     asyncHandler(async (req, res) => {
       const body = readBody(req.body);
-      const request: ThreadTrimPreviewRequest = {
-        removeSummaries: readBoolean(body, 'removeSummaries'),
-      };
+      const request: ThreadTrimPreviewRequest = {};
       const firstIndex = readOptionalIndex(body, 'firstRetainedIndex');
       const lastIndex = readOptionalIndex(body, 'lastRetainedIndex');
       const firstId = readOptionalId(body, 'firstRetainedMessageId');
@@ -104,7 +89,6 @@ export function registerTrimRoutes(router: Router): void {
       const request: ThreadTrimApplyRequest = {
         firstRetainedMessageId: readRequiredId(body, 'firstRetainedMessageId'),
         lastRetainedMessageId: readRequiredId(body, 'lastRetainedMessageId'),
-        removeSummaries: readBoolean(body, 'removeSummaries'),
         token: readRequiredId(body, 'token'),
       };
 

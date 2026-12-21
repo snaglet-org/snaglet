@@ -28,9 +28,6 @@ export interface UseThreadTrimResult {
   statsError: string | null;
   messageCount: number;
 
-  removeSummaries: boolean;
-  setRemoveSummaries: (value: boolean) => void;
-
   /** The proposed retained interval (0-based ordinals) — live handle positions. */
   firstIndex: number;
   lastIndex: number;
@@ -61,7 +58,6 @@ export interface UseThreadTrimResult {
 export function useThreadTrim(threadId: string): UseThreadTrimResult {
   const [stats, setStats] = useState<ThreadTrimStats | null>(null);
   const [statsError, setStatsError] = useState<string | null>(null);
-  const [removeSummaries, setRemoveSummaries] = useState(false);
   const [firstIndex, setFirstIndexState] = useState(0);
   const [lastIndex, setLastIndexState] = useState(0);
   const [seekRequest, setSeekRequest] = useState<UseThreadTrimResult['seekRequest']>(null);
@@ -176,7 +172,6 @@ export function useThreadTrim(threadId: string): UseThreadTrimResult {
 
       threadTrimApi
         .preview(threadId, {
-          removeSummaries,
           firstRetainedIndex: firstIndex,
           lastRetainedIndex: lastIndex,
           signal: controller.signal,
@@ -195,7 +190,7 @@ export function useThreadTrim(threadId: string): UseThreadTrimResult {
     }, PREVIEW_DEBOUNCE_MS);
 
     return () => clearTimeout(timer);
-  }, [threadId, removeSummaries, firstIndex, lastIndex, messageCount, refreshKey]);
+  }, [threadId, firstIndex, lastIndex, messageCount, refreshKey]);
 
   useEffect(() => () => inFlightRef.current?.abort(), []);
 
@@ -209,7 +204,6 @@ export function useThreadTrim(threadId: string): UseThreadTrimResult {
       const result = await threadTrimApi.apply(threadId, {
         firstRetainedMessageId: preview.firstRetained.messageId,
         lastRetainedMessageId: preview.lastRetained.messageId,
-        removeSummaries: preview.removeSummaries,
         token: preview.token,
       });
       // The plan that just ran is spent; force a fresh stats + preview cycle so
@@ -234,8 +228,6 @@ export function useThreadTrim(threadId: string): UseThreadTrimResult {
       stats,
       statsError,
       messageCount,
-      removeSummaries,
-      setRemoveSummaries,
       firstIndex,
       lastIndex,
       setFirstIndex,
@@ -255,7 +247,6 @@ export function useThreadTrim(threadId: string): UseThreadTrimResult {
       stats,
       statsError,
       messageCount,
-      removeSummaries,
       firstIndex,
       lastIndex,
       setFirstIndex,

@@ -23,6 +23,7 @@ import {
   type AutomationWhen,
   type AutomationWhenInput,
 } from '../types/automations';
+import { addDays, DAY_MS } from './dateTime';
 import { tableDateTimeToUtc } from './tableDateTime';
 import {
   describeTableRepeat,
@@ -40,7 +41,6 @@ const rruleLib = (
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
 /** Longest interval: 7 days. */
 export const AUTOMATION_MAX_EVERY_MS = 7 * DAY_MS;
 /** A person's interval floor: one minute (the schedules floor). */
@@ -268,12 +268,6 @@ function assertWindow(window: IntervalWindow): void {
 export function intervalWindowMs(window: IntervalWindow): number {
   const span = minuteOfDay(window.end) - minuteOfDay(window.start);
   return (span > 0 ? span : span + 24 * 60) * MINUTE_MS;
-}
-
-function addDays(day: string, days: number): string {
-  const date = new Date(`${day}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
 }
 
 /**

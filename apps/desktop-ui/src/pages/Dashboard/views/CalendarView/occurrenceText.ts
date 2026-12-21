@@ -4,9 +4,8 @@
  * automations' lines: "Every 15 minutes · Check inbox".
  */
 import type { Calendar, CalendarIntervalSpan, CalendarOccurrence } from '@snaglet/shared/types';
-import { describeEvery } from '@snaglet/shared/utils';
+import { addDays, describeEvery } from '@snaglet/shared/utils';
 import {
-  addDays,
   formatClock,
   formatMinutes,
   instantToZoned,

@@ -1,7 +1,8 @@
 import { readFile, writeFile } from 'fs/promises';
 import nodePath from 'path';
-import { findAndReplace, getErrorMessage } from '@snaglet/shared/utils';
+import { getErrorMessage } from '@snaglet/shared/utils';
 import type { ToolHandler } from '@server/services/ToolService/types';
+import { findAndReplace } from '@server/services/ToolService/lib/findAndReplace';
 import { resolveToolCwd } from '@server/services/ToolService/lib/resolveToolCwd';
 import { validatePathConstraint } from '@server/services/ToolService/handlers/_shared';
 

@@ -5,7 +5,8 @@ which teammates can't read. Knowledge to share belongs in a doc.
 
 ## Using it
 
-- On every wake, Snaglet hands the agent up to five memories that match the incoming message.
+- On every wake, Snaglet hands the agent up to five memories that match the incoming message. It
+  skips a memory the agent already has in front of it in the conversation.
 - Facts about you that an agent picks up at compaction are saved straight away, in any thread where
   you are the only person who has written. Patty looks for useful
   facts about how you work in any conversation, not just onboarding. If she spots a connection you
@@ -15,6 +16,9 @@ which teammates can't read. Knowledge to share belongs in a doc.
   with facts about you marked **About you**. **Export all memories** saves all of the agent's
   memories as a Markdown file.
 - Deleting a memory (its trash button) can't be undone.
+- A memory outlives its thread. Archiving a thread leaves its memories active, and deleting a thread
+  keeps them, unless you choose to delete them with the thread or clear them with its history. A
+  memory from a deleted thread has no project anymore, so it can be recalled in every project.
 
 ### Summaries and compaction
 
@@ -36,7 +40,8 @@ Long threads are folded: older turns become a summary so the model can keep goin
 Paths are relative to `apps/server/src/services/` unless they start with `apps/`.
 
 - Table `memories`: owner is exactly one of `agent_id` or `member_id` (a fact about a person);
-  `status` is `active` or `proposed`; project comes from `source_thread_id`. Vectors live in
+  `status` is `active` or `proposed`; project comes from `source_thread_id`, which is set to `NULL`
+  when the thread is deleted (the memory stays). Vectors live in
   `embeddings`. Summaries and compactions are `thread_summaries` rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
   (`ToolService/tools/memory/memory/`). Reusing a key updates that memory.
@@ -44,6 +49,9 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   message, and adds nothing when no match stands out. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the
   query names.
+  `summary/memoryRecallInContext.ts` leaves out a memory the turn's payload already shows in full:
+  in an earlier turn's recall block, in a `memory` tool call or result, or as a `search` hit. An
+  edited memory, or one whose earlier appearance was condensed or folded away, is sent again.
 - The `search` tool returns the same memories: never another agent's, never a proposal
   (`ToolService/handlers/search/workspaceSearch/memoryScope.ts`).
 - Compaction: `compaction/compactionService.ts` is the only thing that writes a summary. It

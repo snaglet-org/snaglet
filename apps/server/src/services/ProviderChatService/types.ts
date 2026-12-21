@@ -1,3 +1,8 @@
+import type {
+  WebSearchAction,
+  WebSearchData,
+  WebSearchMode,
+} from '@snaglet/shared/types/webSearch';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 
 export interface ResponsesOutputItem {
@@ -5,7 +10,11 @@ export interface ResponsesOutputItem {
   [key: string]: unknown;
 }
 
-/** Opaque provider state; only the matching Responses endpoint may consume it. */
+/**
+ * Opaque provider state; only the endpoint that produced it may consume it.
+ * `items` are Responses output items, or for Anthropic the content blocks of a
+ * turn that used hosted search.
+ */
 export interface ResponsesTurnState {
   provider: string;
   model: string;
@@ -19,6 +28,7 @@ export interface TextMessage {
   role: 'user' | 'assistant';
   content: string;
   responses?: ResponsesTurnState;
+  citedUrls?: string[];
   /**
    * Structural marker for the per-turn ephemeral tail (the turn-context
    * block). Each wake appends a fresh note. Completed run snapshots store their
@@ -139,6 +149,10 @@ type ThinkingReplayBlock =
   | { type: 'thinking'; thinking: string; signature: string }
   | { type: 'redacted_thinking'; data: string };
 
+export function isThinkingBlock(block: { type: string }): boolean {
+  return block.type === 'thinking' || block.type === 'redacted_thinking';
+}
+
 /** One block of an assistant turn in the tool loop. */
 export type AssistantTurnBlock =
   | { type: 'text'; text: string }
@@ -149,6 +163,7 @@ interface AssistantToolMessage {
   role: 'assistant';
   content: AssistantTurnBlock[];
   responses?: ResponsesTurnState;
+  citedUrls?: string[];
 }
 
 interface ToolResultMessage {
@@ -169,6 +184,7 @@ export interface ToolCall {
 }
 
 export interface ProviderChatResult {
+  webSearch?: WebSearchData;
   reply: string;
   responses?: ResponsesTurnState;
   toolCalls?: ToolCall[];
@@ -204,6 +220,10 @@ export interface SystemContentBlock {
 }
 
 export interface ProviderChatOptions {
+  webSearchMode?: WebSearchMode;
+  /** Hosted actions remaining across all model calls in this run. */
+  webSearchBudget?: number;
+  onWebSearch?: (action: WebSearchAction) => void;
   tools?: ToolRow[];
   maxOutputTokens?: number;
   /** Structured system prompt blocks (used instead of agent.systemPrompt when provided). */
