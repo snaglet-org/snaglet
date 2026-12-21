@@ -24,5 +24,5 @@ Pick the operation with `op`:
   - `replace` — swap the literal `find` text for `replace_with` (first occurrence
     unless `all: true`). A `find` that is absent is an error, not a no-op.
     `update` never creates or blanks a memory.
-- `delete` — remove by `memory_id`, or every memory whose key/content matches
+- `delete` — remove by `memory_id`, exact `key`, or every memory whose key/content matches
   the substring `query`.

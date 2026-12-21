@@ -75,6 +75,7 @@ export interface ForgetMemoryInput {
   agentId?: string;
   memberId?: string;
   memoryId?: string;
+  key?: string;
   query?: string;
 }
 
@@ -330,7 +331,9 @@ export const memoryService = {
     return withBaseScores(baseResults);
   },
 
-  async forget(input: ForgetMemoryInput): Promise<{ count: number }> {
+  async forget(
+    input: ForgetMemoryInput
+  ): Promise<{ count: number; deleted?: { id: string; key: string | null } }> {
     const owner = toOwnerRef(input, 'memoryService.forget');
     if (input.memoryId) {
       const memory = await Memories.findById(input.memoryId);
@@ -342,7 +345,15 @@ export const memoryService = {
         return { count: 0 };
       }
       const ok = await Memories.deleteOne(input.memoryId);
-      return { count: ok ? 1 : 0 };
+      return ok ? { count: 1, deleted: { id: memory.id, key: memory.key ?? null } } : { count: 0 };
+    }
+    if (input.key) {
+      const memory = await Memories.findByKey(owner, input.key);
+      if (!memory) {
+        return { count: 0 };
+      }
+      const ok = await Memories.deleteOne(memory.id);
+      return ok ? { count: 1, deleted: { id: memory.id, key: memory.key ?? null } } : { count: 0 };
     }
     if (input.query) {
       const count = await Memories.deleteByQuery(owner, { query: input.query });
