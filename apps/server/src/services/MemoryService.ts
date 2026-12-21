@@ -44,6 +44,12 @@ export interface StoreMemoryInput {
    */
   projectId?: string | null;
   /**
+   * Save even when an existing memory reads nearly the same (the agent has
+   * seen the match and wants this one separately). Same-key saves still
+   * update that key's memory.
+   */
+  force?: boolean;
+  /**
    * Trust. Defaults to true here — an explicit `store` call (the
    * memory tool's create op, a member saving their own note) is a deliberate act.
    * Compaction-time extraction passes false: machine-written, unreviewed.
@@ -130,6 +136,8 @@ export type EditMemoryResult =
 type EditTarget = { by: 'id'; memoryId: string } | { by: 'key'; key: string };
 
 const MAX_RECALL_LIMIT = 50;
+/** Cosine similarity above which a new memory counts as nearly the same as an existing one. */
+const NEAR_DUPLICATE_SIMILARITY = 0.95;
 const DEFAULT_APPEND_SEPARATOR = '\n';
 
 function logBestEffortFailure(operation: string): (error: unknown) => void {
@@ -214,13 +222,17 @@ async function threadProjectId(threadId: string | undefined): Promise<string | n
   return (await Threads.findById(threadId))?.projectId ?? null;
 }
 
-/** A stored memory: its id and key, whether an existing one was updated, and its project. */
-export interface StoreMemoryResult {
-  id: string;
-  key: string;
-  isDuplicate: boolean;
-  projectId: string | null;
-}
+/**
+ * The outcome of `store`. `saved`: the memory was written (new, or the same
+ * key updated: `isDuplicate`). `similar`: an existing memory reads nearly the
+ * same, so nothing was written; the caller decides what to do with it.
+ */
+export type StoreMemoryResult =
+  | { status: 'saved'; id: string; key: string; isDuplicate: boolean; projectId: string | null }
+  | {
+      status: 'similar';
+      existing: { id: string; key: string | null; content: string; projectId: string | null };
+    };
 
 export const memoryService = {
   async store(input: StoreMemoryInput): Promise<StoreMemoryResult> {
@@ -247,6 +259,7 @@ export const memoryService = {
       // re-saving the key IS the approval.
       if (status === 'proposed' && existingByKey.status === 'active') {
         return {
+          status: 'saved',
           id: existingByKey.id,
           key: input.key,
           isDuplicate: true,
@@ -269,6 +282,7 @@ export const memoryService = {
         }).catch(logBestEffortFailure('update embedding'));
       }
       return {
+        status: 'saved',
         id: existingByKey.id,
         key: input.key,
         isDuplicate: true,
@@ -276,39 +290,39 @@ export const memoryService = {
       };
     }
 
-    // Near-duplicate semantic dedup is an ACTIVE-store path only. A proposal
-    // may not touch existing rows beyond its own key (above): silently
-    // rewriting a semantically-similar active memory with unapproved content
-    // would be exactly the overwrite the proposed status exists to prevent.
-    if (embedding && status !== 'proposed') {
-      const existing = await Memories.findNearDuplicate(owner, embedding, 0.95);
+    const projectId =
+      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
+
+    // A memory that reads nearly the same as an existing active one is never
+    // overwritten: similar text can be a different fact ("flight is May 3" /
+    // "May 10"). Nothing is written; the caller gets the match and decides
+    // (append, overwrite, or `force` a separate save). Only memories the new
+    // one belongs beside count: a project memory is compared with that
+    // project's and the workspace-wide ones, a workspace-wide memory with
+    // workspace-wide ones only, so another project's memory is never shown
+    // or appended to. Only runs with embeddings on; a proposal never checks,
+    // so it is never blocked by one.
+    if (embedding && status !== 'proposed' && !input.force) {
+      const existing = await Memories.findNearDuplicate(
+        owner,
+        embedding,
+        NEAR_DUPLICATE_SIMILARITY,
+        { projectId }
+      );
       if (existing) {
-        await Memories.update(existing.id, {
-          content: input.content,
-          key: input.key,
-          verified,
-          status,
-          ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
-        });
-        if (modelRowId) {
-          await Embeddings.create({
-            nodeId: existing.id,
-            modelId: modelRowId,
-            vector: embedding,
-          }).catch(logBestEffortFailure('near-duplicate embedding'));
-        }
         return {
-          id: existing.id,
-          key: input.key,
-          isDuplicate: true,
-          projectId: input.projectId !== undefined ? input.projectId : existing.projectId,
+          status: 'similar',
+          existing: {
+            id: existing.id,
+            key: existing.key,
+            content: existing.content,
+            projectId: existing.projectId,
+          },
         };
       }
     }
 
     const id = generateId('memory');
-    const projectId =
-      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
     await Memories.create({
       id,
       agentId: owner.agentId ?? null,
@@ -369,7 +383,7 @@ export const memoryService = {
         .catch(logBestEffortFailure('create summary provenance link'));
     }
 
-    return { id, key: input.key, isDuplicate: false, projectId };
+    return { status: 'saved', id, key: input.key, isDuplicate: false, projectId };
   },
 
   async recall(input: RecallMemoryInput): Promise<MemorySearchResult[]> {

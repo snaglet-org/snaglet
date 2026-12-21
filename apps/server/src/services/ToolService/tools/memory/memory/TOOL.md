@@ -21,6 +21,10 @@ Pick the operation with `op`:
     the thread you are in (workspace-wide in a thread outside any project);
     `null` for global to the whole workspace (the user's preferences, facts about
     them, general lessons); another project's id for a memory about that project.
+  - A new memory that reads nearly the same as one you already have is **not
+    saved**: the reply shows that memory. `update` it (`append` to add,
+    `overwrite` to replace its text), or `create` again with `force: true` to
+    keep both. `force` is unlisted: see `tool({op: "schema", name: "memory"})`.
 - `update` — change one existing memory. Target it with `memory_id` **or** `key`
   (exactly one), then `mode`:
   - `overwrite` — replace the content with `content`.

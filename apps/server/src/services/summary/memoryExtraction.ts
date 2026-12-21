@@ -78,7 +78,10 @@ export interface MemoryExtractionResult {
   saved: number;
   /** Always 0: extraction no longer proposes. Kept for the socket payload. */
   proposed: number;
-  /** Writes that refreshed an existing key instead of adding a row. */
+  /**
+   * Candidates not written as new rows: an existing key refreshed, or a
+   * near-duplicate of an existing memory skipped (never overwritten).
+   */
   duplicates: number;
   /** Candidates discarded: invalid shape, unresolvable member, failed save. */
   dropped: number;
@@ -441,8 +444,14 @@ export async function extractMemoriesFromCompaction(
             status: 'active',
             ...extractedMemoryProject(candidate.kind),
           });
-          saved += 1;
-          if (outcome?.isDuplicate) duplicates += 1;
+          if (outcome.status === 'similar') {
+            // A near match is left as it is: no agent is here to choose.
+            duplicates += 1;
+          } else {
+            saved += 1;
+            kindTally.push(candidate.kind);
+            if (outcome.isDuplicate) duplicates += 1;
+          }
         } else {
           const outcome = await memoryService.store({
             agentId: args.agentId,
@@ -453,10 +462,15 @@ export async function extractMemoriesFromCompaction(
             status: 'active',
             ...extractedMemoryProject(candidate.kind),
           });
-          saved += 1;
-          if (outcome?.isDuplicate) duplicates += 1;
+          if (outcome.status === 'similar') {
+            // A near match is left as it is: no agent is here to choose.
+            duplicates += 1;
+          } else {
+            saved += 1;
+            kindTally.push(candidate.kind);
+            if (outcome.isDuplicate) duplicates += 1;
+          }
         }
-        kindTally.push(candidate.kind);
       } catch (error) {
         dropped += 1;
         logger.debug(
@@ -470,7 +484,7 @@ export async function extractMemoriesFromCompaction(
     // indistinguishable from a disabled one before).
     logger.info(
       `[memory-extraction] ${label}: active ${saved}, ` +
-        `refreshed-dup ${duplicates}, dropped-invalid ${dropped}` +
+        `refreshed-or-similar ${duplicates}, dropped-invalid ${dropped}` +
         (kindTally.length > 0 ? ` [${kindTally.join(', ')}]` : '')
     );
     return { saved, proposed: 0, duplicates, dropped };

@@ -220,7 +220,13 @@ describe('a memory the agent read through a tool call', () => {
 
 describe('a memory the agent saved in the conversation', () => {
   it('leaves out a memory it created', async () => {
-    store.mockResolvedValue({ id: ID, key: KEY, isDuplicate: false });
+    store.mockResolvedValue({
+      status: 'saved',
+      id: ID,
+      key: KEY,
+      isDuplicate: false,
+      projectId: null,
+    });
     const history = await memoryExchange({ op: 'create', key: KEY, content: CONTENT });
     expect(kept([recalled()], history)).toEqual([]);
   });
@@ -239,13 +245,25 @@ describe('a memory the agent saved in the conversation', () => {
   });
 
   it('sends a created memory that was edited later', async () => {
-    store.mockResolvedValue({ id: ID, key: KEY, isDuplicate: false });
+    store.mockResolvedValue({
+      status: 'saved',
+      id: ID,
+      key: KEY,
+      isDuplicate: false,
+      projectId: null,
+    });
     const history = await memoryExchange({ op: 'create', key: KEY, content: 'An older text.' });
     expect(kept([recalled()], history)).toEqual([ID]);
   });
 
   it('does not count a create that saved a different memory with the same text', async () => {
-    store.mockResolvedValue({ id: 'memory-2222222222222-bbbbbbbbb', key: KEY, isDuplicate: false });
+    store.mockResolvedValue({
+      status: 'saved',
+      id: 'memory-2222222222222-bbbbbbbbb',
+      key: KEY,
+      isDuplicate: false,
+      projectId: null,
+    });
     const history = await memoryExchange({ op: 'create', key: KEY, content: CONTENT });
     expect(kept([recalled()], history)).toEqual([ID]);
   });

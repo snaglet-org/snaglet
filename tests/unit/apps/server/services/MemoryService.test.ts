@@ -214,9 +214,98 @@ describe('MemoryService.store', () => {
       status: 'proposed',
     });
 
-    expect(result).toEqual({ id: 'memory-active', key: 'user-pref', isDuplicate: true });
+    expect(result).toMatchObject({
+      status: 'saved',
+      id: 'memory-active',
+      key: 'user-pref',
+      isDuplicate: true,
+    });
     expect(updateMemory).not.toHaveBeenCalled();
     expect(createMemory).not.toHaveBeenCalled();
+  });
+
+  describe('a near-duplicate is returned, never overwritten', () => {
+    const match = {
+      id: 'memory-flight',
+      key: 'trip.flight',
+      content: 'Flight is May 3.',
+      projectId: null,
+      status: 'active',
+      verified: true,
+    };
+
+    it('writes nothing and returns the existing memory', async () => {
+      findNearDuplicate.mockResolvedValue(match);
+
+      const result = await memoryService.store({
+        agentId: 'agent-1',
+        key: 'trip.flight-new',
+        content: 'Flight is May 10.',
+      });
+
+      expect(result).toEqual({
+        status: 'similar',
+        existing: {
+          id: 'memory-flight',
+          key: 'trip.flight',
+          content: 'Flight is May 3.',
+          projectId: null,
+        },
+      });
+      expect(updateMemory).not.toHaveBeenCalled();
+      expect(createMemory).not.toHaveBeenCalled();
+      expect(createEmbedding).not.toHaveBeenCalled();
+    });
+
+    it("passes the new memory's project to the check (workspace-wide here)", async () => {
+      await memoryService.store({
+        agentId: 'agent-1',
+        key: 'b.note',
+        content: 'Something.',
+        projectId: null,
+      });
+      expect(findNearDuplicate).toHaveBeenCalledWith(
+        { agentId: 'agent-1' },
+        expect.any(Array),
+        0.95,
+        { projectId: null }
+      );
+    });
+
+    it('force saves a separate memory without checking', async () => {
+      findNearDuplicate.mockResolvedValue(match);
+
+      const result = await memoryService.store({
+        agentId: 'agent-1',
+        key: 'trip.flight-new',
+        content: 'Flight is May 10.',
+        force: true,
+      });
+
+      expect(findNearDuplicate).not.toHaveBeenCalled();
+      expect(updateMemory).not.toHaveBeenCalled();
+      expect(createMemory).toHaveBeenCalledWith(
+        expect.objectContaining({ key: 'trip.flight-new', content: 'Flight is May 10.' })
+      );
+      expect(result).toMatchObject({ status: 'saved', isDuplicate: false });
+    });
+
+    it('a same-key save still updates that memory and never checks for near matches', async () => {
+      findByKey.mockResolvedValue({ ...match, key: 'trip.flight-new' });
+
+      const result = await memoryService.store({
+        agentId: 'agent-1',
+        key: 'trip.flight-new',
+        content: 'Flight is May 10.',
+      });
+
+      expect(updateMemory).toHaveBeenCalledWith(
+        'memory-flight',
+        expect.objectContaining({ content: 'Flight is May 10.' })
+      );
+      expect(findNearDuplicate).not.toHaveBeenCalled();
+      expect(result).toMatchObject({ status: 'saved', id: 'memory-flight', isDuplicate: true });
+    });
   });
 
   it('a proposal refreshes an existing pending proposal in place (stays proposed)', async () => {

@@ -33,6 +33,7 @@ describe('memory_store tool', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     storeMemory.mockResolvedValue({
+      status: 'saved',
       id: 'memory-1',
       key: 'project-plan',
       isDuplicate: false,
@@ -43,6 +44,7 @@ describe('memory_store tool', () => {
 
   it('auto-generates a key from content when key is omitted', async () => {
     storeMemory.mockImplementationOnce(async (input: { key: string }) => ({
+      status: 'saved',
       id: 'memory-1',
       key: input.key,
       isDuplicate: false,
@@ -112,8 +114,20 @@ describe('memory_store tool', () => {
     expect(result).toBe("Memory stored: 'user.prefs' (id: memory-1), workspace-wide.");
   });
 
+  it('refuses a force that is not a boolean, before saving', async () => {
+    await expect(
+      memoryStoreTool(
+        { content: 'Ship provenance wiring', force: 'true' },
+        {},
+        { agentId: 'agent-1' }
+      )
+    ).rejects.toThrow('force must be true or false');
+    expect(storeMemory).not.toHaveBeenCalled();
+  });
+
   it('passes project_id through and names the project it was saved in', async () => {
     storeMemory.mockResolvedValue({
+      status: 'saved',
       id: 'memory-1',
       key: 'b.owner',
       isDuplicate: false,
