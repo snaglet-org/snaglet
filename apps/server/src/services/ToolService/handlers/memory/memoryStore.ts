@@ -93,7 +93,7 @@ const tool: ToolHandler = async (input, _settings, context) => {
 
   if (result.status === 'similar') return similarMemoryReply(result.existing);
 
-  const where = memoryProjectLabel(result.projectId, result.projectRemoved);
+  const where = memoryProjectLabel(result.projectId, result.projectRemoved, result.projectName);
   if (result.isDuplicate) {
     return `Memory updated (same key): '${key}' (id: ${result.id}), ${where}.`;
   }

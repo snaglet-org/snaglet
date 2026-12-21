@@ -84,7 +84,7 @@ const tool: ToolHandler = async (input, _settings, context) => {
     case 'updated':
       // `(id: …)` then a blank line then the content: recall matches an updated
       // memory by exactly that (memoryRecallInContext), so the project goes first.
-      return `Memory updated: '${result.key ?? result.id}', ${memoryProjectLabel(result.projectId, result.projectRemoved)} (id: ${result.id})\n\n${result.content}`;
+      return `Memory updated: '${result.key ?? result.id}', ${memoryProjectLabel(result.projectId, result.projectRemoved, result.projectName)} (id: ${result.id})\n\n${result.content}`;
     case 'not_found':
       // Also the answer when the memory belongs to someone else — update
       // never reaches outside its own owner.

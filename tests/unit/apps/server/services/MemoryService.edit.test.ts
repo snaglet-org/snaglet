@@ -56,6 +56,7 @@ function agentMemory(content: string, overrides: Record<string, unknown> = {}) {
     sourceThreadId: null,
     projectId: null,
     projectRemovedAt: null,
+    projectName: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     ...overrides,
@@ -103,12 +104,14 @@ describe('MemoryService.edit', () => {
         content: 'Ship the other thing',
         projectId: null,
         projectRemoved: false,
+        projectName: null,
       });
     });
 
     it('reports a memory whose project was removed, and that a move cleared it', async () => {
       const flagged = agentMemory('Ship the thing', {
         projectRemovedAt: '2026-01-02T00:00:00.000Z',
+        projectName: 'Travel',
       });
       findById.mockResolvedValue(flagged);
 
@@ -119,17 +122,26 @@ describe('MemoryService.edit', () => {
         memoryId: 'memory-1',
         edit: { mode: 'overwrite', content: 'Ship it' },
       });
-      expect(edited).toMatchObject({ status: 'updated', projectRemoved: true });
+      expect(edited).toMatchObject({
+        status: 'updated',
+        projectRemoved: true,
+        projectName: 'Travel',
+      });
 
       // A move clears it: the model returns the row with the flag cleared.
-      updateMemory.mockResolvedValueOnce({ ...flagged, projectRemovedAt: null });
+      updateMemory.mockResolvedValueOnce({ ...flagged, projectRemovedAt: null, projectName: null });
       const moved = await memoryService.edit({
         agentId: 'agent-1',
         memoryId: 'memory-1',
         projectId: null,
       });
       expect(updateMemory).toHaveBeenLastCalledWith('memory-1', { projectId: null });
-      expect(moved).toMatchObject({ status: 'updated', projectId: null, projectRemoved: false });
+      expect(moved).toMatchObject({
+        status: 'updated',
+        projectId: null,
+        projectRemoved: false,
+        projectName: null,
+      });
     });
 
     it('edits the memory found by key, resolved inside the caller owner scope', async () => {

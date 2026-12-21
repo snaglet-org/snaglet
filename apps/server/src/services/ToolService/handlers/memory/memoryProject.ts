@@ -1,3 +1,5 @@
+import { trimUntrustedToOneLine } from '@server/services/ToolService/handlers/search/workspaceSearch/helpers';
+
 /**
  * The `project_id` a memory tool call names: undefined when it is left out
  * (the default applies), null for workspace-wide, or a project's id. An empty
@@ -21,14 +23,32 @@ export function readMemoryProjectId(input: Record<string, unknown>): string | nu
   return id;
 }
 
-/** What a memory from an archived or deleted project is called wherever it is shown. */
-export const REMOVED_PROJECT_LABEL = 'from a removed project';
+/** The longest project name a label shows; a longer one is cut with an ellipsis. */
+const PROJECT_NAME_MAX = 80;
+
+/**
+ * What a memory from an archived or deleted project is called wherever it is
+ * shown, after "from" (or "From"): "removed project Travel (archived)" while
+ * the project still exists (`projectId` set), "removed project Travel
+ * (deleted)" once it is gone, and "a removed project" when no name was kept.
+ * The name is user-written text shown to an agent, so it is flattened to one
+ * line and a tag-shaped fragment in it is neutralized.
+ */
+export function removedProjectPhrase(projectId: string | null, projectName: string | null): string {
+  const name = projectName ? trimUntrustedToOneLine(projectName, PROJECT_NAME_MAX) : '';
+  if (!name) return 'a removed project';
+  return `removed project ${name} (${projectId ? 'archived' : 'deleted'})`;
+}
 
 /**
  * How a saved memory's project reads to the agent. A memory whose project was
  * archived or deleted is never called workspace-wide, even with no project id.
  */
-export function memoryProjectLabel(projectId: string | null, projectRemoved = false): string {
-  if (projectRemoved) return REMOVED_PROJECT_LABEL;
+export function memoryProjectLabel(
+  projectId: string | null,
+  projectRemoved = false,
+  projectName: string | null = null
+): string {
+  if (projectRemoved) return `from ${removedProjectPhrase(projectId, projectName)}`;
   return projectId ? `project ${projectId}` : 'workspace-wide';
 }

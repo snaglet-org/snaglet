@@ -15,6 +15,7 @@ import { isAgentRunEndedRow } from '@server/services/SocketService/agentRunEnded
 import { MESSAGES_PER_THREAD as THREAD_MESSAGE_LIMIT } from './types';
 import { containerCategoryMarker } from '@server/services/ToolService/lib/containerCategoryMarker';
 import { neutralizeSystemFraming } from '@server/services/ToolService/lib/untrustedContent';
+import { removedProjectPhrase } from '@server/services/ToolService/handlers/memory/memoryProject';
 
 // Workspace content (doc/message/memory/thread-summary bodies, image
 // descriptions) renders with no visible notice: it is the workspace's own
@@ -256,7 +257,9 @@ export function renderHit(hit: SearchHit, threadEnrichment: ThreadEnrichmentMap)
   if (hit.kind === 'memory') {
     const link = linkForm('memory', hit.id, hit.key || 'Memory');
     const lines = [`🧠 ${link} · ${updated}`];
-    if (hit.projectRemoved) lines.push('  From a removed project');
+    if (hit.projectRemoved) {
+      lines.push(`  From ${removedProjectPhrase(hit.projectId ?? null, hit.projectName ?? null)}`);
+    }
     if (hit.agentId) lines.push(`  Owner: ${hit.agentId}`);
     if (hit.sourceThreadId)
       lines.push(`  Source thread: ${linkForm('thread', hit.sourceThreadId, hit.sourceThreadId)}`);
