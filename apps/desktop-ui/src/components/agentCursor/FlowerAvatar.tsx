@@ -42,7 +42,7 @@ export const FlowerAvatar: FC<FlowerAvatarProps> = ({
   const palette = useThemePalette();
   const confetti = [
     palette.detail,
-    palette['color-node-doc'],
+    palette['color-node-thread'],
     palette['detail-2'],
     palette.selected,
   ];
@@ -241,7 +241,7 @@ export const FlowerAvatar: FC<FlowerAvatarProps> = ({
                     key={side}
                     data-tear="true"
                     d="M 0 -2 Q -4.5 3 0 6 Q 4.5 3 0 -2"
-                    fill={palette['color-node-doc']}
+                    fill={palette['detail-2']}
                     stroke={palette.text}
                     strokeWidth=".5"
                     transform={`translate(${x} ${y})`}

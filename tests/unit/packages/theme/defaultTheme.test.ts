@@ -125,7 +125,7 @@ describe('generated files', () => {
     expect(JSON.parse(files['defaultTheme.json']!)).toEqual({ ...defaultTheme });
   });
 
-  it('ship as a publishable package with no runtime dependencies', () => {
+  it('exports its source entry points and has no runtime dependencies', () => {
     const pkg = JSON.parse(readFileSync(path.join(PACKAGE_DIR, 'package.json'), 'utf8')) as {
       name: string;
       version: string;

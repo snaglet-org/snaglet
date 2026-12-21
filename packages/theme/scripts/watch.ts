@@ -24,7 +24,7 @@ function runGenerator(): void {
 
   generation.on('exit', (code) => {
     generation = undefined;
-    if (code !== 0) process.exitCode = code ?? 1;
+    process.exitCode = code ?? 1;
     if (rerunRequested) {
       rerunRequested = false;
       runGenerator();

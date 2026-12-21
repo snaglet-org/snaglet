@@ -15,9 +15,6 @@
     "./stylesheet": "./src/stylesheet.ts",
     "./package.json": "./package.json"
   },
-  "files": [
-    "README.md"
-  ],
   "scripts": {
     "build": "tsc -p tsconfig.json && tsx scripts/generate.ts",
     "dev": "tsx scripts/watch.ts",

@@ -29,8 +29,6 @@ try {
       packageInfo.name === '@snaglet/theme'
         ? {
             '.': { types: './index.d.ts', default: './index.js' },
-            './theme.css': './theme.css',
-            './tokens.scss': { sass: './tokens.scss', default: './tokens.scss' },
             './package.json': './package.json',
           }
         : Object.fromEntries(

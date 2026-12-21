@@ -22,8 +22,8 @@ const KEEP_WAITING: &str = "Keep Waiting";
 const QUIT: &str = "Quit Snaglet";
 
 // The colors are the default theme's background, text and text muted
-// (packages/theme, filled in by `page`), so launch opens in
-// the palette the app paints. The default theme is dark whatever the system's
+// (packages/theme, filled in by `page`), so launch opens in the palette the app
+// paints. The default theme is dark whatever the system's
 // light or dark setting, so the splash is too.
 const PAGE: &str = r#"<!doctype html>
 <html lang="en">

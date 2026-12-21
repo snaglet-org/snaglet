@@ -6,7 +6,7 @@
   "description": "Snaglet — a desktop app where you and a team of AI agents share one workspace, kept in a PostgreSQL database on your own machine.",
   "packageManager": "pnpm@10.12.1",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "type": "module",
   "scripts": {

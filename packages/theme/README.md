@@ -32,14 +32,9 @@ import { defaultTheme, DEFAULT_THEME_NAME, THEME_TOKEN_KEYS } from '@snaglet/the
 defaultTheme.background; // a '#rrggbb' string
 ```
 
-```css
-@import '@snaglet/theme/theme.css';
-
-body {
-  background: var(--color-background);
-  color: var(--color-text);
-}
-```
+The build also writes `theme.css` and `tokens.scss` to `dist/theme`. The
+desktop UI loads `tokens.scss` as `@snaglet/theme/tokens.scss` through an alias
+in its Vite config:
 
 ```scss
 @use 'sass:map';
@@ -49,6 +44,9 @@ body {
   background: map.get(theme.$default-theme, 'detail');
 }
 ```
+
+To render either file in code, import `renderThemeCss` or `renderTokensScss`
+from `@snaglet/theme/stylesheet`.
 
 The module also exports `fixedColors` (the colors a saved theme cannot change),
 `deriveThemeTokens(palette)`, the derived tokens for any palette, and the

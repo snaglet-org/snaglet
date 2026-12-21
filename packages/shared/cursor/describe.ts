@@ -162,10 +162,10 @@ export function describeFlower(
           centerFill,
           1.25
         );
-  const light = resolve('text');
-  const dark = resolve('background');
+  const text = resolve('text');
+  const background = resolve('background');
   const readableOn = (bg: string): string =>
-    contrastRatio(light, bg) >= contrastRatio(dark, bg) ? light : dark;
+    contrastRatio(text, bg) >= contrastRatio(background, bg) ? text : background;
   const glint = readableOn(feature);
   const badgeFill = resolve('agent');
   const badgeText = readableOn(badgeFill);
