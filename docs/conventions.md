@@ -85,26 +85,25 @@ try {
 
 ## Where code goes
 
-- A server feature lives in `apps/server/src/domains/<domain>/` (its routes,
-  services and types). Services shared across features live in
-  `apps/server/src/services/`.
-- Keep standalone services as single files. When several files work together
-  on one feature, group them in a folder named for that feature. Reuse an
-  existing folder when it fits. Use lower camel case for new feature folders.
-  For example, `services/archive/` groups
-  [archive and restore logic](../apps/server/src/services/archive/ArchiveService.ts)
-  with the [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts)
-  that deletes expired items.
-- Keep route handlers small. Put logic in a domain service or a `packages/db`
-  model.
-- Data access goes through `packages/db` models and `getDbClient()` from
-  `@snaglet/db`. Only `packages/db` imports the `pg` client.
-- Keep a type next to its only user. Move it to an app's `src/types/` when the
-  whole app uses it, and to `packages/shared/types/` only when more than one app
-  or package does.
-- Before you write a helper, look in `packages/shared/utils/`, the SCSS tokens
-  in `apps/desktop-ui/src/styles/`, and the components in
-  `apps/desktop-ui/src/components/`.
+| Code                                              | Where it goes                                                                                     |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Routes, services and types for one server feature | `apps/server/src/domains/<domain>/`                                                               |
+| Services shared across server features            | `apps/server/src/services/`                                                                       |
+| Standalone service                                | Keep it in a single file.                                                                         |
+| Related files for one feature                     | Reuse the feature folder if one exists. Name new folders after the feature in lower camel case.   |
+| Business logic                                    | Put it in a domain service or a `packages/db` model. Keep route handlers small.                   |
+| Database access                                   | Use `packages/db` models and `getDbClient()` from `@snaglet/db`. Only `packages/db` imports `pg`. |
+| Type used in one place                            | Next to the code that uses it                                                                     |
+| Type shared across one app                        | The app's `src/types/`                                                                            |
+| Type shared by multiple apps or packages          | `packages/shared/types/`                                                                          |
+| Reusable helpers                                  | Check `packages/shared/utils/` before writing a new helper.                                       |
+| SCSS tokens                                       | Check `apps/desktop-ui/src/styles/` for existing tokens.                                          |
+| UI components                                     | Check `apps/desktop-ui/src/components/` for existing components.                                  |
+
+For example, `services/archive/` groups the
+[archive and restore logic](../apps/server/src/services/archive/ArchiveService.ts)
+with the [cleanup job](../apps/server/src/services/archive/ArchiveTtlSweeper.ts)
+that deletes expired items.
 
 ## Unused code
 
