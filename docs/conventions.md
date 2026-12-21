@@ -34,6 +34,16 @@ Path aliases live in `tsconfig.base.json`:
 - Shared components use named exports and are imported from their group
   barrel. Use a default export only when a framework requires one.
 - Add a folder `index.ts` only when the folder has several public exports.
+- A package's `exports` point at its source, and its build writes to
+  `dist/<package>`, which is never committed. Do not commit generated files
+  into a package folder.
+- `@snaglet/theme` is a workspace package, not an alias. Import theme data from
+  `@snaglet/theme` and the stylesheet renderer from `@snaglet/theme/stylesheet`.
+  In SCSS, load the color layer with `@use '@snaglet/theme/tokens.scss'`; the
+  UI's Vite config points that at the built file in `dist/theme`.
+- `packages/theme/src/index.ts` imports no other file in its package. Vite
+  loads it through Node when it reads its config, and Node cannot resolve an
+  extensionless TypeScript import.
 
 ```ts
 // good
@@ -95,6 +105,10 @@ try {
 - Keep a type next to its only user. Move it to an app's `src/types/` when the
   whole app uses it, and to `packages/shared/types/` only when more than one app
   or package does.
+- Write a hex color only in `packages/theme/src/index.ts`. Everywhere else use
+  a theme token: `var(--color-…)` in styles, and `defaultTheme`, `fixedColors`
+  or the workspace palette in code. A theme key's label and description live
+  there too, in `themeTokenInfo`.
 - Before you write a helper, look in `packages/shared/utils/`, the SCSS tokens
   in `apps/desktop-ui/src/styles/`, and the components in
   `apps/desktop-ui/src/components/`.
