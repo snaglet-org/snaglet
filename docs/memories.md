@@ -22,7 +22,11 @@ which teammates can't read. Knowledge to share belongs in a doc.
   a project thread goes with that project unless the agent saves it as global (preferences, facts
   about you, general lessons) or under another project. It comes back in its project (and the
   projects nested with it); a global one comes back everywhere. Moving or deleting its thread
-  doesn't move it; deleting its project makes it global.
+  doesn't move it.
+- Archiving or deleting a project keeps its memories but stops agents recalling them, in every
+  thread. They don't become global. An agent's search still finds them, marked "from a removed
+  project". Restoring the project brings them back, and an agent can move one to another project
+  or make it global.
 
 ### Summaries and compaction
 
@@ -45,8 +49,12 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
 
 - Table `memories`: owner is exactly one of `agent_id` or `member_id` (a fact about a person);
   `status` is `active` or `proposed`; optional `project_id` is the project container it's
-  associated with (`NULL` is workspace-wide, and deleting the project sets it to `NULL`), defaulting to the thread's project on
-  save. `source_thread_id` is provenance only, set to `NULL` when the thread is deleted (the memory
+  associated with (`NULL` is workspace-wide), defaulting to the thread's project on save.
+  `project_removed_at` is set by database triggers when that project is archived or deleted and
+  cleared when it is restored; deleting the project also sets `project_id` to `NULL`, so a flagged
+  row with no project is a deleted project's memory, never a workspace-wide one. Recall and the
+  near-duplicate check skip flagged rows; the `memory` tool's search and workspace search include
+  and label them. Setting `project_id` through `Memories.update` clears the flag. `source_thread_id` is provenance only, set to `NULL` when the thread is deleted (the memory
   stays). Compaction extraction files `user` and `agent` kinds workspace-wide. Vectors live in
   `embeddings`. Summaries and compactions are `thread_summaries` rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool

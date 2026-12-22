@@ -44,6 +44,13 @@ export interface MemoryRow {
   sourceThreadId: string | null;
   /** The project this memory is associated with, if any; null means workspace-wide. */
   projectId: string | null;
+  /**
+   * When the memory's project was archived or deleted; null while it has a
+   * live project or is workspace-wide. With `projectId` set the project is
+   * archived; with `projectId` null it was deleted, and the memory is not
+   * workspace-wide. Such a memory is kept and searchable but never recalled.
+   */
+  projectRemovedAt: string | null;
   /** False for machine-extracted, unreviewed facts. */
   verified: boolean;
   status: MemoryStatus;
@@ -123,10 +130,26 @@ interface MemoryRawRow {
   content: string;
   source_thread_id: string | null;
   project_id: string | null;
+  project_removed_at: string | null;
   verified: boolean;
   status: MemoryStatus;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * `project_removed_at` for a memory placed in the project bound to `param`:
+ * the time that project was archived, or NULL when it is live or `param` is
+ * NULL (workspace-wide). The archive trigger only flags memories that exist
+ * when the project is archived, so one saved into an archived project
+ * afterward is flagged here.
+ */
+const PROJECT_REMOVED_AT_SQL = (param: string): string =>
+  `(SELECT COALESCE(p.archived_at, now()) FROM public.nodes p WHERE p.id = ${param}::text AND p.archived)`;
+
+// Lock before reading placement so the next statement sees any concurrent archive or restore.
+async function lockProject(tx: NodeRunner, projectId: string) {
+  await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR SHARE', [projectId]);
 }
 
 function mapRow(raw: MemoryRawRow): MemoryRow {
@@ -138,6 +161,7 @@ function mapRow(raw: MemoryRawRow): MemoryRow {
     content: raw.content,
     sourceThreadId: raw.source_thread_id,
     projectId: raw.project_id,
+    projectRemovedAt: raw.project_removed_at,
     verified: raw.verified,
     status: raw.status,
     createdAt: raw.created_at,
@@ -157,6 +181,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
         key: 'memory_key',
         sourceThreadId: 'source_thread_id',
         projectId: 'project_id',
+        projectRemovedAt: 'project_removed_at',
       },
     });
   }
@@ -166,7 +191,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return `
       SELECT
         m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-        m.project_id, m.verified, m.status, m.created_at, n.updated_at
+        m.project_id, m.project_removed_at, m.verified, m.status, m.created_at, n.updated_at
       FROM ${this.qualifiedTable} m
       JOIN ${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')} n ON n.id = m.id
     `.trim();
@@ -177,9 +202,10 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     // leaves an orphan `nodes` row behind.
     await transaction(async (tx) => {
       await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
+      if (input.projectId) await lockProject(tx, input.projectId);
       await tx.query(
-        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, verified, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, verified, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, $8, $9)`,
         [
           input.id,
           input.agentId ?? null,
@@ -216,8 +242,13 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       fields.push(`source_thread_id = $${values.length}`);
     }
     if (input.projectId !== undefined) {
+      // Moving a memory, to a live project or to workspace-wide, clears the
+      // flag. This is done here and not by a trigger on `project_id`:
+      // deleting a project also sets `project_id` to NULL, and that must keep
+      // the flag.
       values.push(input.projectId);
       fields.push(`project_id = $${values.length}`);
+      fields.push(`project_removed_at = ${PROJECT_REMOVED_AT_SQL(`$${values.length}`)}`);
     }
     if (input.verified !== undefined) {
       values.push(input.verified);
@@ -231,10 +262,16 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     if (fields.length === 0) return this.findById(id);
 
     values.push(id);
-    await this.pool.query(
-      `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`,
-      values
-    );
+    const sql = `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`;
+    const { projectId } = input;
+    if (projectId) {
+      await transaction(async (tx) => {
+        await lockProject(tx, projectId);
+        await tx.query(sql, values);
+      });
+    } else {
+      await this.pool.query(sql, values);
+    }
     return this.findById(id);
   }
 
@@ -259,7 +296,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     >(
       `SELECT
          m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-         m.project_id, m.verified, m.status, m.created_at, n.updated_at,
+         m.project_id, m.project_removed_at, m.verified, m.status, m.created_at, n.updated_at,
          a.name AS agent_name,
          CASE WHEN tn.archived = false THEN t.title END AS source_thread_title
        FROM ${this.qualifiedTable} m
@@ -463,6 +500,12 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       limit?: number;
       projectScope?: { allowedProjectIds: string[] };
       /**
+       * Include memories whose project was archived or deleted. Off by
+       * default, so recall never brings one back; an explicit search turns it
+       * on and labels them.
+       */
+      includeProjectRemoved?: boolean;
+      /**
        * Also admit this member's memories (an agent's recall in a thread whose
        * human is this member): the owner filter becomes "the owner's OR this
        * member's" inside every arm, so both share one candidate pool.
@@ -476,6 +519,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const limit = opts?.limit ?? 10;
     const scopeIds = opts?.projectScope ? [...new Set(opts.projectScope.allowedProjectIds)] : null;
     const alsoMemberId = opts?.alsoMemberId ?? null;
+    const includeProjectRemoved = opts?.includeProjectRemoved === true;
     // Each arm binds its own params first ($1..$base), then the optional
     // member and project-scope params after them. Returns those trailing
     // params with the owner and scope SQL that reference them.
@@ -486,16 +530,18 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
         params.push(alsoMemberId);
         ownerSql = `(m.${column} = $1 OR m.member_id = $${base + params.length})`;
       }
-      let scopeSql = '';
+      let scopeSql = includeProjectRemoved ? '' : 'AND m.project_removed_at IS NULL';
       if (scopeIds !== null) {
         params.push(scopeIds);
-        scopeSql = `AND (m.project_id IS NULL OR m.project_id = ANY($${base + params.length}::text[]))`;
+        // A deleted project's memory has no project_id but is not workspace-wide.
+        scopeSql += ` AND ((m.project_id IS NULL AND m.project_removed_at IS NULL) OR m.project_id = ANY($${base + params.length}::text[]))`;
       }
       return { params, owner: ownerSql, scope: scopeSql };
     };
     const select = `
       m.id, m.agent_id AS "agentId", m.member_id AS "memberId", m.memory_key AS "key", m.content,
-      m.source_thread_id AS "sourceThreadId", m.project_id AS "projectId", m.verified, m.status,
+      m.source_thread_id AS "sourceThreadId", m.project_id AS "projectId",
+      m.project_removed_at AS "projectRemovedAt", m.verified, m.status,
       m.created_at AS "createdAt", n.updated_at AS "updatedAt"
     `;
     const fromJoin = `
@@ -601,7 +647,9 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
    * workspace-wide ones count (what recall in that project would show). A
    * null `projectId` (a workspace-wide memory) counts workspace-wide ones
    * only, so a match is never a memory filed under some project. No
-   * `projectId` at all compares with every memory.
+   * `projectId` at all compares with every memory. A memory whose project was
+   * archived or deleted is never the match: recall would not show it, and
+   * appending to it would file new knowledge under a removed project.
    */
   async findNearDuplicate(
     ownerArg: OwnerArg,
@@ -612,12 +660,12 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const owner = normalizeOwner(ownerArg);
     const column = ownerColumn(owner);
     const params: unknown[] = [ownerId(owner), vectorLiteral(embedding), threshold];
-    let scopeSql = '';
+    let scopeSql = 'AND m.project_removed_at IS NULL';
     if (opts?.projectId) {
       params.push(opts.projectId);
-      scopeSql = `AND (m.project_id IS NULL OR m.project_id = $${params.length})`;
+      scopeSql += ` AND (m.project_id IS NULL OR m.project_id = $${params.length})`;
     } else if (opts?.projectId === null) {
-      scopeSql = 'AND m.project_id IS NULL';
+      scopeSql += ' AND m.project_id IS NULL';
     }
     const raw = await this.rawQueryOne<MemoryRawRow>(
       `${this.memorySelect}

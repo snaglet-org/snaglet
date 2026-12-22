@@ -4,7 +4,10 @@ Your long-term memory, owner-scoped (you only ever see and change your own).
 Pick the operation with `op`:
 
 - `search` — recall by relevance (vector + keyword). `query`, optional `limit`.
-  Check here before asking the user for something you may already know.
+  Check here before asking the user for something you may already know. A hit
+  marked `from a removed project` belongs to a project that was archived or
+  deleted: it is kept but no longer comes back on its own. If it still matters,
+  move it with `update` and `project_id`.
 - `browse` — list your key tree one level at a time. No `path` gives the top
   level (`user (12)`, `tools (4)`); `path: "user"` gives what is under it, and a
   path with a single memory shows that memory. Use it to see what you hold on a

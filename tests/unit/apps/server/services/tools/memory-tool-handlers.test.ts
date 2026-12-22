@@ -275,6 +275,35 @@ describe('memory_recall tool', () => {
     expect(result).toContain('Ship it');
   });
 
+  it('searches removed projects’ memories too, and labels only those', async () => {
+    recallMemory.mockResolvedValue([
+      {
+        id: 'memory-1',
+        key: 'trip.hotel',
+        content: 'Hotel is booked.',
+        combinedScore: 0.9,
+        projectRemovedAt: '2026-01-02T00:00:00.000Z',
+      },
+      {
+        id: 'memory-2',
+        key: 'plan',
+        content: 'Ship it',
+        combinedScore: 0.5,
+        projectRemovedAt: null,
+      },
+    ]);
+
+    const result = await memoryRecallTool({ query: 'plan' }, {}, { agentId: 'agent-1' });
+
+    expect(recallMemory).toHaveBeenCalledWith(
+      expect.objectContaining({ includeProjectRemoved: true })
+    );
+    expect(result).toContain(
+      '1. [trip.hotel] (score: 0.900, from a removed project)\n   Hotel is booked.'
+    );
+    expect(result).toContain('2. [plan] (score: 0.500)\n   Ship it');
+  });
+
   it('recalls under the resolved member id for a user-actor call', async () => {
     resolveCurrentActorMemberId.mockResolvedValue('member-42');
     recallMemory.mockResolvedValue([

@@ -78,6 +78,8 @@ export interface MemoryHit {
   content: string | null;
   agentId: string | null;
   sourceThreadId: string | null;
+  /** Its project was archived or deleted: found by search, never recalled. */
+  projectRemoved?: boolean;
   updatedAt: string;
   /** Weighted FTS relevance from the stored vector (lexical channel only). */
   rank?: number;
