@@ -206,7 +206,7 @@ pnpm format:check     # Prettier
 Run `pnpm test:integration` when you touch database code. Run
 `pnpm typecheck:all` when you touch shared types, the UI or package boundaries.
 
-**On a low-memory Mac:** Start with `pnpm verify:changed`. It checks affected packages and related tests, and only one copy runs at a time. A full `pnpm typecheck:all` peaks at about 1.5 GB, mostly the desktop UI step. Avoid running `pnpm typecheck:all`, a full `pnpm test` or `pnpm build:desktop` in parallel. For a full Jest run, set `SNAGLET_JEST_WORKERS=1` to use one worker instead of the default three. CI runs `typecheck:all` and the unit, integration and desktop UI suites on PRs to `staging` and `main`.
+**On a low-memory Mac:** Start with `pnpm verify:changed`. It checks affected packages and related tests, and only one copy runs at a time. A full `pnpm typecheck:all` peaks at about 1.5 GB, mostly the desktop UI step. Avoid running `pnpm typecheck:all`, a full `pnpm test` or `pnpm build:desktop` in parallel. For a full Jest run, set `SNAGLET_JEST_WORKERS=1` to use one worker instead of the default three. CI runs `typecheck:all` and the unit, integration and desktop UI suites on every PR, including PRs targeting feature branches.
 
 - To run part of a suite, pass a path or a name pattern:
   `pnpm test:unit tests/unit/packages/shared`.

@@ -124,7 +124,8 @@ including after a push. Only then replace **Release note** with **PR rules** on 
 Don't require **Report PR metadata**: the `pull_request_target` job runs on a trusted repository
 commit, not the contributor's head. Until the swap, the retired check may still be expected.
 
-`ci.yml` targets pushes and pull requests to `main` and `staging` and defines these jobs:
+`ci.yml` runs on pull requests to any branch and on pushes to `main` and `staging`.
+You can also start it manually. It defines these jobs:
 
 - **Source and package contracts** (Ubuntu): `pnpm format:check`,
   `pnpm lint:baseline` (ESLint and Knip may not exceed
