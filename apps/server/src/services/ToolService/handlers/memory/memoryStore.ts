@@ -1,7 +1,7 @@
 import type { OwnerRef } from '@snaglet/db/ownerRef';
 import { resolveMemoryOwner } from '@server/services/ToolService/ToolValidation';
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { memoryService } from '@server/services/MemoryService';
+import { memoryService, type StoreMemoryResult } from '@server/services/MemoryService';
 import {
   MEMORY_KEY_GUIDANCE,
   formatMemoryBranches,
@@ -9,7 +9,7 @@ import {
   normalizeMemoryKey,
 } from '@server/services/memoryKey';
 import { asTrimmedString, normalizeWhitespace } from '@snaglet/shared/utils';
-import { memoryProjectLabel, readMemoryProjectId } from './memoryProject';
+import { keyConflictPlace, memoryProjectLabel, readMemoryProjectId } from './memoryProject';
 
 const AUTO_KEY_MAX_WORDS = 8;
 const AUTO_KEY_MAX_LENGTH = 64;
@@ -55,6 +55,17 @@ async function neighborNote(owner: OwnerRef, key: string): Promise<string> {
   }
 }
 
+function keyConflictReply({
+  existing,
+}: Extract<StoreMemoryResult, { status: 'key_conflict' }>): string {
+  return (
+    `Not saved: a memory with the key '${existing.key}' already exists ${keyConflictPlace(existing)} (id ${existing.id}):\n\n${existing.content}\n\n` +
+    `To add to it, use memory op "update" with mode "append". To replace its text, use mode "overwrite". ` +
+    `To change part of it, use mode "replace". To save yours as a separate memory here, use op "create" again with force: true. ` +
+    `Or save it under a different key.`
+  );
+}
+
 /** Nothing was saved: show the near match and how to act on it. */
 function similarMemoryReply(existing: { id: string; key: string | null; content: string }): string {
   const name = existing.key ? `'${existing.key}', id ${existing.id}` : `id ${existing.id}`;
@@ -91,12 +102,10 @@ const tool: ToolHandler = async (input, _settings, context) => {
     ...(input.force === true ? { force: true } : {}),
   });
 
+  if (result.status === 'key_conflict') return keyConflictReply(result);
   if (result.status === 'similar') return similarMemoryReply(result.existing);
 
   const where = memoryProjectLabel(result.projectId, result.projectRemoved, result.projectName);
-  if (result.isDuplicate) {
-    return `Memory updated (same key): '${key}' (id: ${result.id}), ${where}.`;
-  }
   // `(id: …)` stays exactly so: recall matches a saved memory by it (memoryRecallInContext).
   return `Memory stored: '${key}' (id: ${result.id}), ${where}.${await neighborNote(owner, key)}`;
 };

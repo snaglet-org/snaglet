@@ -22,7 +22,13 @@ import { Model } from '@snaglet/db/Model';
 import { transaction } from '@snaglet/db/db';
 import { quoteIdentifier } from '@snaglet/db/sql-utils';
 import { Nodes, type NodeRunner } from '@snaglet/db/tables/nodes';
-import { normalizeOwner, ownerColumn, ownerId, type OwnerArg } from '@snaglet/db/ownerRef';
+import {
+  normalizeOwner,
+  ownerColumn,
+  ownerId,
+  type OwnerArg,
+  type OwnerRef,
+} from '@snaglet/db/ownerRef';
 import { anyTermQueryText } from '@snaglet/db/tables/memories/anyTermQuery';
 import { vectorLiteral } from '@snaglet/shared/utils';
 import { NODE_KIND } from '@snaglet/shared/constants';
@@ -214,30 +220,51 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   }
 
   override async create(input: CreateMemoryInput): Promise<MemoryRow> {
-    // Spine row and memories row commit together, so a failed insert never
-    // leaves an orphan `nodes` row behind.
-    await transaction(async (tx) => {
-      await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
-      if (input.projectId) await lockProject(tx, input.projectId);
-      await tx.query(
-        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, project_name, verified, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, ${PROJECT_NAME_SQL('$7')}, $8, $9)`,
-        [
-          input.id,
-          input.agentId ?? null,
-          input.memberId ?? null,
-          input.key ?? null,
-          input.content,
-          input.sourceThreadId ?? null,
-          input.projectId ?? null,
-          input.verified ?? false,
-          input.status ?? 'active',
-        ]
-      );
-    });
+    await transaction((tx) => this.insertMemory(tx, input));
+    return this.readCreated(input.id);
+  }
 
-    const row = await this.findById(input.id);
-    if (!row) throw new Error(`MemoryModel.create: row ${input.id} missing after insert`);
+  /** A forced copy can share a key, so a unique constraint cannot guard concurrent creates. */
+  async createKeyed(input: CreateMemoryInput & OwnerRef & { key: string; force?: boolean }) {
+    const conflict = await transaction(async (tx) => {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1 || lower($2), 0))`, [
+        `snaglet.memory:${ownerColumn(input)}:${ownerId(input)}:`,
+        input.key,
+      ]);
+      if (!input.force) {
+        const existing = await this.findByKey(input, input.key, tx);
+        if (existing) return existing;
+      }
+      await this.insertMemory(tx, input);
+      return null;
+    });
+    if (conflict) return { status: 'key_conflict' as const, existing: conflict };
+    return { status: 'saved' as const, memory: await this.readCreated(input.id) };
+  }
+
+  private async insertMemory(tx: NodeRunner, input: CreateMemoryInput) {
+    await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
+    if (input.projectId) await lockProject(tx, input.projectId);
+    await tx.query(
+      `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, project_name, verified, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, ${PROJECT_NAME_SQL('$7')}, $8, $9)`,
+      [
+        input.id,
+        input.agentId ?? null,
+        input.memberId ?? null,
+        input.key ?? null,
+        input.content,
+        input.sourceThreadId ?? null,
+        input.projectId ?? null,
+        input.verified ?? false,
+        input.status ?? 'active',
+      ]
+    );
+  }
+
+  private async readCreated(id: string) {
+    const row = await this.findById(id);
+    if (!row) throw new Error(`MemoryModel.create: row ${id} missing after insert`);
     return row;
   }
 
@@ -699,16 +726,29 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return raw ? mapRow(raw) : null;
   }
 
-  async findByKey(ownerArg: OwnerArg, key: string): Promise<MemoryRow | null> {
+  async findByKey(
+    owner: OwnerArg,
+    key: string,
+    runner: NodeRunner = this.pool
+  ): Promise<MemoryRow | null> {
+    const [match] = await this.findKeyMatches(owner, key, runner);
+    return match ?? null;
+  }
+
+  /** Two rows suffice to distinguish a unique edit target from a key shared by forced copies. */
+  async findKeyMatches(
+    ownerArg: OwnerArg,
+    key: string,
+    runner: NodeRunner = this.pool
+  ): Promise<MemoryRow[]> {
     const owner = normalizeOwner(ownerArg);
-    const column = ownerColumn(owner);
-    const raw = await this.rawQueryOne<MemoryRawRow>(
+    const { rows } = await runner.query<MemoryRawRow>(
       `${this.memorySelect}
-       WHERE m.${column} = $1 AND LOWER(m.memory_key) = LOWER($2)
-       ORDER BY n.updated_at DESC LIMIT 1`,
+       WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2)
+       ORDER BY n.updated_at DESC, m.id LIMIT 2`,
       [ownerId(owner), key]
     );
-    return raw ? mapRow(raw) : null;
+    return rows.map(mapRow);
   }
 
   /** Every active keyed memory of one owner, in key order: what a key tree is built from. */

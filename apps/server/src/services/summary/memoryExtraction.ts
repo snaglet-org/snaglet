@@ -6,10 +6,11 @@
  * approval while the app has no screen to approve it on.
  * Best-effort, never throws; an unusable response is retried once, a parsed
  * array (even `[]`) is final. Keys are stable dotted paths (services/memoryKey.ts);
- * one without a dot gets its kind as the first segment. The store upserts by
- * (owner, key), so repeated compactions refresh rather than duplicate.
+ * one without a dot gets its kind as the first segment. Repeated keys are skipped so
+ * compaction cannot replace a deliberate save.
  */
 
+import type { OwnerRef } from '@snaglet/db/ownerRef';
 import { Messages, type MessageRow } from '@snaglet/db/tables/messages';
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
@@ -78,10 +79,7 @@ export interface MemoryExtractionResult {
   saved: number;
   /** Always 0: extraction no longer proposes. Kept for the socket payload. */
   proposed: number;
-  /**
-   * Candidates not written as new rows: an existing key refreshed, or a
-   * near-duplicate of an existing memory skipped (never overwritten).
-   */
+  /** Skipped because of an existing key or a near match. */
   duplicates: number;
   /** Candidates discarded: invalid shape, unresolvable member, failed save. */
   dropped: number;
@@ -195,7 +193,7 @@ export function normalizeMemoryKind(raw: unknown): MemoryKind {
 
 /**
  * Put the kind in front of a key with no dot. `agent-clio-slow` becomes
- * `agent.clio-slow`, not `agent.agent-clio-slow`: the upsert-by-key dedupe
+ * `agent.clio-slow`, not `agent.agent-clio-slow`: deduplication
  * needs the same fact to give the same key on every pass.
  */
 export function applyKindPrefix(key: string, kind: MemoryKind): string {
@@ -423,6 +421,7 @@ export async function extractMemoriesFromCompaction(
     const kindTally: string[] = [];
     for (const candidate of candidates) {
       try {
+        let owner: OwnerRef;
         if (candidate.scope === 'member') {
           if (humanMemberId === undefined) {
             humanMemberId = await resolveThreadHumanMemberId(args.threadId);
@@ -435,41 +434,24 @@ export async function extractMemoriesFromCompaction(
             );
             continue;
           }
-          const outcome = await memoryService.store({
-            memberId: humanMemberId,
-            threadId: args.threadId,
-            key: candidate.key,
-            content: candidate.content,
-            verified: false,
-            status: 'active',
-            ...extractedMemoryProject(candidate.kind),
-          });
-          if (outcome.status === 'similar') {
-            // A near match is left as it is: no agent is here to choose.
-            duplicates += 1;
-          } else {
-            saved += 1;
-            kindTally.push(candidate.kind);
-            if (outcome.isDuplicate) duplicates += 1;
-          }
+          owner = { memberId: humanMemberId };
         } else {
-          const outcome = await memoryService.store({
-            agentId: args.agentId,
-            threadId: args.threadId,
-            key: candidate.key,
-            content: candidate.content,
-            verified: false,
-            status: 'active',
-            ...extractedMemoryProject(candidate.kind),
-          });
-          if (outcome.status === 'similar') {
-            // A near match is left as it is: no agent is here to choose.
-            duplicates += 1;
-          } else {
-            saved += 1;
-            kindTally.push(candidate.kind);
-            if (outcome.isDuplicate) duplicates += 1;
-          }
+          owner = { agentId: args.agentId };
+        }
+        const outcome = await memoryService.store({
+          ...owner,
+          threadId: args.threadId,
+          key: candidate.key,
+          content: candidate.content,
+          verified: false,
+          status: 'active',
+          ...extractedMemoryProject(candidate.kind),
+        });
+        if (outcome.status === 'saved') {
+          saved += 1;
+          kindTally.push(candidate.kind);
+        } else {
+          duplicates += 1;
         }
       } catch (error) {
         dropped += 1;
@@ -484,7 +466,7 @@ export async function extractMemoriesFromCompaction(
     // indistinguishable from a disabled one before).
     logger.info(
       `[memory-extraction] ${label}: active ${saved}, ` +
-        `refreshed-or-similar ${duplicates}, dropped-invalid ${dropped}` +
+        `duplicates ${duplicates}, dropped-invalid ${dropped}` +
         (kindTally.length > 0 ? ` [${kindTally.join(', ')}]` : '')
     );
     return { saved, proposed: 0, duplicates, dropped };

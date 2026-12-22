@@ -85,6 +85,10 @@ const tool: ToolHandler = async (input, _settings, context) => {
       // `(id: …)` then a blank line then the content: recall matches an updated
       // memory by exactly that (memoryRecallInContext), so the project goes first.
       return `Memory updated: '${result.key ?? result.id}', ${memoryProjectLabel(result.projectId, result.projectRemoved, result.projectName)} (id: ${result.id})\n\n${result.content}`;
+    case 'ambiguous_key':
+      throw new Error(
+        'More than one memory has that key. Pass memory_id to choose which one to update.'
+      );
     case 'not_found':
       // Also the answer when the memory belongs to someone else — update
       // never reaches outside its own owner.
