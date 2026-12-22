@@ -90,8 +90,10 @@ beforeEach(() => {
   settingsService.invalidate();
 });
 
-it('covers every token of the palette', () => {
-  expect(Object.keys(SAGE).sort()).toEqual(workspaceColorTokens.map((t) => t.name).sort());
+it('covers every token available before file and folder colors', () => {
+  expect([...Object.keys(SAGE), 'color-node-file', 'color-node-folder'].sort()).toEqual(
+    workspaceColorTokens.map((token) => token.name).sort()
+  );
 });
 
 it('keeps a customized theme looking exactly as before: the old default fills every unset color', async () => {

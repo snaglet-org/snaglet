@@ -1,15 +1,10 @@
 /**
- * String case conversion utilities
+ * String utilities used by both frontend and backend
  */
 
 /** Convert a snake_case string to camelCase. */
 export function snakeToCamel(s: string): string {
   return s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-}
-
-/** Convert a camelCase string to snake_case. */
-export function camelToSnake(s: string): string {
-  return s.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase());
 }
 
 /** Convert a display name like "Workspace Create Doc" to snake_case ("workspace_create_doc"). */
@@ -65,14 +60,6 @@ export function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-/** Split a comma-separated string into trimmed, non-empty tokens. */
-export function parseCsv(raw: string | undefined): string[] {
-  return String(raw ?? '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-}
-
 /**
  * Truncate text to `maxLen` characters, breaking at the last word boundary.
  * Normalizes whitespace first. Returns empty string for nullish input.
@@ -93,15 +80,6 @@ export function flattenTextBlocks(blocks: ReadonlyArray<{ text: string }>): stri
   return blocks.map((b) => b.text).join('\n\n');
 }
 
-/**
- * Linear recency score from 1 (now) to 0 (`windowDays` ago), clamped to [0, 1].
- */
-export function recencyScore(createdAt: string, windowDays = 120): number {
-  const ageMs = Date.now() - new Date(createdAt).getTime();
-  const ageDays = ageMs / (1000 * 60 * 60 * 24);
-  return Math.max(0, 1 - ageDays / windowDays);
-}
-
 /** Escape special regex characters in a string for use in RegExp constructor. */
 export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -113,4 +91,31 @@ export function escapeRegex(value: string): string {
  */
 export function escapeMarkdownLinkLabel(label: string): string {
   return label.replace(/[\r\n]+/g, ' ').replace(/[[\]\\]/g, '\\$&');
+}
+
+export function wordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+/** `plural(1, 'row')` → `"1 row"`; `plural(2, 'entry', 'entries')` → `"2 entries"`. */
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** Extract the first character of a name as an uppercase initial, with fallback. */
+export function getInitial(name: string, fallback = '?'): string {
+  return (name.trim()[0] ?? fallback).toUpperCase();
+}
+
+/**
+ * Escape a string for safe inclusion in XML/SVG content.
+ * Handles the 5 XML predefined nodes.
+ */
+export function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }

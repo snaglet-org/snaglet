@@ -22,10 +22,10 @@ import './categories/automations';
 import './categories/home';
 import './categories/onboarding';
 import './categories/workspace';
+import './categories/appearance';
 
 export { settingsService } from './settingsService';
 export type { SettingsChangeEvent } from './settingsService';
 export { registry } from './registry';
 export { defineCategory, defineSetting } from './defineSetting';
 export type { SettingDef, SettingInput, CategoryDefs } from './defineSetting';
-import './categories/appearance';

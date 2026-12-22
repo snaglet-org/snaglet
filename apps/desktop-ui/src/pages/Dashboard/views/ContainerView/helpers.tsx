@@ -5,13 +5,13 @@ import { threadsApi } from '@desktop/utils/api/threads';
 import { PANE_ITEM_MIME } from '@desktop/utils/paneDrag';
 import { placementParentOf } from '@desktop/features/workspace-tree/treeUtils';
 import { formatShortDate } from '@snaglet/shared/utils';
+import { BoxIcon, ChatBubbleIcon, DocIcon, ImageIcon } from '@desktop/components/Icons';
+import { ProjectIcon } from '@desktop/components/Icons/ProjectIcon';
 
 /** Same MIME the WorkspaceTree drag source uses for in-tree moves. ContainerView
  *  body / icon-cell drops listen for this — emitting it from the icon-cell
  *  drag source is what makes cross-pane (and cross-icon) reparent work. */
 const TREE_NODE_MIME = 'application/x-snaglet-tree-node';
-import { BoxIcon, ChatBubbleIcon, DocIcon, ImageIcon } from '@desktop/components/Icons';
-import { ProjectIcon } from '@desktop/components/Icons/ProjectIcon';
 
 /**
  * Folder-first sort (Finder-style): containers, then docs, then threads,

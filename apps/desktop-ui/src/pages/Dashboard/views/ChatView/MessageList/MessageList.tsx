@@ -1279,6 +1279,11 @@ export const MessageList: FC<MessageListProps> = ({
                   <MessageRow
                     message={row.message}
                     activity={row.activity}
+                    searchSteps={
+                      row.message?.webSearch && row.message.runId
+                        ? activities.get(row.message.runId)?.steps
+                        : undefined
+                    }
                     agentNameById={agentNameById}
                     renderMode={renderMode}
                     author={authorFor ? authorFor(row) : null}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
+import { WEB_SEARCH_PERMISSION } from '@snaglet/shared/constants/webSearch';
 import { toolsApi } from '@desktop/utils/api';
 import { onMcpConnectionEvent } from '@desktop/utils/mcpConnectionEvents';
 import type { ToolOption } from '@desktop/components/ToolAccessEditor';
@@ -34,19 +35,22 @@ export function useToolOptions(): ToolOption[] {
       .list({ includeMcp: true })
       .then((rows) => {
         if (canceled) return;
-        setTools(
-          rows
-            .slice()
-            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
-            .map((r) => ({
-              id: r.id,
-              name: r.name || r.id,
-              categoryPath: r.categoryPath,
-              description: r.description,
-              // Lets the editor show a stored `deny: bash` on shell.
-              aliases: r.aliases ?? [],
-            }))
-        );
+        const options: ToolOption[] = rows
+          .filter((row) => row.id !== WEB_SEARCH_PERMISSION.id)
+          .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
+          .map((r) => ({
+            id: r.id,
+            name: r.name || r.id,
+            categoryPath: r.categoryPath,
+            description: r.description,
+            aliases: r.aliases ?? [],
+          }));
+        options.push({
+          ...WEB_SEARCH_PERMISSION,
+          categoryPath: 'web',
+          description: 'Search through the model provider when enabled for this agent.',
+        });
+        setTools(options);
       })
       .catch((error: unknown) => {
         // Keep the previously loaded options; a failed refresh must not blank

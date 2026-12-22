@@ -2,6 +2,48 @@ import tseslint from '@typescript-eslint/eslint-plugin';
 import tsparser from '@typescript-eslint/parser';
 
 /** @type {import('eslint').Linter.Config[]} */
+const baseRestrictedSyntax = [
+  {
+    selector:
+      'ImportDeclaration[source.value=/^(\\.{1,2}\\/|@(snaglet|server|desktop)\\/).*\\.(js|jsx|ts|tsx)$/]',
+    message: 'Do not author file extensions in import specifiers; tsc-alias adds them on emit.',
+  },
+  {
+    selector:
+      'ExportNamedDeclaration[source.value=/^(\\.{1,2}\\/|@(snaglet|server|desktop)\\/).*\\.(js|jsx|ts|tsx)$/]',
+    message: 'Do not author file extensions in export specifiers; tsc-alias adds them on emit.',
+  },
+  {
+    selector:
+      'ExportAllDeclaration[source.value=/^(\\.{1,2}\\/|@(snaglet|server|desktop)\\/).*\\.(js|jsx|ts|tsx)$/]',
+    message: 'Do not author file extensions in export specifiers; tsc-alias adds them on emit.',
+  },
+  // Ban silent error swallowing. Covers both the arrow-style promise
+  // catch (`.catch(() => {})`) and the implicit-no-op return
+  // (`.catch(() => undefined)`). Block-style `try {} catch {}` is caught
+  // separately by `no-empty` with allowEmptyCatch:false.
+  {
+    selector:
+      "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression > BlockStatement[body.length=0]",
+    message:
+      'Do not swallow errors silently. Log via logger/console.error or handle the rejection.',
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression[body.type='Identifier'][body.name='undefined']",
+    message:
+      'Do not swallow errors silently with `.catch(() => undefined)`. Log or handle the rejection.',
+  },
+  // Synchronous-throw landmine: `new URL(getApiUrl(...))` throws on a
+  // relative path in dev (Vite proxy) before fetch ever runs. Build the
+  // query with URLSearchParams and pass the relative path through instead.
+  {
+    selector: "NewExpression[callee.name='URL'] > CallExpression[callee.name='getApiUrl']",
+    message:
+      'Do not wrap getApiUrl() in new URL() — it throws on relative dev paths. Use URLSearchParams + the relative path.',
+  },
+];
+
 export default [
   {
     ignores: [
@@ -37,52 +79,22 @@ export default [
       // `.mjs`/`.cjs` specifiers are deliberately not banned: they point at
       // real on-disk plain-JS files (e.g. scripts/lib/dev-ports.mjs) whose
       // extension is required at runtime and preserved verbatim by tsc.
+      'no-restricted-syntax': ['error', ...baseRestrictedSyntax],
+      'no-empty': ['error', { allowEmptyCatch: false }],
+    },
+  },
+  {
+    files: ['apps/**/*.{ts,tsx,js,jsx,mjs}', 'packages/**/*.{ts,tsx,js,jsx,mjs}'],
+    ignores: ['**/*.test.*', 'tests/**', 'apps/server/src/index.ts'],
+    rules: {
       'no-restricted-syntax': [
         'error',
+        ...baseRestrictedSyntax,
         {
-          selector:
-            'ImportDeclaration[source.value=/^(\\.{1,2}\\/|@(snaglet|server|desktop)\\/).*\\.(js|jsx|ts|tsx)$/]',
-          message:
-            'Do not author file extensions in import specifiers; tsc-alias adds them on emit.',
-        },
-        {
-          selector:
-            'ExportNamedDeclaration[source.value=/^(\\.{1,2}\\/|@(snaglet|server|desktop)\\/).*\\.(js|jsx|ts|tsx)$/]',
-          message:
-            'Do not author file extensions in export specifiers; tsc-alias adds them on emit.',
-        },
-        {
-          selector:
-            'ExportAllDeclaration[source.value=/^(\\.{1,2}\\/|@(snaglet|server|desktop)\\/).*\\.(js|jsx|ts|tsx)$/]',
-          message:
-            'Do not author file extensions in export specifiers; tsc-alias adds them on emit.',
-        },
-        // Ban silent error swallowing. Covers both the arrow-style promise
-        // catch (`.catch(() => {})`) and the implicit-no-op return
-        // (`.catch(() => undefined)`). Block-style `try {} catch {}` is caught
-        // separately by `no-empty` with allowEmptyCatch:false.
-        {
-          selector:
-            "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression > BlockStatement[body.length=0]",
-          message:
-            'Do not swallow errors silently. Log via logger/console.error or handle the rejection.',
-        },
-        {
-          selector:
-            "CallExpression[callee.property.name='catch'] > ArrowFunctionExpression[body.type='Identifier'][body.name='undefined']",
-          message:
-            'Do not swallow errors silently with `.catch(() => undefined)`. Log or handle the rejection.',
-        },
-        // Synchronous-throw landmine: `new URL(getApiUrl(...))` throws on a
-        // relative path in dev (Vite proxy) before fetch ever runs. Build the
-        // query with URLSearchParams and pass the relative path through instead.
-        {
-          selector: "NewExpression[callee.name='URL'] > CallExpression[callee.name='getApiUrl']",
-          message:
-            'Do not wrap getApiUrl() in new URL() — it throws on relative dev paths. Use URLSearchParams + the relative path.',
+          selector: 'Program > :not(ImportDeclaration) ~ ImportDeclaration',
+          message: 'Imports go at the top of the file.',
         },
       ],
-      'no-empty': ['error', { allowEmptyCatch: false }],
     },
   },
 ];

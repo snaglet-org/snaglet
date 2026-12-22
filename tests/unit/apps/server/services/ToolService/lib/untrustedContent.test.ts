@@ -140,7 +140,6 @@ describe('agent-facing tool results', () => {
   it('treats web, browser, screen, connected services and MCP tools as outside content', () => {
     for (const id of [
       'web_fetch',
-      'web_search',
       'browser',
       'computer',
       'google_gmail',

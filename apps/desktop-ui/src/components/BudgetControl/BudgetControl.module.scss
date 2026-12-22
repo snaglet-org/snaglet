@@ -27,18 +27,26 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding-left: 24px;
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
+
+  // TextInput's outer wrapper sets min-width: 0, so without this the
+  // full-width unit picker would squeeze it below the 80px box it holds.
+  > :first-child {
+    flex: none;
+  }
 }
 
-// Width hook for the numeric "value" half of the run-time input row.
+// Width hook for the numeric "value" half of the run-time input row. It lands
+// on TextInput's inner container, inside a column, where a flex-basis would
+// set the height.
 .durationValueInput {
   width: 80px;
   min-width: 0;
-  flex: 0 1 80px;
+  flex: none;
   box-sizing: border-box;
 }
 

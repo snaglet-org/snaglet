@@ -19,6 +19,7 @@ import listSnapshots from '@server/services/ToolService/handlers/docs/history/li
 import restoreSnapshot from '@server/services/ToolService/handlers/docs/history/restore';
 import deleteSnapshot from '@server/services/ToolService/handlers/docs/history/delete';
 import { resolveDocByPath } from '@server/services/WorkspaceService/pathResolver';
+import { refuseForeignFields } from '@server/services/ToolService/lib/refuseForeignFields';
 
 type Input = Record<string, unknown>;
 
@@ -98,20 +99,6 @@ const OP_FIELDS: Record<string, readonly string[]> = {
   'delete-snapshot': ['id', 'doc_id', 'path', 'doc_path', 'snapshot_id'],
   'convert-to-container': ['id', 'doc_id', 'path', 'doc_path', 'category'],
 };
-
-function refuseForeignFields(op: string, input: Input): void {
-  const own = new Set(OP_FIELDS[op]);
-  for (const [otherOp, fields] of Object.entries(OP_FIELDS)) {
-    if (otherOp === op) continue;
-    for (const field of fields) {
-      if (!own.has(field) && input[field] !== undefined) {
-        throw new Error(
-          `doc ${op}: \`${field}\` belongs to op ${otherOp}, not ${op}. Nothing was changed.`
-        );
-      }
-    }
-  }
-}
 
 // get_doc's handler returned its result object; the executor serialized it.
 // A partial-doc link as the id returns only that part: line links
@@ -288,7 +275,7 @@ const tool: ToolHandler = async (input, settings, context) => {
   if (!op || !handler) {
     throw new Error(`op is required and must be one of ${Object.keys(OPS).join(' | ')}.`);
   }
-  refuseForeignFields(op, input);
+  refuseForeignFields('doc', op, input, OP_FIELDS);
   return handler(
     { ...input, id: input.id ?? input.doc_id, path: input.path ?? input.doc_path },
     settings,

@@ -231,10 +231,6 @@ const definition: BuiltinToolDefinition = {
           description:
             'Cap on total output tokens across all agents for one message: a runaway guard that stops further dispatch; it never shortens a single reply. Null uses the default.',
         },
-        max_agent_dispatches: {
-          ...nullablePositiveInteger,
-          description: 'Per-agent dispatch threshold override. Null uses the default.',
-        },
         tool_access_mode: nullableToolAccessMode,
         tool_access_allow_list: nullableStringArray,
         tool_access_deny_list: nullableStringArray,

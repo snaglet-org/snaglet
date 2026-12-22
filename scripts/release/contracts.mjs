@@ -1,3 +1,5 @@
+import { readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 export const APP_DEVICE_ENTITLEMENTS = [
@@ -26,6 +28,38 @@ export function changelogSection(changelog, version) {
   const body = section?.slice(section.indexOf('\n') + 1).trim();
   if (!body) throw new Error(`CHANGELOG.md has no entries under [${wanted}]`);
   return body;
+}
+
+export function releaseHighlights(root, repository, tag, override) {
+  const version = tag.replace(/^v/, '');
+  const report = `release-notes/${version}.md`;
+  if (!statSync(join(root, report), { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Missing release report: ${report}`);
+  }
+  const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8');
+  const heading = datedHeading(changelog, version, 'CHANGELOG.md');
+  if (datedHeading(readFileSync(join(root, report), 'utf8'), version, report) !== heading) {
+    throw new Error(`CHANGELOG.md and ${report} give different dates for ${version}`);
+  }
+  const notes = override ?? changelogSection(changelog, tag);
+  assertReleaseReportLink(notes, repository, tag);
+  return notes;
+}
+
+/** The version's `## [1.2.3] - YYYY-MM-DD` heading, which the changelog and the report share. */
+function datedHeading(text, version, file) {
+  const line = text.split(/\r?\n/).find((l) => l.startsWith(`## [${version}]`));
+  if (!line || !/^## \[[^\]]+\] - \d{4}-\d{2}-\d{2}$/.test(line.trimEnd())) {
+    throw new Error(`${file} needs the heading "## [${version}] - YYYY-MM-DD"`);
+  }
+  return line.trimEnd();
+}
+
+export function assertReleaseReportLink(notes, repository, tag) {
+  const url = `https://github.com/${repository}/blob/${tag}/release-notes/${tag.slice(1)}.md`;
+  if (!notes.includes(`](${url})`) && !notes.includes(`<${url}>`)) {
+    throw new Error(`Release notes must link to ${url}`);
+  }
 }
 
 const PLACEHOLDER = /\{\{([A-Z][A-Z0-9_]*)\}\}/g;

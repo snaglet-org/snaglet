@@ -1,3 +1,4 @@
+import { readWebSearchAction } from '@desktop/utils/api/webSearch';
 import { isoNow } from '@snaglet/shared/utils';
 import type { ThreadActivityLogRecord, ThreadMessage } from '@desktop/utils/api';
 import { byCreatedAt } from '@desktop/utils/chronology';
@@ -92,9 +93,7 @@ export function discardPendingThinking(activity: RunActivity): RunActivity {
 
 /**
  * Group a flat list of activity-log rows (from the REST endpoint) by
- * runId, projecting each row into an ActivityStep. Skips rows whose
- * action_type isn't `thinking` or `tool_call` since those are the only
- * ones the bubble currently renders.
+ * runId, projecting each supported row into an ActivityStep.
  */
 export function groupActivityRows(rows: ThreadActivityLogRecord[]): Map<string, RunActivity> {
   const result = new Map<string, RunActivity>();
@@ -124,6 +123,14 @@ export function groupActivityRows(rows: ThreadActivityLogRecord[]): Map<string, 
         id: row.id,
         text: row.content ?? '',
         live: false,
+        createdAt: row.createdAt,
+      });
+    } else if (row.actionType === 'browse_web' && row.tool === 'provider_web_search') {
+      const action = readWebSearchAction(row.toolOutput);
+      activity.steps.push({
+        kind: 'web_search',
+        id: action?.id ?? (typeof row.toolInput?.id === 'string' ? row.toolInput.id : row.id),
+        action,
         createdAt: row.createdAt,
       });
     } else if (row.actionType === 'tool_call' && row.tool) {
@@ -162,6 +169,9 @@ export function toSummaryActivity(activity: RunActivity, finishedAt?: string): R
         live: false,
         createdAt: step.createdAt,
       };
+    }
+    if (step.kind === 'web_search') {
+      return { kind: step.kind, id: step.id, createdAt: step.createdAt };
     }
     if (step.kind === 'tool_call') {
       return {
@@ -295,15 +305,17 @@ export function activityStepsSignature(steps: ActivityStep[]): string {
     .map((step) =>
       step.kind === 'thinking'
         ? `${step.id}:${step.text.length}:${step.live ? '1' : '0'}`
-        : step.kind === 'note'
-          ? `${step.id}:note`
-          : [
-              step.id,
-              step.status,
-              step.output?.length ?? 0,
-              step.error?.length ?? 0,
-              step.durationMs ?? 0,
-            ].join(':')
+        : step.kind === 'web_search'
+          ? `${step.id}:${step.action?.status}`
+          : step.kind === 'note'
+            ? `${step.id}:note`
+            : [
+                step.id,
+                step.status,
+                step.output?.length ?? 0,
+                step.error?.length ?? 0,
+                step.durationMs ?? 0,
+              ].join(':')
     )
     .join('|');
 }

@@ -9,6 +9,19 @@
  * results.
  */
 
+import type { WebSearchAction, WebSearchData } from './webSearch';
+
+export interface SocketWebSearchMsg {
+  type: 'socket:web_search';
+  payload: {
+    sessionId: string;
+    threadId: string;
+    agentId: string;
+    runId: string;
+    action: WebSearchAction;
+  };
+}
+
 /** Create a new chat session bound to an agent. */
 export interface SocketSessionCreateMsg {
   type: 'socket:session:create';
@@ -116,6 +129,7 @@ export interface SocketDoneMsg {
   payload: {
     sessionId: string;
     reply: string;
+    webSearch?: WebSearchData;
     durationMs: number;
     agentId?: string;
     runId?: string;

@@ -157,6 +157,14 @@
   letter-spacing: var(--letter-spacing-wide);
 }
 
+.searchFile {
+  color: var(--color-node-file);
+}
+
+.searchFolder {
+  color: var(--color-node-folder);
+}
+
 .searchResultBadges {
   grid-column: 2;
   grid-row: 1;

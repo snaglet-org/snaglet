@@ -14,8 +14,6 @@ import {
   type FetchModelFilesResult,
   type ModelFileProgress,
 } from '../localModels/fetchModelFiles';
-
-export type { FetchModelFilesResult } from '../localModels/fetchModelFiles';
 import type { LocalModelManifest } from '../localModels/localModelManifest';
 import { fetchArchive, type ExtractImpl, type FetchArchiveResult } from './fetchArchive';
 import {
@@ -26,6 +24,8 @@ import {
   VOICE_CATALOG,
   type VoiceCatalogEntry,
 } from './voiceModelManifest';
+
+export type { FetchModelFilesResult } from '../localModels/fetchModelFiles';
 
 export type VoiceComponent = 'stt' | 'vad' | 'tts';
 

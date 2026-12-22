@@ -23,7 +23,6 @@ Path aliases live in `tsconfig.base.json`:
 | `@snaglet/shared`, `@snaglet/shared/*` | `packages/shared/`      |
 | `@snaglet/db`, `@snaglet/db/*`         | `packages/db/`          |
 | `@snaglet/sdk`                         | `packages/snaglet-sdk/` |
-| `@snaglet/ui`                          | `packages/ui/src/`      |
 | `@server/*`                            | `apps/server/src/`      |
 | `@desktop/*`                           | `apps/desktop-ui/src/`  |
 
@@ -32,6 +31,8 @@ Path aliases live in `tsconfig.base.json`:
 - No file extensions in import or export paths; the build adds them. ESLint
   enforces this.
 - No `/index` at the end of an import path.
+- Imports go at the top of the file; ESLint enforces this on source files (test
+  files may call `jest.mock` or `vi.mock` first).
 - Shared components use named exports and are imported from their group
   barrel. Use a default export only when a framework requires one.
 - Add a folder `index.ts` only when the folder has several public exports.
@@ -98,7 +99,7 @@ try {
   or package does.
 - Before you write a helper, look in `packages/shared/utils/`, the SCSS tokens
   in `apps/desktop-ui/src/styles/`, and the components in
-  `apps/desktop-ui/src/components/` and `packages/ui/`.
+  `apps/desktop-ui/src/components/`.
 
 ## Unused code
 
@@ -151,11 +152,34 @@ if (file.revision !== queuedRevision) return;
   paths or real-looking ids.
 - No test may need a custom database seed or someone's local workspace.
 
+## Documentation
+
+Docs explain how Snaglet works now. Keep proposals, plans and notes in issues, discussions and pull requests. When behavior changes, update the doc that covers it, and link any new doc from the [index](./INDEX.md).
+
+`pnpm lint:docs` (part of `pnpm lint`) checks tracked markdown files and new, non-ignored ones. It fails on:
+
+| Rule                    | What it means                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Personal paths          | No home-folder paths with a real user name                                                          |
+| Real-looking node ids   | Use obvious placeholder ids that repeat one digit, like `doc-1111111111111-aaaaaaaaa`               |
+| Placeholder words       | No `TODO` or similar markers in prose                                                               |
+| Plan or history wording | Describe what is, not what changed or what's planned                                                |
+| Broken links            | Relative links and heading anchors must resolve                                                     |
+| Unlisted docs           | Link every doc under `docs/` from `docs/INDEX.md`                                                   |
+| Plans or notes folders  | No tracked files under `docs/plans/` or `docs/notes/`                                               |
+| Unused assets           | Link every asset under `docs/` from a doc                                                           |
+| Unknown `pnpm` scripts  | When a `pnpm` command runs a package script, the script must exist in the applicable `package.json` |
+
+The rules live in [scripts/lib/docsGate.ts](../scripts/lib/docsGate.ts).
+
 ## Commits
 
-- Follow the [commit and PR format](../CONTRIBUTING.md#commits-and-pull-requests).
+- PR titles use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): subject`, with a lowercase, imperative subject. The scope is optional. Example: `fix(socket): release the run lock on abort`.
+- Use one of these types for PR titles and branch names: `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `ci`, `chore`.
+- For a breaking change, add `!` before the colon (`refactor(threads)!: …`) and explain the impact in Summary and Release note.
+- The PR title becomes the squash commit; commits on your branch don't need to follow this format.
 - Keep commits small and on one theme, and leave the tree green after each one.
 
 ## Check before you push
 
-Run the checks in [CONTRIBUTING.md](../CONTRIBUTING.md#check-your-change).
+Run the checks in [Development environment → Checks](./dev-environment.md#checks).

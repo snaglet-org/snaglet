@@ -46,7 +46,9 @@ import {
   type CalendarTruncatedRow,
 } from '@snaglet/shared/types';
 import {
+  addDays,
   AppError,
+  DAY_MS,
   isTableRepeatOverdue,
   tableDateTimeToUtc,
   tableRepeatIntervalOccurrences,
@@ -66,7 +68,6 @@ import {
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const ZONE = /^[A-Za-z0-9_+\-/]+$/;
-const DAY_MS = 86_400_000;
 
 // --- small date helpers (pure calendar-date arithmetic, no zones) -----------
 
@@ -76,10 +77,6 @@ function dateToMs(date: string): number {
     Number(date.slice(5, 7)) - 1,
     Number(date.slice(8, 10))
   );
-}
-
-function addDays(date: string, days: number): string {
-  return new Date(dateToMs(date) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 /** Whole days from `from` to `to` (calendar dates). */

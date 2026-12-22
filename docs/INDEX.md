@@ -35,7 +35,9 @@ and points at the code that owns it.
 - [Release process](./release-process.md) - local gates, desktop builds, signing.
 - [Windows development](./windows-development.md) - still in progress.
 - [Linux development](./linux-development.md) - Linux does not work yet.
-- [Changelog](../CHANGELOG.md) - what changed in each release.
+- [Changelog](../CHANGELOG.md) - release highlights, counts and links to the full reports with contributor credits.
 
-Contribution rules, including how docs are checked, are in
-[CONTRIBUTING.md](../CONTRIBUTING.md).
+## Contributing
+
+- [Contributing to Snaglet](../CONTRIBUTING.md) - setup, conventions and working with AI.
+- [Discussions, issues and pull requests](./contributing.md) - where to propose ideas, pick up issues and submit changes.

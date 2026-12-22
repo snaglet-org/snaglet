@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { contrastRatio } from '@desktop/features/calendar/calendarColors';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
-const SCAN_ROOTS = ['apps/desktop-ui/src', 'packages/ui'];
+const SCAN_ROOTS = ['apps/desktop-ui/src'];
 
 // Fills that carry no text, keyed `file → selector`.
 const TEXTLESS_FILLS = new Map<string, string>([
@@ -213,7 +213,7 @@ describe('theme guard: text on the Selected fill', () => {
   // Children of a Selected surface that keep their own accent rules.
   it('re-inks accent text inside selected tree rows and the pressed md / txt pill', () => {
     const tree = stripNoise(
-      readFileSync(join(REPO_ROOT, 'packages/ui/styles/abstracts/_tree.scss'), 'utf8')
+      readFileSync(join(REPO_ROOT, 'apps/desktop-ui/src/styles/abstracts/_tree.scss'), 'utf8')
     );
     const onSelected = tree.slice(tree.indexOf('@mixin -on-selected'));
     expect(onSelected).toMatch(

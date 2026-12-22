@@ -61,7 +61,6 @@ INSERT INTO public.models (
   ('anthropic:claude-opus-4-5', 'anthropic', 'claude-opus-4-5', 'Claude Opus 4.5', 'Most capable Claude model — best for complex reasoning and coding.', NULL, 200000, 64000, true, false, false, 'llm', NULL, 0, '{"lifecycle": "legacy"}'::jsonb),
   ('anthropic:claude-opus-4-7', 'anthropic', 'claude-opus-4-7', 'Claude Opus 4.7', 'Anthropic''s most capable model', 'claude-opus', 1000000, 128000, true, true, true, 'llm', NULL, 0, '{"lifecycle": "legacy"}'::jsonb),
   ('anthropic:claude-opus-4-6', 'anthropic', 'claude-opus-4-6', 'Claude Opus 4.6', '', 'claude-opus', 1000000, 128000, true, true, true, 'llm', NULL, 1, '{"lifecycle": "legacy"}'::jsonb),
-  ('anthropic:claude-sonnet-4-5', 'anthropic', 'claude-sonnet-4-5', 'Claude Sonnet 4.5', 'Balanced speed and intelligence. Best for most tasks.', NULL, 200000, 16000, true, false, false, 'llm', NULL, 1, '{"lifecycle": "deprecated"}'::jsonb),
   ('anthropic:claude-sonnet-4-6', 'anthropic', 'claude-sonnet-4-6', 'Claude Sonnet 4.6', '', 'claude-sonnet', 1000000, 128000, true, true, false, 'llm', NULL, 2, '{"lifecycle": "legacy"}'::jsonb),
   ('anthropic:claude-haiku-4-5', 'anthropic', 'claude-haiku-4-5', 'Claude Haiku 4.5', '', NULL, 200000, 64000, true, false, false, 'llm', NULL, 5, '{"lifecycle": "legacy"}'::jsonb),
   ('anthropic:claude-fable-5', 'anthropic', 'claude-fable-5', 'Claude Fable 5', '', 'claude', 1000000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),
@@ -73,7 +72,6 @@ INSERT INTO public.models (
   ('anthropic:claude-opus-4-8', 'anthropic', 'claude-opus-4-8', 'Claude Opus 4.8', '', 'claude-opus', 1000000, 128000, true, true, true, 'llm', NULL, 999, '{"lifecycle": "legacy"}'::jsonb),
   ('anthropic:claude-opus-5', 'anthropic', 'claude-opus-5', 'Claude Opus 5', '', 'claude-opus', 1000000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('anthropic:claude-opus-5-5', 'anthropic', 'claude-opus-5-5', 'Claude Opus 5.5', '', 'claude-opus', 1000000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
-  ('anthropic:claude-sonnet-4-5-20250929', 'anthropic', 'claude-sonnet-4-5-20250929', 'Claude Sonnet 4.5', '', 'claude-sonnet', 200000, 16000, true, true, false, 'llm', NULL, 999, '{"lifecycle": "deprecated"}'::jsonb),
   ('anthropic:claude-sonnet-5', 'anthropic', 'claude-sonnet-5', 'Claude Sonnet 5', '', 'claude-sonnet', 1000000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('anthropic:claude-sonnet-5-5', 'anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', '', 'claude-sonnet', 1000000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb)
 ON CONFLICT DO NOTHING;
@@ -161,7 +159,6 @@ INSERT INTO public.models (
   ('codex:gpt-6.1-sol', 'codex', 'gpt-6.1-sol', 'GPT-6.1 Sol', 'Coding and everyday work; standard Codex context window', 'gpt-6', 500000, 128000, true, true, true, 'llm', NULL, -1, '{}'::jsonb),
   ('codex:gpt-5.3-codex', 'codex', 'gpt-5.3-codex', 'GPT-5.3 Codex', 'Core Codex model', 'gpt-5', 400000, 128000, true, true, true, 'llm', NULL, 3, '{"lifecycle": "deprecated"}'::jsonb),
   ('codex:gpt-5.2', 'codex', 'gpt-5.2', 'GPT-5.2', 'Core Codex model', 'gpt-5', 400000, 128000, true, true, true, 'llm', NULL, 5, '{"lifecycle": "deprecated"}'::jsonb),
-  ('codex:codex-latest', 'codex', 'codex-latest', 'Codex Latest (rolling)', 'Rolling alias for latest Codex model', 'alias', 400000, 128000, true, true, true, 'llm', NULL, 9, '{}'::jsonb),
   ('codex:gpt-5.6-luna', 'codex', 'gpt-5.6-luna', 'gpt-5.6-luna', '', NULL, 372000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-5.6-sol', 'codex', 'gpt-5.6-sol', 'GPT-5.6 Sol', '', NULL, 372000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-5.6-terra', 'codex', 'gpt-5.6-terra', 'GPT 5.6 Terra', '', NULL, 372000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),

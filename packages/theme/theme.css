@@ -32,6 +32,8 @@
   --color-node-tool: #e8c4a6; /* tool icons */
   --color-node-memory: #d4a5d6; /* memory accents */
   --color-node-image: #f5b398; /* image icons */
+  --color-node-file: #ff80b7; /* file icons and chips */
+  --color-node-folder: #fceee8; /* folder icons and chips */
 
   /* Derived from the palette */
   /* Computed from the colors above (deriveThemeTokens) so any palette stays */
@@ -143,7 +145,6 @@
   --color-node-container: #25778b; /* deep teal */
   --color-node-container-bg: color-mix(in srgb, var(--color-node-container) 16%, var(--disabled));
   --color-node-doc-bg: color-mix(in srgb, var(--color-node-doc) 16%, var(--disabled));
-  --color-node-file: var(--color-select-blue); /* a fixed blue, not the Doc color */
   --color-node-thread-bg: color-mix(in srgb, var(--color-node-thread) 16%, var(--disabled));
   --color-agent: var(--agent);
   --color-node-agent: var(--color-agent);

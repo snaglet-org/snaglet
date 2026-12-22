@@ -23,11 +23,11 @@ import type {
   TableHistoryStep,
 } from '@snaglet/shared/types';
 import { CALENDAR_DEFAULT_BLOCK_MINUTES, TABLE_ENTRY_PAGE_SIZES } from '@snaglet/shared/types';
-import { generateId, getErrorMessage } from '@snaglet/shared/utils';
+import { addDays, generateId, getErrorMessage } from '@snaglet/shared/utils';
 import { archiveApi, tablesApi } from '@desktop/utils/api';
 import { emitTableEvent } from '@desktop/features/database/tableEvents';
 import { newestTableStep, stepTableHistory } from '@desktop/features/database/tableHistory';
-import { addDays, instantToZoned, lastZonedDate, zonedToInstant } from './calendarDates';
+import { instantToZoned, lastZonedDate, zonedToInstant } from './calendarDates';
 import { calendarApi } from './calendarApi';
 import { markOwnWrite } from './calendarRealtime';
 import { recordStep, type UndoableStep } from './calendarUndo';

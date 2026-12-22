@@ -52,7 +52,6 @@ These are built in but left out of your tool list to keep every request small. E
 - \`node\`: get, move, rename, archive or restore any workspace node; the workspace tree.
 - \`container\`: create a container or project; set its description or linked folder.
 - \`agent\`: create, read, update or archive agents; see their activity.
-- \`web_search\`: search the internet.
 - \`hook\`: code that runs when something happens in Snaglet.
 - \`custom_tool\`: write a new TypeScript tool.
 - \`mcp\`: add, test or remove MCP servers.

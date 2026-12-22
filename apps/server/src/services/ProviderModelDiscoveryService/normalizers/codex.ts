@@ -70,12 +70,6 @@ const CODEX_KNOWN_MODELS: Array<Omit<DiscoveredModel, 'alreadyImported'>> = [
     output: 128_000,
   }),
   mk('gpt-5.1', 'GPT-5.1', { reasoning: true, context: 400_000, output: 128_000 }),
-  mk('codex-latest', 'Codex Latest (rolling)', {
-    reasoning: true,
-    context: 400_000,
-    output: 128_000,
-    family: 'alias',
-  }),
   mk('codex-mini-latest', 'Codex Mini Latest (rolling)', {
     reasoning: true,
     context: 400_000,
@@ -87,13 +81,7 @@ const CODEX_KNOWN_MODELS: Array<Omit<DiscoveredModel, 'alreadyImported'>> = [
 // Curated subscription candidates, including Sol and Astra from the Codex
 // catalog. Availability can vary by account; entitlement probing remains
 // authoritative.
-const CODEX_CHATGPT_ACCOUNT_SUPPORTED_MODELS = new Set([
-  'gpt-6.1-sol',
-  'gpt-6-astra',
-  'gpt-5.5',
-  'gpt-5.4',
-  'gpt-5.4-mini',
-]);
+const CODEX_CHATGPT_ACCOUNT_SUPPORTED_MODELS = new Set(['gpt-6.1-sol', 'gpt-6-astra']);
 
 function mk(
   modelId: string,

@@ -236,6 +236,20 @@ describe('DatabaseBackupService pre-migration snapshots', () => {
     restorable: true,
   });
 
+  it('leaves an auto snapshot from a pre-release build alone', async () => {
+    await writeFile(join(backupsDir, 'auto-old.dump'), 'artifact:auto-old');
+    await writeManifestFile('auto-old.json', {
+      ...preMigrationManifest('auto-old', '2025-01-01T00:00:00.000Z'),
+      kind: 'auto',
+    });
+
+    await expect(service.pruneAutomaticSnapshots()).resolves.toEqual({
+      removed: [],
+      bytesFreed: 0,
+    });
+    expect(await listIds()).toEqual(['auto-old']);
+  });
+
   it('never prunes a manifest whose id is unsafe or not its own file name', async () => {
     for (let day = 3; day <= 4; day += 1) {
       await writeSnapshot(`pre-migration-${day}`, 'pre-migration', `2026-01-0${day}T00:00:00.000Z`);

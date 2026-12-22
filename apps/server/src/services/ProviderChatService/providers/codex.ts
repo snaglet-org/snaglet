@@ -220,7 +220,7 @@ async function handleCodexChatError(
       logger.warn('Codex auto-deactivate failed', { err, modelId: requestedModelId })
     );
 
-  return `\`${requestedModelId}\` isn't supported on your ChatGPT Codex plan, so it has been removed from the picker. Re-pin this agent to a supported model (e.g. gpt-5.4, gpt-5.4-mini, gpt-5.5).`;
+  return `\`${requestedModelId}\` isn't supported on your ChatGPT Codex plan, so it has been removed from the picker. Re-pin this agent to a supported model (e.g. gpt-6.1-sol, gpt-6-astra).`;
 }
 
 function buildCodexHeaders(accessToken: string, accountId: string): Record<string, string> {

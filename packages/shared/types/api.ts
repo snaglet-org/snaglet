@@ -3,6 +3,7 @@
  */
 
 import type { CursorSpec } from '../cursor/types';
+import type { WebSearchMode } from './webSearch';
 
 /**
  * An agent's home thread as one local user sees it
@@ -41,6 +42,7 @@ export interface SnagletAgent {
   systemPrompt: string;
   /** Raw stored value — may be a wiki-link ref like `![Name](doc-id)`. Used by the editor. */
   rawSystemPrompt: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode: string | null;
   toolAccessAllowList: string[] | null;
   toolAccessDenyList: string[] | null;

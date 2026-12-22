@@ -16,6 +16,8 @@ import {
   loadedTiktokenEncodingsForTests,
   resetTokenEstimatorForTests,
 } from '@server/services/TokenEstimator';
+import { estimateReplayTokens } from '@server/services/SocketService/handlers/chatPhases/replayAssembly';
+import { stripResponsesState } from '@server/services/ProviderChatService/responsesReplay';
 import type { ProviderMessage } from '@server/services/ProviderChatService';
 
 const UNICODE_SAMPLE = 'Tokenization differs across vocabularies — émojis 🎉 and ünïcödé too.';
@@ -82,6 +84,43 @@ describe('estimateTokens — strategy selection', () => {
 });
 
 describe('estimateMessageTokens', () => {
+  test('counts hosted search data only while the native items are in the prompt', () => {
+    const model = 'gpt-6.1-sol';
+    const plain: ProviderMessage = { role: 'assistant', content: 'A finding' };
+    const url = 'https://example.org/' + 's'.repeat(500);
+    const search: ProviderMessage = {
+      ...plain,
+      citedUrls: [url],
+      responses: {
+        provider: 'codex',
+        model,
+        credentialId: null,
+        contentHash: 'test',
+        reasoningTokens: 0,
+        items: [
+          { type: 'web_search_call', action: { type: 'search', sources: [{ url }] } },
+          {
+            type: 'message',
+            content: [
+              {
+                type: 'output_text',
+                text: plain.content,
+                annotations: [{ type: 'url_citation', url }],
+              },
+            ],
+          },
+        ],
+      },
+    };
+    const count = (message: ProviderMessage) => estimateMessageTokens(message, 'codex', model);
+    expect(count(search)).toBeGreaterThan(count(plain) + 300);
+    expect(estimateReplayTokens([search])).toBeGreaterThan(estimateReplayTokens([plain]) + 200);
+    stripResponsesState([search]);
+    expect(search.citedUrls).toEqual([url]);
+    expect(count(search)).toBe(count(plain));
+    expect(estimateReplayTokens([search])).toBe(estimateReplayTokens([plain]));
+  });
+
   test('adds per-message overhead (tiktoken path)', () => {
     const msg: ProviderMessage = { role: 'user', content: 'hello world' };
     expect(estimateMessageTokens(msg, 'openai', 'gpt-4o')).toBe(2 + 4);

@@ -29,14 +29,13 @@ import {
   type SemanticStatus,
   type SemanticTableRow,
 } from '@snaglet/shared/types';
-import { AppError, getErrorMessage } from '@snaglet/shared/utils';
+import { AppError, badRequest, getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import {
   resolveEmbeddingProvider,
   type EmbeddingProvider,
 } from '@server/services/embedding/EmbeddingProvider';
-export type { SemanticStatus };
 import {
   completed,
   cursors,
@@ -55,6 +54,7 @@ import {
 } from './rowCard';
 import { clearTurnedOff, recordTurnedOff } from './defaultOn';
 import { estimateSemanticSize, SEMANTIC_ROW_CAP } from './sizeEstimate';
+export type { SemanticStatus };
 
 /** The vector size of `table_entry_embeddings`: Snaglet's one local embedder. */
 const VECTOR_DIMENSIONS = 768;
@@ -69,10 +69,6 @@ const SEMANTIC_PAGE_ROWS = 100;
 
 const NAME_RULE_WARNING =
   'Cells are left out of the index by field name only (password, token, api key, card or account number and similar), which is best-effort: a secret in a column with another name is embedded. Do not turn this on for a table that keeps secrets in its text or select cells.';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 async function customTable(tableId: string): Promise<TableCatalogRow> {
   const row = await TableCatalog.findById(tableId);

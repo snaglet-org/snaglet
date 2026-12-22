@@ -319,7 +319,6 @@ function makeThread(overrides: Partial<ThreadRow> = {}): ThreadRow {
     projectId: null,
     sortOrder: 0,
     dispatchMode: 'all',
-    maxAgentDispatches: null,
     maxWaves: null,
     maxTotalOutputTokens: null,
     toolAccessMode: null,

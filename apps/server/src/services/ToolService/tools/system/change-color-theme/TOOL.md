@@ -28,7 +28,9 @@ Tokens: base palette `disabled`, `background`, `foreground`, `activity-bar`,
 `text-muted`, `line`, `border`, `detail` (main accent), `detail-2`; containers
 `color-container-project`, `color-container-default`; node kinds
 `color-node-doc`, `color-node-thread`, `agent`, `color-node-tool`,
-`color-node-memory`, `color-node-image`. Each token's description in the
+`color-node-memory`, `color-node-image`, `color-node-file`, `color-node-folder`.
+Unset file and folder colors follow the workspace's light or dark palette.
+Each token's description in the
 schema, and in `get`, names the parts of the screen it colors. Agent flower
 avatars and calendars without a color of their own also borrow theme colors.
 

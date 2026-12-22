@@ -6,6 +6,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from 'react';
+import { DocIcon, FolderIcon } from '@desktop/components/Icons';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { NodeSelection } from '@tiptap/pm/state';
 import { TransclusionBlock } from '@desktop/features/rich-markdown/renderer';
@@ -403,6 +404,8 @@ export const ChipNodeView: FC<NodeViewProps> = ({
           setShowPreview(true);
         }}
       >
+        {kind === 'file' && <DocIcon />}
+        {kind === 'folder' && <FolderIcon />}
         {labelDraft === null ? (
           <span className="md-chip-title">{displayTitle}</span>
         ) : (

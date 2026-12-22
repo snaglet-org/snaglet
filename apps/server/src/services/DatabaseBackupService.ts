@@ -90,7 +90,7 @@ const ENV_BACKUPS_DIR = process.env.SNAGLET_BACKUPS_DIR?.trim();
 const BACKUPS_DIR = ENV_BACKUPS_DIR ? expandHomePath(ENV_BACKUPS_DIR) : SNAGLET_BACKUPS_DIR;
 
 export type ResetScope = 'content' | 'all';
-export type SnapshotKind = 'manual' | 'pre-reset' | 'pre-restore' | 'pre-migration' | 'auto';
+export type SnapshotKind = 'manual' | 'pre-reset' | 'pre-restore' | 'pre-migration';
 export type DbJobKind = 'snapshot' | 'restore' | 'reset';
 
 export interface SnapshotManifest {
@@ -642,14 +642,10 @@ function isOwnSnapshot({ manifest, file }: ManifestEntry): boolean {
   );
 }
 
-/** Retention policy for automatic snapshots:
- *  - 'auto' (historical only — older releases produced these from a daily
- *    timer and on clean shutdown; nothing creates them anymore): one per day
- *    for 7 days, then one per week for 4 weeks; the rest deleted.
- *  - 'pre-migration': the newest PRE_UPDATE_SNAPSHOT_RETENTION kept
- *    unconditionally — they are the rollback lifeline for recent upgrades and
- *    never compete with the daily pool. `justTaken` (this boot's snapshot) is
- *    always kept, and nothing newer than it is removed.
+/** Retention policy for automatic snapshots: the newest
+ *  PRE_UPDATE_SNAPSHOT_RETENTION 'pre-migration' snapshots are kept — they are
+ *  the rollback lifeline for recent upgrades. `justTaken` (this boot's
+ *  snapshot) is always kept, and nothing newer than it is removed.
  *  Manual / pre-reset / pre-restore snapshots are never auto-pruned. Run it
  *  only after the boot's migrations succeeded. A snapshot that cannot be
  *  removed is logged and skipped; the next boot retries it. */
@@ -662,20 +658,16 @@ export async function pruneAutomaticSnapshots(
   const byId = new Map<string, SnapshotManifest>();
   for (const entry of await readManifestEntries()) {
     const m = entry.manifest;
-    if (m.legacy || (m.kind !== 'auto' && m.kind !== 'pre-migration')) continue;
+    if (m.legacy || m.kind !== 'pre-migration') continue;
     if (!isOwnSnapshot(entry)) {
       logger.warn(`[db-backup] not pruning ${entry.file}: its id does not match its file names`);
       continue;
     }
     if (!byId.has(m.id)) byId.set(m.id, m);
   }
-  const all = [...byId.values()];
   const newestFirst = (a: SnapshotManifest, b: SnapshotManifest) =>
     a.createdAt < b.createdAt ? 1 : -1;
-  const autos = all.filter((m) => !m.legacy && m.kind === 'auto').sort(newestFirst);
-  const preMigrations = all
-    .filter((m) => !m.legacy && m.kind === 'pre-migration')
-    .sort(newestFirst);
+  const preMigrations = [...byId.values()].sort(newestFirst);
   const justTaken = options.justTaken ?? null;
 
   const keep = new Set<string>();
@@ -687,28 +679,8 @@ export async function pruneAutomaticSnapshots(
     for (const m of preMigrations) if (m.createdAt >= justTaken.createdAt) keep.add(m.id);
   }
 
-  const dailySeen = new Set<string>();
-  const weeklySeen = new Set<string>();
-  const now = Date.now();
-  for (const m of autos) {
-    const created = new Date(m.createdAt);
-    const ageDays = (now - created.getTime()) / 86_400_000;
-    const dayKey = m.createdAt.slice(0, 10);
-    if (ageDays <= 7) {
-      if (!dailySeen.has(dayKey)) {
-        dailySeen.add(dayKey);
-        keep.add(m.id);
-      }
-    } else if (ageDays <= 7 + 28 && weeklySeen.size < 4) {
-      const weekKey = `w${Math.floor(created.getTime() / (7 * 86_400_000))}`;
-      if (!weeklySeen.has(weekKey)) {
-        weeklySeen.add(weekKey);
-        keep.add(m.id);
-      }
-    }
-  }
   const result: SnapshotPruneResult = { removed: [], bytesFreed: 0 };
-  for (const m of [...autos, ...preMigrations]) {
+  for (const m of preMigrations) {
     if (keep.has(m.id)) continue;
     try {
       // The manifest goes only once the dump is gone, so a dump that could not

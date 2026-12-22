@@ -345,7 +345,6 @@ export const EXTERNAL_OP_PARAMS: Readonly<
       'thread.system_prompt',
       'thread.max_waves',
       'thread.max_total_output_tokens',
-      'thread.max_agent_dispatches',
       'thread.working_directory',
     ],
     add_agents: ['id', 'agent_ids'],

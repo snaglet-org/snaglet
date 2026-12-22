@@ -4,17 +4,19 @@ import { ReactNodeViewRenderer } from '@tiptap/react';
 import { CodeBlockNodeView } from './CodeBlockNodeView';
 
 /**
- * A press on a diagram preview belongs to its pan/zoom viewer. ProseMirror
- * would otherwise treat it as a click on the code block: select the block,
- * and once the block is node-selected start a native node drag that steals
- * the pointer from a pan.
+ * Presses on a block's own controls belong to them, not to ProseMirror:
+ * a diagram preview pans and zooms, and a code block header holds Copy.
+ * ProseMirror would otherwise treat the press as a click on the code block:
+ * select the block, and once the block is node-selected start a native node
+ * drag that steals the pointer from a pan.
  */
-const diagramPressPlugin = new Plugin({
-  key: new PluginKey('mermaidDiagramPress'),
+const blockControlsPressPlugin = new Plugin({
+  key: new PluginKey('codeBlockControlsPress'),
   props: {
     handleDOMEvents: {
       mousedown: (_view, event) =>
-        event.target instanceof Element && event.target.closest('[data-mermaid-preview]') !== null,
+        event.target instanceof Element &&
+        event.target.closest('[data-mermaid-preview], [data-code-block-header]') !== null,
     },
   },
 });
@@ -30,6 +32,6 @@ export const MermaidCodeBlock = CodeBlock.extend({
     return ReactNodeViewRenderer(CodeBlockNodeView);
   },
   addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), diagramPressPlugin];
+    return [...(this.parent?.() ?? []), blockControlsPressPlugin];
   },
 });

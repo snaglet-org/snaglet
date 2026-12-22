@@ -11,6 +11,7 @@
  * add a row of that table instead of an event (the title is its Name, the
  * slot its date). Changing the calendar drops a field it doesn't show.
  */
+import { addDays } from '@snaglet/shared/utils';
 import { useRef, useState } from 'react';
 import {
   CALENDAR_EVENT_TITLE_MAX_LENGTH,
@@ -24,7 +25,6 @@ import {
   formatMinutes,
   formatTimedRange,
   longDayLabel,
-  addDays,
   shortDayLabel,
   zonedToInstant,
 } from './calendarDates';

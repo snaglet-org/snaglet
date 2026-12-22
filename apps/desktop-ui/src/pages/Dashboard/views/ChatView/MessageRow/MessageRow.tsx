@@ -17,6 +17,8 @@ import type { RenderMode } from '../ChatView';
 import type { RunActivity } from '../hooks/types';
 import { chatRenderOffsetToSource, markdownForChatMessageRender } from '../chatMarkdown';
 import { SubagentResultLine } from '../Subagents/SubagentResultLine';
+import { CitedText, WebSearchDetails } from './WebSearch';
+import { SearchSuggestions } from './SearchSuggestions';
 import { ActivityDisclosure } from './ActivityDisclosure';
 import { BubbleActions } from './BubbleActions';
 import { threadStartedLabel } from './threadStartedLabel';
@@ -97,6 +99,8 @@ interface MessageRowProps {
   /** The run's activity (thinking + tool steps), if any.
    *  Rendered as a collapsible disclosure inside the bubble. */
   activity?: RunActivity;
+  /** Earlier messages in a run share the last row's activity disclosure. */
+  searchSteps?: RunActivity['steps'];
   agentNameById: Map<string, string>;
   renderMode: RenderMode;
   /**
@@ -129,6 +133,7 @@ const AuthorAvatar: FC<{ author: MessageAuthor }> = ({ author }) => (
 const MessageRowImpl: FC<MessageRowProps> = ({
   message,
   activity,
+  searchSteps = activity?.steps,
   agentNameById,
   renderMode,
   author = null,
@@ -362,6 +367,9 @@ const MessageRowImpl: FC<MessageRowProps> = ({
             </span>
           </div>
           <div className={styles.runErrorSummary}>{re.summary}</div>
+          {activity?.steps.some((step) => step.kind === 'web_search') && (
+            <ActivityDisclosure activity={activity} agentName={name} />
+          )}
           {/* The link shares the footer row with the hover actions, so the
               card ends right under it. */}
           <div className={`${styles.bubbleFooter} ${styles.bubbleFooterEnd}`}>
@@ -399,13 +407,21 @@ const MessageRowImpl: FC<MessageRowProps> = ({
     <MarkdownRenderer
       messageKey={JSON.stringify([message.threadId, message.id])}
       content={localContent ?? message.content}
+      citations={message.webSearch?.citations}
       className={`${styles.markdownBody} snaglet-message-find-text`}
       showIncludeToggle={false}
       onCheckboxToggle={handleCheckboxToggle}
     />
   ) : (
     <div className={`${styles.rawBody} snaglet-message-find-text`}>
-      {localContent ?? message.content}
+      {message.webSearch?.citations.length ? (
+        <CitedText
+          content={localContent ?? message.content}
+          citations={message.webSearch.citations}
+        />
+      ) : (
+        (localContent ?? message.content)
+      )}
     </div>
   );
 
@@ -440,6 +456,10 @@ const MessageRowImpl: FC<MessageRowProps> = ({
           </div>
         ) : null}
         {body}
+        {message?.webSearch && <WebSearchDetails data={message.webSearch} steps={searchSteps} />}
+        {message?.webSearch?.searchSuggestions && (
+          <SearchSuggestions html={message.webSearch.searchSuggestions} />
+        )}
         {showActions && (
           <div className={styles.bubbleFooter}>
             <BubbleActions

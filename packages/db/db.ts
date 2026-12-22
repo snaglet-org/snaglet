@@ -8,8 +8,6 @@ import {
 import type { PoolConfig } from 'pg';
 import { bootstrapIfFresh, pendingMigrationCount } from './migrations';
 import { upgradeManagedDatabase } from './runtime/postgres/startup-upgrade';
-// Re-exported for tools that manage their own DbClient.
-export { bootstrapIfFresh, applyPendingMigrations, pendingMigrationCount } from './migrations';
 import { isCliEntry } from './db-dirname';
 import { loadEnvFile } from './runtime/load-env';
 import { guardScriptTarget } from './runtime/script-target';
@@ -39,6 +37,9 @@ import {
 } from './runtime/postgres/workspaceWriter';
 import { PGVECTOR_VERSION, POSTGRES_VERSION } from './runtime/postgres/version';
 import { getErrorMessage } from '@snaglet/shared/utils';
+
+// Re-exported for tools that manage their own DbClient.
+export { bootstrapIfFresh, applyPendingMigrations, pendingMigrationCount } from './migrations';
 
 loadEnvFile();
 

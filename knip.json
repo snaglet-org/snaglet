@@ -56,9 +56,6 @@
       "project": ["**/*.ts"],
       "ignore": ["**/*.d.ts", "dist/**"]
     },
-    "packages/ui": {
-      "ignoreDependencies": ["@snaglet/theme"]
-    },
     "packages/theme": {
       "entry": ["index.js", "src/index.ts", "src/stylesheet.ts", "scripts/generate.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts"],
