@@ -117,6 +117,7 @@ describe('memories of a removed project', () => {
     else await overlapProjectWrites(archiveProject, save);
     const id = `memory-${PREFIX}-concurrent`;
     expect(await row(id)).toEqual({ projectId: DOOMED, removed: true });
+    expect((await Memories.findById(id))?.projectName).toBe(`${PREFIX} A`);
     expect(await row(M_DOOMED)).toEqual({ projectId: DOOMED, removed: true });
     expect(await recalled()).toEqual([M_GLOBAL, M_OTHER].sort());
   });
@@ -126,6 +127,7 @@ describe('memories of a removed project', () => {
       Memories.update(M_GLOBAL, { projectId: DOOMED })
     );
     expect(await row(M_GLOBAL)).toEqual({ projectId: DOOMED, removed: true });
+    expect((await Memories.findById(M_GLOBAL))?.projectName).toBe(`${PREFIX} A`);
     expect(await recalled()).toEqual([M_OTHER]);
   });
 
@@ -187,7 +189,9 @@ describe('memories of a removed project', () => {
     const out = await run({ op: 'search', query: WORD, limit: 10 }, T_FLAT);
 
     expect(out).toContain(`[${M_DOOMED}] (score: `);
-    const labeled = out.split('\n').filter((line) => line.includes('from a removed project'));
+    const labeled = out
+      .split('\n')
+      .filter((line) => line.includes(`from removed project ${PREFIX} A (archived)`));
     expect(labeled).toHaveLength(1);
     expect(labeled[0]).toContain(`[${M_DOOMED}]`);
     expect(out).toContain(`${WORD} note ${M_DOOMED}`);
@@ -217,7 +221,7 @@ describe('memories of a removed project', () => {
       { op: 'update', key: M_DOOMED, mode: 'append', content: 'More.' },
       T_FLAT
     );
-    expect(appended).toContain('from a removed project');
+    expect(appended).toContain(`from removed project ${PREFIX} A (deleted)`);
     expect(appended).not.toContain('workspace-wide');
     expect(await row(M_DOOMED)).toEqual({ projectId: null, removed: true });
 

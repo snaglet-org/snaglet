@@ -51,6 +51,12 @@ export interface MemoryRow {
    * workspace-wide. Such a memory is kept and searchable but never recalled.
    */
   projectRemovedAt: string | null;
+  /**
+   * The name the project had when it was archived or deleted, set and
+   * cleared with `projectRemovedAt`. Null otherwise, and for a project deleted
+   * before names were kept.
+   */
+  projectName: string | null;
   /** False for machine-extracted, unreviewed facts. */
   verified: boolean;
   status: MemoryStatus;
@@ -131,6 +137,7 @@ interface MemoryRawRow {
   source_thread_id: string | null;
   project_id: string | null;
   project_removed_at: string | null;
+  project_name: string | null;
   verified: boolean;
   status: MemoryStatus;
   created_at: string;
@@ -147,6 +154,13 @@ interface MemoryRawRow {
 const PROJECT_REMOVED_AT_SQL = (param: string): string =>
   `(SELECT COALESCE(p.archived_at, now()) FROM public.nodes p WHERE p.id = ${param}::text AND p.archived)`;
 
+/**
+ * `project_name` to go with `PROJECT_REMOVED_AT_SQL`: the archived project's
+ * name, or NULL when it is live or `param` is NULL.
+ */
+const PROJECT_NAME_SQL = (param: string): string =>
+  `(SELECT c.name FROM public.containers c JOIN public.nodes p ON p.id = c.id WHERE c.id = ${param}::text AND p.archived)`;
+
 // Lock before reading placement so the next statement sees any concurrent archive or restore.
 async function lockProject(tx: NodeRunner, projectId: string) {
   await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR SHARE', [projectId]);
@@ -162,6 +176,7 @@ function mapRow(raw: MemoryRawRow): MemoryRow {
     sourceThreadId: raw.source_thread_id,
     projectId: raw.project_id,
     projectRemovedAt: raw.project_removed_at,
+    projectName: raw.project_name,
     verified: raw.verified,
     status: raw.status,
     createdAt: raw.created_at,
@@ -182,6 +197,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
         sourceThreadId: 'source_thread_id',
         projectId: 'project_id',
         projectRemovedAt: 'project_removed_at',
+        projectName: 'project_name',
       },
     });
   }
@@ -191,7 +207,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return `
       SELECT
         m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-        m.project_id, m.project_removed_at, m.verified, m.status, m.created_at, n.updated_at
+        m.project_id, m.project_removed_at, m.project_name, m.verified, m.status, m.created_at, n.updated_at
       FROM ${this.qualifiedTable} m
       JOIN ${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')} n ON n.id = m.id
     `.trim();
@@ -204,8 +220,8 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
       if (input.projectId) await lockProject(tx, input.projectId);
       await tx.query(
-        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, verified, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, $8, $9)`,
+        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, project_name, verified, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, ${PROJECT_NAME_SQL('$7')}, $8, $9)`,
         [
           input.id,
           input.agentId ?? null,
@@ -249,6 +265,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       values.push(input.projectId);
       fields.push(`project_id = $${values.length}`);
       fields.push(`project_removed_at = ${PROJECT_REMOVED_AT_SQL(`$${values.length}`)}`);
+      fields.push(`project_name = ${PROJECT_NAME_SQL(`$${values.length}`)}`);
     }
     if (input.verified !== undefined) {
       values.push(input.verified);
@@ -296,7 +313,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     >(
       `SELECT
          m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-         m.project_id, m.project_removed_at, m.verified, m.status, m.created_at, n.updated_at,
+         m.project_id, m.project_removed_at, m.project_name, m.verified, m.status, m.created_at, n.updated_at,
          a.name AS agent_name,
          CASE WHEN tn.archived = false THEN t.title END AS source_thread_title
        FROM ${this.qualifiedTable} m
@@ -541,7 +558,8 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const select = `
       m.id, m.agent_id AS "agentId", m.member_id AS "memberId", m.memory_key AS "key", m.content,
       m.source_thread_id AS "sourceThreadId", m.project_id AS "projectId",
-      m.project_removed_at AS "projectRemovedAt", m.verified, m.status,
+      m.project_removed_at AS "projectRemovedAt", m.project_name AS "projectName",
+      m.verified, m.status,
       m.created_at AS "createdAt", n.updated_at AS "updatedAt"
     `;
     const fromJoin = `

@@ -72,7 +72,7 @@ describe('MemoryService.store', () => {
     findByKey.mockResolvedValue(null);
     findNearDuplicate.mockResolvedValue(null);
     // The model returns the stored row; the service reads its project flag.
-    createMemory.mockResolvedValue({ projectRemovedAt: null });
+    createMemory.mockResolvedValue({ projectRemovedAt: null, projectName: null });
     createEmbedding.mockResolvedValue(undefined);
     upsertLink.mockResolvedValue(undefined);
     getByThreadAndAgent.mockResolvedValue(null);

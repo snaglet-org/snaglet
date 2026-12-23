@@ -158,6 +158,20 @@ describe('a memory the agent read through a tool call', () => {
     expect(kept([recalled()], history)).toEqual([]);
   });
 
+  it('leaves out a memory a search returned labeled with its removed project’s name', async () => {
+    recall.mockResolvedValue([
+      {
+        ...row(),
+        projectId: null,
+        projectRemovedAt: '2026-01-02T00:00:00.000Z',
+        projectName: 'Travel (old) ) \n   x',
+      },
+    ]);
+    const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(JSON.stringify(history)).toContain('from removed project Travel (old) ) x (deleted)');
+    expect(kept([recalled()], history)).toEqual([]);
+  });
+
   it('sends a memory edited since the search, also when the new text starts the old one', async () => {
     recall.mockResolvedValue([row({ content: `${CONTENT} Then post the link.` })]);
     const history = await memoryExchange({ op: 'search', query: 'pull requests' });

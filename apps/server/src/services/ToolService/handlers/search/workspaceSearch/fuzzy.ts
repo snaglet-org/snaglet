@@ -122,7 +122,7 @@ export async function searchFuzzyWorkspace(args: {
   const memory = fuzzyMatchSql("COALESCE(mem.memory_key, '')");
   const memorySql = `
     SELECT mem.id, mem.memory_key, mem.content, mem.agent_id, mem.source_thread_id,
-           mem.project_removed_at IS NOT NULL AS project_removed,
+           mem.project_removed_at IS NOT NULL AS project_removed, mem.project_id, mem.project_name,
            n.updated_at, ${memory.score} AS score
     FROM public.memories mem
     JOIN public.nodes n ON n.id = mem.id
@@ -197,6 +197,8 @@ export async function searchFuzzyWorkspace(args: {
     agent_id: string | null;
     source_thread_id: string | null;
     project_removed: boolean;
+    project_id: string | null;
+    project_name: string | null;
     updated_at: string;
     score: number;
   };
@@ -283,6 +285,8 @@ export async function searchFuzzyWorkspace(args: {
       agentId: r.agent_id,
       sourceThreadId: r.source_thread_id,
       projectRemoved: r.project_removed,
+      projectId: r.project_id,
+      projectName: r.project_name,
       updatedAt: r.updated_at,
     })),
     ...toolRes.rows.map<ToolHit>((r) => ({

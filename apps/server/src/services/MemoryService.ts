@@ -135,6 +135,8 @@ export type EditMemoryResult =
       projectId: string | null;
       /** Its project was archived or deleted (so it is not workspace-wide either). */
       projectRemoved: boolean;
+      /** That project's name, when it was kept; null otherwise. */
+      projectName: string | null;
     }
   | { status: 'not_found' }
   | { status: 'find_absent' }
@@ -228,6 +230,11 @@ function isProjectRemoved(memory: Pick<MemoryRow, 'projectRemovedAt'>): boolean 
   return Boolean(memory.projectRemovedAt);
 }
 
+/** The removed project's name kept on the memory, or null. */
+function removedProjectName(memory: Partial<Pick<MemoryRow, 'projectName'>>): string | null {
+  return memory.projectName ?? null;
+}
+
 /** The thread's project, which a new memory goes with by default; null when workspace-wide. */
 async function threadProjectId(threadId: string | undefined): Promise<string | null> {
   if (!threadId) return null;
@@ -248,6 +255,8 @@ export type StoreMemoryResult =
       projectId: string | null;
       /** Its project was archived or deleted (so it is not workspace-wide either). */
       projectRemoved: boolean;
+      /** That project's name, when it was kept; null otherwise. */
+      projectName: string | null;
     }
   | {
       status: 'similar';
@@ -285,6 +294,7 @@ export const memoryService = {
           isDuplicate: true,
           projectId: existingByKey.projectId,
           projectRemoved: isProjectRemoved(existingByKey),
+          projectName: removedProjectName(existingByKey),
         };
       }
       // An update by key keeps the memory's project unless one is given, and
@@ -310,6 +320,7 @@ export const memoryService = {
         isDuplicate: true,
         projectId: input.projectId !== undefined ? input.projectId : existingByKey.projectId,
         projectRemoved: isProjectRemoved(updatedByKey ?? existingByKey),
+        projectName: removedProjectName(updatedByKey ?? existingByKey),
       };
     }
 
@@ -413,6 +424,7 @@ export const memoryService = {
       isDuplicate: false,
       projectId,
       projectRemoved: isProjectRemoved(created),
+      projectName: removedProjectName(created),
     };
   },
 
@@ -496,6 +508,7 @@ export const memoryService = {
         content: existing.content,
         projectId,
         projectRemoved: isProjectRemoved(moved ?? existing),
+        projectName: removedProjectName(moved ?? existing),
       };
     }
 
@@ -531,6 +544,7 @@ export const memoryService = {
       content: applied.content,
       projectId,
       projectRemoved: isProjectRemoved(edited ?? existing),
+      projectName: removedProjectName(edited ?? existing),
     };
   },
 

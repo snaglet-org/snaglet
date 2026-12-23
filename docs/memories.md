@@ -24,9 +24,10 @@ which teammates can't read. Knowledge to share belongs in a doc.
   projects nested with it); a global one comes back everywhere. Moving or deleting its thread
   doesn't move it.
 - Archiving or deleting a project keeps its memories but stops agents recalling them, in every
-  thread. They don't become global. An agent's search still finds them, marked "from a removed
-  project". Restoring the project brings them back, and an agent can move one to another project
-  or make it global.
+  thread. They don't become global. An agent's search still finds them, marked with the project's
+  name: "from removed project Travel (archived)", or "(deleted)" once it is gone. A memory whose
+  project was deleted before names were kept reads "from a removed project". Restoring the project
+  brings them back, and an agent can move one to another project or make it global.
 
 ### Summaries and compaction
 
@@ -54,9 +55,12 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   cleared when it is restored; deleting the project also sets `project_id` to `NULL`, so a flagged
   row with no project is a deleted project's memory, never a workspace-wide one. Recall and the
   near-duplicate check skip flagged rows; the `memory` tool's search and workspace search include
-  and label them. Setting `project_id` through `Memories.update` clears the flag. `source_thread_id` is provenance only, set to `NULL` when the thread is deleted (the memory
-  stays). Compaction extraction files `user` and `agent` kinds workspace-wide. Vectors live in
-  `embeddings`. Summaries and compactions are `thread_summaries` rows.
+  and label them. `project_name` holds that project's name, set and cleared with the flag; deleting
+  the project keeps it, and renaming an archived project renames it there too. Setting `project_id`
+  through `Memories.update` clears both. `source_thread_id` is provenance only, set to `NULL` when
+  the thread is deleted (the memory stays). Compaction extraction files `user` and `agent` kinds
+  workspace-wide. Vectors live in `embeddings`. Summaries and compactions are `thread_summaries`
+  rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
   (`ToolService/tools/memory/memory/`). Reusing a key updates that memory. A new memory whose
   embedding is over 0.95 similar to one of the owner's active memories is not saved: `store` returns

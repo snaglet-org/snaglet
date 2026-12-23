@@ -80,6 +80,10 @@ export interface MemoryHit {
   sourceThreadId: string | null;
   /** Its project was archived or deleted: found by search, never recalled. */
   projectRemoved?: boolean;
+  /** That project's id while it is archived; null once it was deleted. */
+  projectId?: string | null;
+  /** That project's name, when it was kept. */
+  projectName?: string | null;
   updatedAt: string;
   /** Weighted FTS relevance from the stored vector (lexical channel only). */
   rank?: number;

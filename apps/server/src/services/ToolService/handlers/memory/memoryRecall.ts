@@ -1,7 +1,7 @@
 import { resolveMemoryOwner } from '@server/services/ToolService/ToolValidation';
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { memoryService } from '@server/services/MemoryService';
-import { REMOVED_PROJECT_LABEL } from './memoryProject';
+import { memoryProjectLabel } from './memoryProject';
 
 const tool: ToolHandler = async (input, _settings, context) => {
   const query = String(input.query ?? '');
@@ -27,7 +27,9 @@ const tool: ToolHandler = async (input, _settings, context) => {
     // The label goes after the score: recall matches a shown memory by the
     // `[key] (score: ` lead and the `)\n   ` before its text (memoryRecallInContext).
     .map((m, i) => {
-      const note = m.projectRemovedAt ? `, ${REMOVED_PROJECT_LABEL}` : '';
+      const note = m.projectRemovedAt
+        ? `, ${memoryProjectLabel(m.projectId, true, m.projectName)}`
+        : '';
       return `${i + 1}. [${m.key}] (score: ${m.combinedScore.toFixed(3)}${note})\n   ${m.content}`;
     })
     .join('\n\n');

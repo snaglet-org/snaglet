@@ -221,7 +221,7 @@ export async function searchLexicalWorkspace(args: {
   const memorySql = `
     WITH q AS (SELECT websearch_to_tsquery('english', $1) AS tsq)
     SELECT m.id, m.memory_key, m.content, m.agent_id, m.source_thread_id, n.updated_at,
-           m.project_removed_at IS NOT NULL AS project_removed,
+           m.project_removed_at IS NOT NULL AS project_removed, m.project_id, m.project_name,
            (${rankCd('m.search_text', 'q.tsq')} * ${lexicalTimeBoost(memoryTimeExpression, timeRange)}) AS rank
     FROM public.memories m
     JOIN public.nodes n ON n.id = m.id
@@ -370,6 +370,8 @@ export async function searchLexicalWorkspace(args: {
     agent_id: string | null;
     source_thread_id: string | null;
     project_removed: boolean;
+    project_id: string | null;
+    project_name: string | null;
     updated_at: string;
     rank: number;
   };
@@ -529,6 +531,8 @@ export async function searchLexicalWorkspace(args: {
       agentId: r.agent_id,
       sourceThreadId: r.source_thread_id,
       projectRemoved: r.project_removed,
+      projectId: r.project_id,
+      projectName: r.project_name,
       updatedAt: r.updated_at,
       rank: r.rank,
     })),

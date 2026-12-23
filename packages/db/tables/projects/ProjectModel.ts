@@ -183,7 +183,7 @@ class ProjectModelClass {
     if (input.folderPath !== undefined && !runner) {
       return this.withFolderWriteLock((tx) => this.update(id, input, tx));
     }
-    const r = runner ?? getDb();
+    if (!runner) return transaction((tx) => this.update(id, input, tx));
     const sets: string[] = [];
     const values: unknown[] = [];
     if (input.name !== undefined) {
@@ -206,7 +206,7 @@ class ProjectModelClass {
       values.push(input.fileIndexingEnabled);
       sets.push(`file_indexing_enabled = $${values.length}`);
     }
-    if (sets.length === 0) return this.findById(id, r);
+    if (sets.length === 0) return this.findById(id, runner);
 
     // Facet edit (name/git/folder/description/indexing) — stamp last_edited_by
     // with the acting member. Bypasses ContainerModel.update, so applied inline.
@@ -214,14 +214,16 @@ class ProjectModelClass {
     sets.push(`last_edited_by = $${values.length}`);
 
     values.push(id);
-    const { rowCount } = await r.query(
+    // Match the node-first lock order of container updates, including renames during archive.
+    await runner.query('SELECT id FROM public.nodes WHERE id = $1 FOR NO KEY UPDATE', [id]);
+    const { rowCount } = await runner.query(
       `UPDATE public.containers SET ${sets.join(', ')}
         WHERE id = $${values.length} AND category = 'project'`,
       values
     );
     if ((rowCount ?? 0) === 0) return null;
-    await Nodes.touch(id, r);
-    return this.findById(id, r);
+    await Nodes.touch(id, runner);
+    return this.findById(id, runner);
   }
 
   /**
