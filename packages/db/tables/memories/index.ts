@@ -4,6 +4,7 @@ export type {
   MemoryDetailRow,
   MemoryStatus,
   CreateMemoryInput,
+  KeyedMemory,
   UpdateMemoryInput,
   MemorySearchResult,
 } from './MemoryModel';

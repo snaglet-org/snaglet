@@ -367,6 +367,34 @@ describe('memories of a removed project', () => {
     expect(out).toContain(`${WORD} note ${M_DOOMED}`);
   });
 
+  it('browse labels them, and tells apart copies whose projects were both deleted', async () => {
+    const second = 'container-6666666666666-memremovE';
+    await Containers.create({ id: second, name: `${PREFIX} E`, category: 'project' });
+    const copy = await memoryService.store({
+      agentId: AGENT_ID,
+      key: M_DOOMED,
+      content: 'Second copy.',
+      projectId: second,
+      force: true,
+    });
+    if (copy.status !== 'saved') throw new Error('Expected a saved copy');
+
+    const live = await run({ op: 'browse', path: M_DOOMED }, T_FLAT);
+    expect(live).toContain(`(id: ${M_DOOMED}, in project "${PREFIX} A")`);
+
+    await pool().query('DELETE FROM public.nodes WHERE id = ANY($1::text[])', [[DOOMED, second]]);
+
+    const out = await run({ op: 'browse', path: M_DOOMED }, T_FLAT);
+    expect(out).toContain(`(id: ${M_DOOMED}, from removed project ${PREFIX} A (deleted))`);
+    expect(out).toContain(`(id: ${copy.id}, from removed project ${PREFIX} E (deleted))`);
+  });
+
+  it('browse labels a single memory from an archived project', async () => {
+    await archive(DOOMED);
+    const out = await run({ op: 'browse', path: M_DOOMED }, T_FLAT);
+    expect(out).toContain(`${WORD} note ${M_DOOMED} (from removed project ${PREFIX} A (archived))`);
+  });
+
   it('moving a memory to a live project or to workspace-wide clears the flag', async () => {
     await archive(DOOMED);
 

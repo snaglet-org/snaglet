@@ -11,7 +11,8 @@ Pick the operation with `op`:
   still matters, move it with `update` and `project_id`.
 - `browse` — list your key tree one level at a time. No `path` gives the top
   level (`user (12)`, `tools (4)`); `path: "user"` gives what is under it, and a
-  shared key shows each memory with its id. Use it to see what you hold on a
+  shared key shows each memory with its id and project. A removed project's
+  memory is marked as in `search`. Use it to see what you hold on a
   subject and to find the branch a new fact belongs on.
 - `create` — save a verified, durable, reusable fact. `content`, optional `key`;
   an existing key returns the memory, its id and its location without changing it.

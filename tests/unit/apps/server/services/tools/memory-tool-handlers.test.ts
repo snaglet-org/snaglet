@@ -240,14 +240,19 @@ describe('memory browse', () => {
     expect(result).toBe(['Top level:', 'user  (3 memories)', 'tools  (1 memories)'].join('\n'));
   });
 
-  it('shows both IDs when a forced copy shares a key', async () => {
+  it('shows the ID and place of each copy that shares a key', async () => {
+    const copy = { key: 'deploy.day', projectId: null, projectName: null, projectRemoved: false };
     listKeyed.mockResolvedValueOnce([
-      { id: 'memory-a', key: 'deploy.day', content: 'Fridays.' },
-      { id: 'memory-b', key: 'deploy.day', content: 'Mondays.' },
+      { ...copy, id: 'memory-a', content: 'Fridays.', projectName: 'A', projectRemoved: true },
+      { ...copy, id: 'memory-b', content: 'Mondays.', projectId: 'container-b', projectName: 'B' },
+      { ...copy, id: 'memory-c', content: 'Daily.' },
     ]);
     const result = await memoryBrowseTool({ path: 'deploy.day' }, {}, { agentId: 'agent-1' });
-    expect(result).toContain('[deploy.day] Fridays. (id: memory-a)');
-    expect(result).toContain('[deploy.day] Mondays. (id: memory-b)');
+    expect(result.split('\n').slice(1)).toEqual([
+      '[deploy.day] Fridays. (id: memory-a, from removed project A (deleted))',
+      '[deploy.day] Mondays. (id: memory-b, in project "B")',
+      '[deploy.day] Daily. (id: memory-c, global (whole workspace))',
+    ]);
   });
 
   it('lists one level under a path', async () => {

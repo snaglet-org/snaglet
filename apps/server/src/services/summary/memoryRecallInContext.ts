@@ -115,7 +115,7 @@ function shownByBrowseOp(result: string, memory: RecalledMemory, content: string
   const preview = `[${memory.key}] ${normalizeWhitespace(content)}`;
   return result
     .split('\n')
-    .some((line) => line === preview || line === `${preview} (id: ${memory.id})`);
+    .some((line) => line === preview || line.startsWith(`${preview} (id: ${memory.id}, `));
 }
 
 /** A `search` hit names the memory by id and ends with a one-line preview of it. */

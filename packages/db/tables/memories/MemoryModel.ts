@@ -70,6 +70,16 @@ export interface MemoryRow {
   updatedAt: string;
 }
 
+/** A keyed memory with the project it lives in, or lived in when `projectRemoved`. */
+export interface KeyedMemory {
+  id: string;
+  key: string;
+  content: string;
+  projectId: string | null;
+  projectName: string | null;
+  projectRemoved: boolean;
+}
+
 export interface CreateMemoryInput {
   id: string;
   /** Exactly one of agentId/memberId must be set — the caller's resolved owner. */
@@ -763,14 +773,16 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   }
 
   /** Every active keyed memory of one owner, in key order: what a key tree is built from. */
-  async listKeyed(
-    ownerArg: OwnerArg
-  ): Promise<Array<{ id: string; key: string; content: string }>> {
+  async listKeyed(ownerArg: OwnerArg): Promise<KeyedMemory[]> {
     const owner = normalizeOwner(ownerArg);
-    return this.rawQuery<{ id: string; key: string; content: string }>(
-      `SELECT id, memory_key AS key, content FROM ${this.qualifiedTable}
-       WHERE ${ownerColumn(owner)} = $1 AND status = 'active' AND memory_key IS NOT NULL
-       ORDER BY memory_key, id`,
+    return this.rawQuery<KeyedMemory>(
+      `SELECT m.id, m.memory_key AS key, m.content, m.project_id AS "projectId",
+              COALESCE(m.project_name, c.name) AS "projectName",
+              m.project_removed_at IS NOT NULL AS "projectRemoved"
+       FROM ${this.qualifiedTable} m
+       LEFT JOIN public.containers c ON c.id = m.project_id
+       WHERE m.${ownerColumn(owner)} = $1 AND m.status = 'active' AND m.memory_key IS NOT NULL
+       ORDER BY m.memory_key, m.id`,
       [ownerId(owner)]
     );
   }
