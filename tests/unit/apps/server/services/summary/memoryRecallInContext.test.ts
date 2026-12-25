@@ -253,7 +253,6 @@ describe('a memory the agent saved in the conversation', () => {
       status: 'saved',
       id: ID,
       key: KEY,
-      isDuplicate: false,
       projectId: null,
     });
     const history = await memoryExchange({ op: 'create', key: KEY, content: CONTENT });
@@ -278,7 +277,6 @@ describe('a memory the agent saved in the conversation', () => {
       status: 'saved',
       id: ID,
       key: KEY,
-      isDuplicate: false,
       projectId: null,
     });
     const history = await memoryExchange({ op: 'create', key: KEY, content: 'An older text.' });
@@ -290,7 +288,6 @@ describe('a memory the agent saved in the conversation', () => {
       status: 'saved',
       id: 'memory-2222222222222-bbbbbbbbb',
       key: KEY,
-      isDuplicate: false,
       projectId: null,
     });
     const history = await memoryExchange({ op: 'create', key: KEY, content: CONTENT });

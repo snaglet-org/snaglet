@@ -257,7 +257,6 @@ export type StoreMemoryResult =
       status: 'saved';
       id: string;
       key: string;
-      isDuplicate: false;
       projectId: string | null;
       /** Its project was archived or deleted (so it is not workspace-wide either). */
       projectRemoved: boolean;
@@ -380,7 +379,6 @@ export const memoryService = {
       status: 'saved',
       id,
       key: input.key,
-      isDuplicate: false,
       projectId,
       projectRemoved: isProjectRemoved(created),
       projectName: removedProjectName(created),

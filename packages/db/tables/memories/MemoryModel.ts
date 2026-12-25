@@ -30,7 +30,7 @@ import {
   type OwnerRef,
 } from '@snaglet/db/ownerRef';
 import { anyTermQueryText } from '@snaglet/db/tables/memories/anyTermQuery';
-import { vectorLiteral } from '@snaglet/shared/utils';
+import { ConflictError, vectorLiteral } from '@snaglet/shared/utils';
 import { NODE_KIND } from '@snaglet/shared/constants';
 
 /**
@@ -169,7 +169,17 @@ const PROJECT_NAME_SQL = (param: string): string =>
 
 // Lock before reading placement so the next statement sees any concurrent archive or restore.
 async function lockProject(tx: NodeRunner, projectId: string) {
-  await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR SHARE', [projectId]);
+  const { rowCount } = await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR SHARE', [
+    projectId,
+  ]);
+  if (!rowCount) throw new ConflictError('That project no longer exists. Nothing was saved.');
+}
+
+async function lockSourceThread(tx: NodeRunner, threadId: string) {
+  const { rowCount } = await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR KEY SHARE', [
+    threadId,
+  ]);
+  if (!rowCount) throw new ConflictError('This thread no longer exists. Nothing was saved.');
 }
 
 function mapRow(raw: MemoryRawRow): MemoryRow {
@@ -245,6 +255,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   private async insertMemory(tx: NodeRunner, input: CreateMemoryInput) {
     await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
     if (input.projectId) await lockProject(tx, input.projectId);
+    if (input.sourceThreadId) await lockSourceThread(tx, input.sourceThreadId);
     await tx.query(
       `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, project_name, verified, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, ${PROJECT_NAME_SQL('$7')}, $8, $9)`,

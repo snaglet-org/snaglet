@@ -286,7 +286,7 @@ describe('MemoryService.store', () => {
       expect(createMemory).toHaveBeenCalledWith(
         expect.objectContaining({ key: 'trip.flight-new', content: 'Flight is May 10.' })
       );
-      expect(result).toMatchObject({ status: 'saved', isDuplicate: false });
+      expect(result).toMatchObject({ status: 'saved' });
     });
 
     it('returns a key conflict before embedding, searching or writing', async () => {

@@ -289,6 +289,32 @@ describe('memories of a removed project', () => {
     }
   });
 
+  it.each([
+    ['the thread’s project', undefined, 'That project no longer exists'],
+    ['workspace-wide', null, 'This thread no longer exists'],
+  ])(
+    'refuses a save (%s) from a thread whose project is being deleted',
+    async (_place, projectId, reason) => {
+      const threadId = 'thread-6666666666666-memremovD';
+      await Threads.create({ id: threadId, title: 'in A', projectId: DOOMED });
+      const deleteProject = () =>
+        transaction((tx) => tx.query('DELETE FROM public.nodes WHERE id = $1', [DOOMED]));
+
+      await expect(
+        overlapProjectWrites(deleteProject, () =>
+          memoryService.store({
+            agentId: AGENT_ID,
+            threadId,
+            key: 'late-save',
+            content: 'Saved during the delete.',
+            projectId,
+          })
+        )
+      ).rejects.toThrow(reason);
+      expect(await Memories.findByKey({ agentId: AGENT_ID }, 'late-save')).toBeNull();
+    }
+  );
+
   it('archiving a project flags its memories; restoring clears the flag', async () => {
     expect(await row(M_DOOMED)).toEqual({ projectId: DOOMED, removed: false });
 

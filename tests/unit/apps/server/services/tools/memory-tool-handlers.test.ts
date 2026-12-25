@@ -36,7 +36,6 @@ describe('memory_store tool', () => {
       status: 'saved',
       id: 'memory-1',
       key: 'project-plan',
-      isDuplicate: false,
       projectId: null,
     });
     listKeyed.mockResolvedValue([]);
@@ -47,7 +46,6 @@ describe('memory_store tool', () => {
       status: 'saved',
       id: 'memory-1',
       key: input.key,
-      isDuplicate: false,
     }));
 
     const result = await memoryStoreTool(
@@ -155,7 +153,6 @@ describe('memory_store tool', () => {
       status: 'saved',
       id: 'memory-1',
       key: 'b.owner',
-      isDuplicate: false,
       projectId: 'container-b',
     });
 

@@ -156,7 +156,6 @@ describe('extractMemoriesFromCompaction', () => {
       status: 'saved',
       id: 'memory-x',
       key: 'k',
-      isDuplicate: false,
       projectId: null,
     });
     listKeyed.mockResolvedValue([]);
@@ -566,7 +565,6 @@ describe('extractMemoriesFromCompaction', () => {
       status: 'saved',
       id: 'memory-2',
       key: 'understanding.second-fact',
-      isDuplicate: false,
     });
 
     const result = await extractMemoriesFromCompaction(FOLD);
