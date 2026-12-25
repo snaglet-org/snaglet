@@ -52,3 +52,20 @@ export function memoryProjectLabel(
   if (projectRemoved) return `from ${removedProjectPhrase(projectId, projectName)}`;
   return projectId ? `project ${projectId}` : 'workspace-wide';
 }
+
+export function keyConflictPlace(memory: {
+  projectId: string | null;
+  projectName: string | null;
+  projectRemoved: boolean;
+}): string {
+  const name = memory.projectName
+    ? trimUntrustedToOneLine(memory.projectName, PROJECT_NAME_MAX)
+    : '';
+  if (memory.projectRemoved) {
+    return name
+      ? `in a removed project "${name}" (${memory.projectId ? 'archived' : 'deleted'})`
+      : 'in a removed project';
+  }
+  if (!memory.projectId) return 'global (whole workspace)';
+  return name ? `in project "${name}"` : `in project ${memory.projectId}`;
+}

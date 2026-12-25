@@ -207,6 +207,14 @@ describe('a memory the agent read through a tool call', () => {
     expect(kept([recalled(), recalled(long)], history)).toEqual([long.id]);
   });
 
+  it('recognizes a browsed shared key only for the IDs shown', async () => {
+    const other = row({ id: 'memory-2222222222222-bbbbbbbbb' });
+    const unseen = row({ id: 'memory-3333333333333-ccccccccc' });
+    listKeyed.mockResolvedValue([row(), other]);
+    const history = await memoryExchange({ op: 'browse', path: KEY });
+    expect(kept([recalled(), recalled(other), recalled(unseen)], history)).toEqual([unseen.id]);
+  });
+
   it('leaves out a memory hit of the search tool that shows the whole memory', () => {
     const hit = {
       kind: 'memory' as const,

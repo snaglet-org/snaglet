@@ -62,12 +62,17 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   workspace-wide. Vectors live in `embeddings`. Summaries and compactions are `thread_summaries`
   rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
-  (`ToolService/tools/memory/memory/`). Reusing a key updates that memory. A new memory whose
+  (`ToolService/tools/memory/memory/`). Creating with a key this owner already uses returns
+  the existing memory, its ID and location (`status: 'key_conflict'`), even across projects or after
+  project removal. Only `update` changes the original. Use its ID to edit it or move it, or pass
+  `force: true` on create to keep both under the same key. An edit requires the ID when several
+  memories share a key. A new memory whose
   embedding is over 0.95 similar to one of the owner's active memories is not saved: `store` returns
   that memory (`status: 'similar'`) and the caller chooses to append, overwrite, or save it anyway
   with `force: true`. A project memory is compared with that project's and the workspace-wide
-  ones; a workspace-wide memory with workspace-wide ones only. Compaction extraction skips near
-  matches.
+  ones. A workspace-wide memory is compared with workspace-wide ones only.
+  `POST /api/memories` returns 200 with the existing memory for either kind of conflict and 201
+  for a new save.
 - Recall: `summary/memoryRecallSegment.ts` queries with the thread title and latest inbound
   message, and adds nothing when no match stands out. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the
@@ -103,8 +108,8 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   `search` return only the agent's own memories.
 - Keys are dotted paths from general to specific, kebab-case inside a segment
   (`user.preferences.reply-tone`), at any depth; the `memory` tool and extraction share the rule
-  in `memoryKey.ts`. An extracted key with no dot gets its kind as the first segment. Saves upsert
-  by owner and key, so repeat compactions refresh rather than duplicate.
+  in `memoryKey.ts`. An extracted key with no dot gets its kind as the first segment. Compaction skips key conflicts
+  and near matches without changing existing text, verification or project placement.
 - The compaction service runs extraction in the background, once per saved fold.
 
 ## Related

@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
 const findById = jest.fn();
-const findByKey = jest.fn();
+const findKeyMatches = jest.fn();
 const updateMemory = jest.fn();
 const createMemory = jest.fn();
 const createEmbedding = jest.fn();
@@ -10,7 +10,7 @@ const generateDocumentEmbedding = jest.fn();
 jest.mock('@snaglet/db/tables/memories', () => ({
   Memories: {
     findById: (...args: unknown[]) => findById(...args),
-    findByKey: (...args: unknown[]) => findByKey(...args),
+    findKeyMatches: (...args: unknown[]) => findKeyMatches(...args),
     update: (...args: unknown[]) => updateMemory(...args),
     create: (...args: unknown[]) => createMemory(...args),
     findNearDuplicate: jest.fn(),
@@ -68,7 +68,7 @@ describe('MemoryService.edit', () => {
     jest.clearAllMocks();
     delete process.env.SNAGLET_LOCAL_INTELLIGENCE;
     findById.mockResolvedValue(null);
-    findByKey.mockResolvedValue(null);
+    findKeyMatches.mockResolvedValue([]);
     updateMemory.mockResolvedValue(undefined);
     createEmbedding.mockResolvedValue(undefined);
     generateDocumentEmbedding.mockResolvedValue({
@@ -95,7 +95,7 @@ describe('MemoryService.edit', () => {
       });
 
       expect(findById).toHaveBeenCalledWith('memory-1');
-      expect(findByKey).not.toHaveBeenCalled();
+      expect(findKeyMatches).not.toHaveBeenCalled();
       expect(updateMemory).toHaveBeenCalledWith('memory-1', { content: 'Ship the other thing' });
       expect(result).toEqual({
         status: 'updated',
@@ -145,7 +145,7 @@ describe('MemoryService.edit', () => {
     });
 
     it('edits the memory found by key, resolved inside the caller owner scope', async () => {
-      findByKey.mockResolvedValue(agentMemory('Ship the thing'));
+      findKeyMatches.mockResolvedValue([agentMemory('Ship the thing')]);
 
       const result = await memoryService.edit({
         agentId: 'agent-1',
@@ -153,8 +153,8 @@ describe('MemoryService.edit', () => {
         edit: { mode: 'overwrite', content: 'Ship it twice' },
       });
 
-      // findByKey is owner-scoped in SQL — the owner ref goes in with the key.
-      expect(findByKey).toHaveBeenCalledWith({ agentId: 'agent-1' }, 'plan');
+      // findKeyMatches is owner-scoped in SQL — the owner ref goes in with the key.
+      expect(findKeyMatches).toHaveBeenCalledWith({ agentId: 'agent-1' }, 'plan');
       expect(findById).not.toHaveBeenCalled();
       expect(result).toMatchObject({ status: 'updated', content: 'Ship it twice' });
     });
@@ -344,7 +344,7 @@ describe('MemoryService.edit', () => {
     });
 
     it('returns not_found for a key that resolves to nothing — and never creates', async () => {
-      findByKey.mockResolvedValue(null);
+      findKeyMatches.mockResolvedValue([]);
 
       const result = await memoryService.edit({
         agentId: 'agent-1',

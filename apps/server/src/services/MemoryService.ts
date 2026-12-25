@@ -37,17 +37,9 @@ export interface StoreMemoryInput {
   threadId?: string;
   key: string;
   content: string;
-  /**
-   * The optional project the memory is associated with: a project container's
-   * id, or null for workspace-wide. Omitted: a new memory takes the thread's project (null in
-   * a workspace-wide thread); an update by key keeps the memory's own.
-   */
+  /** Omit for the thread's project, or pass null for workspace-wide. */
   projectId?: string | null;
-  /**
-   * Save even when an existing memory reads nearly the same (the agent has
-   * seen the match and wants this one separately). Same-key saves still
-   * update that key's memory.
-   */
+  /** Keep a separate memory even when the owner already has this key or a near match. */
   force?: boolean;
   /**
    * Trust. Defaults to true here — an explicit `store` call (the
@@ -55,12 +47,7 @@ export interface StoreMemoryInput {
    * Compaction-time extraction passes false: machine-written, unreviewed.
    */
   verified?: boolean;
-  /**
-   * Lifecycle. Defaults to 'active'. Extraction stores member-scoped
-   * facts as 'proposed': inert, excluded from recall, awaiting explicit human
-   * approval. A proposed store never overwrites an existing active memory —
-   * see the upsert path below.
-   */
+  /** Defaults to active. Proposals require explicit approval. */
   status?: MemoryStatus;
 }
 
@@ -139,6 +126,7 @@ export type EditMemoryResult =
       projectName: string | null;
     }
   | { status: 'not_found' }
+  | { status: 'ambiguous_key' }
   | { status: 'find_absent' }
   | { status: 'would_blank' };
 
@@ -241,17 +229,35 @@ async function threadProjectId(threadId: string | undefined): Promise<string | n
   return (await Threads.findById(threadId))?.projectId ?? null;
 }
 
-/**
- * The outcome of `store`. `saved`: the memory was written (new, or the same
- * key updated: `isDuplicate`). `similar`: an existing memory reads nearly the
- * same, so nothing was written; the caller decides what to do with it.
- */
+interface KeyConflict {
+  status: 'key_conflict';
+  existing: Pick<MemoryRow, 'id' | 'key' | 'content' | 'projectId' | 'projectName'> & {
+    projectRemoved: boolean;
+  };
+}
+
+async function keyConflict(memory: MemoryRow): Promise<KeyConflict> {
+  const { id, key, content, projectId } = memory;
+  const projectRemoved = isProjectRemoved(memory);
+  const projectName = projectRemoved
+    ? removedProjectName(memory)
+    : projectId
+      ? ((await Projects.findById(projectId))?.name ?? null)
+      : null;
+  return {
+    status: 'key_conflict',
+    existing: { id, key, content, projectId, projectName, projectRemoved },
+  };
+}
+
+/** Only `saved` writes a row. Conflicts let the caller decide whether to edit or keep both. */
 export type StoreMemoryResult =
+  | KeyConflict
   | {
       status: 'saved';
       id: string;
       key: string;
-      isDuplicate: boolean;
+      isDuplicate: false;
       projectId: string | null;
       /** Its project was archived or deleted (so it is not workspace-wide either). */
       projectRemoved: boolean;
@@ -272,70 +278,21 @@ export const memoryService = {
     // write, with the reason.
     if (input.projectId) await Projects.assertProjectContainer(input.projectId);
 
+    if (!input.force) {
+      const existing = await Memories.findByKey(owner, input.key);
+      if (existing) return keyConflict(existing);
+    }
+
     // Memory persistence is always available. Automatic semantic dedup and
     // indexing run only after positive local-intelligence opt-in.
     const { embedding, modelRowId } = isAutomaticLocalIntelligenceEnabled()
       ? await generateDocumentEmbedding(input.content)
       : { embedding: null, modelRowId: null };
 
-    // Upsert by key first (same owner + same key should update existing memory).
-    const existingByKey = await Memories.findByKey(owner, input.key);
-    if (existingByKey) {
-      // A proposal must never displace an approved/active memory: the human-
-      // (or deliberately-)saved version wins and the unapproved candidate is
-      // dropped. Proposed-onto-proposed refreshes the pending proposal, and an
-      // explicit active store onto a proposed row promotes it — an owner
-      // re-saving the key IS the approval.
-      if (status === 'proposed' && existingByKey.status === 'active') {
-        return {
-          status: 'saved',
-          id: existingByKey.id,
-          key: input.key,
-          isDuplicate: true,
-          projectId: existingByKey.projectId,
-          projectRemoved: isProjectRemoved(existingByKey),
-          projectName: removedProjectName(existingByKey),
-        };
-      }
-      // An update by key keeps the memory's project unless one is given, and
-      // with it the flag of a removed project: giving a project moves it.
-      const updatedByKey = await Memories.update(existingByKey.id, {
-        content: input.content,
-        key: input.key,
-        verified,
-        status,
-        ...(input.projectId !== undefined ? { projectId: input.projectId } : {}),
-      });
-      if (embedding && modelRowId) {
-        await Embeddings.create({
-          nodeId: existingByKey.id,
-          modelId: modelRowId,
-          vector: embedding,
-        }).catch(logBestEffortFailure('update embedding'));
-      }
-      return {
-        status: 'saved',
-        id: existingByKey.id,
-        key: input.key,
-        isDuplicate: true,
-        projectId: input.projectId !== undefined ? input.projectId : existingByKey.projectId,
-        projectRemoved: isProjectRemoved(updatedByKey ?? existingByKey),
-        projectName: removedProjectName(updatedByKey ?? existingByKey),
-      };
-    }
-
     const projectId =
       input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
 
-    // A memory that reads nearly the same as an existing active one is never
-    // overwritten: similar text can be a different fact ("flight is May 3" /
-    // "May 10"). Nothing is written; the caller gets the match and decides
-    // (append, overwrite, or `force` a separate save). Only memories the new
-    // one belongs beside count: a project memory is compared with that
-    // project's and the workspace-wide ones, a workspace-wide memory with
-    // workspace-wide ones only, so another project's memory is never shown
-    // or appended to. Only runs with embeddings on; a proposal never checks,
-    // so it is never blocked by one.
+    // Proposals do not compete with active memories for semantic similarity.
     if (embedding && status !== 'proposed' && !input.force) {
       const existing = await Memories.findNearDuplicate(
         owner,
@@ -357,10 +314,10 @@ export const memoryService = {
     }
 
     const id = generateId('memory');
-    const created = await Memories.create({
+    const result = await Memories.createKeyed({
       id,
-      agentId: owner.agentId ?? null,
-      memberId: owner.memberId ?? null,
+      ...owner,
+      force: input.force,
       key: input.key,
       content: input.content,
       sourceThreadId: input.threadId ?? null,
@@ -368,6 +325,8 @@ export const memoryService = {
       verified,
       status,
     });
+    if (result.status === 'key_conflict') return keyConflict(result.existing);
+    const created = result.memory;
 
     if (embedding && modelRowId) {
       await Embeddings.create({
@@ -467,7 +426,7 @@ export const memoryService = {
    * Edit ONE existing memory's content in place. Never creates (that's
    * `store`), never deletes (that's `forget`).
    *
-   * Ownership works exactly like `forget`: `findByKey` is already owner-scoped
+   * Ownership works exactly like `forget`: `findKeyMatches` is owner-scoped
    * in SQL, while `findById` is not — so an id belonging to another owner is
    * checked here and reported as `not_found`, the same answer a nonexistent id
    * gets. A caller can never learn that another owner's memory exists, let
@@ -485,10 +444,14 @@ export const memoryService = {
     }
     if (input.projectId) await Projects.assertProjectContainer(input.projectId);
 
-    const existing =
-      target.by === 'key'
-        ? await Memories.findByKey(owner, target.key)
-        : await Memories.findById(target.memoryId);
+    let existing: MemoryRow | null;
+    if (target.by === 'key') {
+      const matches = await Memories.findKeyMatches(owner, target.key);
+      if (matches.length > 1) return { status: 'ambiguous_key' };
+      existing = matches[0] ?? null;
+    } else {
+      existing = await Memories.findById(target.memoryId);
+    }
     if (
       !existing ||
       existing.agentId !== (owner.agentId ?? null) ||

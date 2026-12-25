@@ -114,6 +114,31 @@ describe('memory_store tool', () => {
     expect(result).toBe("Memory stored: 'user.prefs' (id: memory-1), workspace-wide.");
   });
 
+  it('offers all ways to resolve an existing key and names its live project', async () => {
+    storeMemory.mockResolvedValueOnce({
+      status: 'key_conflict',
+      existing: {
+        key: 'deploy.day',
+        id: 'memory-abc123',
+        content: 'Deploys happen on Fridays.',
+        projectId: 'container-a',
+        projectName: 'Website',
+        projectRemoved: false,
+      },
+    });
+    const reply = await memoryStoreTool(
+      { key: 'deploy.day', content: 'Deploys happen on Mondays.' },
+      {},
+      { agentId: 'agent-1' }
+    );
+    expect(reply).toBe(
+      `Not saved: a memory with the key 'deploy.day' already exists in project "Website" (id memory-abc123):\n\n` +
+        `Deploys happen on Fridays.\n\n` +
+        `To add to it, use memory op "update" with mode "append". To replace its text, use mode "overwrite". ` +
+        `To change part of it, use mode "replace". To save yours as a separate memory here, use op "create" again with force: true. Or save it under a different key.`
+    );
+  });
+
   it('refuses a force that is not a boolean, before saving', async () => {
     await expect(
       memoryStoreTool(
@@ -216,6 +241,16 @@ describe('memory browse', () => {
 
     expect(listKeyed).toHaveBeenCalledWith({ agentId: 'agent-1' });
     expect(result).toBe(['Top level:', 'user  (3 memories)', 'tools  (1 memories)'].join('\n'));
+  });
+
+  it('shows both IDs when a forced copy shares a key', async () => {
+    listKeyed.mockResolvedValueOnce([
+      { id: 'memory-a', key: 'deploy.day', content: 'Fridays.' },
+      { id: 'memory-b', key: 'deploy.day', content: 'Mondays.' },
+    ]);
+    const result = await memoryBrowseTool({ path: 'deploy.day' }, {}, { agentId: 'agent-1' });
+    expect(result).toContain('[deploy.day] Fridays. (id: memory-a)');
+    expect(result).toContain('[deploy.day] Mondays. (id: memory-b)');
   });
 
   it('lists one level under a path', async () => {

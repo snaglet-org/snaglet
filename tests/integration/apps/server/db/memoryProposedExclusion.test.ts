@@ -3,7 +3,7 @@
  * never come back from Memories.hybridSearch for either owner kind; a create
  * that omits the columns lands as verified=false / status='active'; and
  * through memoryService.store a member-scoped proposal is inert until an
- * explicit re-save of the same key makes it active, verified and recallable.
+ * explicit approval makes it active, verified and recallable.
  *
  * Who sees what: an agent's recall in a thread with one human also searches
  * that person's kept (active) facts, in one pool; the `search` tool returns
@@ -182,7 +182,7 @@ describe('memory proposed-status exclusion (real DB)', () => {
     expect(rows.map((row) => row.key)).not.toContain('pangolin-proposed');
   });
 
-  it('proposal lifecycle: inert until an explicit re-save of the key promotes it', async () => {
+  it('proposal lifecycle: inert until explicit approval', async () => {
     // Extraction-style proposal about the member.
     await memoryService.store({
       memberId,
@@ -205,13 +205,16 @@ describe('memory proposed-status exclusion (real DB)', () => {
     );
     expect(before.map((row) => row.key)).not.toContain('lifecycle-wombat');
 
-    // Explicit save of the same key by the owner is the approval.
-    await memoryService.store({
+    const conflict = await memoryService.store({
       memberId,
       key: 'lifecycle-wombat',
       content: 'Test User likes wombat dashboards.',
     });
 
+    expect(conflict.status).toBe('key_conflict');
+    expect(await Memories.findByKey({ memberId }, 'lifecycle-wombat')).toEqual(pending);
+    if (!pending) throw new Error('Expected a pending proposal');
+    await memoryService.approveProposed(pending.id);
     const approved = await Memories.findByKey({ memberId }, 'lifecycle-wombat');
     expect(approved?.id).toBe(pending?.id);
     expect(approved?.status).toBe('active');
@@ -241,7 +244,7 @@ describe('memory proposed-status exclusion (real DB)', () => {
       status: 'proposed',
     });
 
-    expect(result).toMatchObject({ status: 'saved', isDuplicate: true });
+    expect(result.status).toBe('key_conflict');
     const row = await Memories.findByKey({ memberId }, 'axolotl-ruling');
     expect(row?.content).toBe('Test User ruled axolotl naming is final.');
     expect(row?.status).toBe('active');

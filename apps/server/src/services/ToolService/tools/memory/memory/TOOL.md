@@ -11,10 +11,11 @@ Pick the operation with `op`:
   still matters, move it with `update` and `project_id`.
 - `browse` — list your key tree one level at a time. No `path` gives the top
   level (`user (12)`, `tools (4)`); `path: "user"` gives what is under it, and a
-  path with a single memory shows that memory. Use it to see what you hold on a
+  shared key shows each memory with its id. Use it to see what you hold on a
   subject and to find the branch a new fact belongs on.
 - `create` — save a verified, durable, reusable fact. `content`, optional `key`;
-  reusing a key updates that memory instead of duplicating it. Write the key as
+  an existing key returns the memory, its id and its location without changing it.
+  This includes other projects and removed projects. Write the key as
   a dot-separated path from general to specific, kebab-case inside a segment:
   `user.preferences`, `user.preferences.reply-tone`, `tools.shell.timeout-errors`.
   Use as many levels as the fact needs and reuse the leading segments of related
@@ -25,12 +26,13 @@ Pick the operation with `op`:
     the thread you are in (workspace-wide in a thread outside any project);
     `null` for global to the whole workspace (the user's preferences, facts about
     them, general lessons); another project's id for a memory about that project.
-  - A new memory that reads nearly the same as one you already have is **not
+  - A new memory with the same key or nearly the same text is **not
     saved**: the reply shows that memory. `update` it (`append` to add,
-    `overwrite` to replace its text), or `create` again with `force: true` to
-    keep both. `force` is unlisted: see `tool({op: "schema", name: "memory"})`.
+    `overwrite` to replace its text, `replace` for part of it) by id, choose another
+    key, or `create` again with `force: true` to keep both.
+    `force` is unlisted: see `tool({op: "schema", name: "memory"})`.
 - `update` — change one existing memory. Target it with `memory_id` **or** `key`
-  (exactly one), then `mode`:
+  (exactly one). If several memories share a key, use `memory_id`. Choose a `mode`:
   - `overwrite` — replace the content with `content`.
   - `append` — add `content` to the end, joined by `separator` (default newline).
   - `replace` — swap the literal `find` text for `replace_with` (first occurrence

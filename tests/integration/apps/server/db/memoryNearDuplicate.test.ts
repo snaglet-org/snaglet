@@ -164,12 +164,14 @@ describe('near-duplicate memories are returned, not overwritten', () => {
     ]);
   });
 
-  it('a same-key save still updates that memory', async () => {
+  it('reports a global key conflict before a semantic match', async () => {
+    const before = await first();
     const out = await run({ op: 'create', key: 'trip.flight', content: FLIGHT_B });
-    expect(out).toContain("Memory updated (same key): 'trip.flight'");
-    expect(await mine()).toEqual([
-      expect.objectContaining({ key: 'trip.flight', content: FLIGHT_B }),
-    ]);
+    expect(out).toContain(
+      `Not saved: a memory with the key 'trip.flight' already exists global (whole workspace) (id ${before.id}):`
+    );
+    expect(out).toContain(FLIGHT_A);
+    expect(await mine()).toEqual([before]);
   });
 
   it('extraction skips a near match and leaves its content, key and verified flag alone', async () => {
@@ -262,6 +264,31 @@ describe('near-duplicate memories are returned, not overwritten', () => {
     app.use(express.json());
     app.use('/api/memories', memoryRoutes);
     app.use(errorHandler);
+
+    it('returns a key conflict with 200 and keeps both memories after a forced 201', async () => {
+      const before = await first();
+      const body = { agentId: AGENT_ID, key: 'TRIP.FLIGHT', content: FLIGHT_B, threadId: T_B };
+      const conflict = await request(app).post('/api/memories').send(body).expect(200);
+      expect(conflict.body.data).toMatchObject({
+        status: 'key_conflict',
+        existing: {
+          id: before.id,
+          key: before.key,
+          content: before.content,
+          projectId: null,
+          projectRemoved: false,
+        },
+      });
+      expect(await mine()).toEqual([before]);
+      const forced = await request(app)
+        .post('/api/memories')
+        .send({ ...body, force: true })
+        .expect(201);
+      expect(forced.body.data).toMatchObject({ status: 'saved', projectId: PROJECT_B });
+      expect(forced.body.data.id).not.toBe(before.id);
+      expect(await mine()).toHaveLength(2);
+      expect(await mine()).toContainEqual(before);
+    });
 
     it('returns the match with 200 and writes nothing; force creates with 201', async () => {
       const before = await mine();

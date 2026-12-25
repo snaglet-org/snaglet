@@ -145,6 +145,150 @@ describe('memories of a removed project', () => {
     expect(await row(`memory-${PREFIX}-concurrent`)).toEqual({ projectId: DOOMED, removed: false });
   });
 
+  it.each(['live', 'archived', 'deleted'])(
+    'protects the same key in a %s project',
+    async (state) => {
+      if (state === 'archived') await archive(DOOMED);
+      if (state === 'deleted')
+        await pool().query('DELETE FROM public.nodes WHERE id = $1', [DOOMED]);
+      const before = await Memories.findById(M_DOOMED);
+      const create = { op: 'create', key: M_DOOMED, content: 'A different fact.' };
+      const place =
+        state === 'live'
+          ? `in project "${PREFIX} A"`
+          : `in a removed project "${PREFIX} A" (${state})`;
+      for (const input of [
+        create,
+        { ...create, project_id: null },
+        { ...create, project_id: OTHER },
+      ]) {
+        const reply = await run(input, T_OTHER);
+        expect(reply).toContain(`already exists ${place} (id ${M_DOOMED}):`);
+        expect(reply).toContain(before?.content);
+        expect(await Memories.findById(M_DOOMED)).toEqual(before);
+      }
+
+      const extraction = await memoryService.store({
+        agentId: AGENT_ID,
+        threadId: T_OTHER,
+        key: M_DOOMED,
+        content: 'Extracted fact.',
+        verified: false,
+        status: 'active',
+        projectId: null,
+      });
+      expect(extraction.status).toBe('key_conflict');
+      expect(await Memories.findById(M_DOOMED)).toEqual(before);
+      expect(await Memories.listKeyed({ agentId: AGENT_ID })).toHaveLength(3);
+
+      expect(await run({ ...create, force: true }, T_OTHER)).toContain('Memory stored:');
+      const copies = (await Memories.listKeyed({ agentId: AGENT_ID })).filter(
+        (m) => m.key === M_DOOMED
+      );
+      expect(copies).toHaveLength(2);
+      const copy = copies.find((m) => m.id !== M_DOOMED);
+      if (!copy) throw new Error('Expected a separate memory');
+      await expect(
+        run({ op: 'update', key: M_DOOMED, mode: 'overwrite', content: 'Ambiguous.' }, T_OTHER)
+      ).rejects.toThrow(/Pass memory_id/);
+      const saved = await Memories.findById(copy.id);
+      expect(saved).toMatchObject({
+        content: create.content,
+        projectId: OTHER,
+        verified: true,
+        projectRemovedAt: null,
+        projectName: null,
+      });
+      expect(await Memories.findById(M_DOOMED)).toEqual(before);
+
+      await run(
+        { op: 'update', memory_id: M_DOOMED, mode: 'overwrite', content: 'Edited deliberately.' },
+        T_OTHER
+      );
+      expect(await Memories.findById(M_DOOMED)).toMatchObject({
+        content: 'Edited deliberately.',
+        projectId: before?.projectId,
+        projectRemovedAt: before?.projectRemovedAt,
+        projectName: before?.projectName,
+      });
+      await run({ op: 'update', memory_id: M_DOOMED, project_id: OTHER }, T_OTHER);
+      expect(await Memories.findById(M_DOOMED)).toMatchObject({
+        content: 'Edited deliberately.',
+        projectId: OTHER,
+        projectRemovedAt: null,
+        projectName: null,
+      });
+      expect(await Memories.findById(copy.id)).toEqual(saved);
+    }
+  );
+
+  it('also refuses the same project and honors an explicit global destination on force', async () => {
+    const before = await Memories.findById(M_DOOMED);
+    const create = { op: 'create', key: M_DOOMED, content: 'New global fact.' };
+    expect(await run({ ...create, project_id: DOOMED }, T_OTHER)).toContain('Not saved:');
+    expect(await run({ ...create, project_id: null, force: true }, T_OTHER)).toContain(
+      'workspace-wide'
+    );
+    const copies = (await Memories.listKeyed({ agentId: AGENT_ID })).filter(
+      (m) => m.key === M_DOOMED
+    );
+    expect(copies).toHaveLength(2);
+    const copy = copies.find((m) => m.id !== M_DOOMED);
+    if (!copy) throw new Error('Expected a separate global memory');
+    expect(await Memories.findById(copy.id)).toMatchObject({
+      content: create.content,
+      projectId: null,
+      projectRemovedAt: null,
+      projectName: null,
+      verified: true,
+    });
+    expect(await Memories.findById(M_DOOMED)).toEqual(before);
+  });
+
+  it('serializes two creates racing for the same unused key', async () => {
+    const create = (key: string) =>
+      memoryService.store({
+        agentId: AGENT_ID,
+        key,
+        content: 'Concurrent fact.',
+        projectId: OTHER,
+      });
+    await overlapProjectWrites(
+      async () => {
+        expect((await create('race.key')).status).toBe('saved');
+      },
+      async () => {
+        expect((await create('RACE.KEY')).status).toBe('key_conflict');
+      }
+    );
+    const rows = await Memories.listKeyed({ agentId: AGENT_ID });
+    expect(rows.filter((m) => m.key.toLowerCase() === 'race.key')).toHaveLength(1);
+  });
+
+  it('allows a different owner to use the same key', async () => {
+    const agentId = `agent-${PREFIX}-other`;
+    await Agents.create({ id: agentId, name: 'Other agent' });
+    try {
+      const result = await memoryService.store({
+        agentId,
+        key: M_DOOMED,
+        content: 'Independent fact.',
+        projectId: DOOMED,
+      });
+      expect(result.status).toBe('saved');
+      expect(await Memories.findByKey({ agentId }, M_DOOMED)).toMatchObject({
+        agentId,
+        content: 'Independent fact.',
+      });
+    } finally {
+      await pool().query(
+        'DELETE FROM public.nodes WHERE id IN (SELECT id FROM public.memories WHERE agent_id = $1)',
+        [agentId]
+      );
+      await pool().query('DELETE FROM public.agents WHERE id = $1', [agentId]);
+    }
+  });
+
   it('archiving a project flags its memories; restoring clears the flag', async () => {
     expect(await row(M_DOOMED)).toEqual({ projectId: DOOMED, removed: false });
 

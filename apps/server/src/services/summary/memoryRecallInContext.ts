@@ -111,10 +111,11 @@ function shownByCreateOp(exchange: ToolExchange, memory: RecalledMemory): boolea
 
 /** A browse line shows a preview; it counts only when the preview is the whole memory. */
 function shownByBrowseOp(result: string, memory: RecalledMemory, content: string): boolean {
-  return (
-    memory.key !== null &&
-    result.split('\n').includes(`[${memory.key}] ${normalizeWhitespace(content)}`)
-  );
+  if (memory.key === null) return false;
+  const preview = `[${memory.key}] ${normalizeWhitespace(content)}`;
+  return result
+    .split('\n')
+    .some((line) => line === preview || line === `${preview} (id: ${memory.id})`);
 }
 
 /** A `search` hit names the memory by id and ends with a one-line preview of it. */

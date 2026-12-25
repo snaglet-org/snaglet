@@ -144,8 +144,8 @@ router.post(
       threadId,
       ...(force === true ? { force: true } : {}),
     });
-    // A near-duplicate writes nothing: 200 with the match, not 201.
-    if (result.status === 'similar') {
+    // Both conflict replies describe an existing memory.
+    if (result.status !== 'saved') {
       sendOk(res, result);
       return;
     }

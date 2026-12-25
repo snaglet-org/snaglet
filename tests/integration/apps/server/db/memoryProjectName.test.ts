@@ -163,9 +163,10 @@ describe('the name of a removed project, kept on its memories', () => {
     const appended = await run({ op: 'update', key: M_TRAVEL, mode: 'append', content: 'More.' });
     expect(appended).toContain(`, ${label} (id: ${M_TRAVEL})`);
 
-    // A re-save by key keeps the memory's project: the create reply names it.
-    const resaved = await run({ op: 'create', key: M_TRAVEL, content: `${WORD} hotel, room 12` });
-    expect(resaved).toContain(`(id: ${M_TRAVEL}), ${label}.`);
+    const before = await Memories.findById(M_TRAVEL);
+    const conflict = await run({ op: 'create', key: M_TRAVEL, content: `${WORD} hotel, room 12` });
+    expect(conflict).toContain(`in a removed project "Travel" (${state}) (id ${M_TRAVEL})`);
+    expect(await Memories.findById(M_TRAVEL)).toEqual(before);
 
     const searched = await workspaceSearch();
     expect(searched.split('\n')).toContain(`  From removed project Travel (${state})`);
