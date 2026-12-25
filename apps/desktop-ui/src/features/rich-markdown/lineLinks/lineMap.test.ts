@@ -14,7 +14,6 @@ import { richMarkdownToDoc } from '@desktop/features/rich-markdown/editor/richMa
 import { sliceLineRef } from '@snaglet/shared/utils';
 import {
   headingBlockPositions,
-  headingLineAtPos,
   linesForSelection,
   linesForSourceSelection,
   markdownBlockLines,
@@ -250,17 +249,16 @@ describe('repeated text and inline markup', () => {
   });
 });
 
-describe('headingLineAtPos (hover a heading → its source line)', () => {
-  it('maps heading blocks to their line and ignores other blocks', () => {
+describe('headingBlockPositions (outline line → editor heading)', () => {
+  it('maps only heading lines across paragraphs, lists, code and tables', () => {
     const d = doc();
     const blocks = textblocks(d);
-    expect(headingLineAtPos(d, MD, blocks[0].pos + 1)).toBe(1);
-    expect(headingLineAtPos(d, MD, blocks[2].pos + 1)).toBe(6);
-    expect(headingLineAtPos(d, MD, blocks[1].pos + 1)).toBeNull();
+    expect([...headingBlockPositions(d, MD)]).toEqual([
+      [1, blocks[0].pos],
+      [6, blocks[2].pos],
+    ]);
   });
-});
 
-describe('headingBlockPositions (outline line → editor heading)', () => {
   it('maps each heading line to its block and skips a transcluded doc', () => {
     const md = [
       '# Plan', //                                    1

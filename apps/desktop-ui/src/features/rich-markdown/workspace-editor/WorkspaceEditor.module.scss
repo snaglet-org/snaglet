@@ -14,6 +14,7 @@
 
 // Editor body: the whole box is a click target with a hairline border.
 .body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -279,4 +280,8 @@
 
 .hlUrl {
   color: var(--text-muted);
+}
+
+.body .withSectionRail:has(> :is(h1, h2, h3, h4, h5, h6)) {
+  padding-left: 40px;
 }

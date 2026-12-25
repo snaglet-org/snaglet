@@ -308,16 +308,3 @@ export function headingBlockPositions(doc: PMNode, markdown: string): Map<number
   }
   return out;
 }
-
-/** Source line of the heading textblock at `pos`, or null if it isn't one. */
-export function headingLineAtPos(doc: PMNode, markdown: string, pos: number): number | null {
-  const blocks = textblocks(doc);
-  const map = markdownBlockLines(markdown);
-  for (let i = 0; i < Math.min(blocks.length, map.length); i++) {
-    const b = blocks[i]!;
-    if (pos >= b.pos && pos <= b.pos + b.node.nodeSize) {
-      return b.node.type.name === 'heading' ? (map[i]?.start ?? null) : null;
-    }
-  }
-  return null;
-}

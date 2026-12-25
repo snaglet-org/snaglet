@@ -1,0 +1,99 @@
+@use '../../../styles/abstracts' as *;
+
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.track {
+  position: absolute;
+  inset: 0;
+  --rail-offset: 18px;
+}
+
+.line {
+  position: absolute;
+  left: var(--rail-offset);
+  width: 1px;
+  background: color-mix(in srgb, var(--color-text-muted) 23%, transparent);
+}
+
+.marker {
+  @include layout-button-reset;
+  @include focus-ring;
+  position: absolute;
+  left: var(--rail-offset);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-sm);
+  color: var(--color-primary);
+  cursor: pointer;
+
+  > svg,
+  .link {
+    background: var(--color-popover);
+    border-radius: var(--radius-xs);
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    .tick {
+      opacity: 0;
+    }
+    .link {
+      opacity: 1;
+    }
+  }
+}
+
+.tick,
+.link {
+  grid-area: 1 / 1;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity var(--transition-fast);
+  }
+}
+
+.tick {
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-text-muted) 80%, transparent);
+}
+
+.link {
+  display: grid;
+  place-items: center;
+  opacity: 0;
+}
+
+.preview {
+  position: absolute;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -7px -8px;
+    border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
+    border-inline-start: 2px solid color-mix(in srgb, var(--color-primary) 60%, transparent);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--color-primary) 4%, transparent);
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: reveal var(--transition-fast);
+    }
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+  }
+}
