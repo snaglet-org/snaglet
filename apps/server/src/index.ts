@@ -70,7 +70,7 @@ import { setBrowserEmotion } from '@server/services/BrowserController';
 import { initUiSurface } from '@server/realtime/surfaces/ui';
 import { initSettingsSurface } from '@server/realtime/surfaces/settings';
 import { socketService } from '@server/services/SocketService';
-import { archiveTtlSweeper } from '@server/services/ArchiveTtlSweeper';
+import { archiveTtlSweeper } from '@server/services/archive/ArchiveTtlSweeper';
 import { updateCheckService } from '@server/services/UpdateCheckService';
 import archiveRoutes from '@server/routes/archive';
 import exportRoutes from '@server/routes/export';
@@ -128,8 +128,6 @@ import { startFileIndexing, stopFileIndexing } from './services/fileIndexing';
 import { scheduleService } from './services/ScheduleService';
 import { registerActorMemberResolver } from '@server/realtime/actorMember';
 import { purgeReleasedTableData } from '@server/domains/tables/tableHistory';
-import { dropPinnedPinkDefaults } from '@server/services/settings/appearanceColorsCleanup';
-import { keepSavedThemeOnNewDefault } from '@server/services/settings/appearanceKeepSavedTheme';
 import { ensureWorkspaceId } from '@server/services/workspaceId';
 import { enableExistingTablesOnce } from '@server/services/tableSemantic/defaultOn';
 import { ensureAppleOnDeviceCredential } from '@server/services/ProviderChatService/appleChat/ensureAppleOnDeviceCredential';
@@ -569,24 +567,6 @@ async function startServer() {
     // Deleted table data whose undo step left the history (e.g. a purge that
     // failed before a restart) is dropped now; it never fails boot.
     void purgeReleasedTableData();
-
-    // Theme colors an older Reset saved at the old pink defaults go, so those
-    // tokens follow today's defaults. Once per install (a marker setting
-    // records it; a failed run retries next boot). Before listen() so the
-    // first theme read sees it; cheap, and it never fails boot.
-    await dropPinnedPinkDefaults().catch((err: unknown) =>
-      logger.warn(`[settings] theme reset cleanup failed (non-fatal): ${getErrorMessage(err)}`)
-    );
-
-    // The default theme turned dark (Soft Pastel Garden): a customized theme
-    // gets the previous default saved for the colors it left unset, so it
-    // looks exactly as before; one holding only old defaults follows the new
-    // default. Once per install, after the cleanup above; never fails boot.
-    await keepSavedThemeOnNewDefault().catch((err: unknown) =>
-      logger.warn(
-        `[settings] keeping the saved theme across the default change failed (non-fatal): ${getErrorMessage(err)}`
-      )
-    );
 
     // Search by meaning is on by default for custom tables up to 10,000 rows:
     // tables made before that default get it now, unless a person turned it

@@ -64,9 +64,35 @@ export function readWebSearchData(value: unknown, content: string): WebSearchDat
       title: typeof title === 'string' ? title : '',
     });
   }
-  if (!actions.size && !citations.size) return;
+  const searchSuggestions =
+    typeof value.searchSuggestions === 'string' && value.searchSuggestions.trim()
+      ? value.searchSuggestions
+      : undefined;
+  if (!actions.size && !citations.size && !searchSuggestions) return;
   return {
     actions: [...actions.values()],
     citations: [...citations.values()].sort((a, b) => a.end - b.end),
+    ...(searchSuggestions ? { searchSuggestions } : {}),
   };
+}
+
+/**
+ * Grounding with Google Search links every source through a Google redirect,
+ * so its hostname is the same for all of them. Google's title for the source
+ * is the site's own name; show that instead.
+ */
+const GOOGLE_GROUNDING_REDIRECT = 'vertexaisearch.cloud.google.com';
+
+/** What the sources list shows for a link: the link, or its place in the list when it is an opaque redirect. */
+export function sourceLabel(url: string, position: number): string {
+  return new URL(url).hostname === GOOGLE_GROUNDING_REDIRECT
+    ? `Source ${position} (via Google)`
+    : url;
+}
+
+/** The short name a citation chip shows: the site the link leads to. */
+export function citationLabel(citation: Pick<WebCitation, 'url' | 'title'>): string {
+  const host = new URL(citation.url).hostname;
+  const title = citation.title.trim();
+  return host === GOOGLE_GROUNDING_REDIRECT && title ? title : host;
 }

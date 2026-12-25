@@ -5,40 +5,25 @@
   "description": "Snaglet's color theme as data: the default palette, its token keys, and ready-made CSS and SCSS.",
   "license": "MIT",
   "type": "module",
-  "main": "./index.js",
-  "types": "./index.d.ts",
+  "main": "../../dist/theme/index.js",
+  "types": "../../dist/theme/index.d.ts",
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.js"
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
     },
-    "./theme.css": "./theme.css",
-    "./tokens.scss": {
-      "sass": "./tokens.scss",
-      "default": "./tokens.scss"
-    },
-    "./defaultTheme.json": "./defaultTheme.json",
+    "./stylesheet": "./src/stylesheet.ts",
     "./package.json": "./package.json"
   },
-  "files": [
-    "index.js",
-    "index.d.ts",
-    "defaultTheme.json",
-    "theme.css",
-    "tokens.scss",
-    "README.md"
-  ],
-  "sideEffects": [
-    "*.css",
-    "*.scss"
-  ],
   "scripts": {
+    "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json --resolve-full-paths --resolve-full-extension .js && tsx scripts/generate.ts",
+    "dev": "tsx scripts/watch.ts",
     "generate": "tsx scripts/generate.ts",
-    "check": "tsx scripts/generate.ts --check",
-    "typecheck": "tsc --noEmit && tsx scripts/generate.ts --check"
+    "typecheck": "tsc -p tsconfig.typecheck.json"
   },
   "devDependencies": {
     "@types/node": "^25.6.0",
+    "tsc-alias": "^1.8.16",
     "typescript": "^5.4.5"
   }
 }

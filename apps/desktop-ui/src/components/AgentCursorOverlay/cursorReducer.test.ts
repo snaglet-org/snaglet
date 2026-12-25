@@ -23,8 +23,6 @@ import {
 const ev = (over: Partial<AgentCursorEvent> = {}): AgentCursorEvent => ({
   agentId: 'a1',
   name: 'Ada',
-  flower: 'daisy',
-  color: '#fff',
   state: 'move',
   x: 10,
   y: 20,

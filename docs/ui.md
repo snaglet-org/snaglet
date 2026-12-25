@@ -83,8 +83,8 @@ whatever your system setting.
 - Sidebar and tree: `apps/desktop-ui/src/pages/Dashboard/sidebar` and
   `apps/desktop-ui/src/features/workspace-tree`.
 - Status bar: `apps/desktop-ui/src/components/StatusBar`.
-- Archive: `apps/server/src/services/ArchiveService.ts`. The 30-day cleanup is
-  `apps/server/src/services/ArchiveTtlSweeper.ts`.
+- Archive: `apps/server/src/services/archive/ArchiveService.ts`. The 30-day cleanup is
+  `apps/server/src/services/archive/ArchiveTtlSweeper.ts`.
 - Theme colors: `packages/shared/constants/workspaceTheme.ts`. See
   [The color theme](./architecture.md#the-color-theme).
 

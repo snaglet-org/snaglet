@@ -6,7 +6,20 @@ import type { ProviderMessage } from './types';
 export function searchReplayChars(message: ProviderMessage): number {
   if (message.role !== 'assistant' || !Array.isArray(message.responses?.items)) return 0;
   const { provider, items } = message.responses;
-  return provider === 'anthropic' ? hostedBlockChars(items) : responsesSearchChars(items);
+  if (provider === 'anthropic') return hostedBlockChars(items);
+  if (provider === 'google') return geminiSearchPartChars(items);
+  return responsesSearchChars(items);
+}
+
+/** Gemini takes its search steps back whole: the queries and Google's suggestions. */
+function geminiSearchPartChars(items: unknown[]): number {
+  let chars = 0;
+  for (const item of items) {
+    if (isRecord(item) && (isRecord(item.toolCall) || isRecord(item.toolResponse))) {
+      chars += JSON.stringify(item).length;
+    }
+  }
+  return chars;
 }
 
 /** Anthropic takes hosted tool blocks back whole, search results included. */

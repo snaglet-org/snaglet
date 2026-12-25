@@ -1,9 +1,9 @@
 import { memo, useEffect, useMemo, useState, type FC, type ReactNode } from 'react';
 import ReactMarkdown, { defaultUrlTransform, type Components } from 'react-markdown';
-import remarkMessagePaths from './remarkMessagePaths';
+import remarkMessagePaths from './remark/remarkMessagePaths';
 import remarkGfm from 'remark-gfm';
 import type { WebCitation } from '@snaglet/shared/types/webSearch';
-import remarkWebCitations from './remarkWebCitations';
+import remarkWebCitations from './remark/remarkWebCitations';
 import { WikiLinkPreviewModal } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
 import { Chip } from './Chip';
 import { CodeBlock } from '@desktop/features/rich-markdown/blocks/code';
@@ -14,11 +14,11 @@ import { isMermaidBlock } from './isMermaidBlock';
 import { TransclusionBlock, MAX_TRANSCLUSION_DEPTH } from './TransclusionBlock';
 import { INCLUDABLE_KINDS, hasTableRowLinkByName, parseNodeRef } from './nodeRef';
 import rehypeOffsetMarkers from './offsetMarkers';
-import remarkBareNodeRefs from './remarkBareNodeRefs';
-import remarkImageMarkers from './remarkImageMarkers';
-import remarkLiftImageParagraphs from './remarkLiftImageParagraphs';
-import remarkTableCellBreaks from './remarkTableCellBreaks';
-import remarkTableCellTasks from './remarkTableCellTasks';
+import remarkBareNodeRefs from './remark/remarkBareNodeRefs';
+import remarkImageMarkers from './remark/remarkImageMarkers';
+import remarkLiftImageParagraphs from './remark/remarkLiftImageParagraphs';
+import remarkTableCellBreaks from './remark/remarkTableCellBreaks';
+import remarkTableCellTasks from './remark/remarkTableCellTasks';
 import { AuthenticatedImageContent } from '@desktop/components/AuthenticatedImageContent/AuthenticatedImageContent';
 import {
   ensureAgents,

@@ -31,9 +31,30 @@ const ANTHROPIC_SEARCH: ProviderWebSearch = {
   },
 };
 
+/**
+ * Gemini 3 and later, and the Gemini 4 models Google names without a number.
+ * Only these combine Google Search with function calling, which every agent
+ * request needs. Image, speech and transcription models are chat-less.
+ */
+const GEMINI_VERSION = /^gemini-(\d+)(?:\.\d+)?-/;
+const GEMINI_NAMED = /^gemini-(?:4-)?(?:carbon|neon|helium|hydrogen)(?:-|$)/;
+const GEMINI_NOT_CHAT = /(?:image|tts|transcribe|banana|embedding)/;
+
+const GEMINI_SEARCH: ProviderWebSearch = {
+  modes: ['live'],
+  announcesSearches: true,
+  supportsModel: (modelId) => {
+    if (GEMINI_NOT_CHAT.test(modelId)) return false;
+    if (GEMINI_NAMED.test(modelId)) return true;
+    const match = GEMINI_VERSION.exec(modelId);
+    return match !== null && Number(match[1]) >= 3;
+  },
+};
+
 /** Providers whose own hosted search Snaglet can use. The settings picker and the server both read this. */
 export const WEB_SEARCH_PROVIDERS: Readonly<Record<string, ProviderWebSearch>> = {
   anthropic: ANTHROPIC_SEARCH,
   codex: RESPONSES_SEARCH,
+  google: GEMINI_SEARCH,
   openai: RESPONSES_SEARCH,
 };

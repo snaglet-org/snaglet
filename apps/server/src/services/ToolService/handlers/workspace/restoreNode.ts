@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { restoreItem } from '@server/services/ArchiveService';
+import { restoreItem } from '@server/services/archive/ArchiveService';
 import { toolActor } from '@server/services/ToolService/handlers/_shared/toolActor';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
 

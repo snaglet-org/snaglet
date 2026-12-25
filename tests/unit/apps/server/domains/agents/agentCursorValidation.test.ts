@@ -3,21 +3,8 @@ import { generateCursorSpec } from '@snaglet/shared/cursor';
 import { validateAgentCursorFields } from '@server/domains/agents/agentCursorValidation';
 
 describe('validateAgentCursorFields', () => {
-  it('accepts absent, null, known flowers and hex colors', () => {
+  it('accepts a body with no cursor spec', () => {
     expect(() => validateAgentCursorFields({})).not.toThrow();
-    expect(() =>
-      validateAgentCursorFields({ cursorFlower: null, cursorColor: null })
-    ).not.toThrow();
-    expect(() =>
-      validateAgentCursorFields({ cursorFlower: 'daisy', cursorColor: '#a1B2c3' })
-    ).not.toThrow();
-  });
-
-  it('rejects unknown flowers and malformed colors', () => {
-    expect(() => validateAgentCursorFields({ cursorFlower: 'cactus' })).toThrow();
-    expect(() => validateAgentCursorFields({ cursorFlower: 3 })).toThrow();
-    expect(() => validateAgentCursorFields({ cursorColor: 'red' })).toThrow();
-    expect(() => validateAgentCursorFields({ cursorColor: '#fff' })).toThrow();
   });
 
   it('validates cursorSpec: null clears, a generated spec passes, junk is a 400', () => {

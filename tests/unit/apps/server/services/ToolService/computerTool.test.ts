@@ -1,11 +1,8 @@
 jest.mock('@snaglet/db/tables/agents', () => ({
   Agents: {
-    // Real agent rows are camelCase (cursorFlower / cursorColor).
     findById: jest.fn(async (id: string) => ({
       id,
       name: id === 'test-agent-a' ? 'Test User' : 'Other User',
-      cursorFlower: id === 'test-agent-a' ? 'sunflower' : null,
-      cursorColor: id === 'test-agent-a' ? '#112233' : null,
     })),
   },
 }));
@@ -36,24 +33,6 @@ describe('computer tool', () => {
     expect((await run('test-agent-a', { op: 'claim' })).ok).toBe(true);
     const r = await run('test-agent-b', { op: 'move', x: 5, y: 5 });
     expect(r).toMatchObject({ ok: false, busy: true, holder: 'Test User' });
-  });
-
-  it('draws the cursor with the flower and color the agent picked', async () => {
-    const { wsService } = jest.requireMock('@server/services/WebSocketService') as {
-      wsService: { broadcast: jest.Mock };
-    };
-    wsService.broadcast.mockClear();
-    delete process.env.SNAGLET_COMPUTER_ALLOW_INPUT;
-    await run('test-agent-a', { op: 'claim' });
-    await run('test-agent-a', { op: 'move', x: 5, y: 5 });
-    const events = wsService.broadcast.mock.calls
-      .map(([m]) => m)
-      .filter((m: { type: string }) => m.type === 'agent:cursor');
-    expect(events.length).toBeGreaterThan(0);
-    expect(events[events.length - 1].payload).toMatchObject({
-      flower: 'sunflower',
-      color: '#112233',
-    });
   });
 
   it('flags cursor events systemOverlay only while the system overlay is alive', async () => {

@@ -2,14 +2,13 @@
  * Painting calendar colors: palette ids by CSS, theme tokens by reference,
  * custom hexes inline with contrast-picked ink.
  */
+import { contrastRatio, mixHex } from '@snaglet/theme';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultWorkspaceColors } from '@snaglet/shared/constants/workspaceTheme';
 import {
   calendarColorProps,
-  contrastRatio,
   inkOn,
   liveThemeHex,
-  mixHex,
   readableAccent,
   TEXT_CONTRAST,
 } from './calendarColors';
@@ -113,7 +112,7 @@ describe('contrast', () => {
     const text = defaultWorkspaceColors.text!;
     // The pane's tints go up to 32 % of the color over the background.
     for (const hex of SWEEP)
-      expect(contrastRatio(text, mixHex(background, hex, 0.32))).toBeGreaterThanOrEqual(
+      expect(contrastRatio(text, mixHex(hex, 0.32, background))).toBeGreaterThanOrEqual(
         TEXT_CONTRAST
       );
   });

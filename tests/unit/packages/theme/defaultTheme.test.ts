@@ -1,6 +1,5 @@
 /**
- * @snaglet/theme: the default theme is Soft Pastel Garden exactly as specified,
- * its generated files match the source, its keys are the app's theme keys, and
+ * @snaglet/theme: the default theme is exactly as specified, its keys are the app's theme keys, and
  * the default palette (with its derived tokens) keeps text and controls
  * readable.
  */
@@ -19,7 +18,7 @@ import {
   type ThemePalette,
 } from '@snaglet/theme';
 import { workspaceColorTokens } from '@snaglet/shared/constants/workspaceTheme';
-import { renderThemeFiles, staleThemeFiles } from '../../../../packages/theme/scripts/generate';
+import { renderThemeFiles } from '../../../../packages/theme/scripts/generate';
 
 const PACKAGE_DIR = path.resolve(__dirname, '../../../../packages/theme');
 
@@ -110,18 +109,6 @@ describe('the default theme', () => {
 });
 
 describe('generated files', () => {
-  it('match src/ (run `pnpm --filter @snaglet/theme generate` when this fails)', () => {
-    expect(staleThemeFiles()).toEqual([]);
-  });
-
-  it('write defaultTheme.json as a flat, sorted map with 2-space indent and a final newline', () => {
-    const text = readFileSync(path.join(PACKAGE_DIR, 'defaultTheme.json'), 'utf8');
-    const json = JSON.parse(text) as Record<string, string>;
-    expect(json).toEqual({ ...defaultTheme });
-    expect(Object.keys(json)).toEqual([...THEME_TOKEN_KEYS].sort());
-    expect(text).toBe(`${JSON.stringify(json, null, 2)}\n`);
-  });
-
   it('declare every palette color and the derived tokens in theme.css and tokens.scss', () => {
     const files = renderThemeFiles();
     const derived = deriveThemeTokens(defaultTheme);
@@ -135,9 +122,10 @@ describe('generated files', () => {
       expect(css).toContain('  --color-on-selected: var(--on-selected);');
     }
     expect(files['tokens.scss']).toContain(`$default-theme: (`);
+    expect(JSON.parse(files['defaultTheme.json']!)).toEqual({ ...defaultTheme });
   });
 
-  it('ship as a publishable package with no runtime dependencies', () => {
+  it('exports its source entry points and has no runtime dependencies', () => {
     const pkg = JSON.parse(readFileSync(path.join(PACKAGE_DIR, 'package.json'), 'utf8')) as {
       name: string;
       version: string;
@@ -145,7 +133,6 @@ describe('generated files', () => {
       license: string;
       dependencies?: object;
       exports: Record<string, unknown>;
-      files: string[];
     };
     // Every workspace package carries the release version (pnpm version:set).
     const root = JSON.parse(
@@ -158,10 +145,7 @@ describe('generated files', () => {
       license: 'MIT',
     });
     expect(pkg.dependencies).toBeUndefined();
-    expect(Object.keys(pkg.exports)).toEqual(
-      expect.arrayContaining(['.', './theme.css', './tokens.scss', './defaultTheme.json'])
-    );
-    for (const file of Object.keys(renderThemeFiles())) expect(pkg.files).toContain(file);
+    expect(Object.keys(pkg.exports)).toEqual(expect.arrayContaining(['.', './stylesheet']));
   });
 });
 

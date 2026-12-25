@@ -1,12 +1,5 @@
-/**
- * get_provider_models — discover the chat-model catalog for one provider.
- *
- * Delegates to ProviderModelDiscoveryService.discoverModels, which queries the
- * provider's live /models endpoint, normalizes the result, and joins against
- * the local models table to flag already-imported models. Embedding models are
- * never listed: Snaglet embeds with its one built-in local model.
- */
-import { discoverModels } from '@server/services/ProviderModelDiscoveryService';
+/** List the active chat models configured for one provider, including custom entries. */
+import { Models } from '@snaglet/db/tables/models';
 import { asNonEmptyString } from '@snaglet/shared/utils';
 import type { ToolHandler } from '@server/services/ToolService/types';
 
@@ -32,31 +25,22 @@ const handler: ToolHandler = async (input) => {
     };
   }
 
-  const result = await discoverModels(providerId);
-
-  if (result.models.length === 0) {
-    const reason = result.warning ?? 'No models returned by discovery.';
-    return {
-      output: `No chat models found for provider "${providerId}". ${reason}`,
-      rawContent: result,
-    };
-  }
-
-  const lines = result.models.map((m) => {
+  const rows = await Models.listActiveByProviderId(providerId);
+  const models = rows.filter((m) => m.type === 'llm' || m.type === 'chat');
+  const lines = models.map((m) => {
     const caps: string[] = [];
     if (m.supportsTools) caps.push('tools');
     if (m.supportsVision) caps.push('vision');
     if (m.supportsReasoning) caps.push('reasoning');
     const capStr = caps.length ? ` [${caps.join(', ')}]` : '';
-    const imported = m.alreadyImported ? ' (imported)' : '';
-    return `- ${m.modelId} — ${m.displayName}${capStr}${imported}`;
+    return `- ${m.modelId} — ${m.displayName}${capStr}`;
   });
 
-  const warning = result.warning ? `\nWarning: ${result.warning}` : '';
-
   return {
-    output: `${result.models.length} chat model(s) for "${providerId}":\n${lines.join('\n')}${warning}`,
-    rawContent: result,
+    output: lines.length
+      ? `${lines.length} configured chat model(s) for "${providerId}":\n${lines.join('\n')}`
+      : `No active chat models configured for provider "${providerId}".`,
+    rawContent: { providerId, models },
   };
 };
 

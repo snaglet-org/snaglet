@@ -18,6 +18,7 @@ import type { RunActivity } from '../hooks/types';
 import { chatRenderOffsetToSource, markdownForChatMessageRender } from '../chatMarkdown';
 import { SubagentResultLine } from '../Subagents/SubagentResultLine';
 import { CitedText, WebSearchDetails } from './WebSearch';
+import { SearchSuggestions } from './SearchSuggestions';
 import { ActivityDisclosure } from './ActivityDisclosure';
 import { BubbleActions } from './BubbleActions';
 import { threadStartedLabel } from './threadStartedLabel';
@@ -456,6 +457,9 @@ const MessageRowImpl: FC<MessageRowProps> = ({
         ) : null}
         {body}
         {message?.webSearch && <WebSearchDetails data={message.webSearch} steps={searchSteps} />}
+        {message?.webSearch?.searchSuggestions && (
+          <SearchSuggestions html={message.webSearch.searchSuggestions} />
+        )}
         {showActions && (
           <div className={styles.bubbleFooter}>
             <BubbleActions

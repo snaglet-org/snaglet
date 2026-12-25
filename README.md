@@ -47,7 +47,7 @@ One page per part of Snaglet. Each covers how to use it and how it is built.
 
 ### Run from source
 
-For development, with Node.js 22 or newer, Corepack and Apple's Command Line Tools
+For development, with Node.js 22.18 or newer, Corepack and Apple's Command Line Tools
 (`xcode-select --install`):
 
 ```bash

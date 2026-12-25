@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { toggleMarkdownCheckbox } from '@desktop/utils/toggleMarkdownCheckbox';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { MarkdownRenderer } from '../MarkdownRenderer';
 
 const DOC_ID = 'doc-1111111111111-9gqbtkgh1';
 const table = (...cells: string[]) =>

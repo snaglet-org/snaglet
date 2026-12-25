@@ -37,11 +37,19 @@ The levels you can choose depend on the agent's provider and model:
 | --------------- | ------------------------ | -------------------- | ------------------------------ |
 | Codex or OpenAI | GPT-6 Astra, GPT-6.1 Sol | **Cached**, **Live** | API key or ChatGPT sign-in     |
 | Anthropic       | Claude 4.5 and later     | **Live**             | API key or Claude Code sign-in |
+| Google Gemini   | Gemini 3 and later       | **Live**             | API key with billing on        |
 
 **Cached** searches the provider's index. **Live** allows current web pages too. Both send
 queries to the provider. API searches can cost extra, and a ChatGPT or Claude Code sign-in uses
-your plan's limits. A **Cached** setting on an Anthropic model never becomes **Live**: search
-stays off until you choose another level.
+your plan's limits. A **Cached** setting on an Anthropic or Gemini model never becomes **Live**:
+search stays off until you choose another level.
+
+Gemini searches with Grounding with Google Search, which needs billing on for the API key: on a
+free key every search request fails with a quota error. Google bills each search the model runs.
+A Gemini reply that searched shows Google's Search Suggestions under it, a strip of the searches
+behind its sources that opens them on Google. Google's terms require showing it unchanged, so it
+keeps Google's own styling, in the app's light or dark mode. Its citations name each source's site,
+though every link goes through a Google redirect.
 
 A change applies to every thread the agent is in, including its **Home** thread, from the
 agent's next request. Helpers inherit the starting agent's access in the parent thread. If you
@@ -107,6 +115,12 @@ When a message wakes an agent ([who wakes](./architecture.md#message-dispatch)),
 system prompt, replays the history, appends a short turn-context message, calls the model, runs
 its tool calls and sends the reply (`SocketService/handlers/chatPhases/runAgentTurn.ts`,
 `turnLoop.ts`).
+
+A thread can change model or provider at any turn, so stored history stays provider-neutral and
+each provider's adapter builds its request from only the fields its API accepts. It never sends a
+stored block as is: a field one provider keeps on a tool call (Gemini's call state, for example)
+never reaches another. Anthropic's adapter does this in `toAnthropicBlock`
+(`providers/anthropicMessagePrep.ts`).
 
 `resolveAgentConfig` expands transclusions in Identity and System prompt on every read of the
 agent row, so each turn uses the doc as it is.

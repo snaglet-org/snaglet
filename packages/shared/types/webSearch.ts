@@ -21,4 +21,9 @@ export interface WebCitation {
 export interface WebSearchData {
   actions: WebSearchAction[];
   citations: WebCitation[];
+  /**
+   * Google's Search Suggestions for a Gemini reply grounded with Google
+   * Search: HTML that Google's terms require shown with the reply, unmodified.
+   */
+  searchSuggestions?: string;
 }

@@ -23,7 +23,7 @@ const operations = [
 const definition: BuiltinToolDefinition = {
   id: 'google_drive',
   name: 'Google Drive',
-  description: `Read and download Google Drive files with a flat operation union. Use google_drive_admin for mutations and permission changes. ${describeOperationRequirements(operations)}.`,
+  description: `Read and download Google Drive files. Use google_drive_admin for mutations and permission changes. ${describeOperationRequirements(operations)}.`,
   type: 'builtin',
   providerId: 'google-workspace',
   tier: 'standard',

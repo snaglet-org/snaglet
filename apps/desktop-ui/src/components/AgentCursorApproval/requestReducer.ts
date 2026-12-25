@@ -16,8 +16,6 @@ function isRequestEvent(v: unknown): v is AgentCursorRequestEvent {
     typeof e.requestId === 'string' &&
     typeof e.agentId === 'string' &&
     typeof e.name === 'string' &&
-    typeof e.flower === 'string' &&
-    typeof e.color === 'string' &&
     typeof e.expiresAt === 'number'
   );
 }

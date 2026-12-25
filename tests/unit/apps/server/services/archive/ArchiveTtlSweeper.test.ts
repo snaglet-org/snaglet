@@ -15,7 +15,7 @@ const sweepAllOrphanRepeats = jest.fn();
 const retentionTx = { query: jest.fn() };
 const NO_TABLES = { dropped: [], kept: [], linked: [], historyActors: [] };
 
-jest.mock('@server/services/ArchivePurge', () => ({
+jest.mock('@server/services/archive/ArchivePurge', () => ({
   purgeExpiredArchivedNodes: (...args: unknown[]) => purgeExpiredArchivedNodes(...args),
   ArchivePurgeIncompleteError: class extends Error {
     constructor(readonly progress: unknown) {
@@ -58,12 +58,12 @@ jest.mock('@server/realtime/surfaces/hookRuns', () => ({
   emitHookRunsChanged: (...args: unknown[]) => emitHookRunsChanged(...args),
 }));
 
-import { ArchivePurgeIncompleteError } from '@server/services/ArchivePurge';
+import { ArchivePurgeIncompleteError } from '@server/services/archive/ArchivePurge';
 import {
   archiveTtlSweeper,
   HOOK_RUN_RETENTION_POLICY,
   RETENTION_WORKER_ID,
-} from '@server/services/ArchiveTtlSweeper';
+} from '@server/services/archive/ArchiveTtlSweeper';
 
 const activePolicy = {
   active: true,

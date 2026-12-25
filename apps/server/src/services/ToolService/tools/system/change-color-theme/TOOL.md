@@ -11,8 +11,7 @@ every open Snaglet window shows a change at once, without a reload.
   or a color that is not `#rrggbb` (`#abc`, `red`) changes nothing and the
   error names each bad entry.
 - `reset` — `tokens` puts those tokens back to their defaults; leave `tokens`
-  out to reset the whole theme to the default, Soft Pastel Garden (a dark
-  theme: near-black surfaces, off-white text, pastel accents). A reset clears
+  out to reset the whole theme to the default, a dark theme. A reset clears
   the saved color, so the token keeps following Snaglet's default even when a
   later version changes it.
 
@@ -23,15 +22,9 @@ a change, call `set` with the old colors.
 { "op": "set", "colors": { "detail": "#2f6fed", "sidebar": "#eef3ff" } }
 ```
 
-Tokens: base palette `disabled`, `background`, `foreground`, `activity-bar`,
-`sidebar`, `status-bar`, `raised`, `chrome`, `field`, `selected`, `text`,
-`text-muted`, `line`, `border`, `detail` (main accent), `detail-2`; containers
-`color-container-project`, `color-container-default`; node kinds
-`color-node-doc`, `color-node-thread`, `agent`, `color-node-tool`,
-`color-node-memory`, `color-node-image`, `color-node-file`, `color-node-folder`.
-Unset file and folder colors follow the workspace's light or dark palette.
-Each token's description in the
-schema, and in `get`, names the parts of the screen it colors. Agent flower
+The schema lists every token, and each token's description there and in `get`
+names the parts of the screen it colors. Unset file and folder colors follow
+the workspace's light or dark palette. Agent flower
 avatars and calendars without a color of their own also borrow theme colors.
 
 Keep text readable: when you change `background` or `foreground`, check `text`

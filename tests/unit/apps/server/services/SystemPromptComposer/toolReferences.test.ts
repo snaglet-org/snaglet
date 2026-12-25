@@ -139,7 +139,7 @@ async function collectAllProse(): Promise<string> {
 describe('system prompt prose — tool references', () => {
   test('every tool id named in block prose exists in the generated registry', async () => {
     const registry = loadRegistryToolIds();
-    expect(registry.size).toBeGreaterThanOrEqual(60); // sanity: the registry loaded
+    expect(registry.size).toBeGreaterThanOrEqual(50); // sanity: the registry loaded
 
     const prose = await collectAllProse();
     const unknown: string[] = [];

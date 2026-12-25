@@ -16,9 +16,19 @@ export function buildSavedSpecs(
   return map;
 }
 
+const defaultSpecs = new Map<string, CursorSpec>();
+
 /** The agent's saved spec, else the one derived from its id. */
 export function resolveSpec(saved: SavedSpecs, agentId: string): CursorSpec {
-  return saved.get(agentId) ?? defaultCursorSpec(agentId);
+  const savedSpec = saved.get(agentId);
+  if (savedSpec) return savedSpec;
+  // One object per agent, so a flower that re-renders on a timer keeps its memoized drawing.
+  let spec = defaultSpecs.get(agentId);
+  if (!spec) {
+    spec = defaultCursorSpec(agentId);
+    defaultSpecs.set(agentId, spec);
+  }
+  return spec;
 }
 
 // Module-level cache shared by every user of the hook.

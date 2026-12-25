@@ -27,9 +27,8 @@ const agentWorktrees = ['<rootDir>/.snaglet/'];
 
 /** @type {import('ts-jest').JestConfigWithTsJest} */
 
-// @snaglet/theme maps to its TypeScript source: the committed index.js is an
-// ES module ts-jest's CommonJS output cannot require, and the package's
-// generated-files test pins index.js to that source.
+// @snaglet/theme maps to its TypeScript source because Jest resolves workspace
+// packages through ts-jest's CommonJS transform.
 const serverMapper = {
   'db-dirname': '<rootDir>/packages/db/db-dirname.cjs',
   // Native module that intermittently SIGABRTs jest workers at teardown —

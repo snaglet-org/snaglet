@@ -30,7 +30,7 @@ import {
   listArchivedThreadIdsBefore,
   withThreadExecutionPurge,
 } from '@server/services/ThreadExecutionPurgeService';
-import { runArchiveSweep } from '@server/services/ArchiveSweepGuard';
+import { runArchiveSweep } from './ArchiveSweepGuard';
 
 /** Most custom tables one sweep transaction drops (a few hundred locks). */
 const SWEEP_TABLES_PER_TRANSACTION = 25;

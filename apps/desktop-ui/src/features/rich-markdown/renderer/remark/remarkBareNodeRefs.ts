@@ -8,7 +8,7 @@
 import type { Plugin } from 'unified';
 import type { Root, Text, InlineCode, Link, Image, PhrasingContent } from 'mdast';
 import { visit, SKIP } from 'unist-util-visit';
-import { BARE_TABLE_ID_SOURCE, NODE_ID_BODY_SOURCE, PREFIXED_KINDS } from './nodeRef';
+import { BARE_TABLE_ID_SOURCE, NODE_ID_BODY_SOURCE, PREFIXED_KINDS } from '../nodeRef';
 import { findAgentMentionTokens } from '@desktop/utils/agentMentionMarkdown';
 import { getAgentsCached } from '@desktop/features/rich-markdown/editor/agentMentionCache';
 

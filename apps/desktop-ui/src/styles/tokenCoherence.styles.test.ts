@@ -14,12 +14,15 @@ import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { workspaceColorTokens } from '@snaglet/shared/constants/workspaceTheme';
 import { defaultTheme, deriveThemeTokens, THEME_TOKEN_KEYS } from '@snaglet/theme';
+import { renderTokensScss } from '@snaglet/theme/stylesheet';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
 // The color layer is @snaglet/theme's generated tokens.scss, which
 // _tokens.scss loads; _tokens.scss declares everything else.
-const TOKEN_FILES = ['packages/theme/tokens.scss', 'apps/desktop-ui/src/styles/_tokens.scss'];
-const TOKENS_FILE = TOKEN_FILES.join(' + ');
+const APP_TOKENS_FILE = 'apps/desktop-ui/src/styles/_tokens.scss';
+const TOKENS_FILE = `packages/theme/src/stylesheet.ts + ${APP_TOKENS_FILE}`;
+const themeSource = renderTokensScss();
+const appSource = readFileSync(join(REPO_ROOT, APP_TOKENS_FILE), 'utf8');
 const SCAN_ROOTS = ['apps/desktop-ui/src'];
 
 const THEME_NAMESPACES = [
@@ -91,9 +94,7 @@ const collectScss = (dir: string, out: string[] = []): string[] => {
 };
 
 const files = SCAN_ROOTS.flatMap((root) => collectScss(join(REPO_ROOT, root)));
-const tokensSource = TOKEN_FILES.map((file) => readFileSync(join(REPO_ROOT, file), 'utf8')).join(
-  '\n'
-);
+const tokensSource = `${themeSource}\n${appSource}`;
 
 const declaredInTokens = new Set(
   [...tokensSource.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1])
@@ -162,18 +163,15 @@ describe('theme guard: token layer coherence', () => {
   });
 
   it("takes the app's default colors from @snaglet/theme, declared once", () => {
-    const [themeSource, appSource] = TOKEN_FILES.map((file) =>
-      readFileSync(join(REPO_ROOT, file), 'utf8')
-    );
     // _tokens.scss loads the package's color layer and redeclares none of it.
     expect(appSource).toMatch(/^@use '@snaglet\/theme\/tokens\.scss';$/m);
-    const themeNames = [...themeSource!.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
-    const appNames = new Set([...appSource!.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]));
+    const themeNames = [...themeSource.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]);
+    const appNames = new Set([...appSource.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1]));
     expect(themeNames.filter((name) => appNames.has(name))).toEqual([]);
     expect(appSource).not.toMatch(/^\s*--color-(?!.*shadow)[a-z-]+\s*:/m);
     // The effective defaults: every palette color and derived token as the package says.
     const declared = (name: string) =>
-      new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(themeSource!)?.[1]?.trim();
+      new RegExp(`^\\s*${name}:\\s*([^;]+);`, 'm').exec(themeSource)?.[1]?.trim();
     for (const key of THEME_TOKEN_KEYS)
       expect({ key, value: declared(`--${key}`) }).toEqual({ key, value: defaultTheme[key] });
     const derived = deriveThemeTokens(defaultTheme);

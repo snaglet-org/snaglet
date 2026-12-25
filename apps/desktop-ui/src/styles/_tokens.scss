@@ -1,7 +1,7 @@
 // The color layer (palette, derived tokens and every --color-* role) is
-// @snaglet/theme's tokens.scss, generated from the default theme (Soft Pastel
-// Garden). Edit colors in packages/theme/src, then run
-// `pnpm --filter @snaglet/theme generate`. This file holds everything else.
+// @snaglet/theme's tokens.scss, generated from the default theme.
+// Edit colors in packages/theme/src; the theme
+// build writes tokens.scss to dist/theme. This file holds everything else.
 @use '@snaglet/theme/tokens.scss';
 
 :root {
@@ -142,10 +142,10 @@
   --shadow-color: 0 0 0;
   --shadow-ink: color-mix(in srgb, var(--disabled) 55%, transparent);
   --shadow-xs: 0 1px 0 color-mix(in srgb, var(--detail) 16%, transparent);
-  // Card and popover shadows are tinted with the default ink (#30392d) and
-  // deep sage (#526d47) rather than neutral black.
-  --shadow-sm: 0 2px 4px rgba(48, 57, 45, 0.08), 0 10px 26px rgba(82, 109, 71, 0.07);
-  --shadow-md: 0 4px 10px rgba(48, 57, 45, 0.1), 0 20px 52px rgba(82, 109, 71, 0.13);
+  --shadow-sm:
+    0 2px 4px rgb(var(--shadow-color) / 0.08), 0 10px 26px rgb(var(--shadow-color) / 0.07);
+  --shadow-md:
+    0 4px 10px rgb(var(--shadow-color) / 0.1), 0 20px 52px rgb(var(--shadow-color) / 0.13);
   --shadow-lg: 0 18px 42px color-mix(in srgb, var(--disabled) 46%, transparent);
   --shadow-xl: 0 24px 60px color-mix(in srgb, var(--disabled) 52%, transparent);
   --shadow-brand-glow: 0 0 0 2px var(--color-focus-ring), var(--shadow-sm);

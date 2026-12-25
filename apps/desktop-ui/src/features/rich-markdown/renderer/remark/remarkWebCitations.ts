@@ -1,6 +1,6 @@
 import type { Link, PhrasingContent, Root } from 'mdast';
 import type { Plugin } from 'unified';
-import { sourceKey } from '@desktop/utils/api/webSearch';
+import { citationLabel, sourceKey } from '@desktop/utils/api/webSearch';
 import { visit } from 'unist-util-visit';
 import type { WebCitation } from '@snaglet/shared/types/webSearch';
 import { safeWebUrl } from '@snaglet/shared/utils/webSearch';
@@ -19,7 +19,7 @@ function citationLink(citation: WebCitation): Link {
     {
       type: 'link',
       url: citation.url,
-      children: [{ type: 'text', value: new URL(citation.url).hostname }],
+      children: [{ type: 'text', value: citationLabel(citation) }],
     },
     citation
   );

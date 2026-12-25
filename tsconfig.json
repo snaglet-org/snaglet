@@ -1,6 +1,9 @@
 {
   "references": [
     {
+      "path": "./packages/theme"
+    },
+    {
       "path": "./packages/shared"
     },
     {

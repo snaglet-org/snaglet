@@ -1,7 +1,7 @@
 import type { Heading, Image, Link, Paragraph, PhrasingContent, Root } from 'mdast';
 import type { Parent as UnistParent } from 'unist';
 import { visit, SKIP } from 'unist-util-visit';
-import { INCLUDABLE_KINDS, parseNodeRef } from './nodeRef';
+import { INCLUDABLE_KINDS, parseNodeRef } from '../nodeRef';
 
 /**
  * True for images that render as block elements: includes (`doc-…`, `doc:…`

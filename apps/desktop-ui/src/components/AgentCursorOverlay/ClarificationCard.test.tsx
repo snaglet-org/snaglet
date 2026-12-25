@@ -59,8 +59,6 @@ const cursor = (agentId = 'agent-a') =>
           y: window.screenY + 300,
           state: 'move',
           label: 'Working',
-          flower: 'tulip',
-          color: '#ef5d8a',
           holderAgentId: null,
         },
       });

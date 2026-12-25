@@ -37,7 +37,7 @@ import { emitThreadUpdated } from '@server/realtime/surfaces/threads';
 import { agentService } from '@server/services/AgentService';
 import { hooks } from '@server/services/HookService';
 import { archiveTable, customTableRow, restoreTable } from '@server/domains/tables/tableLifecycle';
-import { assertNoArchiveSweep } from '@server/services/ArchiveSweepGuard';
+import { assertNoArchiveSweep } from './ArchiveSweepGuard';
 import { assertNoHomeThreads, HOME_THREAD_ARCHIVE_MESSAGE } from '@server/services/homeThreadGuard';
 
 /** One row of the archive listing; agents and tables are shaped to fit. */

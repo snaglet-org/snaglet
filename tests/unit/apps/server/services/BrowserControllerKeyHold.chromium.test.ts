@@ -90,7 +90,7 @@ const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describeChromium(`held keys in real Chromium${SKIP_NOTE}`, () => {
   jest.setTimeout(30_000);
-  const A = { id: 'test-agent-a', name: 'Test A', flower: 'daisy', color: '#fff' };
+  const A = { id: 'test-agent-a', name: 'Test A' };
   let server: http.Server;
   let base: string;
   let home: string;

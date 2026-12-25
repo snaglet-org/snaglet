@@ -6,7 +6,6 @@ import type {
   ProviderAuthType,
 } from '@desktop/utils/api';
 import type { CredentialDraft, VerifyState, RetestState } from '../../types';
-import { ProviderIcon } from '@desktop/components/ProviderIcon';
 import { Button, Stack, Section } from '@desktop/components';
 import { Switch } from '@desktop/components/controls/Switch/Switch';
 import { CredentialRow } from '../CredentialRow/CredentialRow';
@@ -87,7 +86,6 @@ export const IntegrationDetailPanel: React.FC<IntegrationDetailPanelProps> = ({
           credential state is already visible in the body below. */}
       <div className={styles.header}>
         <div className={styles.headerTop}>
-          <ProviderIcon providerId={provider.id} size={22} />
           <h2 className={styles.name}>{provider.name}</h2>
           <div className={styles.headerControls}>
             <Switch

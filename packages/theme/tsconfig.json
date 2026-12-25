@@ -4,11 +4,17 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "composite": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
     "strict": true,
-    "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "rootDir": "src",
+    "outDir": "../../dist/theme",
+    "tsBuildInfoFile": "../../dist/theme/tsconfig.tsbuildinfo",
     "types": ["node"]
   },
-  "include": ["src", "scripts"]
+  "include": ["src/**/*.ts"]
 }

@@ -47,8 +47,6 @@ const send = (agentId: string, state: string, extra: Record<string, unknown> = {
           y: window.screenY + 100,
           state,
           label: 'Working',
-          flower: 'tulip',
-          color: '#ef5d8a',
           holderAgentId: null,
           ...extra,
         },

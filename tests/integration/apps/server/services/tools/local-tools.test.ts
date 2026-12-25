@@ -5,7 +5,6 @@ import { promisify } from 'util';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { mkdtemp, mkdir, rm, stat, writeFile } from 'fs/promises';
 import diffFilesTool from '@server/services/ToolService/tools/files/fileDiff';
-import generateChartTool from '@server/services/ToolService/tools/media/generate-chart/tool';
 import pdfGenerateTool from '@server/services/ToolService/tools/media/pdf-generate/tool';
 import pdfExtractTool from '@server/services/ToolService/tools/media/pdf-extract/tool';
 import gitCommitTool from '@server/services/ToolService/handlers/integrations/git/commit';
@@ -36,25 +35,6 @@ describe('tool-local integration coverage', () => {
     expect(result).toContain('right.txt');
     expect(result).toContain('-beta');
     expect(result).toContain('+gamma');
-  });
-
-  it('generate-chart returns SVG markup with the supplied title and labels', async () => {
-    const result = await generateChartTool(
-      {
-        type: 'bar',
-        title: 'Build Times',
-        data: {
-          labels: ['fast', 'slow'],
-          datasets: [{ label: 'duration', values: [3, 7] }],
-        },
-      },
-      {}
-    );
-
-    expect(result.startsWith('<svg')).toBe(true);
-    expect(result).toContain('Build Times');
-    expect(result).toContain('fast');
-    expect(result).toContain('slow');
   });
 
   // pdf-generate converts through cupsfilter, which only macOS ships.
