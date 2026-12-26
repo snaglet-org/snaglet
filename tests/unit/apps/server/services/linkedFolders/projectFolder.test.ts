@@ -14,7 +14,7 @@ import { mkdtemp, writeFile, rm } from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 import { AppError } from '@snaglet/shared/utils';
-import { assertFolderExists } from '@server/services/projectFolder';
+import { assertFolderExists } from '@server/services/linkedFolders/projectFolder';
 
 describe('assertFolderExists', () => {
   let dir: string;

@@ -49,12 +49,12 @@ jest.mock('@server/services/fileIndexing/reconcile', () => ({
   reconcileProject: (project: { id: string }) => reconcileProject(project),
 }));
 
-jest.mock('@server/services/projectFolderRecovery', () => ({
+jest.mock('@server/services/linkedFolders/projectFolderRecovery', () => ({
   isProjectFolderMissing: async () => false,
   recoverProjectFolder: async () => ({ status: 'missing' }),
 }));
 
-jest.mock('@server/services/projectFolder', () => ({
+jest.mock('@server/services/linkedFolders/projectFolder', () => ({
   reconcileProjectFolderSymlinks: async () => undefined,
 }));
 

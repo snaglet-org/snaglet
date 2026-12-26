@@ -14,11 +14,11 @@ import type { ProjectRow } from '@snaglet/db/tables/projects';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { gcOrphanFileEmbeddings } from '@server/services/embedding/fileContentEmbedding';
-import { reconcileProjectFolderSymlinks } from '@server/services/projectFolder';
+import { reconcileProjectFolderSymlinks } from '@server/services/linkedFolders/projectFolder';
 import {
   recoverProjectFolder,
   isProjectFolderMissing,
-} from '@server/services/projectFolderRecovery';
+} from '@server/services/linkedFolders/projectFolderRecovery';
 import {
   ensureWatchConfig,
   readWatchConfig,

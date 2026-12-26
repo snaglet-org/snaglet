@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { mkdir, mkdtemp, rename, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { findProjectFolderByMarker } from '@server/services/projectFolderIdentity';
+import { findProjectFolderByMarker } from '@server/services/linkedFolders/projectFolderIdentity';
 
 describe('project marker discovery', () => {
   let root: string;

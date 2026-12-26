@@ -30,8 +30,8 @@ jest.mock('@snaglet/db/tables/projects', () => ({
     withFolderWriteLock: async (fn: (tx: undefined) => Promise<unknown>) => fn(undefined),
   },
 }));
-jest.mock('@server/services/projectFolder', () => ({
-  ...jest.requireActual<object>('@server/services/projectFolder'),
+jest.mock('@server/services/linkedFolders/projectFolder', () => ({
+  ...jest.requireActual<object>('@server/services/linkedFolders/projectFolder'),
   linkProjectFolder: mockLink,
   unlinkProjectFolder: jest.fn(),
 }));

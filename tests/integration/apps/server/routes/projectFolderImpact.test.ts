@@ -13,8 +13,8 @@ const mockFolderChanged = jest.fn();
 const mockPurge = jest.fn();
 const mockLinkFolder = jest.fn();
 const mockUnlinkFolder = jest.fn();
-jest.mock('@server/services/projectFolder', () => ({
-  ...jest.requireActual<object>('@server/services/projectFolder'),
+jest.mock('@server/services/linkedFolders/projectFolder', () => ({
+  ...jest.requireActual<object>('@server/services/linkedFolders/projectFolder'),
   linkProjectFolder: mockLinkFolder,
   unlinkProjectFolder: mockUnlinkFolder,
 }));

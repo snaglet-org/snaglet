@@ -29,7 +29,10 @@ import {
   emitTreeNodeUpdated,
   snapshotFromContainer,
 } from '@server/realtime/surfaces/tree';
-import { linkProjectFolder, unlinkProjectFolder } from '@server/services/projectFolder';
+import {
+  linkProjectFolder,
+  unlinkProjectFolder,
+} from '@server/services/linkedFolders/projectFolder';
 import {
   ensureWatchConfig,
   getDefaultExclusions,
@@ -50,8 +53,8 @@ import {
   assertProjectFolderIdle,
   inspectProjectFolder,
   validateProjectFolderChange,
-} from '@server/services/projectFolderImpact';
-import { recoverProjectFolder } from '@server/services/projectFolderRecovery';
+} from '@server/services/linkedFolders/projectFolderImpact';
+import { recoverProjectFolder } from '@server/services/linkedFolders/projectFolderRecovery';
 import { purgeProjectIndex } from '@server/services/fileIndexing/watcher';
 
 const router = Router();

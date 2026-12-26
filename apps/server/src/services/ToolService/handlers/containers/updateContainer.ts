@@ -1,7 +1,7 @@
 import {
   assertProjectFolderIdle,
   validateProjectFolderChange,
-} from '@server/services/projectFolderImpact';
+} from '@server/services/linkedFolders/projectFolderImpact';
 /**
  * update_container — change a container's description and/or project facets
  * (folder_path, github_url) in place.

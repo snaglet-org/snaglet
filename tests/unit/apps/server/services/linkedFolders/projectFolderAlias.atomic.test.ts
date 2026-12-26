@@ -22,7 +22,7 @@ jest.mock('@snaglet/db/tables/projects', () => ({
 import {
   reconcileProjectFolderSymlinks,
   refreshProjectFolderAlias,
-} from '@server/services/projectFolder';
+} from '@server/services/linkedFolders/projectFolder';
 
 describe('alias refresh serialization', () => {
   let root: string;

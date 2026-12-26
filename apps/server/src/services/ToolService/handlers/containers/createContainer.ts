@@ -1,4 +1,4 @@
-import { validateProjectFolderChange } from '@server/services/projectFolderImpact';
+import { validateProjectFolderChange } from '@server/services/linkedFolders/projectFolderImpact';
 /**
  * create_container — create a container in the library hierarchy.
  *

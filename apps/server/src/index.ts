@@ -85,7 +85,7 @@ import { initializeDatabase, closeDatabase, getDbClient } from '@snaglet/db';
 import { ensureBuiltinCatalog } from '@snaglet/db/migrations';
 import { getSchemaFormatVersion } from '@snaglet/db/db';
 import { Users } from '@snaglet/db/tables/users';
-import { reconcileProjectFolderSymlinks } from '@server/services/projectFolder';
+import { reconcileProjectFolderSymlinks } from '@server/services/linkedFolders/projectFolder';
 
 /** Fallback when npm_package_version isn't injected (bundled binary). */
 const SERVER_VERSION = '1.0.0';
