@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { createPortal } from 'react-dom';
-import { CopyToClipboardButton } from '@desktop/components/CopyToClipboardButton';
+import { CopyToClipboardButton } from '@desktop/components';
 import { showToast } from '@desktop/utils/toast';
 import { fixedLayerScale, fixedLayerViewport, toFixedLayer } from '@desktop/utils/cssZoom';
 import { escapeChipTitle } from '@desktop/utils/nodeChip';
@@ -38,16 +38,20 @@ export function headingLinkMarkdown(
   return `[${escapeChipTitle(label)}](${docId}#${formatHeadingFragment(anchor.heading)})`;
 }
 
-function selectionStyle(anchor: SelectionAnchor) {
+function selectionPlacement(anchor: SelectionAnchor) {
   const scale = fixedLayerScale();
   const size = 24 * scale;
   const gap = 5 * scale;
   const edge = size / 2 + gap;
   const center = (anchor.left + anchor.right) / 2;
-  const left = Math.min(Math.max(edge, center), fixedLayerViewport().width - edge);
+  const { width } = fixedLayerViewport();
+  const left = Math.min(Math.max(edge, center), width - edge);
   const above = anchor.top - size - gap;
-  const top = above < gap ? anchor.top + 24 * scale : above;
-  return toFixedLayer({ top, left, width: size, height: size });
+  const top = above < gap ? anchor.top + size : above;
+  return {
+    style: toFixedLayer({ top, left, width: size, height: size }),
+    side: center > width / 2 ? 'left' : 'right',
+  };
 }
 
 export function LinkIcon() {
@@ -72,20 +76,19 @@ export const CopyLineLinkButton: FC<{
   target: DocAnchor;
   headingText?: string;
 }> = ({ anchor, docId, docTitle, lines, target, headingText }) => {
+  const { style, side } = selectionPlacement(anchor);
   const title = `Copy link to ${docAnchorLabel(target, lineRefLabel)}`;
   const value =
     'heading' in target
       ? headingLinkMarkdown(docId, docTitle, headingText ?? '', target)
       : lineLinkMarkdown(docId, docTitle, target.lines);
   return createPortal(
-    <div className={styles.selection} style={selectionStyle(anchor)}>
-      <span
-        className={styles.range}
-        data-side={anchor.left + anchor.right > fixedLayerViewport().width ? 'left' : 'right'}
-      >
+    <div className={styles.selection} style={style}>
+      <span className={styles.range} data-side={side}>
         {lineRefLabel({ startLine: lines.startLine, endLine: lines.endLine })}
       </span>
       <CopyToClipboardButton
+        key={value}
         value={value}
         className={styles.selectionButton}
         onMouseDown={(event) => event.preventDefault()}

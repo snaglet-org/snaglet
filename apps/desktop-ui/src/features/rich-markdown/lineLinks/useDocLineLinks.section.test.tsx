@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { installEditorDomShims } from '../editor/richEditor.testHarness';
 import { WorkspaceEditor } from '../workspace-editor/WorkspaceEditor';
@@ -11,6 +12,7 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
 beforeAll(installEditorDomShims);
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 const docId = 'doc-1111111111111-aaaaaaaaa';
@@ -71,6 +73,31 @@ it('shows the source line of a wrapped paragraph only while hovering it', async 
   expect(onSave).not.toHaveBeenCalled();
 });
 
+it('repositions a line after reflow without changing its source number', async () => {
+  const callbacks = new Set<() => void>();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: () => void) {}
+      observe() {
+        callbacks.add(this.callback);
+      }
+      unobserve() {}
+      disconnect() {
+        callbacks.delete(this.callback);
+      }
+    }
+  );
+  const { onSave } = await mount(undefined, true);
+  expect(screen.getByText('7')).toHaveStyle({ top: '130px' });
+  vi.spyOn(screen.getByText('Nested.'), 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 180, 200, 60)
+  );
+  callbacks.forEach((callback) => callback());
+  await waitFor(() => expect(screen.getByText('7')).toHaveStyle({ top: '190px' }));
+  expect(onSave).not.toHaveBeenCalled();
+});
+
 it('keeps source numbers visible across blank lines and preserves section previews', async () => {
   const { markers, onSave } = await mount(undefined, true);
   expect(markers.map((marker) => marker.textContent)).toEqual(['1', '5', '9']);
@@ -92,6 +119,15 @@ it('numbers a document without headings', async () => {
   );
   expect(await screen.findByText('3')).toBeInTheDocument();
   expect(screen.queryByTestId('copy-heading-link')).toBeNull();
+});
+
+it('uses the whole table row when a later cell wraps below the first cell', async () => {
+  const { body } = await mount('## Notes\n\n| A | B |\n| --- | --- |\n| Short | Much longer |');
+  const [header, row] = screen.getAllByRole('row');
+  vi.spyOn(header, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 60, 400, 20));
+  vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 80, 400, 60));
+  fireEvent.mouseMove(body, { clientY: 132 });
+  expect(screen.getByText('5')).toBeInTheDocument();
 });
 
 it('keeps consecutive and final standalone headings linkable without a frame', async () => {
@@ -122,15 +158,9 @@ it('previews the full section on hover and the nested section on focus', async (
 
 it('copies the repeated heading’s own link and confirms it on its marker', async () => {
   const { markers } = await mount();
-  const writeText = vi.fn().mockResolvedValue(undefined);
-  const original = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
-  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
-  try {
-    fireEvent.click(markers[2]);
-    expect(await screen.findByTitle('Link copied')).toBe(markers[2]);
-    expect(writeText).toHaveBeenCalledWith(`[Plan › Notes](${docId}#h=notes-1)`);
-  } finally {
-    if (original) Object.defineProperty(navigator, 'clipboard', original);
-    else Reflect.deleteProperty(navigator, 'clipboard');
-  }
+  const user = userEvent.setup();
+  const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  await user.click(markers[2]);
+  expect(await screen.findByTitle('Link copied')).toBe(markers[2]);
+  expect(writeText).toHaveBeenCalledWith(`[Plan › Notes](${docId}#h=notes-1)`);
 });

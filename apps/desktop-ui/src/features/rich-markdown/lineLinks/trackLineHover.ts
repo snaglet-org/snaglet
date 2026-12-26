@@ -4,7 +4,7 @@ import { indexAtOffset } from '../indexAtOffset';
 export function trackLineHover(
   editor: HTMLElement,
   count: number,
-  elementAt: (index: number) => Element,
+  elementAt: (index: number) => Element | null | undefined,
   onChange: (index: number) => void
 ) {
   let current = -1;
@@ -14,8 +14,13 @@ export function trackLineHover(
     onChange(index);
   };
   const move = ({ clientY }: MouseEvent) => {
-    const index = indexAtOffset(count, (i) => elementAt(i).getBoundingClientRect().top, clientY);
-    update(index >= 0 && clientY <= elementAt(index).getBoundingClientRect().bottom ? index : -1);
+    const index = indexAtOffset(
+      count,
+      (i) => elementAt(i)?.getBoundingClientRect().top ?? Infinity,
+      clientY
+    );
+    const row = index < 0 ? null : elementAt(index);
+    update(row && clientY <= row.getBoundingClientRect().bottom ? index : -1);
   };
   const clear = () => update(-1);
   editor.addEventListener('mousemove', move);

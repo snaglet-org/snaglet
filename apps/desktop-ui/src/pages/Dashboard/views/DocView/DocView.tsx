@@ -36,20 +36,23 @@ import { getErrorMessage } from '@snaglet/shared/utils';
 const SOURCE_MODE_KEY = 'snaglet:workspace-editor:source-mode';
 const LINE_NUMBERS_KEY = 'snaglet:workspace-editor:line-numbers';
 
-function readPreference(key: string): boolean {
-  try {
-    return sessionStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function persistPreference(key: string, enabled: boolean): void {
-  try {
-    sessionStorage.setItem(key, enabled ? '1' : '0');
-  } catch {
-    // Session persistence is best-effort; React state remains authoritative.
-  }
+function useEditorToggle(key: string) {
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      return sessionStorage.getItem(key) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggle = useCallback(() => {
+    setEnabled(!enabled);
+    try {
+      sessionStorage.setItem(key, enabled ? '0' : '1');
+    } catch {
+      // The editor stays usable when session storage is blocked.
+    }
+  }, [enabled, key]);
+  return [enabled, toggle] as const;
 }
 
 /**
@@ -97,12 +100,8 @@ export const DocView: FC<{
     [loopNotice, node.id]
   );
 
-  const [sourceMode, setSourceMode] = useState(() => readPreference(SOURCE_MODE_KEY));
-  const [showLineNumbers, setShowLineNumbers] = useState(() => readPreference(LINE_NUMBERS_KEY));
-  const handleSourceToggle = useCallback(() => {
-    setSourceMode(!sourceMode);
-    persistPreference(SOURCE_MODE_KEY, !sourceMode);
-  }, [sourceMode]);
+  const [sourceMode, toggleSource] = useEditorToggle(SOURCE_MODE_KEY);
+  const [showLineNumbers, toggleLineNumbers] = useEditorToggle(LINE_NUMBERS_KEY);
 
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<DocSnapshotMeta[] | null>(null);
@@ -425,7 +424,7 @@ export const DocView: FC<{
         activeSide={sourceMode ? 'right' : 'left'}
         leftLabel="md"
         rightLabel="txt"
-        onToggle={handleSourceToggle}
+        onToggle={toggleSource}
         title={sourceMode ? 'Switch to rendered editor' : 'View raw markdown source'}
         size="xs"
         chrome="pill"
@@ -439,10 +438,7 @@ export const DocView: FC<{
         aria-pressed={showLineNumbers}
         disabled={!!previewSnapshot}
         title={showLineNumbers ? 'Show line numbers on hover' : 'Always show line numbers'}
-        onClick={() => {
-          setShowLineNumbers(!showLineNumbers);
-          persistPreference(LINE_NUMBERS_KEY, !showLineNumbers);
-        }}
+        onClick={toggleLineNumbers}
       >
         123
       </Button>

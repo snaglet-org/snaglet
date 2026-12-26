@@ -122,7 +122,7 @@ export const SourceMarkdownArea = forwardRef<HTMLTextAreaElement, SourceMarkdown
       const area = areaRef.current;
       const backdrop = backdropRef.current;
       if (!area || !backdrop || lineNumbers !== 'hover') return;
-      const spanAt = (i: number) => backdrop.children[i]!.firstElementChild!;
+      const spanAt = (i: number) => backdrop.children.item(i)?.firstElementChild ?? null;
       let current: Element | null = null;
       return trackLineHover(area, backdrop.children.length, spanAt, (index) => {
         current?.removeAttribute('data-hovered');
