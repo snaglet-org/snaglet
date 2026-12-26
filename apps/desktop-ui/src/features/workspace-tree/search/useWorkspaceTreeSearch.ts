@@ -20,7 +20,7 @@ import {
   type PaletteFileNodeItem,
   type PaletteFilesystemItem,
   type FileTreeNode,
-} from '../../utils/api';
+} from '../../../utils/api';
 import { mergePaletteHits, stableMergeById, useTieredSearch } from '@desktop/hooks/useTieredSearch';
 import { usePointerMoveGate, type PointerSpot } from '@desktop/hooks/usePointerMoveGate';
 import {
@@ -33,7 +33,7 @@ const MAX_RESULTS = 8;
 
 /** file:/folder: filter — not a workspace node kind. */
 export type TreeFsFilter = 'file' | 'folder';
-import type { WorkspaceTreeProps } from './types';
+import type { WorkspaceTreeProps } from '../types';
 import { getPaletteHitLabel, viewForHitKind } from './searchUtils';
 
 /** Flatten per-kind buckets into one score-sorted list. */

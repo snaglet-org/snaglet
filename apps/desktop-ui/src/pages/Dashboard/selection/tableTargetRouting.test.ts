@@ -18,7 +18,7 @@ import { canOpenChipInPane, selectionFromChip } from './selectionFromChip';
 import { sidebarRevealTarget } from './types';
 import { openPaletteResult } from '../components/CommandPalette/paletteActions';
 import { serverHitToNode } from '../components/CommandPalette/paletteResultMappers';
-import { viewForHitKind } from '@desktop/features/workspace-tree/searchUtils';
+import { viewForHitKind } from '@desktop/features/workspace-tree/search/searchUtils';
 
 const TABLE_ID = 'table-1111111111111-aaaaaaaaa';
 

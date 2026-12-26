@@ -1,4 +1,4 @@
-import { paletteHitContext, type PaletteSearchHit } from '../../utils/api';
+import { paletteHitContext, type PaletteSearchHit } from '../../../utils/api';
 import { extractThreadSummaryDisplay } from '@desktop/utils/threadSummaryHit';
 
 /**
