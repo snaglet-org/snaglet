@@ -371,8 +371,8 @@ describe('framing', () => {
     const block = await perceptionBlock({
       agentTools: [{ tool: { id: 'memory' } }],
     } as never);
-    expect(block?.text).toContain('Recalled memories may be stale.');
-    expect(block?.text).toContain('correct or delete stale memories of your own');
+    expect(block?.text).toContain('use it as a pointer and check the source');
+    expect(block?.text).toContain('fix the wrong one if it is yours');
   });
 });
 

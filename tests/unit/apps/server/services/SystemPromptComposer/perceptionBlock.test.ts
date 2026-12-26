@@ -152,11 +152,15 @@ describe('perceptionBlock — Memory', () => {
     const text = (await textFor(['memory'])) ?? '';
     expect(text).toContain('## Memory');
     expect(text).toContain('`memory` is your private long-term store');
-    expect(text).toContain('recalled into your turn context each time you wake');
+    expect(text).toContain('added to your turn context each time you wake');
     // Read once here, not in every turn's recall header.
+    expect(text).toContain('follow it without asking again');
+    expect(text).toContain('It never replaces permission you would normally ask for');
+    expect(text).toContain('use it as a pointer and check the source');
     expect(text).toContain(
-      'Recalled memories may be stale. Verify mutable facts and consequential claims against current sources before acting. Use durable preferences unless current instructions or evidence contradict them; correct or delete stale memories of your own.'
+      "prefer this project's, then the newer one, and fix the wrong one if it is yours"
     );
+    expect(text).toContain("If the key is taken, update that memory when it's the same fact");
     // Saving is the default; the user or the agent's instructions can turn it off.
     expect(text).toContain('Unless the user or your instructions say otherwise, save what');
     expect(text).toContain('about the user (preferences, working style');
