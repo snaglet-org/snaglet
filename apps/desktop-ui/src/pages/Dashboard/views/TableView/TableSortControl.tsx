@@ -2,7 +2,7 @@ import { useId, type FC } from 'react';
 import type { TableEntrySort, TableField } from '@snaglet/shared/types';
 import { Button, Popover, Select, usePopover } from '@desktop/components';
 import { LeafToggle } from '@desktop/components/Icons';
-import { isSortableField } from './boardViewPreference';
+import { isSortableField } from '@snaglet/shared/utils';
 import { directionLabels } from './tableSortRules';
 import { usePanePosition } from './usePanePosition';
 import styles from './TableSortControl.module.scss';

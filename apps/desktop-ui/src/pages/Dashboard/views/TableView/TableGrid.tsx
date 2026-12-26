@@ -32,7 +32,7 @@ import {
   startColumnResize,
 } from './columnResize';
 import { rangeKindOf } from './dateRange';
-import { isSortableField } from './boardViewPreference';
+import { isSortableField } from '@snaglet/shared/utils';
 import { cycleColumnSort, directionLabels, nextSortDirection } from './tableSortRules';
 import { isFilterableField } from './tableFilterRules';
 import { TableHeaderFilter } from './TableHeaderFilter';
