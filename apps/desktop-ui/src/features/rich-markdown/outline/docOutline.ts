@@ -4,6 +4,7 @@
 // scrolling never re-render the editor for it.
 
 import { docOutline, type HeadingRef } from '@snaglet/shared/utils';
+import { indexAtOffset } from '../indexAtOffset';
 
 /** One heading in a doc's outline. */
 export interface OutlineEntry {
@@ -49,18 +50,7 @@ export function activeHeadingIndex(
   offset: number,
   viewHeight: number
 ): number {
-  let lo = 0;
-  let hi = count - 1;
-  let found = -1;
-  while (lo <= hi) {
-    const mid = (lo + hi) >> 1;
-    if (topAt(mid) <= offset) {
-      found = mid;
-      lo = mid + 1;
-    } else {
-      hi = mid - 1;
-    }
-  }
+  const found = indexAtOffset(count, topAt, offset);
   if (found < 0 && count > 0 && topAt(0) < viewHeight) return 0;
   return found;
 }

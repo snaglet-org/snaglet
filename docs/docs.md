@@ -35,7 +35,11 @@ Docs are Markdown pages with a rich editor and autosave. You and your agents edi
   from the Workspace tree; select several rows first for one chip each. Dropping on a pane's edge
   opens the item instead.
 - Click a chip to preview it. A message chip opens its thread at that message.
-- Select text, or hover a heading, to copy a link to that part.
+- Hover over a paragraph or heading to see its first Markdown line number. Click **123** to keep
+  numbers visible for this session. Raw Markdown shows every line, including blank lines.
+  Resizing the pane keeps the same numbers.
+- Select text to see its line range and copy a link. Hover over a heading’s margin marker to
+  preview the section and click it to copy a section link.
 - Link a heading in the same doc as `[Next steps](#h=next-steps)`: lowercase words joined by `-`,
   punctuation dropped. GitHub's `#next-steps` works too.
 - Right-click a web link and pick **Open link** to open it in your browser; **Link…** in the same
