@@ -98,7 +98,7 @@ export interface ForgetMemoryInput {
 }
 
 export type ForgetByKeyResult =
-  | { status: 'deleted'; id: string; key: string }
+  | { status: 'deleted'; memory: KeyConflict['existing'] }
   | { status: 'ambiguous_key'; matches: KeyConflict['existing'][] }
   | { status: 'not_found' };
 
@@ -276,6 +276,12 @@ async function keyConflict(memory: MemoryRow): Promise<KeyConflict> {
     status: 'key_conflict',
     existing: { id, key, content, projectId, projectName, projectRemoved },
   };
+}
+
+/** Whether two keys differ only in case, spaces, underscores or hyphens. */
+function isSameSpelling(a: string, b: string): boolean {
+  const letters = (key: string) => key.toLowerCase().replace(/[\s_-]+/g, '');
+  return letters(a) === letters(b);
 }
 
 async function ambiguousKey(memories: MemoryRow[]) {
@@ -469,13 +475,15 @@ export const memoryService = {
     const owner = toOwnerRef(input, 'memoryService.forgetByKey');
     let matches = await Memories.findKeyMatches(owner, input.key);
     const normalized = normalizeMemoryKey(input.key);
-    if (matches.length === 0 && normalized) {
+    // Normalizing also drops characters: `user.prefs.*` must not delete `user.prefs`.
+    if (matches.length === 0 && normalized && isSameSpelling(normalized, input.key)) {
       matches = await Memories.findKeyMatches(owner, normalized);
     }
     if (matches.length > 1) return ambiguousKey(matches);
     const memory = matches[0];
     if (!memory || !(await Memories.deleteOne(memory.id))) return { status: 'not_found' };
-    return { status: 'deleted', id: memory.id, key: memory.key ?? input.key };
+    const { existing } = await keyConflict(memory);
+    return { status: 'deleted', memory: existing };
   },
 
   /**
@@ -570,9 +578,9 @@ export const memoryService = {
     return {
       status: 'updated',
       id: existing.id,
-      key,
+      key: edited ? edited.key : key,
       content,
-      projectId,
+      projectId: edited ? edited.projectId : projectId,
       projectRemoved: isProjectRemoved(edited ?? existing),
       projectName: removedProjectName(edited ?? existing),
     };

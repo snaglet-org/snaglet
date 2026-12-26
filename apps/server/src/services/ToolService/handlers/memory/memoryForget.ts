@@ -2,7 +2,7 @@ import { resolveMemoryOwner } from '@server/services/ToolService/ToolValidation'
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { memoryService } from '@server/services/MemoryService';
 import { asTrimmedString } from '@snaglet/shared/utils';
-import { keyMatchLines } from './memoryProject';
+import { keyMatchLines, memoryProjectLabel } from './memoryProject';
 
 const tool: ToolHandler = async (input, _settings, context) => {
   const memoryId = asTrimmedString(input.memory_id);
@@ -17,8 +17,10 @@ const tool: ToolHandler = async (input, _settings, context) => {
   if (key) {
     const result = await memoryService.forgetByKey({ ...owner, key });
     switch (result.status) {
-      case 'deleted':
-        return `Deleted '${result.key}' (id: ${result.id}).`;
+      case 'deleted': {
+        const { id, key: deletedKey, projectId, projectRemoved, projectName } = result.memory;
+        return `Deleted '${deletedKey}', ${memoryProjectLabel(projectId, projectRemoved, projectName)} (id: ${id}).`;
+      }
       case 'ambiguous_key':
         throw new Error(
           `More than one memory has that key. Nothing was deleted. Pass memory_id to choose which one to delete:\n${keyMatchLines(result.matches)}`

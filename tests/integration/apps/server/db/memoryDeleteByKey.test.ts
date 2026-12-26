@@ -39,7 +39,7 @@ describe('deleting a memory by key', () => {
     await add(SECOND, `${KEY}.severity`);
     await add(THEIRS, KEY, OTHER_AGENT_ID);
 
-    expect(await run({ key: KEY })).toBe(`Deleted '${KEY}' (id: ${MINE}).`);
+    expect(await run({ key: KEY })).toBe(`Deleted '${KEY}', workspace-wide (id: ${MINE}).`);
     expect(await Memories.findById(MINE)).toBeNull();
     expect(await Memories.findById(SECOND)).not.toBeNull();
     expect(await Memories.findById(THEIRS)).not.toBeNull();
@@ -57,6 +57,15 @@ describe('deleting a memory by key', () => {
     expect(await run({ key: 'Deploy.Release Day' })).toContain(MINE);
     expect(await run({ key: 'Old Key' })).toContain(SECOND);
   });
+
+  it.each(['user.prefs.*', 'user..prefs', 'user.prefs+', '日本.user.prefs'])(
+    'does not read %s as a different key',
+    async (key) => {
+      await add(MINE, 'user.prefs');
+      await expect(run({ key })).rejects.toThrow('Nothing was deleted');
+      expect(await Memories.findById(MINE)).not.toBeNull();
+    }
+  );
 
   it('deletes nothing when several memories share the key', async () => {
     await add(MINE);
