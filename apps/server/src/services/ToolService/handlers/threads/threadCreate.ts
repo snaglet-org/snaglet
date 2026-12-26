@@ -80,7 +80,7 @@ const handler: ToolHandler = async (input, _settings, context) => {
   if (Object.prototype.hasOwnProperty.call(args, 'container_id')) {
     return {
       output:
-        'thread op:create: `container_id` is not a thread parameter — threads attach to a project, not to any other container. Pass `project_id` (a project container id, or null for a flat workspace-level thread).',
+        'thread op:create: `container_id` is not a thread parameter — threads attach to a project, not to any other container. Pass `project_id` (a project container id, or null for a thread that isn't in any project).',
     };
   }
 

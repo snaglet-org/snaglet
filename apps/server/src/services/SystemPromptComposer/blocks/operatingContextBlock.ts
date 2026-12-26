@@ -29,8 +29,8 @@ import { isHelperRun } from '../helperRun';
 import type { BlockBuilder } from '../types';
 
 const THREADS_ROUTED =
-  'Each belongs to a project or to the whole workspace, and its routing mode decides who a message wakes.';
-const THREADS_HOME = 'Each belongs to a project or to the whole workspace.';
+  'A thread can be in a project or global (workspace-wide), and its routing mode decides who a message wakes.';
+const THREADS_HOME = 'A thread can be in a project or global (workspace-wide).';
 
 const whatSnagletIs = (threads: string) => `## What Snaglet is
 Snaglet is a general-purpose AI app, on any model provider, where people and AI agents work together in one shared workspace on this computer. Its parts:
