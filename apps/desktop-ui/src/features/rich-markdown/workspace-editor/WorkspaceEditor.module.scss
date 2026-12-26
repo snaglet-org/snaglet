@@ -14,6 +14,7 @@
 
 // Editor body: the whole box is a click target with a hairline border.
 .body {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
@@ -279,4 +280,20 @@
 
 .hlUrl {
   color: var(--text-muted);
+}
+
+.sourceStack[data-line-numbers] :is(.sourceArea, .sourceBackdrop),
+.body .withSectionRail.withSectionRail {
+  padding-left: 40px;
+}
+
+.sourceStack[data-line-numbers='always'] [data-line-number]::before,
+.sourceStack [data-line-number][data-hovered]::before {
+  content: attr(data-line-number);
+  position: absolute;
+  left: 0;
+  width: 36px;
+  text-align: center;
+  font: 11px/20.8px var(--font-mono);
+  color: var(--color-text-muted);
 }
