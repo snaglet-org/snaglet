@@ -481,8 +481,9 @@ export const memoryService = {
     }
     if (matches.length > 1) return ambiguousKey(matches);
     const memory = matches[0];
-    if (!memory || !(await Memories.deleteOne(memory.id))) return { status: 'not_found' };
+    if (!memory) return { status: 'not_found' };
     const { existing } = await keyConflict(memory);
+    if (!(await Memories.deleteOne(memory.id))) return { status: 'not_found' };
     return { status: 'deleted', memory: existing };
   },
 
