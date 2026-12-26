@@ -17,8 +17,8 @@ import { PaneFindProvider } from '@desktop/features/pane-find/PaneFindContext';
 import { FetchError } from '@desktop/utils/api';
 import { useState } from 'react';
 import { TableBoard } from './TableBoard';
-import { TableEntryModal } from './TableEntryModal';
-import { TableUndoProvider, useTableUndoController } from './tableUndo';
+import { TableEntryModal } from '../TableEntryModal';
+import { TableUndoProvider, useTableUndoController } from '../tableUndo';
 
 const api = vi.hoisted(() => ({
   entry: vi.fn(),

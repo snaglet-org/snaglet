@@ -13,13 +13,13 @@ import type {
 import { Popover, usePopover } from '@desktop/components';
 import { CheckIcon, TrashIcon } from '@desktop/components/Icons';
 import type { BoardGroup } from './boardGroups';
-import { CopyEntryIdButton } from './CopyEntryIdButton';
-import { moveMenuFocus } from './menuFocus';
-import { SelectOptionTag } from './SelectOptionTag';
-import { TableEntryValueView } from './TableEntryValueView';
-import { RepeatCellText } from './repeat/RepeatCellText';
-import { cellWall } from './repeat/useEntryRepeats';
-import { cellRepeatKey, type TableRepeatsMap } from './repeat/useTableRepeats';
+import { CopyEntryIdButton } from '../CopyEntryIdButton';
+import { moveMenuFocus } from '../menuFocus';
+import { SelectOptionTag } from '../SelectOptionTag';
+import { TableEntryValueView } from '../TableEntryValueView';
+import { RepeatCellText } from '../repeat/RepeatCellText';
+import { cellWall } from '../repeat/useEntryRepeats';
+import { cellRepeatKey, type TableRepeatsMap } from '../repeat/useTableRepeats';
 import styles from './TableBoard.module.scss';
 
 /** Most fields a card lists under its title. */

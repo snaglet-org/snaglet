@@ -15,7 +15,7 @@ import { StateHint } from '@desktop/pages/Dashboard/components/StateHint';
 import { TableFieldEditor } from './TableFieldEditor';
 import { FieldEditorPopover } from './FieldEditorPopover';
 import { TableEntriesGrid } from './TableEntriesGrid';
-import { TableBoard } from './TableBoard';
+import { TableBoard } from './board/TableBoard';
 import type { TableViewMode } from './boardViewPreference';
 import styles from './TableView.module.scss';
 
