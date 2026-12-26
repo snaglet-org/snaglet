@@ -1,6 +1,6 @@
 /** Renaming a memory, and moving or renaming one onto a key that is already taken. */
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import express from 'express';
 import request from 'supertest';
 import { getDb, Agents, Containers, Members, Memories, Threads } from '@snaglet/db';
@@ -227,5 +227,56 @@ describe('renaming and moving memories', () => {
     await expect(run({ key: KEY, new_key: 'a', force: 'true' })).rejects.toThrow(
       'force must be true or false'
     );
+  });
+
+  /** Runs `change` right after the next read of a memory, before the reader writes. */
+  const afterNextRead = (change: () => Promise<unknown>) => {
+    const read = Memories.findById.bind(Memories);
+    const spy = jest.spyOn(Memories, 'findById').mockImplementationOnce(async (id) => {
+      const row = await read(id);
+      await change();
+      return row;
+    });
+    return () => spy.mockRestore();
+  };
+
+  it('does not undo an overlapping move when the update names the project it was in', async () => {
+    await add(MOVED, A, 'Fridays.');
+    const restore = afterNextRead(() => Memories.update(MOVED, { projectId: B }));
+    try {
+      await run({ memory_id: MOVED, project_id: A, mode: 'append', content: 'Not holidays.' });
+    } finally {
+      restore();
+    }
+    expect(await Memories.findById(MOVED)).toMatchObject({
+      projectId: B,
+      content: 'Fridays.\nNot holidays.',
+    });
+  });
+
+  it('does not undo an overlapping rename when the API resends the old key', async () => {
+    await add(MOVED, A, 'Fridays.');
+    const restore = afterNextRead(() => Memories.update(MOVED, { key: 'release.day' }));
+    try {
+      await request(app)
+        .patch(`/api/memories/${MOVED}`)
+        .send({ key: KEY, content: 'Thursdays.' })
+        .expect(200);
+    } finally {
+      restore();
+    }
+    expect(await Memories.findById(MOVED)).toMatchObject({
+      key: 'release.day',
+      content: 'Thursdays.',
+    });
+  });
+
+  it('ignores spaces around a key the API is given when checking it', async () => {
+    await add(MOVED, A, 'Fridays.', 'release.day');
+    await add(TAKEN, A, 'Mondays.');
+    await request(app)
+      .patch(`/api/memories/${MOVED}`)
+      .send({ key: ` ${KEY} ` })
+      .expect(409);
   });
 });
