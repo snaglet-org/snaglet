@@ -27,7 +27,13 @@ import type {
 } from '@snaglet/db/tables/memories';
 import { ownerId, type OwnerRef } from '@snaglet/db/ownerRef';
 import { generateDocumentEmbedding, generateQueryEmbedding } from './EmbeddingService';
-import { clampInt, generateId, getErrorMessage, isoNow } from '@snaglet/shared/utils';
+import {
+  ConflictError,
+  clampInt,
+  generateId,
+  getErrorMessage,
+  isoNow,
+} from '@snaglet/shared/utils';
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { logger } from '@server/config/logger';
 
@@ -99,10 +105,14 @@ export interface EditMemoryInput {
   /** Exactly one of memoryId/key — see `toEditTarget`. */
   memoryId?: string;
   key?: string;
-  /** The content change; omitted when only the project moves. */
+  /** The content change; omitted when only the project or key changes. */
   edit?: MemoryEdit;
   /** Move the memory: a project container's id, or null for workspace-wide. Omitted keeps it. */
   projectId?: string | null;
+  /** Rename the memory. */
+  newKey?: string;
+  /** Move or rename even when the key is taken there. */
+  force?: boolean;
 }
 
 /**
@@ -125,6 +135,7 @@ export type EditMemoryResult =
       /** That project's name, when it was kept; null otherwise. */
       projectName: string | null;
     }
+  | (KeyConflict & { id: string })
   | { status: 'not_found' }
   | { status: 'ambiguous_key' }
   | { status: 'find_absent' }
@@ -227,6 +238,11 @@ function removedProjectName(memory: Partial<Pick<MemoryRow, 'projectName'>>): st
 async function threadProjectId(threadId: string | undefined): Promise<string | null> {
   if (!threadId) return null;
   return (await Threads.findById(threadId))?.projectId ?? null;
+}
+
+/** Keys match without regard to case. */
+function isSameKey(a: string, b: string | null): boolean {
+  return a.toLowerCase() === b?.toLowerCase();
 }
 
 interface KeyConflict {
@@ -434,8 +450,8 @@ export const memoryService = {
     const owner = toOwnerRef(input, 'memoryService.edit');
     const target = toEditTarget(input, 'memoryService.edit');
     const edit = input.edit;
-    if (!edit && input.projectId === undefined) {
-      throw new Error('memoryService.edit: give an edit, a projectId, or both');
+    if (!edit && input.projectId === undefined && !input.newKey) {
+      throw new Error('memoryService.edit: give an edit, a projectId or a newKey');
     }
     if (edit?.mode === 'replace' && !edit.find) {
       throw new Error('memoryService.edit: replace requires a non-empty find string');
@@ -459,36 +475,46 @@ export const memoryService = {
     }
 
     const projectId = input.projectId !== undefined ? input.projectId : existing.projectId;
-    if (!edit) {
-      // A move only: the content and its embedding are unchanged.
-      const moved = await Memories.update(existing.id, { projectId });
-      return {
-        status: 'updated',
-        id: existing.id,
-        key: existing.key,
-        content: existing.content,
-        projectId,
-        projectRemoved: isProjectRemoved(moved ?? existing),
-        projectName: removedProjectName(moved ?? existing),
-      };
+    const key = input.newKey ?? existing.key;
+    let content = existing.content;
+    if (edit) {
+      const applied = applyMemoryEdit(existing.content, edit);
+      if (!applied.ok) return { status: 'find_absent' };
+      // Blanking a memory is `forget`'s job. Refuse rather than silently leaving
+      // an empty row that still ranks in search.
+      if (!applied.content.trim()) return { status: 'would_blank' };
+      content = applied.content;
     }
 
-    const applied = applyMemoryEdit(existing.content, edit);
-    if (!applied.ok) return { status: 'find_absent' };
-    // Blanking a memory is `forget`'s job. Refuse rather than silently leaving
-    // an empty row that still ranks in search.
-    if (!applied.content.trim()) return { status: 'would_blank' };
-
-    const edited = await Memories.update(existing.id, {
-      content: applied.content,
+    const change = {
+      ...(edit ? { content } : {}),
       ...(input.projectId !== undefined ? { projectId } : {}),
-    });
+      ...(input.newKey ? { key } : {}),
+    };
+    const moves =
+      input.projectId !== undefined &&
+      (projectId !== existing.projectId || isProjectRemoved(existing));
+    let edited: MemoryRow | null;
+    if (key && (moves || !isSameKey(key, existing.key))) {
+      const result = await Memories.updateKeyed(existing.id, change, {
+        owner,
+        key,
+        projectId,
+        force: input.force,
+      });
+      if (result.status === 'key_conflict') {
+        return { ...(await keyConflict(result.existing)), id: existing.id };
+      }
+      edited = result.memory;
+    } else {
+      edited = await Memories.update(existing.id, change);
+    }
 
     // Re-index so `recall` reflects the edit. Computed after the write (unlike
     // `store`, which needs the vector for its dedup lookup first) — a rejected
     // edit should never pay for an embedding.
-    if (isAutomaticLocalIntelligenceEnabled()) {
-      const { embedding, modelRowId } = await generateDocumentEmbedding(applied.content);
+    if (edit && isAutomaticLocalIntelligenceEnabled()) {
+      const { embedding, modelRowId } = await generateDocumentEmbedding(content);
       if (embedding && modelRowId) {
         await Embeddings.create({
           nodeId: existing.id,
@@ -501,8 +527,8 @@ export const memoryService = {
     return {
       status: 'updated',
       id: existing.id,
-      key: existing.key,
-      content: applied.content,
+      key,
+      content,
       projectId,
       projectRemoved: isProjectRemoved(edited ?? existing),
       projectName: removedProjectName(edited ?? existing),
@@ -551,8 +577,29 @@ export const memoryService = {
     return Memories.findDetailById(id);
   },
 
-  async update(id: string, input: UpdateMemoryInput): Promise<MemoryRow | null> {
-    return Memories.update(id, input);
+  /** The API's update. Throws a conflict when a new key is taken where the memory lives. */
+  async update(
+    id: string,
+    input: Pick<UpdateMemoryInput, 'key' | 'content'>
+  ): Promise<MemoryRow | null> {
+    const existing = await Memories.findById(id);
+    if (!existing || !input.key || isSameKey(input.key, existing.key)) {
+      return existing && Memories.update(id, input);
+    }
+    const result = await Memories.updateKeyed(id, input, {
+      owner: toOwnerRef(
+        { agentId: existing.agentId ?? undefined, memberId: existing.memberId ?? undefined },
+        'memoryService.update'
+      ),
+      key: input.key,
+      projectId: existing.projectId,
+    });
+    if (result.status === 'key_conflict') {
+      throw new ConflictError(
+        `The key '${result.existing.key}' is already used by ${result.existing.id}.`
+      );
+    }
+    return result.memory;
   },
 
   async getStats(agentId: string) {

@@ -29,7 +29,7 @@ const definition: BuiltinToolDefinition = {
     force: {
       type: 'boolean',
       description:
-        'create: save even though the key or a similar memory exists (after create returned the match and you want both).',
+        'create: save even though the key or a similar memory exists (after create returned the match and you want both). update: move or rename even though the key is taken there.',
     },
   },
   parameters_schema: {
@@ -55,6 +55,7 @@ const definition: BuiltinToolDefinition = {
         description:
           'browse: key path to list under, e.g. user.preferences. Omit for the top level.',
       },
+      new_key: { type: 'string', description: 'update: rename it (mode optional).' },
       memory_id: { type: 'string', description: 'update/delete: target by id.' },
       project_id: {
         type: ['string', 'null'],

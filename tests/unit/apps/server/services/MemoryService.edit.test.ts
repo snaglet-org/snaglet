@@ -3,6 +3,7 @@ import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 const findById = jest.fn();
 const findKeyMatches = jest.fn();
 const updateMemory = jest.fn();
+const updateKeyed = jest.fn();
 const createMemory = jest.fn();
 const createEmbedding = jest.fn();
 const generateDocumentEmbedding = jest.fn();
@@ -12,6 +13,7 @@ jest.mock('@snaglet/db/tables/memories', () => ({
     findById: (...args: unknown[]) => findById(...args),
     findKeyMatches: (...args: unknown[]) => findKeyMatches(...args),
     update: (...args: unknown[]) => updateMemory(...args),
+    updateKeyed: (...args: unknown[]) => updateKeyed(...args),
     create: (...args: unknown[]) => createMemory(...args),
     findNearDuplicate: jest.fn(),
     hybridSearch: jest.fn(),
@@ -129,13 +131,20 @@ describe('MemoryService.edit', () => {
       });
 
       // A move clears it: the model returns the row with the flag cleared.
-      updateMemory.mockResolvedValueOnce({ ...flagged, projectRemovedAt: null, projectName: null });
+      updateKeyed.mockResolvedValueOnce({
+        status: 'updated',
+        memory: { ...flagged, projectRemovedAt: null, projectName: null },
+      });
       const moved = await memoryService.edit({
         agentId: 'agent-1',
         memoryId: 'memory-1',
         projectId: null,
       });
-      expect(updateMemory).toHaveBeenLastCalledWith('memory-1', { projectId: null });
+      expect(updateKeyed).toHaveBeenLastCalledWith(
+        'memory-1',
+        { projectId: null },
+        { owner: { agentId: 'agent-1' }, key: 'plan', projectId: null, force: undefined }
+      );
       expect(moved).toMatchObject({
         status: 'updated',
         projectId: null,

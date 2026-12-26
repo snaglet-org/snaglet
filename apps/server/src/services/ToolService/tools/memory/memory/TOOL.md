@@ -41,5 +41,10 @@ Pick the operation with `op`:
     `update` never creates or blanks a memory.
   - `project_id` moves it (`null` for workspace-wide); on its own, with no
     `mode`, it moves the memory without changing its text.
+  - `new_key` renames it, keeping its id and text. It works with a move, an edit
+    or on its own.
+  - A move or rename onto a key already used in that project or workspace-wide
+    changes nothing and shows that memory. Update it and delete this one, repeat
+    with a free `new_key`, or repeat with `force: true` to keep both.
 - `delete` — remove by `memory_id`, or every memory whose key/content matches
   the substring `query`.

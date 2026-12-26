@@ -192,6 +192,13 @@ async function lockSourceThread(tx: NodeRunner, threadId: string) {
   if (!rowCount) throw new ConflictError('This thread no longer exists. Nothing was saved.');
 }
 
+async function lockKey(tx: NodeRunner, owner: OwnerRef, key: string) {
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1 || lower($2), 0))`, [
+    `snaglet.memory:${ownerColumn(owner)}:${ownerId(owner)}:`,
+    key,
+  ]);
+}
+
 function mapRow(raw: MemoryRawRow): MemoryRow {
   return {
     id: raw.id,
@@ -247,10 +254,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   /** A forced copy can share a key, so a unique constraint cannot guard concurrent creates. */
   async createKeyed(input: CreateMemoryInput & OwnerRef & { key: string; force?: boolean }) {
     const conflict = await transaction(async (tx) => {
-      await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1 || lower($2), 0))`, [
-        `snaglet.memory:${ownerColumn(input)}:${ownerId(input)}:`,
-        input.key,
-      ]);
+      await lockKey(tx, input, input.key);
       if (!input.force) {
         const existing = await this.findByKey(input, input.key, tx);
         if (existing) return existing;
@@ -290,6 +294,42 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   }
 
   override async update(id: string, input: UpdateMemoryInput): Promise<MemoryRow | null> {
+    if (input.projectId) await transaction((tx) => this.writeUpdate(tx, id, input));
+    else await this.writeUpdate(this.pool, id, input);
+    return this.findById(id);
+  }
+
+  /**
+   * Updates a memory whose key or project changes, unless another of the owner's memories
+   * already has `key` in the destination or workspace-wide. A null `projectId` in `destination`
+   * is workspace-wide.
+   */
+  async updateKeyed(
+    id: string,
+    input: UpdateMemoryInput,
+    destination: { owner: OwnerRef; key: string; projectId: string | null; force?: boolean }
+  ) {
+    const { owner, key, projectId, force } = destination;
+    const conflict = await transaction(async (tx) => {
+      await lockKey(tx, owner, key);
+      const { rows } = force
+        ? { rows: [] }
+        : await tx.query<MemoryRawRow>(
+            `${this.memorySelect}
+             WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2) AND m.id <> $3
+               AND ((m.project_id IS NULL AND m.project_removed_at IS NULL) OR m.project_id = $4::text)
+             ORDER BY m.project_id IS NULL, n.updated_at DESC, m.id LIMIT 1`,
+            [ownerId(owner), key, id, projectId]
+          );
+      if (rows[0]) return mapRow(rows[0]);
+      await this.writeUpdate(tx, id, input);
+      return null;
+    });
+    if (conflict) return { status: 'key_conflict' as const, existing: conflict };
+    return { status: 'updated' as const, memory: await this.findById(id) };
+  }
+
+  private async writeUpdate(runner: NodeRunner, id: string, input: UpdateMemoryInput) {
     const fields: string[] = [];
     const values: unknown[] = [];
 
@@ -324,20 +364,14 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       fields.push(`status = $${values.length}`);
     }
 
-    if (fields.length === 0) return this.findById(id);
+    if (fields.length === 0) return;
 
+    if (input.projectId) await lockProject(runner, input.projectId);
     values.push(id);
-    const sql = `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`;
-    const { projectId } = input;
-    if (projectId) {
-      await transaction(async (tx) => {
-        await lockProject(tx, projectId);
-        await tx.query(sql, values);
-      });
-    } else {
-      await this.pool.query(sql, values);
-    }
-    return this.findById(id);
+    await runner.query(
+      `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`,
+      values
+    );
   }
 
   override async findById(id: string): Promise<MemoryRow | null> {

@@ -211,7 +211,9 @@ describe('memories of a removed project', () => {
         projectRemovedAt: before?.projectRemovedAt,
         projectName: before?.projectName,
       });
-      await run({ op: 'update', memory_id: M_DOOMED, project_id: OTHER }, T_OTHER);
+      const move = { op: 'update', memory_id: M_DOOMED, project_id: OTHER };
+      expect(await run(move, T_OTHER)).toContain('Nothing was changed:');
+      await run({ ...move, force: true }, T_OTHER);
       expect(await Memories.findById(M_DOOMED)).toMatchObject({
         content: 'Edited deliberately.',
         projectId: OTHER,
