@@ -111,9 +111,9 @@ import type { CalendarPaneView } from '@desktop/pages/Dashboard/selection/types'
 import { YearGrid } from './YearGrid';
 import { MonthGrid } from './MonthGrid';
 import { TimeGrid } from './TimeGrid';
-import { TimeOverview } from './TimeOverview';
-import { TimeScaleContext } from './timeScaleContext';
-import { useTimeScale } from './useTimeScale';
+import { TimeOverview } from './timeScale/TimeOverview';
+import { TimeScaleContext } from './timeScale/timeScaleContext';
+import { useTimeScale } from './timeScale/useTimeScale';
 import { RepeatEditPopover } from './RepeatEditPopover';
 import { RowPopover, type RowPopoverAction } from './RowPopover';
 import { displayTitle } from './occurrenceText';

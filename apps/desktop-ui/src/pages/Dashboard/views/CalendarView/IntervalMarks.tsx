@@ -15,7 +15,7 @@ import { formatMinutes } from '@desktop/features/calendar/calendarDates';
 import { intervalRunsOnDay } from '@desktop/features/calendar/calendarLayout';
 import { DOT_MIN_SPACING_PX } from '@desktop/features/calendar/timeScale';
 import { intervalAriaLabel, intervalHover } from './occurrenceText';
-import { useRenderWindow, type ViewportStore } from './timeScaleContext';
+import { useRenderWindow, type ViewportStore } from './timeScale/timeScaleContext';
 import styles from './CalendarView.module.scss';
 
 /**
