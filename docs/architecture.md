@@ -287,7 +287,7 @@ A repeating row keeps one date that always holds its current occurrence; complet
 it moves that date on. `table_fields.recurrence` is the field's repeat setting,
 `table_entry_repeats.value` holds each row's `{ rrule, dtstart, current, tz }`, and
 `table_entry_occurrences` logs `done`, `skipped` and `moved` occurrences. The repeat engine is
-shared code (`packages/shared/utils/tableRecurrence.ts`, `tableRepeatSpec.ts`); event repeats use
+shared code (`packages/shared/utils/tableRecurrence/tableRecurrence.ts`, `tableRepeatSpec.ts`); event repeats use
 it too (`apps/server/src/domains/calendar/eventRepeat.ts`).
 
 Reminders live in `reminder_settings` (one row per item) and `reminder_deliveries` (a ledger, so
@@ -530,7 +530,7 @@ UI paths are under `apps/desktop-ui/src/`; server paths are under `apps/server/s
 | Workspace tree                       | `domains/containers/ContainerTreeService.ts`, `features/workspace-tree/`                           |
 | Database tables                      | `domains/tables/`, `packages/db/tables/table_*`, `pages/Dashboard/views/TableView/`                |
 | Calendar and reminders               | `domains/calendar/`, `domains/reminders/`, `features/calendar/`                                    |
-| Row repeats                          | `packages/shared/utils/tableRecurrence.ts`, `packages/db/tables/table_entries/repeats.ts`          |
+| Row repeats                          | `packages/shared/utils/tableRecurrence/`, `packages/db/tables/table_entries/repeats.ts`            |
 | Automations                          | `services/automations/`, `services/ScheduleService.ts`, `features/automations/`                    |
 | Hooks                                | `services/customHooks/`, `packages/snaglet-sdk`                                                    |
 | Search                               | `services/search/`, `routes/palette-search.ts`, `services/ToolService/handlers/search/`            |

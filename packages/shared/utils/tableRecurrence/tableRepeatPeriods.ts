@@ -7,7 +7,7 @@
  * always a day and nothing passes through a time zone.
  */
 
-import { DAY_MS } from './dateTime';
+import { DAY_MS } from '../dateTime';
 
 export type TableRepeatUnit = 'day' | 'week' | 'month' | 'year';
 export type TableRepeatWeekday = 'MO' | 'TU' | 'WE' | 'TH' | 'FR' | 'SA' | 'SU';

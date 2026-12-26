@@ -8,7 +8,7 @@
  * Dates are wall values (`YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM:SS` on datetime
  * fields), read field by field; the series math is the engine's.
  */
-import { capitalize } from './strings';
+import { capitalize } from '../strings';
 import {
   createTableRepeat,
   describeTableRepeat,

@@ -173,7 +173,7 @@ export {
   tableRepeatWriteProblem,
   upcomingRepeatOccurrences,
   upcomingTableRepeatItems,
-} from './tableRecurrence';
+} from './tableRecurrence/tableRecurrence';
 export type {
   TableRepeat,
   TableRepeatItem,
@@ -182,7 +182,7 @@ export type {
   TableRepeatResult,
   TableRepeatUnit,
   TableRepeatWeekday,
-} from './tableRecurrence';
+} from './tableRecurrence/tableRecurrence';
 export {
   MONTHS_SHORT,
   fmtClock,
@@ -205,8 +205,8 @@ export {
   weekdayLong,
   weekdayOf,
   weekdayShort,
-} from './tableRepeatSpec';
-export { REPEAT_WEEKDAYS } from './tableRepeatPeriods';
+} from './tableRecurrence/tableRepeatSpec';
+export { REPEAT_WEEKDAYS } from './tableRecurrence/tableRepeatPeriods';
 export type {
   RepeatDraft,
   RepeatEnds,
@@ -214,7 +214,7 @@ export type {
   RepeatMode,
   RepeatMonthOn,
   TableRepeatInput,
-} from './tableRepeatSpec';
+} from './tableRecurrence/tableRepeatSpec';
 export {
   AUTOMATION_HUMAN_MIN_EVERY_MS,
   AUTOMATION_MAX_EVERY_MS,
