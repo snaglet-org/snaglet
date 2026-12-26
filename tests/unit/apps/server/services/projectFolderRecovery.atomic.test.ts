@@ -20,7 +20,7 @@ jest.mock('@snaglet/db/tables/projects', () => ({
 jest.mock('@server/config/logger', () => ({ logger: { warn: jest.fn(), info: jest.fn() } }));
 jest.mock('@server/services/projectFolder', () => ({ linkProjectFolder: mockLink }));
 jest.mock('@server/services/projectFolderImpact', () => ({ assertProjectFolderIdle: jest.fn() }));
-jest.mock('@server/services/NotificationService', () => ({
+jest.mock('@server/services/notifications/NotificationService', () => ({
   notificationService: { create: jest.fn(async () => null) },
 }));
 jest.mock('@server/realtime/surfaces/tree', () => ({ emitTreeNodeUpdated: jest.fn() }));

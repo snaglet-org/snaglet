@@ -15,7 +15,7 @@ const findAgent =
   >();
 const findSubagent = jest.fn<(agentId: string) => Promise<{ name: string } | null>>();
 
-jest.mock('@server/services/NotificationService', () => ({
+jest.mock('@server/services/notifications/NotificationService', () => ({
   notificationService: {
     createAsk: (params: Record<string, unknown>) => createAsk(params),
     dismiss: (id: string) => dismiss(id),
@@ -35,7 +35,7 @@ import {
   ASK_PREVIEW_CHARS,
   notifyClarificationAsk,
   notifyToolApprovalAsk,
-} from '@server/services/askNotifications';
+} from '@server/services/notifications/askNotifications';
 
 const AGENTS = {
   'test-agent-a': { id: 'test-agent-a', name: 'Test Agent A', parentAgentId: null },

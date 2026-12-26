@@ -30,12 +30,12 @@ import {
 import {
   dismissStaleAskNotifications,
   notifyToolApprovalAsk,
-} from '@server/services/askNotifications';
+} from '@server/services/notifications/askNotifications';
 import {
   ASK_NOTIFICATION_ID_PREFIX,
   notificationService,
-} from '@server/services/NotificationService';
-import { notifyRunEnd } from '@server/services/notificationHooks';
+} from '@server/services/notifications/NotificationService';
+import { notifyRunEnd } from '@server/services/notifications/notificationHooks';
 
 const AGENT_ID = 'test-agent-a';
 const AGENT_NAME = 'Test Agent A';

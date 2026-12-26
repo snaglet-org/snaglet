@@ -18,7 +18,7 @@ jest.mock('@snaglet/db', () => ({
   Agents: { appendToolAccessAllowList: jest.fn() },
   ThreadParticipants: { grantToolAccess: jest.fn() },
 }));
-jest.mock('@server/services/askNotifications', () => ({
+jest.mock('@server/services/notifications/askNotifications', () => ({
   notifyClarificationAsk: () => ({ notificationId: Promise.resolve('n'), settle }),
   notifyToolApprovalAsk: () => ({ notificationId: Promise.resolve('n'), settle }),
 }));

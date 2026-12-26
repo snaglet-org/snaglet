@@ -12,7 +12,7 @@
 import { Router } from 'express';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
-import { notificationService } from '@server/services/NotificationService';
+import { notificationService } from '@server/services/notifications/NotificationService';
 
 const router = Router();
 

@@ -26,7 +26,7 @@ const findLatestAgentReply =
   >();
 
 jest.mock('@server/services/HookService', () => ({ hooks: { on: jest.fn() } }));
-jest.mock('@server/services/NotificationService', () => ({
+jest.mock('@server/services/notifications/NotificationService', () => ({
   notificationService: { create: (params: Record<string, unknown>) => create(params) },
 }));
 jest.mock('@snaglet/db/tables/agents', () => ({
@@ -51,7 +51,7 @@ jest.mock('@server/config/logger', () => ({
   logger: { warn: jest.fn(), info: jest.fn(), error: jest.fn() },
 }));
 
-import { notifyRunEnd } from '@server/services/notificationHooks';
+import { notifyRunEnd } from '@server/services/notifications/notificationHooks';
 
 const THREAD = 'thread-1111111111111-notifaaaa';
 const RUN = 'run-1111111111111-notifaaaa';

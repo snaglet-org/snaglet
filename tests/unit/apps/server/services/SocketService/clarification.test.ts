@@ -16,7 +16,7 @@ const notifyClarificationAsk = jest.fn((_input: unknown) => ({
   notificationId: Promise.resolve('notif-ask-test-1'),
   settle: settleAsk,
 }));
-jest.mock('@server/services/askNotifications', () => ({
+jest.mock('@server/services/notifications/askNotifications', () => ({
   notifyClarificationAsk: (input: unknown) => notifyClarificationAsk(input),
 }));
 

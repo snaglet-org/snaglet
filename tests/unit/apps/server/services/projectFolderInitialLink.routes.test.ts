@@ -44,7 +44,7 @@ jest.mock('@server/services/fileIndexing', () => ({
   stopProjectFolderWatchers: mockStop,
 }));
 jest.mock('@server/services/fileIndexing/watcher', () => ({ purgeProjectIndex: jest.fn() }));
-jest.mock('@server/services/NotificationService', () => ({
+jest.mock('@server/services/notifications/NotificationService', () => ({
   notificationService: { create: jest.fn(async () => null) },
 }));
 jest.mock('@server/realtime/surfaces/tree', () => ({ emitTreeNodeUpdated: jest.fn() }));

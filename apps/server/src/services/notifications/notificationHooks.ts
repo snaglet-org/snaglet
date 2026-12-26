@@ -10,8 +10,8 @@
  */
 
 import { hooks, type HookEventMap } from '@server/services/HookService';
-import { notificationService } from '@server/services/NotificationService';
-import { ASK_PREVIEW_CHARS } from '@server/services/askNotifications';
+import { notificationService } from './NotificationService';
+import { ASK_PREVIEW_CHARS } from './askNotifications';
 import { logger } from '@server/config/logger';
 import { getErrorMessage, snippet } from '@snaglet/shared/utils';
 import { Agents } from '@snaglet/db/tables/agents';

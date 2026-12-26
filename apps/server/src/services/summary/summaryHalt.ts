@@ -12,7 +12,7 @@
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { HistorySummaryResult } from './historyCompactionSummary';
 import { logger } from '@server/config/logger';
-import { notificationService } from '@server/services/NotificationService';
+import { notificationService } from '@server/services/notifications/NotificationService';
 import { isHelperThread } from '@server/services/subagents/helperVisibility';
 import { abortThread } from '@server/services/SocketService/abortStore';
 import {
