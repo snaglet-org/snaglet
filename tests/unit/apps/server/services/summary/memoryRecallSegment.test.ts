@@ -17,6 +17,7 @@ const recall = jest.fn<(input: unknown) => Promise<MemorySearchResult[]>>();
 const getRecentDescending = jest.fn<(threadId: string, limit: number) => Promise<unknown[]>>();
 const resolveScope =
   jest.fn<(threadId: string, query: string) => Promise<{ allowedProjectIds: string[] } | null>>();
+const listProjects = jest.fn<() => Promise<Array<{ id: string; name: string }>>>();
 const warn = jest.fn();
 const resolveMemberId = jest.fn<(threadId: string) => Promise<string | null>>();
 const resolveMemberName = jest.fn<(memberId: string) => Promise<string | null>>();
@@ -38,6 +39,9 @@ jest.mock('@snaglet/db/tables/messages', () => ({
   Messages: {
     getRecentDescending: (...args: unknown[]) => getRecentDescending(...(args as [string, number])),
   },
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
+  Projects: { listAll: () => listProjects() },
 }));
 jest.mock('@server/services/summary/threadHuman', () => ({
   resolveThreadHumanMemberId: (...args: unknown[]) => resolveMemberId(...(args as [string])),
@@ -251,6 +255,33 @@ describe('age + owner attribution', () => {
       now
     );
     expect(line).toBe('· psql -c does not interpolate variables (venus, 34d ago)');
+  });
+
+  it('names the project of each memory that has one', async () => {
+    listProjects.mockResolvedValue([
+      { id: 'container-a', name: 'Site A' },
+      { id: 'container-b', name: 'Site\nB' },
+    ]);
+    const deploy = (id: string, content: string, projectId: string | null) =>
+      memory({ id, content, projectId, createdAt: new Date().toISOString(), vectorScore: 0.9 });
+    recall.mockResolvedValue([
+      deploy('m-a', 'Deploys happen on Fridays.', 'container-a'),
+      deploy('m-b', 'Deploys happen on Mondays.', 'container-b'),
+      deploy('m-c', 'Deploys need a review.', null),
+      ...Array.from({ length: 7 }, (_, i) => memory({ id: `weak-${i}`, vectorScore: 0.2 })),
+    ]);
+    const lines = (await recallMemoriesForTurn(baseInput())).map((entry) => entry.line);
+    expect(lines).toEqual([
+      '· Deploys happen on Fridays. (venus, project Site A, today)',
+      '· Deploys happen on Mondays. (venus, project Site B, today)',
+      '· Deploys need a review. (venus, today)',
+    ]);
+  });
+
+  it('does not look projects up when every memory is workspace-wide', async () => {
+    recall.mockResolvedValue([memory()]);
+    await recallMemoriesForTurn(baseInput());
+    expect(listProjects).not.toHaveBeenCalled();
   });
 
   it('omits the age (not NaN) when createdAt is unparseable, and falls back to agentId as owner', async () => {

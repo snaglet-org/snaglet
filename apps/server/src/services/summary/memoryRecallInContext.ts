@@ -31,7 +31,7 @@ interface ToolExchange {
   result: string;
 }
 
-/** A recall line without its trailing `(<owner>, <age>)`, which changes as the memory ages. */
+/** A recall line without its trailing `(<owner>, project <name>, <age>)`; the age changes. */
 function recallLineBody(line: string): string {
   const metaAt = line.lastIndexOf(' (');
   return metaAt > 0 ? line.slice(0, metaAt) : line;

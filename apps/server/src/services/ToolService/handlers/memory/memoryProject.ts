@@ -24,7 +24,7 @@ export function readMemoryProjectId(input: Record<string, unknown>): string | nu
 }
 
 /** The longest project name a label shows; a longer one is cut with an ellipsis. */
-const PROJECT_NAME_MAX = 80;
+export const PROJECT_NAME_MAX = 80;
 
 /**
  * What a memory from an archived or deleted project is called wherever it is

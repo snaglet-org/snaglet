@@ -28,9 +28,12 @@
 
 import { Messages } from '@snaglet/db/tables/messages';
 import type { MemorySearchResult } from '@snaglet/db/tables/memories';
+import { Projects } from '@snaglet/db/tables/projects';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { memoryService } from '@server/services/MemoryService';
+import { PROJECT_NAME_MAX } from '@server/services/ToolService/handlers/memory/memoryProject';
+import { trimUntrustedToOneLine } from '@server/services/ToolService/handlers/search/workspaceSearch/helpers';
 import { selectRecalledMemories } from './memoryRecallFloor';
 import { resolveMemoryRecallProjectScope } from './memoryRecallScope';
 import { resolveMemberName, resolveThreadHumanMemberId } from './threadHuman';
@@ -112,11 +115,15 @@ export function formatMemoryAge(createdAt: string, nowMs: number = Date.now()): 
 
 export const MEMORY_RECALL_LINE_PREFIX = '· ';
 
-/** One line per memory: `· <content> (<owner>, <age>)`. Exported for tests. */
+/**
+ * One line per memory: `· <content> (<owner>, project <name>, <age>)`, without the project when
+ * the memory is workspace-wide. Exported for tests.
+ */
 export function renderMemoryLine(
   row: MemorySearchResult,
   ownerName: string,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  projectName: string | null = null
 ): string {
   // One line per memory: collapse all whitespace runs (memories are often
   // multi-line) before truncating.
@@ -125,7 +132,10 @@ export function renderMemoryLine(
     content = `${content.slice(0, MEMORY_RECALL_ENTRY_MAX_CHARS - 1).trimEnd()}…`;
   }
   const age = formatMemoryAge(row.createdAt, nowMs);
-  const meta = age ? `${ownerName}, ${age}` : ownerName;
+  const project = projectName
+    ? `project ${trimUntrustedToOneLine(projectName, PROJECT_NAME_MAX)}`
+    : null;
+  const meta = [ownerName, project, age].filter(Boolean).join(', ');
   return `${MEMORY_RECALL_LINE_PREFIX}${content} (${meta})`;
 }
 
@@ -195,12 +205,20 @@ export async function recallMemoriesForTurn(
       memberId && admitted.some((row) => row.memberId)
         ? `about ${(await resolveMemberName(memberId)) ?? MEMBER_FALLBACK_NAME}`
         : null;
+    const projectNames = admitted.some((row) => row.projectId)
+      ? new Map((await Projects.listAll()).map((project) => [project.id, project.name]))
+      : null;
     const now = Date.now();
     return admitted.map((row) => ({
       id: row.id,
       key: row.key,
       content: row.content,
-      line: renderMemoryLine(row, row.memberId && aboutMember ? aboutMember : ownerName, now),
+      line: renderMemoryLine(
+        row,
+        row.memberId && aboutMember ? aboutMember : ownerName,
+        now,
+        (row.projectId && projectNames?.get(row.projectId)) || null
+      ),
     }));
   } catch (err) {
     logger.warn('[memoryRecall] recallMemoriesForTurn failed — injecting nothing', {
