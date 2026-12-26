@@ -244,7 +244,9 @@ describe('renaming and moving memories', () => {
     await add(MOVED, A, 'Fridays.');
     const restore = afterNextRead(() => Memories.update(MOVED, { projectId: B }));
     try {
-      await run({ memory_id: MOVED, project_id: A, mode: 'append', content: 'Not holidays.' });
+      expect(
+        await run({ memory_id: MOVED, project_id: A, mode: 'append', content: 'Not holidays.' })
+      ).toContain(`project ${B}`);
     } finally {
       restore();
     }

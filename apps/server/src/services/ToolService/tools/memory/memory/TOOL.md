@@ -46,5 +46,6 @@ Pick the operation with `op`:
   - A move or rename onto a key already used in that project or workspace-wide
     changes nothing and shows that memory. Update it and delete this one, repeat
     with a free `new_key`, or repeat with `force: true` to keep both.
-- `delete` — remove by `memory_id`, or every memory whose key/content matches
-  the substring `query`.
+- `delete` — remove one memory by `memory_id` or exact `key`, or every memory
+  whose key/content matches the substring `query`. Pass exactly one. If several
+  memories share the key, nothing is deleted: use `memory_id`.
