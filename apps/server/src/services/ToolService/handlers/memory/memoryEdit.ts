@@ -53,7 +53,7 @@ function buildEdit(mode: Mode, input: Record<string, unknown>): MemoryEdit {
 }
 
 function readNewKey(value: unknown): string | undefined {
-  if (value === undefined) return undefined;
+  if (value === undefined || value === '') return undefined;
   const key = normalizeMemoryKey(value);
   if (!key) throw new Error(`new_key is not usable. A key is ${MEMORY_KEY_GUIDANCE}.`);
   return key;
@@ -91,7 +91,8 @@ const tool: ToolHandler = async (input, _settings, context) => {
   }
   const mode = input.mode;
   // Only a move or a rename may leave mode out.
-  if (mode !== undefined || (projectId === undefined && !newKey)) {
+  const changesText = Boolean(input.content || input.find || input.replace_with);
+  if (mode !== undefined || changesText || (projectId === undefined && !newKey)) {
     if (!isMode(mode)) {
       throw new Error(
         `mode is required and must be one of ${MODES.join(' | ')} (leave it out only to move the memory with project_id or rename it with new_key).`

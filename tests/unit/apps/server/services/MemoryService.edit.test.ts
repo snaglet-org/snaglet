@@ -141,7 +141,7 @@ describe('MemoryService.edit', () => {
         projectId: null,
       });
       expect(updateKeyed).toHaveBeenLastCalledWith(
-        'memory-1',
+        flagged,
         { projectId: null },
         { owner: { agentId: 'agent-1' }, key: 'plan', projectId: null, force: undefined }
       );

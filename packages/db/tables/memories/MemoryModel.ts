@@ -302,16 +302,31 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   /**
    * Updates a memory whose key or project changes, unless another of the owner's memories
    * already has `key` in the destination or workspace-wide. A null `projectId` in `destination`
-   * is workspace-wide.
+   * is workspace-wide. Refuses when `current` was moved or renamed after it was read.
    */
   async updateKeyed(
-    id: string,
+    current: MemoryRow,
     input: UpdateMemoryInput,
     destination: { owner: OwnerRef; key: string; projectId: string | null; force?: boolean }
   ) {
     const { owner, key, projectId, force } = destination;
+    const { id } = current;
     const conflict = await transaction(async (tx) => {
       await lockKey(tx, owner, key);
+      // Project before memory, the order archive and restore lock them in.
+      if (input.projectId) await lockProject(tx, input.projectId);
+      const { rowCount } = await tx.query(
+        `SELECT id FROM ${this.qualifiedTable}
+         WHERE id = $1 AND memory_key IS NOT DISTINCT FROM $2 AND project_id IS NOT DISTINCT FROM $3
+           AND (project_removed_at IS NOT NULL) = $4
+         FOR UPDATE`,
+        [id, current.key, current.projectId, current.projectRemovedAt !== null]
+      );
+      if (!rowCount) {
+        throw new ConflictError(
+          'That memory was changed at the same time. This update was not applied; try it again.'
+        );
+      }
       const { rows } = force
         ? { rows: [] }
         : await tx.query<MemoryRawRow>(

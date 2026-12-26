@@ -178,9 +178,16 @@ router.patch(
   '/:id',
   asyncHandler(async (req, res) => {
     const { key, content } = req.body as {
-      key?: string;
+      key?: unknown;
       content?: string;
     };
+    if (key !== undefined && (typeof key !== 'string' || !key.trim())) {
+      throw new AppError(
+        'key must be non-empty text',
+        ErrorCode.VALIDATION_ERROR,
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
     const updated = await memoryService.update(req.params.id, {
       key,
       content,

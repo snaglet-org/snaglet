@@ -1,7 +1,12 @@
 /** Renaming a memory, and moving or renaming one onto a key that is already taken. */
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
-import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
+import express from 'express';
+import request from 'supertest';
+import { getDb, Agents, Containers, Members, Memories, Threads } from '@snaglet/db';
+import { Users } from '@snaglet/db/tables/users';
+import { errorHandler } from '@server/middleware';
+import memoriesRouter from '@server/domains/memories/memories.routes';
 import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
 import { memoryService } from '@server/services/MemoryService';
 import { overlapProjectWrites } from './memoryProjectBarrier';
@@ -13,6 +18,11 @@ const THREAD = 'thread-7777777777777-memrenamT';
 const KEY = 'deploy.day';
 const MOVED = 'memory-mem-rename-moved';
 const TAKEN = 'memory-mem-rename-taken';
+
+const app = express();
+app.use(express.json());
+app.use('/api/memories', memoriesRouter);
+app.use(errorHandler);
 
 const run = async (input: Record<string, unknown>) =>
   String(await memoryTool({ op: 'update', ...input }, {}, { agentId: AGENT_ID, threadId: THREAD }));
@@ -109,6 +119,81 @@ describe('renaming and moving memories', () => {
     await run({ memory_id: TAKEN, project_id: null });
     expect(await run({ memory_id: MOVED, project_id: null })).toContain('Nothing was changed:');
     expect((await Memories.findById(MOVED))?.projectRemovedAt).not.toBeNull();
+  });
+
+  it('refuses a rename that a move of the same memory overtook', async () => {
+    await add(MOVED, A, 'Fridays.', 'deploy.old');
+    await add(TAKEN, B, 'Mondays.');
+    await expect(
+      overlapProjectWrites(
+        () => run({ memory_id: MOVED, project_id: B }),
+        () => run({ memory_id: MOVED, new_key: KEY })
+      )
+    ).rejects.toThrow('changed at the same time');
+    expect(await Memories.findById(MOVED)).toMatchObject({ key: 'deploy.old', projectId: B });
+  });
+
+  it('requires a mode when a move or rename carries new text', async () => {
+    await add(MOVED, A, 'Fridays.');
+    for (const change of [{ new_key: 'deploy.new' }, { project_id: null }]) {
+      await expect(run({ memory_id: MOVED, content: 'Mondays.', ...change })).rejects.toThrow(
+        'mode is required'
+      );
+    }
+    expect(await Memories.findById(MOVED)).toMatchObject({ key: KEY, projectId: A });
+  });
+
+  it('ignores an empty new_key', async () => {
+    await add(MOVED, A, 'Fridays.');
+    await run({ memory_id: MOVED, new_key: '', mode: 'overwrite', content: 'Mondays.' });
+    expect(await Memories.findById(MOVED)).toMatchObject({ key: KEY, content: 'Mondays.' });
+  });
+
+  it('answers 409 for a taken key and 400 for one that is not text', async () => {
+    await add(MOVED, A, 'Fridays.', 'deploy.old');
+    await add(TAKEN, A, 'Mondays.');
+    const patch = (body: Record<string, unknown>) =>
+      request(app).patch(`/api/memories/${MOVED}`).send(body);
+    await patch({ key: KEY }).expect(409);
+    await patch({ key: 5 }).expect(400);
+    await patch({ key: 'Deploy.Old' }).expect(200);
+    expect(await Memories.findById(MOVED)).toMatchObject({ key: 'Deploy.Old' });
+  });
+
+  it('renames a removed project’s memory without bringing it back', async () => {
+    await add(MOVED, A, 'Fridays.');
+    await removeProjects();
+    await run({ memory_id: MOVED, new_key: 'deploy.new' });
+    const renamed = await Memories.findById(MOVED);
+    expect(renamed).toMatchObject({ key: 'deploy.new', projectId: null, projectName: 'Rename A' });
+    expect(renamed?.projectRemovedAt).not.toBeNull();
+  });
+
+  it('checks a member’s keys against that member only', async () => {
+    const user = await Users.upsertUser({
+      email: 'rename@example.com',
+      name: 'Rename User',
+      authProvider: 'test',
+      authProviderId: 'mem-rename-auth',
+    });
+    const memberId = (await Members.findByUser(user.id))?.id;
+    if (!memberId) throw new Error('Expected a member');
+    await add(TAKEN, null, 'Agent fact.');
+    const own = { memberId, content: 'Member fact.', projectId: null };
+    const ids = ['memory-mem-rename-member1', 'memory-mem-rename-member2'];
+    try {
+      await Memories.create({ ...own, id: ids[0], key: 'old.one' });
+      await Memories.create({ ...own, id: ids[1], key: 'old.two' });
+      const rename = (memoryId: string) => memoryService.edit({ memberId, memoryId, newKey: KEY });
+      expect((await rename(ids[0])).status).toBe('updated');
+      expect(await rename(ids[1])).toMatchObject({
+        status: 'key_conflict',
+        existing: { id: ids[0] },
+      });
+    } finally {
+      await getDb().query('DELETE FROM public.nodes WHERE id = ANY($1::text[])', [ids]);
+      await getDb().query('DELETE FROM public.users WHERE id = $1', [user.id]);
+    }
   });
 
   it('refuses a rename onto a taken key, from the tool and the API', async () => {

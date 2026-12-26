@@ -496,7 +496,7 @@ export const memoryService = {
       (projectId !== existing.projectId || isProjectRemoved(existing));
     let edited: MemoryRow | null;
     if (key && (moves || !isSameKey(key, existing.key))) {
-      const result = await Memories.updateKeyed(existing.id, change, {
+      const result = await Memories.updateKeyed(existing, change, {
         owner,
         key,
         projectId,
@@ -586,7 +586,7 @@ export const memoryService = {
     if (!existing || !input.key || isSameKey(input.key, existing.key)) {
       return existing && Memories.update(id, input);
     }
-    const result = await Memories.updateKeyed(id, input, {
+    const result = await Memories.updateKeyed(existing, input, {
       owner: toOwnerRef(
         { agentId: existing.agentId ?? undefined, memberId: existing.memberId ?? undefined },
         'memoryService.update'
