@@ -278,6 +278,14 @@ describe('age + owner attribution', () => {
     ]);
   });
 
+  it('still recalls when the project lookup fails', async () => {
+    listProjects.mockRejectedValueOnce(new Error('db down'));
+    recall.mockResolvedValue([memory({ projectId: 'container-a' })]);
+    expect((await recallMemoriesForTurn(baseInput())).map((entry) => entry.id)).toEqual([
+      'memory-1',
+    ]);
+  });
+
   it('does not look projects up when every memory is workspace-wide', async () => {
     recall.mockResolvedValue([memory()]);
     await recallMemoriesForTurn(baseInput());

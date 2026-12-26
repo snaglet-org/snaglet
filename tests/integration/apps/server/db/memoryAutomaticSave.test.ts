@@ -3,6 +3,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
 import { memoryService } from '@server/services/MemoryService';
+import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
 import { overlapProjectWrites } from './memoryProjectBarrier';
 
 const AGENT_ID = 'agent-mem-auto';
@@ -115,5 +116,35 @@ describe('automatic memory saves', () => {
       content: 'Mondays.',
     });
     expect(result).toMatchObject({ status: 'key_conflict', existing: { id: EXISTING } });
+  });
+
+  it('shows a deliberate save the match in its own project before a newer one elsewhere', async () => {
+    await addExisting(B);
+    await Memories.create({
+      id: 'memory-mem-auto-newer',
+      agentId: AGENT_ID,
+      key: KEY,
+      content: 'Mondays.',
+      projectId: A,
+      verified: true,
+    });
+    const deliberate = { agentId: AGENT_ID, threadId: THREAD_B, key: KEY, content: 'Thursdays.' };
+    expect(await memoryService.store(deliberate)).toMatchObject({
+      status: 'key_conflict',
+      existing: { id: EXISTING },
+    });
+  });
+
+  it('lists the memories that share a key when an update names only the key', async () => {
+    await addExisting(A);
+    const saved = await autoSave('Mondays.');
+    if (saved.status !== 'saved') throw new Error('expected a save');
+    const update = memoryTool(
+      { op: 'update', key: KEY, mode: 'append', content: 'Not holidays.' },
+      {},
+      { agentId: AGENT_ID, threadId: THREAD_B }
+    );
+    await expect(update).rejects.toThrow(`${EXISTING} in project "Auto A"`);
+    await expect(update).rejects.toThrow(`${saved.id} in project "Auto B"`);
   });
 });

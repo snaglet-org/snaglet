@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
-const findByKey = jest.fn();
+const findKeyConflict = jest.fn();
 const findNearDuplicate = jest.fn();
 const createMemory = jest.fn();
 const updateMemory = jest.fn();
@@ -13,7 +13,7 @@ const hybridSearch = jest.fn();
 
 jest.mock('@snaglet/db/tables/memories', () => ({
   Memories: {
-    findByKey: (...args: unknown[]) => findByKey(...args),
+    findKeyConflict: (...args: unknown[]) => findKeyConflict(...args),
     findNearDuplicate: (...args: unknown[]) => findNearDuplicate(...args),
     createKeyed: (...args: unknown[]) => createMemory(...args),
     update: (...args: unknown[]) => updateMemory(...args),
@@ -69,7 +69,7 @@ describe('MemoryService.store', () => {
       provider: 'openai',
       modelRowId: 'model-row-1',
     });
-    findByKey.mockResolvedValue(null);
+    findKeyConflict.mockResolvedValue(null);
     findNearDuplicate.mockResolvedValue(null);
     // The model returns the stored row; the service reads its project flag.
     createMemory.mockResolvedValue({
@@ -199,7 +199,7 @@ describe('MemoryService.store', () => {
   });
 
   it('a proposal never overwrites an existing active memory under the same key', async () => {
-    findByKey.mockResolvedValue({
+    findKeyConflict.mockResolvedValue({
       id: 'memory-active',
       key: 'user-pref',
       content: 'The approved version.',
@@ -290,7 +290,7 @@ describe('MemoryService.store', () => {
     });
 
     it('returns a key conflict before embedding, searching or writing', async () => {
-      findByKey.mockResolvedValue(match);
+      findKeyConflict.mockResolvedValue(match);
       const result = await memoryService.store({
         agentId: 'agent-1',
         key: match.key,
@@ -318,7 +318,7 @@ describe('MemoryService.store', () => {
   it.each(['active', 'proposed'] as const)(
     'a %s create leaves a pending proposal alone',
     async (status) => {
-      findByKey.mockResolvedValue({
+      findKeyConflict.mockResolvedValue({
         id: 'memory-proposed',
         key: 'user-pref',
         content: 'Older proposal text.',

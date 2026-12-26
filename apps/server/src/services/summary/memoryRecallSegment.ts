@@ -206,7 +206,9 @@ export async function recallMemoriesForTurn(
         ? `about ${(await resolveMemberName(memberId)) ?? MEMBER_FALLBACK_NAME}`
         : null;
     const projectNames = admitted.some((row) => row.projectId)
-      ? new Map((await Projects.listAll()).map((project) => [project.id, project.name]))
+      ? new Map(
+          (await Projects.listAll().catch(() => [])).map((project) => [project.id, project.name])
+        )
       : null;
     const now = Date.now();
     return admitted.map((row) => ({

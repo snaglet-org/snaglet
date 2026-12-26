@@ -148,7 +148,7 @@ export type EditMemoryResult =
     }
   | (KeyConflict & { id: string })
   | { status: 'not_found' }
-  | { status: 'ambiguous_key' }
+  | { status: 'ambiguous_key'; matches: KeyConflict['existing'][] }
   | { status: 'find_absent' }
   | { status: 'would_blank' };
 
@@ -277,6 +277,11 @@ async function keyConflict(memory: MemoryRow): Promise<KeyConflict> {
   };
 }
 
+async function ambiguousKey(memories: MemoryRow[]) {
+  const conflicts = await Promise.all(memories.map(keyConflict));
+  return { status: 'ambiguous_key' as const, matches: conflicts.map(({ existing }) => existing) };
+}
+
 /** Only `saved` writes a row. Conflicts let the caller decide whether to edit or keep both. */
 export type StoreMemoryResult =
   | KeyConflict
@@ -304,14 +309,14 @@ export const memoryService = {
     // write, with the reason.
     if (input.projectId) await Projects.assertProjectContainer(input.projectId);
 
-    const projectId =
-      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
+    const readProjectId = async () =>
+      input.projectId !== undefined ? input.projectId : threadProjectId(input.threadId);
 
     if (!input.force) {
-      const existing =
-        input.keyScope === 'place'
-          ? await Memories.findKeyInPlace(owner, input.key, projectId)
-          : await Memories.findByKey(owner, input.key);
+      const existing = await Memories.findKeyConflict(
+        { ...owner, key: input.key, keyScope: input.keyScope },
+        await readProjectId()
+      );
       if (existing) return keyConflict(existing);
     }
 
@@ -320,6 +325,9 @@ export const memoryService = {
     const { embedding, modelRowId } = isAutomaticLocalIntelligenceEnabled()
       ? await generateDocumentEmbedding(input.content)
       : { embedding: null, modelRowId: null };
+
+    // Read again: the thread can move while the embedding runs.
+    const projectId = await readProjectId();
 
     // Proposals do not compete with active memories for semantic similarity.
     if (embedding && status !== 'proposed' && !input.force) {
@@ -494,7 +502,7 @@ export const memoryService = {
     let existing: MemoryRow | null;
     if (target.by === 'key') {
       const matches = await Memories.findKeyMatches(owner, target.key);
-      if (matches.length > 1) return { status: 'ambiguous_key' };
+      if (matches.length > 1) return ambiguousKey(matches);
       existing = matches[0] ?? null;
     } else {
       existing = await Memories.findById(target.memoryId);
@@ -519,14 +527,15 @@ export const memoryService = {
       content = applied.content;
     }
 
-    const change = {
-      ...(edit ? { content } : {}),
-      ...(input.projectId !== undefined ? { projectId } : {}),
-      ...(input.newKey ? { key } : {}),
-    };
     const moves =
       input.projectId !== undefined &&
       (projectId !== existing.projectId || isProjectRemoved(existing));
+    // Writing back an unchanged project or key would undo an overlapping move or rename.
+    const change = {
+      ...(edit ? { content } : {}),
+      ...(moves ? { projectId } : {}),
+      ...(key !== existing.key ? { key } : {}),
+    };
     let edited: MemoryRow | null;
     if (key && (moves || !isSameKey(key, existing.key))) {
       const result = await Memories.updateKeyed(existing, change, {
@@ -617,7 +626,8 @@ export const memoryService = {
   ): Promise<MemoryRow | null> {
     const existing = await Memories.findById(id);
     if (!existing || !input.key || isSameKey(input.key, existing.key)) {
-      return existing && Memories.update(id, input);
+      const key = input.key === existing?.key ? undefined : input.key;
+      return existing && Memories.update(id, { ...input, key });
     }
     const result = await Memories.updateKeyed(existing, input, {
       owner: toOwnerRef(

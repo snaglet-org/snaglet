@@ -189,7 +189,7 @@ router.patch(
       );
     }
     const updated = await memoryService.update(req.params.id, {
-      key,
+      key: key?.trim(),
       content,
     });
     if (!updated) {

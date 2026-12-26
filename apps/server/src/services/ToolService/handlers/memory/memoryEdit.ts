@@ -7,7 +7,12 @@ import {
 } from '@server/services/MemoryService';
 import { asTrimmedString } from '@snaglet/shared/utils';
 import { MEMORY_KEY_GUIDANCE, normalizeMemoryKey } from '@server/services/memoryKey';
-import { keyConflictPlace, memoryProjectLabel, readMemoryProjectId } from './memoryProject';
+import {
+  keyConflictPlace,
+  keyMatchLines,
+  memoryProjectLabel,
+  readMemoryProjectId,
+} from './memoryProject';
 
 const MODES = ['overwrite', 'append', 'replace'] as const;
 type Mode = (typeof MODES)[number];
@@ -121,7 +126,7 @@ const tool: ToolHandler = async (input, _settings, context) => {
       return keyTakenReply(result);
     case 'ambiguous_key':
       throw new Error(
-        'More than one memory has that key. Pass memory_id to choose which one to update.'
+        `More than one memory has that key. Pass memory_id to choose which one to update:\n${keyMatchLines(result.matches)}`
       );
     case 'not_found':
       // Also the answer when the memory belongs to someone else — update
