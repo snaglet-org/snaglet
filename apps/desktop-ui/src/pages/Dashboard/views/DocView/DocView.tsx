@@ -34,18 +34,19 @@ import docStyles from './DocView.module.scss';
 import { getErrorMessage } from '@snaglet/shared/utils';
 
 const SOURCE_MODE_KEY = 'snaglet:workspace-editor:source-mode';
+const LINE_NUMBERS_KEY = 'snaglet:workspace-editor:line-numbers';
 
-function readSourceMode(): boolean {
+function readPreference(key: string): boolean {
   try {
-    return sessionStorage.getItem(SOURCE_MODE_KEY) === '1';
+    return sessionStorage.getItem(key) === '1';
   } catch {
     return false;
   }
 }
 
-function persistSourceMode(sourceMode: boolean): void {
+function persistPreference(key: string, enabled: boolean): void {
   try {
-    sessionStorage.setItem(SOURCE_MODE_KEY, sourceMode ? '1' : '0');
+    sessionStorage.setItem(key, enabled ? '1' : '0');
   } catch {
     // Session persistence is best-effort; React state remains authoritative.
   }
@@ -96,17 +97,12 @@ export const DocView: FC<{
     [loopNotice, node.id]
   );
 
-  // DocView owns source mode because its control lives in the pane topbar.
-  // WorkspaceEditor consumes this value directly; there is no mirrored
-  // imperative state that can drift from the visible toggle.
-  const [sourceMode, setSourceMode] = useState(readSourceMode);
+  const [sourceMode, setSourceMode] = useState(() => readPreference(SOURCE_MODE_KEY));
+  const [showLineNumbers, setShowLineNumbers] = useState(() => readPreference(LINE_NUMBERS_KEY));
   const handleSourceToggle = useCallback(() => {
-    setSourceMode((current) => {
-      const next = !current;
-      persistSourceMode(next);
-      return next;
-    });
-  }, []);
+    setSourceMode(!sourceMode);
+    persistPreference(SOURCE_MODE_KEY, !sourceMode);
+  }, [sourceMode]);
 
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<DocSnapshotMeta[] | null>(null);
@@ -435,6 +431,21 @@ export const DocView: FC<{
         chrome="pill"
         testId="doc-source-toggle"
       />
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label="Always show line numbers"
+        aria-pressed={showLineNumbers}
+        disabled={!!previewSnapshot}
+        title={showLineNumbers ? 'Show line numbers on hover' : 'Always show line numbers'}
+        onClick={() => {
+          setShowLineNumbers(!showLineNumbers);
+          persistPreference(LINE_NUMBERS_KEY, !showLineNumbers);
+        }}
+      >
+        123
+      </Button>
       <ExportButton
         variant="topbar"
         kind="doc"
@@ -461,13 +472,14 @@ export const DocView: FC<{
     () => ({
       docId: node.id,
       docTitle: node.title,
+      showLineNumbers,
       focus: directFocus ?? pendingFocus,
       onFocusApplied: (nonce: number) => {
         if (nonce >= 0) consumeDocLineFocus(node.id, nonce);
         else setDirectFocus((current) => (current?.nonce === nonce ? null : current));
       },
     }),
-    [node.id, node.title, directFocus, pendingFocus]
+    [node.id, node.title, showLineNumbers, directFocus, pendingFocus]
   );
 
   // The Outline: the editor publishes the doc's headings and the one in view

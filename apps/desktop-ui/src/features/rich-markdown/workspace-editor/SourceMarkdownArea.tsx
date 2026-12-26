@@ -8,6 +8,7 @@ import {
 } from 'react';
 import clsx from 'clsx';
 
+import { trackLineHover } from '../lineLinks/trackLineHover';
 import { highlightMarkdownSource, type SourceLine } from './sourceHighlight';
 import styles from './WorkspaceEditor.module.scss';
 
@@ -70,6 +71,7 @@ export function flashSourceLine(area: HTMLTextAreaElement, line: number, ms: num
 
 type SourceMarkdownAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value'> & {
   value: string;
+  lineNumbers?: 'always' | 'hover';
 };
 
 /**
@@ -81,7 +83,7 @@ type SourceMarkdownAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>,
  * and every style keeps glyph widths, so the layers line up.
  */
 export const SourceMarkdownArea = forwardRef<HTMLTextAreaElement, SourceMarkdownAreaProps>(
-  function SourceMarkdownArea({ value, className, onScroll, ...rest }, ref) {
+  function SourceMarkdownArea({ value, className, onScroll, lineNumbers, ...rest }, ref) {
     const areaRef = useRef<HTMLTextAreaElement | null>(null);
     const backdropRef = useRef<HTMLDivElement>(null);
     const lines = useMemo(() => highlightMarkdownSource(value), [value]);
@@ -116,8 +118,21 @@ export const SourceMarkdownArea = forwardRef<HTMLTextAreaElement, SourceMarkdown
       return () => observer.disconnect();
     }, [sync]);
 
+    useLayoutEffect(() => {
+      const area = areaRef.current;
+      const backdrop = backdropRef.current;
+      if (!area || !backdrop || lineNumbers !== 'hover') return;
+      const spanAt = (i: number) => backdrop.children[i]!.firstElementChild!;
+      let current: Element | null = null;
+      return trackLineHover(area, backdrop.children.length, spanAt, (index) => {
+        current?.removeAttribute('data-hovered');
+        current = index < 0 ? null : spanAt(index);
+        current?.setAttribute('data-hovered', '');
+      });
+    }, [lineNumbers, value]);
+
     return (
-      <div className={styles.sourceStack}>
+      <div className={styles.sourceStack} data-line-numbers={lineNumbers}>
         <div
           ref={backdropRef}
           className={styles.sourceBackdrop}
@@ -132,6 +147,7 @@ export const SourceMarkdownArea = forwardRef<HTMLTextAreaElement, SourceMarkdown
               <span
                 className={LINE_CLASS[line.kind]}
                 data-line-kind={line.kind}
+                data-line-number={lineNumbers === undefined ? undefined : i + 1}
                 data-level={line.level}
               >
                 {line.spans.map((span, j) => (

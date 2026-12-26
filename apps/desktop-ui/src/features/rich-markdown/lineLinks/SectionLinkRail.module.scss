@@ -20,6 +20,22 @@
   background: color-mix(in srgb, var(--color-text-muted) 23%, transparent);
 }
 
+.number {
+  grid-area: 1 / 1;
+  font: 11px/16px var(--font-mono);
+  color: var(--color-text-muted);
+  background: var(--color-popover);
+  border-radius: var(--radius-xs);
+  pointer-events: none;
+  user-select: none;
+}
+
+.track > .number {
+  position: absolute;
+  left: var(--rail-offset);
+  transform: translate(-50%, -50%);
+}
+
 .marker {
   @include layout-button-reset;
   @include focus-ring;
@@ -46,6 +62,7 @@
 
   &:hover,
   &:focus-visible {
+    .number,
     .tick {
       opacity: 0;
     }

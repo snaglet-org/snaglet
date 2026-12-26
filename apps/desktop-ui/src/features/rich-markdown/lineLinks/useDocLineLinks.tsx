@@ -23,6 +23,7 @@ import { jumpToLine, jumpToSourceLine } from './jump';
 export interface DocLineLinkOptions {
   docId: string;
   docTitle: string;
+  showLineNumbers?: boolean;
   /**
    * Lines to scroll to and highlight once the doc is loaded. A `jump` (from
    * the outline) instead lands the anchor's first line near the top and
@@ -283,11 +284,13 @@ export function useDocLineLinks(
           markdown={markdown}
           docId={options.docId}
           docTitle={options.docTitle}
+          showLineNumbers={options.showLineNumbers}
         />
       )}
       {selection && (
         <CopyLineLinkButton
           anchor={selection.anchor}
+          lines={selection.lines}
           docId={options.docId}
           docTitle={options.docTitle}
           {...selectionTarget(markdown, selection.lines)}

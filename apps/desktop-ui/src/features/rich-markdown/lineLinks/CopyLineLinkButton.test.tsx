@@ -55,6 +55,7 @@ describe('copy line link', () => {
 
     const button = await screen.findByTestId('copy-line-link');
     expect(button).toHaveAccessibleName(/^Copy link to /);
+    expect(screen.getByText('L3')).toBeInTheDocument();
     expect(button.textContent).toBe('');
     await act(async () => {
       fireEvent.click(button);
@@ -62,6 +63,42 @@ describe('copy line link', () => {
     expect(button).toHaveAttribute('title', 'Link copied');
     expect(button.textContent).toBe('');
     expect(writeText).toHaveBeenCalledWith(`[Penny › L3:11–3:27](${DOC}#L3:11-L3:27)`);
+  });
+
+  it('keeps raw line numbers out of the draft and shows the selected range', async () => {
+    render(
+      <WorkspaceEditor
+        kind="doc-body"
+        savedValue={MD}
+        onSave={vi.fn()}
+        sourceMode
+        lineLinks={{ docId: DOC, docTitle: 'Penny' }}
+      />
+    );
+    const area = screen.getByTestId('workspace-editor-source-textarea') as HTMLTextAreaElement;
+    const backdrop = screen.getByTestId('workspace-editor-source-highlight');
+    const lines = backdrop.querySelectorAll('[data-line-number]');
+    expect(Array.from(lines, (el) => el.getAttribute('data-line-number'))).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+    ]);
+    lines.forEach((el, i) => {
+      vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, i * 20, 400, 20));
+    });
+    fireEvent.mouseMove(area, { clientY: 25 });
+    expect(lines[1]).toHaveAttribute('data-hovered');
+    fireEvent.scroll(area);
+    expect(lines[1]).not.toHaveAttribute('data-hovered');
+    expect(backdrop.textContent).toBe(MD);
+    expect(area.value).toBe(MD);
+    act(() => {
+      area.focus();
+      area.setSelectionRange(MD.indexOf('handles'), MD.length);
+    });
+    fireEvent.keyUp(area, { key: 'Shift' });
+    expect(await screen.findByText('L3–4')).toBeInTheDocument();
   });
 
   it('no button without line links (non-doc editors)', () => {

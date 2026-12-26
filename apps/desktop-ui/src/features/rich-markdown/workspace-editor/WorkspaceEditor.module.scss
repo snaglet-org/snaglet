@@ -282,6 +282,18 @@
   color: var(--text-muted);
 }
 
-.body .withSectionRail:has(> :is(h1, h2, h3, h4, h5, h6)) {
+.sourceStack[data-line-numbers] :is(.sourceArea, .sourceBackdrop),
+.body .withSectionRail.withSectionRail {
   padding-left: 40px;
+}
+
+.sourceStack[data-line-numbers='always'] [data-line-number]::before,
+.sourceStack [data-line-number][data-hovered]::before {
+  content: attr(data-line-number);
+  position: absolute;
+  left: 0;
+  width: 36px;
+  text-align: center;
+  font: 11px/20.8px var(--font-mono);
+  color: var(--color-text-muted);
 }

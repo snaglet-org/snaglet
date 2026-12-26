@@ -228,7 +228,8 @@ const WorkspaceEditorBody = forwardRef<
     onSaveStateChange,
   } = props;
   const visibleTopRightSlot = hideChrome ? null : topRightSlot;
-  const hostDocId = props.kind === 'doc-body' ? (props.lineLinks?.docId ?? null) : null;
+  const lineLinks = props.kind === 'doc-body' ? props.lineLinks : undefined;
+  const hostDocId = lineLinks?.docId ?? null;
   // Switching between the rendered and markdown views keeps the caret,
   // selection and scroll place.
   useModeSwitchPlace(sourceMode, findEditor, sourceRef, autosave.value);
@@ -237,7 +238,7 @@ const WorkspaceEditorBody = forwardRef<
     autosave.value,
     sourceMode,
     sourceRef,
-    props.kind === 'doc-body' ? props.lineLinks : undefined
+    lineLinks
   );
   useDocOutlineSync(
     findEditor,
@@ -355,6 +356,7 @@ const WorkspaceEditorBody = forwardRef<
             ) : null}
             <SourceMarkdownArea
               ref={sourceRef}
+              lineNumbers={lineLinks && (lineLinks.showLineNumbers ? 'always' : 'hover')}
               // Not `bodyClassName`: that styles the rendered editor. The
               // raw view is monospace over the shared `.body` well, with
               // live heading, list, quote and inline styling.

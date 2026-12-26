@@ -16,7 +16,8 @@ afterEach(() => {
 const docId = 'doc-1111111111111-aaaaaaaaa';
 
 async function mount(
-  markdown = '## Notes\n\nFirst.\n\n### Details\n\nNested.\n\n## Notes\n\nLast.'
+  markdown = '## Notes\n\nFirst.\n\n### Details\n\nNested.\n\n## Notes\n\nLast.',
+  showLineNumbers = false
 ) {
   const onSave = vi.fn();
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -31,7 +32,7 @@ async function mount(
       kind="doc-body"
       savedValue={markdown}
       onSave={onSave}
-      lineLinks={{ docId, docTitle: 'Plan' }}
+      lineLinks={{ docId, docTitle: 'Plan', showLineNumbers }}
     />
   );
   const body = await screen.findByRole('textbox', { name: 'Doc body' });
@@ -51,6 +52,46 @@ it('shows one marker per heading and leaves the text quiet while reading', async
   body.scrollTop = 50;
   fireEvent.scroll(body);
   expect(markers[0].parentElement).toHaveStyle({ transform: 'translateY(-50px)' });
+});
+
+it('shows the source line of a wrapped paragraph only while hovering it', async () => {
+  const { body, onSave } = await mount();
+  const paragraph = screen.getByText('First.');
+  vi.spyOn(paragraph, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 60, 400, 28));
+  expect(screen.queryByText('3')).toBeNull();
+  fireEvent.mouseMove(paragraph, { clientY: 86 });
+  const number = screen.getByText('3');
+  expect(number).toHaveStyle({ top: '70px' });
+  expect(body.contains(number)).toBe(false);
+  fireEvent.mouseMove(body, { clientY: 89 });
+  expect(screen.queryByText('3')).toBeNull();
+  fireEvent.mouseMove(paragraph, { clientY: 65 });
+  fireEvent.mouseLeave(body);
+  expect(screen.queryByText('3')).toBeNull();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+it('keeps source numbers visible across blank lines and preserves section previews', async () => {
+  const { markers, onSave } = await mount(undefined, true);
+  expect(markers.map((marker) => marker.textContent)).toEqual(['1', '5', '9']);
+  for (const line of ['3', '7', '11']) expect(screen.getByText(line)).toBeInTheDocument();
+  expect(screen.queryByText('2')).toBeNull();
+  fireEvent.mouseEnter(markers[1]);
+  expect(screen.getByTestId('section-preview')).toBeInTheDocument();
+  expect(onSave).not.toHaveBeenCalled();
+});
+
+it('numbers a document without headings', async () => {
+  render(
+    <WorkspaceEditor
+      kind="doc-body"
+      savedValue={'Hello.\n\nWorld.'}
+      onSave={vi.fn()}
+      lineLinks={{ docId, docTitle: 'Plan', showLineNumbers: true }}
+    />
+  );
+  expect(await screen.findByText('3')).toBeInTheDocument();
+  expect(screen.queryByTestId('copy-heading-link')).toBeNull();
 });
 
 it('keeps consecutive and final standalone headings linkable without a frame', async () => {

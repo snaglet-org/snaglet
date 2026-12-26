@@ -68,27 +68,35 @@ export const CopyLineLinkButton: FC<{
   anchor: SelectionAnchor;
   docId: string;
   docTitle: string;
+  lines: LineRef;
   target: DocAnchor;
   headingText?: string;
-}> = ({ anchor, docId, docTitle, target, headingText }) => {
+}> = ({ anchor, docId, docTitle, lines, target, headingText }) => {
   const title = `Copy link to ${docAnchorLabel(target, lineRefLabel)}`;
   const value =
     'heading' in target
       ? headingLinkMarkdown(docId, docTitle, headingText ?? '', target)
       : lineLinkMarkdown(docId, docTitle, target.lines);
   return createPortal(
-    <CopyToClipboardButton
-      value={value}
-      className={styles.selectionButton}
-      style={selectionStyle(anchor)}
-      onMouseDown={(event) => event.preventDefault()}
-      onCopyError={() => showToast("Couldn't copy link")}
-      idleTitle={title}
-      copiedTitle="Link copied"
-      aria-label={title}
-      data-testid={'heading' in target ? 'copy-heading-link' : 'copy-line-link'}
-      idleContent={<LinkIcon />}
-    />,
+    <div className={styles.selection} style={selectionStyle(anchor)}>
+      <span
+        className={styles.range}
+        data-side={anchor.left + anchor.right > fixedLayerViewport().width ? 'left' : 'right'}
+      >
+        {lineRefLabel({ startLine: lines.startLine, endLine: lines.endLine })}
+      </span>
+      <CopyToClipboardButton
+        value={value}
+        className={styles.selectionButton}
+        onMouseDown={(event) => event.preventDefault()}
+        onCopyError={() => showToast("Couldn't copy link")}
+        idleTitle={title}
+        copiedTitle="Link copied"
+        aria-label={title}
+        data-testid={'heading' in target ? 'copy-heading-link' : 'copy-line-link'}
+        idleContent={<LinkIcon />}
+      />
+    </div>,
     document.body
   );
 };

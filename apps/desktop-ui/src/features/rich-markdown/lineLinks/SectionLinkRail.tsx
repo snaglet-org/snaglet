@@ -5,8 +5,25 @@ import { elementPxScale } from '@desktop/utils/cssZoom';
 import { showToast } from '@desktop/utils/toast';
 import { outlineEntries, type OutlineEntry } from '../outline/docOutline';
 import { headingLinkMarkdown, LinkIcon } from './CopyLineLinkButton';
-import { headingBlockPositions } from './lineMap';
+import { trackLineHover } from './trackLineHover';
+import { markdownBlockLines, textblocks } from './lineMap';
 import styles from './SectionLinkRail.module.scss';
+
+interface BlockLine {
+  line: number;
+  element: HTMLElement;
+  marker: boolean;
+}
+
+interface LineNumber {
+  line: number;
+  center: number;
+}
+
+function firstRowCenter(element: HTMLElement, top: number, height: number) {
+  const lineHeight = parseFloat(getComputedStyle(element).lineHeight) || 20;
+  return top + Math.min(height, lineHeight) / 2;
+}
 
 interface Marker extends OutlineEntry {
   heading: HTMLElement;
@@ -39,11 +56,20 @@ interface SectionLinkRailProps {
   markdown: string;
   docId: string;
   docTitle: string;
+  showLineNumbers?: boolean;
 }
 
-export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLinkRailProps) {
+export function SectionLinkRail({
+  editor,
+  markdown,
+  docId,
+  docTitle,
+  showLineNumbers,
+}: SectionLinkRailProps) {
   const track = useRef<HTMLDivElement>(null);
   const [markers, setMarkers] = useState<Marker[]>([]);
+  const [numbers, setNumbers] = useState<LineNumber[]>([]);
+  const [hoveredLine, setHoveredLine] = useState<number | null>(null);
   const [hovered, setHovered] = useState<HTMLElement | null>(null);
   const [focused, setFocused] = useState<HTMLElement | null>(null);
   const active = markers.find((m) => m.heading === (hovered ?? focused));
@@ -55,28 +81,44 @@ export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLi
     const syncScroll = () => {
       layer.style.transform = `translateY(${-dom.scrollTop}px)`;
     };
-    const entries = outlineEntries(markdown);
-    if (!entries.length) {
-      setMarkers([]);
-      return;
-    }
+    const entries = new Map(outlineEntries(markdown).map((entry) => [entry.line, entry]));
+    const lines = markdownBlockLines(markdown);
+    let stopHover: (() => void) | undefined;
     const measure = () => {
       if (editor.isDestroyed) return;
-      const positions = headingBlockPositions(editor.state.doc, markdown);
+      const blocks = textblocks(editor.state.doc);
       const origin = dom.getBoundingClientRect();
       const scale = elementPxScale(dom);
       const next: Marker[] = [];
-      for (const entry of entries) {
-        const pos = positions.get(entry.line);
-        const heading = pos === undefined ? null : editor.view.nodeDOM(pos);
-        if (!(heading instanceof HTMLElement) || heading.parentElement !== dom) continue;
-        const start = heading.getBoundingClientRect();
+      const rows: BlockLine[] = [];
+      const pinned: LineNumber[] = [];
+      let previousLine = 0;
+      for (const [i, block] of blocks.entries()) {
+        const line = lines[i]?.start;
+        // Table cells share one source line.
+        if (!line || line === previousLine) continue;
+        previousLine = line;
+        const element = editor.view.nodeDOM(block.pos);
+        if (!(element instanceof HTMLElement)) continue;
+        const entry =
+          block.node.type.name === 'heading' && element.parentElement === dom
+            ? entries.get(line)
+            : undefined;
+        if (!showLineNumbers) rows.push({ line, element, marker: !!entry });
+        if (!entry && !showLineNumbers) continue;
+        const start = element.getBoundingClientRect();
         const top = (start.top - origin.top) / scale + dom.scrollTop;
+        const center = firstRowCenter(element, top, start.height / scale);
+        if (!entry) {
+          pinned.push({ line, center });
+          continue;
+        }
+        const heading = element;
         const last = sectionEnd(heading);
         next.push({
           ...entry,
           heading,
-          center: top + start.height / (2 * scale),
+          center,
           preview: last && {
             top,
             left: (start.left - origin.left) / scale,
@@ -84,6 +126,28 @@ export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLi
             height: (last.getBoundingClientRect().bottom - start.top) / scale,
           },
         });
+      }
+      stopHover?.();
+      setNumbers(pinned);
+      if (!showLineNumbers) {
+        stopHover = trackLineHover(
+          dom,
+          rows.length,
+          (i) => rows[i]!.element,
+          (i) => {
+            const row = rows[i];
+            setHoveredLine(row?.marker ? row.line : null);
+            if (!row || row.marker) {
+              setNumbers([]);
+              return;
+            }
+            const rect = row.element.getBoundingClientRect();
+            const top = (rect.top - dom.getBoundingClientRect().top) / scale + dom.scrollTop;
+            setNumbers([
+              { line: row.line, center: firstRowCenter(row.element, top, rect.height / scale) },
+            ]);
+          }
+        );
       }
       setMarkers(next);
       syncScroll();
@@ -102,11 +166,12 @@ export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLi
     dom.addEventListener('scroll', syncScroll);
     return () => {
       cancelAnimationFrame(frame);
+      stopHover?.();
       resize?.disconnect();
       editor.off('update', schedule);
       dom.removeEventListener('scroll', syncScroll);
     };
-  }, [editor, markdown]);
+  }, [editor, markdown, showLineNumbers]);
 
   const first = markers[0];
   const last = markers[markers.length - 1];
@@ -125,6 +190,11 @@ export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLi
             style={{ top: first.center, height: last.center - first.center }}
           />
         )}
+        {numbers.map(({ line, center }) => (
+          <span key={line} className={styles.number} style={{ top: center }} aria-hidden="true">
+            {line}
+          </span>
+        ))}
         {active?.preview && (
           <div
             key={active.line}
@@ -133,7 +203,7 @@ export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLi
             data-testid="section-preview"
           />
         )}
-        {markers.map(({ heading, center, preview, level, text, ref }) => {
+        {markers.map(({ heading, center, preview, level, text, ref, line }) => {
           const title = `${preview ? 'Copy section link' : 'Copy link'} to ${text}`;
           return (
             <CopyToClipboardButton
@@ -156,7 +226,13 @@ export function SectionLinkRail({ editor, markdown, docId, docTitle }: SectionLi
               onCopyError={() => showToast("Couldn't copy link")}
               idleContent={
                 <>
-                  <span className={styles.tick} style={{ width: Math.max(6, 16 - level * 2) }} />
+                  {showLineNumbers || hoveredLine === line ? (
+                    <span className={styles.number} aria-hidden="true">
+                      {line}
+                    </span>
+                  ) : (
+                    <span className={styles.tick} style={{ width: Math.max(6, 16 - level * 2) }} />
+                  )}
                   <span className={styles.link}>
                     <LinkIcon />
                   </span>
