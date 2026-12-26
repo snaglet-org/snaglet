@@ -65,8 +65,8 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   (`ToolService/tools/memory/memory/`). Creating with a key this owner already uses returns
   the existing memory, its ID and location (`status: 'key_conflict'`), even across projects or after
   project removal. Only `update` changes the original. Use its ID to edit it or move it, or pass
-  `force: true` on create to keep both under the same key. An edit requires the ID when several
-  memories share a key. `update` can also rename a memory (`new_key`). A move or rename onto a key
+  `force: true` on create to keep both under the same key. An edit or a delete requires the ID when
+  several memories share a key. `update` can also rename a memory (`new_key`). A move or rename onto a key
   used in the destination project or workspace-wide changes nothing and returns that memory, unless
   `force: true`; a workspace-wide destination checks workspace-wide memories only.
   `PATCH /api/memories/:id` answers 409 when a new key is taken the same way. A new memory whose

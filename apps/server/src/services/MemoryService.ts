@@ -37,6 +37,7 @@ import {
 } from '@snaglet/shared/utils';
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { logger } from '@server/config/logger';
+import { normalizeMemoryKey } from '@server/services/memoryKey';
 
 export interface StoreMemoryInput {
   agentId?: string;
@@ -95,6 +96,10 @@ export interface ForgetMemoryInput {
   memoryId?: string;
   query?: string;
 }
+
+export type ForgetByKeyResult =
+  | { status: 'deleted'; id: string; key: string }
+  | { status: 'ambiguous_key' | 'not_found' };
 
 /**
  * How an edit changes a memory's content. `find`/`replaceWith` are LITERAL
@@ -444,6 +449,24 @@ export const memoryService = {
       return { count };
     }
     return { count: 0 };
+  },
+
+  /** Delete the owner's one memory with exactly this key; a shared key deletes nothing. */
+  async forgetByKey(input: {
+    agentId?: string;
+    memberId?: string;
+    key: string;
+  }): Promise<ForgetByKeyResult> {
+    const owner = toOwnerRef(input, 'memoryService.forgetByKey');
+    let matches = await Memories.findKeyMatches(owner, input.key);
+    const normalized = normalizeMemoryKey(input.key);
+    if (matches.length === 0 && normalized) {
+      matches = await Memories.findKeyMatches(owner, normalized);
+    }
+    if (matches.length > 1) return { status: 'ambiguous_key' };
+    const memory = matches[0];
+    if (!memory || !(await Memories.deleteOne(memory.id))) return { status: 'not_found' };
+    return { status: 'deleted', id: memory.id, key: memory.key ?? input.key };
   },
 
   /**
