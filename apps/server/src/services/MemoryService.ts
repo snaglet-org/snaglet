@@ -99,7 +99,8 @@ export interface ForgetMemoryInput {
 
 export type ForgetByKeyResult =
   | { status: 'deleted'; id: string; key: string }
-  | { status: 'ambiguous_key' | 'not_found' };
+  | { status: 'ambiguous_key'; matches: KeyConflict['existing'][] }
+  | { status: 'not_found' };
 
 /**
  * How an edit changes a memory's content. `find`/`replaceWith` are LITERAL
@@ -471,7 +472,7 @@ export const memoryService = {
     if (matches.length === 0 && normalized) {
       matches = await Memories.findKeyMatches(owner, normalized);
     }
-    if (matches.length > 1) return { status: 'ambiguous_key' };
+    if (matches.length > 1) return ambiguousKey(matches);
     const memory = matches[0];
     if (!memory || !(await Memories.deleteOne(memory.id))) return { status: 'not_found' };
     return { status: 'deleted', id: memory.id, key: memory.key ?? input.key };

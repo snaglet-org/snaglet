@@ -61,7 +61,9 @@ describe('deleting a memory by key', () => {
   it('deletes nothing when several memories share the key', async () => {
     await add(MINE);
     await add(SECOND);
-    await expect(run({ key: KEY })).rejects.toThrow('More than one memory has that key');
+    await expect(run({ key: KEY })).rejects.toThrow(
+      new RegExp(`(?=[^]*${MINE} global)(?=[^]*${SECOND} global)`)
+    );
     expect(await Memories.findById(MINE)).not.toBeNull();
     expect(await Memories.findById(SECOND)).not.toBeNull();
   });
