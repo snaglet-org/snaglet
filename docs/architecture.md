@@ -238,7 +238,7 @@ only after the commit, so the row always names a file that exists.
   folder (`folder_path`) are columns on `containers`, read through
   `packages/db/tables/projects/ProjectModel.ts`. A folder can become a project, but a database
   trigger stops a project from turning back into a folder, because threads and tables point at it.
-- **Threads** (`threads`) belong to a project or to none, and never sit inside a folder.
+- **Threads** (`threads`) can be in a project, or in none, and never sit inside a folder.
   `threads.kind` is `chat` or `home`. Members and their per-thread overrides are in
   `thread_participants`; messages are in `messages`. Compacted history (folds) is in
   `thread_summaries`, and agent memory in `memories`.
