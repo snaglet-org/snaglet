@@ -11,7 +11,7 @@ vi.hoisted(() => {
 // own tests; here it is a probe that exposes the source the node view hands it,
 // with a node chip standing in for the chips laid over a chart.
 const chipClick = vi.hoisted(() => vi.fn());
-vi.mock('@desktop/features/rich-markdown/renderer/MermaidDiagram', () => ({
+vi.mock('@desktop/features/rich-markdown/renderer/mermaid/MermaidDiagram', () => ({
   MermaidDiagram: ({ source }: { source: string }) => (
     <div data-testid="mermaid-diagram" data-source={source}>
       <a

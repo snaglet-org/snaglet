@@ -11,7 +11,7 @@ import {
 } from '@desktop/features/rich-markdown/editor/agentMentionCache';
 import { findNodeTitle } from '@desktop/pages/Dashboard/chrome/PathHeader/nodeAncestors';
 import { WHEEL_SCROLL_X_PROPS } from '@desktop/utils/horizontalWheelScroll';
-import { Chip } from './Chip';
+import { Chip } from '../Chip';
 import { CodeCopyButton } from '@desktop/features/rich-markdown/blocks/code';
 import {
   extractMermaidChips,
@@ -23,7 +23,7 @@ import { MERMAID_PREVIEW_IMAGE, preventPreviewDrag } from './mermaidDrag';
 import { MermaidPreviewModal } from './MermaidPreviewModal';
 import type { MermaidBox } from './mermaidLayout';
 import { mermaidLabelKey, renderMermaid, type MermaidNodeBox } from './mermaidRender';
-import { useWorkspaceTree } from './useWorkspaceAncestors';
+import { useWorkspaceTree } from '../useWorkspaceAncestors';
 import styles from './MermaidDiagram.module.scss';
 
 type Rendered = Awaited<ReturnType<typeof renderMermaid>>;

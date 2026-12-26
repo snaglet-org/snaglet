@@ -26,7 +26,7 @@ import {
   agentMentionMarkdown,
   agentMentionsToMarkdownLinksWithAgents,
 } from '@desktop/utils/agentMentionMarkdown';
-import { isMermaidBlock } from '../renderer/isMermaidBlock';
+import { isMermaidBlock } from '../renderer/mermaid/isMermaidBlock';
 import { getAgentsCached } from './agentMentionCache';
 import { escapeChipTitle } from '@desktop/utils/nodeChip';
 

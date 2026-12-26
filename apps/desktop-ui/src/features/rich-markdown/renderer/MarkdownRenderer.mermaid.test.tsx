@@ -9,7 +9,7 @@ import { WHEEL_SCROLL_X_ATTR } from '@desktop/utils/horizontalWheelScroll';
  * exact source text, no stray <pre>, other fences and inline code untouched,
  * several diagrams in one document.
  */
-vi.mock('./MermaidDiagram', () => ({
+vi.mock('./mermaid/MermaidDiagram', () => ({
   MermaidDiagram: ({ source }: { source: string }) => (
     <div data-testid="mermaid-diagram" data-source={source} />
   ),

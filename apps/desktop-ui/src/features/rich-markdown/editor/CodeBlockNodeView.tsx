@@ -1,8 +1,8 @@
 import type { FC, MouseEvent } from 'react';
 import { NodeViewContent, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import { CodeBlock } from '@desktop/features/rich-markdown/blocks/code';
-import { isMermaidBlock } from '@desktop/features/rich-markdown/renderer/isMermaidBlock';
-import { MermaidDiagram } from '@desktop/features/rich-markdown/renderer/MermaidDiagram';
+import { isMermaidBlock } from '@desktop/features/rich-markdown/renderer/mermaid/isMermaidBlock';
+import { MermaidDiagram } from '@desktop/features/rich-markdown/renderer/mermaid/MermaidDiagram';
 
 /**
  * React NodeView for the rich editor's `codeBlock`. The code keeps

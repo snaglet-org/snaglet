@@ -15,8 +15,8 @@ import {
   type NodeChipData,
 } from '@desktop/utils/nodeChip';
 
-import { isMermaidPreviewDrop } from '../renderer/mermaidDrag';
-import { isMermaidBlock } from '../renderer/isMermaidBlock';
+import { isMermaidPreviewDrop } from '../renderer/mermaid/mermaidDrag';
+import { isMermaidBlock } from '../renderer/mermaid/isMermaidBlock';
 import { pastedTextToSlice } from './richMarkdown';
 import type { NodeMentionSearchHandle } from './NodeMentionSearch';
 import type { SlashMenuHandle } from './SlashMenu';

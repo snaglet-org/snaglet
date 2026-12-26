@@ -30,7 +30,7 @@ import {
   isTableRowHrefByName,
   parseNodeRef,
   type NodeRef,
-} from './nodeRef';
+} from '../nodeRef';
 import { CHIP_LABEL_WRAP, MIN_NODE_WIDTH, type MermaidBox } from './mermaidLayout';
 
 /** Brackets every chip placeholder's index marker. */
