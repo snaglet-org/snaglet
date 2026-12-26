@@ -37,20 +37,25 @@ export function selectRecalledMemories(rows: MemorySearchResult[]): MemorySearch
   const scores = rows.map(vectorOf).filter((v): v is number => v !== null);
 
   // Keyword-only recall path (no embedder): rows already passed FTS.
+  const hasPositiveKeyword = (row: MemorySearchResult): boolean =>
+    typeof row.keywordScore === 'number' && row.keywordScore > 0;
+
   if (scores.length === 0) {
-    return rows.filter((row) => typeof row.keywordScore === 'number' && row.keywordScore > 0);
+    return rows.filter(hasPositiveKeyword);
   }
 
   if (scores.length < MEMORY_RECALL_MIN_POOL) {
     return rows.filter((row) => {
       const v = vectorOf(row);
-      return v !== null && v >= MEMORY_RECALL_SMALL_POOL_FLOOR;
+      if (v === null) return hasPositiveKeyword(row);
+      return v >= MEMORY_RECALL_SMALL_POOL_FLOOR;
     });
   }
 
   const mean = scores.reduce((sum, v) => sum + v, 0) / scores.length;
   return rows.filter((row) => {
     const v = vectorOf(row);
-    return v !== null && v >= MEMORY_RECALL_MIN_SIMILARITY && v - mean >= MEMORY_RECALL_MARGIN;
+    if (v === null) return hasPositiveKeyword(row);
+    return v >= MEMORY_RECALL_MIN_SIMILARITY && v - mean >= MEMORY_RECALL_MARGIN;
   });
 }
