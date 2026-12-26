@@ -168,17 +168,6 @@ describe('memories of a removed project', () => {
         expect(await Memories.findById(M_DOOMED)).toEqual(before);
       }
 
-      const extraction = await memoryService.store({
-        agentId: AGENT_ID,
-        threadId: T_OTHER,
-        key: M_DOOMED,
-        content: 'Extracted fact.',
-        verified: false,
-        status: 'active',
-        projectId: null,
-      });
-      expect(extraction.status).toBe('key_conflict');
-      expect(await Memories.findById(M_DOOMED)).toEqual(before);
       expect(await Memories.listKeyed({ agentId: AGENT_ID })).toHaveLength(3);
 
       expect(await run({ ...create, force: true }, T_OTHER)).toContain('Memory stored:');

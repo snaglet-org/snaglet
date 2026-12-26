@@ -187,6 +187,7 @@ describe('extractMemoriesFromCompaction', () => {
       key: 'connection.db-mode',
       content: 'The database runs in external mode via a shared socket.',
       verified: false,
+      keyScope: 'place',
       status: 'active',
     });
     expect(storeMemory).toHaveBeenCalledWith({
@@ -196,6 +197,7 @@ describe('extractMemoriesFromCompaction', () => {
       key: 'user.short-reports',
       content: 'Test User prefers short reports in plain language.',
       verified: false,
+      keyScope: 'place',
       status: 'active',
       // A fact about the person holds everywhere: saved workspace-wide.
       projectId: null,
@@ -499,6 +501,7 @@ describe('extractMemoriesFromCompaction', () => {
       key: 'user.short-reports',
       content: 'Test User prefers short reports in plain language.',
       verified: false,
+      keyScope: 'place',
       status: 'active',
       projectId: null,
     });

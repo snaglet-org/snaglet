@@ -20,6 +20,7 @@ import { Threads } from '@snaglet/db/tables/threads';
 import { Projects } from '@snaglet/db/tables/projects';
 import type {
   MemoryDetailRow,
+  KeyScope,
   MemoryRow,
   MemoryStatus,
   UpdateMemoryInput,
@@ -47,6 +48,11 @@ export interface StoreMemoryInput {
   projectId?: string | null;
   /** Keep a separate memory even when the owner already has this key or a near match. */
   force?: boolean;
+  /**
+   * Which memories with the same key block the save. Defaults to `owner`: all of them, for a
+   * caller that can choose what to do. Extraction passes `place`.
+   */
+  keyScope?: KeyScope;
   /**
    * Trust. Defaults to true here — an explicit `store` call (the
    * memory tool's create op, a member saving their own note) is a deliberate act.
@@ -293,8 +299,14 @@ export const memoryService = {
     // write, with the reason.
     if (input.projectId) await Projects.assertProjectContainer(input.projectId);
 
+    const projectId =
+      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
+
     if (!input.force) {
-      const existing = await Memories.findByKey(owner, input.key);
+      const existing =
+        input.keyScope === 'place'
+          ? await Memories.findKeyInPlace(owner, input.key, projectId)
+          : await Memories.findByKey(owner, input.key);
       if (existing) return keyConflict(existing);
     }
 
@@ -303,9 +315,6 @@ export const memoryService = {
     const { embedding, modelRowId } = isAutomaticLocalIntelligenceEnabled()
       ? await generateDocumentEmbedding(input.content)
       : { embedding: null, modelRowId: null };
-
-    const projectId =
-      input.projectId !== undefined ? input.projectId : await threadProjectId(input.threadId);
 
     // Proposals do not compete with active memories for semantic similarity.
     if (embedding && status !== 'proposed' && !input.force) {
@@ -333,6 +342,7 @@ export const memoryService = {
       id,
       ...owner,
       force: input.force,
+      keyScope: input.keyScope,
       key: input.key,
       content: input.content,
       sourceThreadId: input.threadId ?? null,

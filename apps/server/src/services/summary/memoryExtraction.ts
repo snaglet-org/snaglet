@@ -6,8 +6,8 @@
  * approval while the app has no screen to approve it on.
  * Best-effort, never throws; an unusable response is retried once, a parsed
  * array (even `[]`) is final. Keys are stable dotted paths (services/memoryKey.ts);
- * one without a dot gets its kind as the first segment. Repeated keys are skipped so
- * compaction cannot replace a deliberate save.
+ * one without a dot gets its kind as the first segment. A key already used in
+ * the same project or workspace-wide is skipped, so compaction cannot replace a deliberate save.
  */
 
 import type { OwnerRef } from '@snaglet/db/ownerRef';
@@ -445,6 +445,8 @@ export async function extractMemoriesFromCompaction(
           content: candidate.content,
           verified: false,
           status: 'active',
+          // Nobody is asked here, so another project's key must not drop the fact.
+          keyScope: 'place',
           ...extractedMemoryProject(candidate.kind),
         });
         if (outcome.status === 'saved') {

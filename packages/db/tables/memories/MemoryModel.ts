@@ -70,6 +70,12 @@ export interface MemoryRow {
   updatedAt: string;
 }
 
+/**
+ * Which memories block a create with the same key: any of the owner's, or only those in the
+ * same project or workspace-wide.
+ */
+export type KeyScope = 'owner' | 'place';
+
 /** A keyed memory with the project it lives in, or lived in when `projectRemoved`. */
 export interface KeyedMemory {
   id: string;
@@ -252,11 +258,16 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   }
 
   /** A forced copy can share a key, so a unique constraint cannot guard concurrent creates. */
-  async createKeyed(input: CreateMemoryInput & OwnerRef & { key: string; force?: boolean }) {
+  async createKeyed(
+    input: CreateMemoryInput & OwnerRef & { key: string; force?: boolean; keyScope?: KeyScope }
+  ) {
     const conflict = await transaction(async (tx) => {
       await lockKey(tx, input, input.key);
       if (!input.force) {
-        const existing = await this.findByKey(input, input.key, tx);
+        const existing =
+          input.keyScope === 'place'
+            ? await this.findKeyInPlace(input, input.key, input.projectId ?? null, tx)
+            : await this.findByKey(input, input.key, tx);
         if (existing) return existing;
       }
       await this.insertMemory(tx, input);
@@ -327,16 +338,8 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
           'That memory was changed at the same time. This update was not applied; try it again.'
         );
       }
-      const { rows } = force
-        ? { rows: [] }
-        : await tx.query<MemoryRawRow>(
-            `${this.memorySelect}
-             WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2) AND m.id <> $3
-               AND ((m.project_id IS NULL AND m.project_removed_at IS NULL) OR m.project_id = $4::text)
-             ORDER BY m.project_id IS NULL, n.updated_at DESC, m.id LIMIT 1`,
-            [ownerId(owner), key, id, projectId]
-          );
-      if (rows[0]) return mapRow(rows[0]);
+      const taken = force ? null : await this.findKeyInPlace(owner, key, projectId, tx, id);
+      if (taken) return taken;
       await this.writeUpdate(tx, id, input);
       return null;
     });
@@ -803,6 +806,28 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
   ): Promise<MemoryRow | null> {
     const [match] = await this.findKeyMatches(owner, key, runner);
     return match ?? null;
+  }
+
+  /**
+   * The owner's memory that already has `key` in this project or workspace-wide, the project's
+   * first. A null `projectId` is workspace-wide and matches workspace-wide memories only.
+   */
+  async findKeyInPlace(
+    owner: OwnerRef,
+    key: string,
+    projectId: string | null,
+    runner: NodeRunner = this.pool,
+    exceptId: string | null = null
+  ): Promise<MemoryRow | null> {
+    const { rows } = await runner.query<MemoryRawRow>(
+      `${this.memorySelect}
+       WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2)
+         AND m.id IS DISTINCT FROM $3
+         AND ((m.project_id IS NULL AND m.project_removed_at IS NULL) OR m.project_id = $4::text)
+       ORDER BY m.project_id IS NULL, n.updated_at DESC, m.id LIMIT 1`,
+      [ownerId(owner), key, exceptId, projectId]
+    );
+    return rows[0] ? mapRow(rows[0]) : null;
   }
 
   /** Two rows suffice to distinguish a unique edit target from a key shared by forced copies. */

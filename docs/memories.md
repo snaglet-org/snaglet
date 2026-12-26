@@ -111,8 +111,10 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   `search` return only the agent's own memories.
 - Keys are dotted paths from general to specific, kebab-case inside a segment
   (`user.preferences.reply-tone`), at any depth; the `memory` tool and extraction share the rule
-  in `memoryKey.ts`. An extracted key with no dot gets its kind as the first segment. Compaction skips key conflicts
-  and near matches without changing existing text, verification or project placement.
+  in `memoryKey.ts`. An extracted key with no dot gets its kind as the first segment. Compaction skips a key
+  already used in the same project or workspace-wide, and near matches, without changing the
+  existing memory. A key used only in another project, live or removed, doesn't block it: the fact
+  is saved as its own memory under the same key.
 - The compaction service runs extraction in the background, once per saved fold.
 
 ## Related
