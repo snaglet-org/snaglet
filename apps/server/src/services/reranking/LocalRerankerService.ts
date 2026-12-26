@@ -6,6 +6,7 @@ import { Models, type ModelRow } from '@snaglet/db/tables/models';
 import { clampInt, getErrorMessage } from '@snaglet/shared/utils';
 import type { RerankingMeta } from '@snaglet/shared/types/metadata';
 import { logger } from '@server/config/logger';
+import { toBigIntTensor } from '@server/utils/onnxTensor';
 import { expandHome, RERANKER_MODEL_MANIFEST } from './rerankerModelManifest';
 import { modelReadDir } from '../localModels/modelReadPaths';
 import { WordPieceTokenizer, type PairEncoding } from './WordPieceTokenizer';
@@ -183,14 +184,6 @@ async function loadSession(model: ResolvedRerankerModel): Promise<ort.InferenceS
     sessionCache.set(model.modelFile, cached);
   }
   return cached;
-}
-
-function toBigIntTensor(values: number[], dims: readonly number[]): ort.Tensor {
-  const data = new BigInt64Array(values.length);
-  for (let i = 0; i < values.length; i += 1) {
-    data[i] = BigInt(values[i] ?? 0);
-  }
-  return new ort.Tensor('int64', data, [...dims]);
 }
 
 function makeBatchTensors(
