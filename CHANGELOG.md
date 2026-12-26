@@ -4,10 +4,18 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 
 ## [Unreleased]
 
-### Added
+## [1.0.4] - 2026-12-26
 
-- Agents can read a container's or project's properties, such as a project's linked folder,
-  with the `container` tool. Calling or searching for `project` finds the same tool.
+- PRs: 41
+- Contributors: 10
+- New contributors: 8
+- Lines added: 16,865
+- Lines deleted: 7,765
+- Files changed: 562
+
+Agents search the web through their own provider and link their sources. Memories stay with their project, are no longer overwritten by accident, and can be renamed, moved or deleted by key. Preview a doc's sections from its margin.
+
+Full details and credits: [1.0.4](https://github.com/snaglet-org/snaglet/blob/v1.0.4/release-notes/1.0.4.md)
 
 ## [1.0.3] - 2026-12-10
 
