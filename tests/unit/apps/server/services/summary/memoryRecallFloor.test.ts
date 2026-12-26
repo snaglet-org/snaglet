@@ -95,10 +95,11 @@ describe('selectRecalledMemories', () => {
   });
 
   it('mixed pool: admits unembedded keyword matches alongside embedded rows', () => {
-    const smallPool = [row('fresh', null, 0.84), row('strong', 0.8), row('low', 0.5)];
+    const partial = row('one shared term', null, 0.286);
+    const smallPool = [partial, row('fresh', null, 0.4), row('strong', 0.8), row('low', 0.5)];
     expect(keys(selectRecalledMemories(smallPool))).toEqual(['fresh', 'strong']);
 
-    const fullPool = [row('fresh', null, 0.84), row('hit', 0.85), ...noise(8, 0.5)];
+    const fullPool = [partial, row('fresh', null, 0.615), row('hit', 0.85), ...noise(8, 0.5)];
     expect(keys(selectRecalledMemories(fullPool))).toEqual(['fresh', 'hit']);
   });
 });
