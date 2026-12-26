@@ -35,7 +35,7 @@ import {
 } from '@server/services/search/entryFusion';
 import { searchSemantic } from '@server/services/tableSemantic/TableSemanticService';
 import { timePhraseIn, searchEntriesWithTime, textWords } from './entryTimeSearch';
-import type { MonthPhrase } from './monthPhrase';
+import type { MonthPhrase } from './timePhrases/monthPhrase';
 
 /** A query that asks for entries, split into its table name and keywords. */
 export type PaletteEntryQuery = {

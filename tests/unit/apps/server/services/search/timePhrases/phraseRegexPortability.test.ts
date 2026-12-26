@@ -4,11 +4,11 @@
  * dev. This records every pattern the phrase parsers build and fails on a repeated group name.
  */
 import { afterEach, describe, expect, it } from '@jest/globals';
-import { parseDayPhrase } from '@server/services/search/dayPhrase';
-import { parseMonthPhrase } from '@server/services/search/monthPhrase';
-import { parseWeekPhrase } from '@server/services/search/weekPhrase';
-import { parseWeekdayPhrase } from '@server/services/search/weekdayPhrase';
-import { parseYearPhrase } from '@server/services/search/yearPhrase';
+import { parseDayPhrase } from '@server/services/search/timePhrases/dayPhrase';
+import { parseMonthPhrase } from '@server/services/search/timePhrases/monthPhrase';
+import { parseWeekPhrase } from '@server/services/search/timePhrases/weekPhrase';
+import { parseWeekdayPhrase } from '@server/services/search/timePhrases/weekdayPhrase';
+import { parseYearPhrase } from '@server/services/search/timePhrases/yearPhrase';
 
 const TODAY = '2026-10-21';
 const QUERIES = [

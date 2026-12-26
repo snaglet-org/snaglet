@@ -1,7 +1,7 @@
 /** Week phrases in an entry search, with today fixed at Wednesday 2026-10-21 (this week is Mon 2026-10-19 to Sun 2026-10-25). */
 import { describe, expect, it } from '@jest/globals';
-import { parseTimePhrase } from '@server/services/search/timePhrase';
-import { parseWeekPhrase } from '@server/services/search/weekPhrase';
+import { parseTimePhrase } from '@server/services/search/timePhrases/timePhrase';
+import { parseWeekPhrase } from '@server/services/search/timePhrases/weekPhrase';
 
 const TODAY = '2026-10-21';
 const parse = (query: string, today = TODAY) => parseWeekPhrase(query, today);

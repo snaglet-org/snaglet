@@ -26,7 +26,7 @@ import {
   textWords,
   type TimeMatch,
 } from '@server/services/search/entryTimeSearch';
-import type { MonthPhrase } from '@server/services/search/monthPhrase';
+import type { MonthPhrase } from '@server/services/search/timePhrases/monthPhrase';
 import { searchSemantic } from '@server/services/tableSemantic/TableSemanticService';
 import type { ToolHandler } from '@server/services/ToolService/types';
 
