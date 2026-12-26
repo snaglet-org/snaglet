@@ -1,6 +1,6 @@
 import { Messages } from '@snaglet/db/tables/messages';
 import { Users } from '@snaglet/db/tables/users';
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 import { wsService } from '@server/services/WebSocketService';
 import { getErrorMessage, isoNow } from '@snaglet/shared/utils';
 import { LogsService } from '@server/services/LogsService';

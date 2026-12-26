@@ -26,7 +26,10 @@ import type {
   MemorySearchResult,
 } from '@snaglet/db/tables/memories';
 import { ownerId, type OwnerRef } from '@snaglet/db/ownerRef';
-import { generateDocumentEmbedding, generateQueryEmbedding } from './EmbeddingService';
+import {
+  generateDocumentEmbedding,
+  generateQueryEmbedding,
+} from '@server/services/embedding/EmbeddingService';
 import { clampInt, generateId, getErrorMessage, isoNow } from '@snaglet/shared/utils';
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { logger } from '@server/config/logger';

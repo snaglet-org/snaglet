@@ -37,7 +37,7 @@ import { Messages } from '@snaglet/db/tables/messages';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
 import { Threads } from '@snaglet/db/tables/threads';
 import { Users } from '@snaglet/db/tables/users';
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 import { syncThreadSummaryEmbedding } from '@server/services/compaction/summaryEmbedding';
 import { buildEmbeddingTarget } from '@server/services/embedding/EmbeddingNodeClassifier';
 import { agentService } from '@server/services/AgentService';

@@ -35,7 +35,7 @@ jest.mock('@server/services/ActiveRunTracker', () => ({
   },
 }));
 jest.mock('@server/services/HookService', () => ({ hooks: { emit: jest.fn() } }));
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock('@server/services/SocketService/outboundMessageLinter', () => ({

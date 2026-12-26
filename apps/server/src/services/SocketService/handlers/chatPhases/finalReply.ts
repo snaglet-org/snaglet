@@ -7,7 +7,7 @@ import type { SnagletAgent } from '@server/services/AgentService';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
 import { hooks } from '@server/services/HookService';
 import type { ContextBudget } from '@server/services/ContextWindowService';
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 import type { ProviderChatResult } from '@server/services/ProviderChatService/types';
 import {
   lintWorkspaceReferencesInMessage,

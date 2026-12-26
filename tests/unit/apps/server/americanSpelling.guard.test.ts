@@ -118,7 +118,7 @@ const REVIEWED: Reviewed[] = [
     })
   ),
   ...[
-    'apps/server/src/services/EmbeddingMaintenanceService.ts',
+    'apps/server/src/services/embedding/EmbeddingMaintenanceService.ts',
     'apps/desktop-ui/src/utils/api/types/embeddings.ts',
     'apps/desktop-ui/src/components/StatusBar/consumers/EmbeddingSlot.test.tsx',
   ].map(

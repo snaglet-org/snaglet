@@ -19,8 +19,8 @@
  */
 
 import { createHash } from 'crypto';
-import { resolveEmbeddingProvider, type EmbeddingProvider } from './embedding/EmbeddingProvider';
-import { embedNode } from './embedding/EmbeddingOrchestrator';
+import { resolveEmbeddingProvider, type EmbeddingProvider } from './EmbeddingProvider';
+import { embedNode } from './EmbeddingOrchestrator';
 import { Models } from '@snaglet/db/tables/models';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';

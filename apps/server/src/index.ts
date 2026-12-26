@@ -123,7 +123,7 @@ import { killAllShellSessions } from '@server/services/ToolService/tools/shell/c
 import { startRunReaper, stopRunReaper } from '@server/services/RunReaperService';
 import { subagentService } from '@server/services/subagents/SubagentService';
 import { shellJobService } from '@server/services/shellJobs/ShellJobService';
-import { cleanupStartupMessageEmbeddings } from '@server/services/EmbeddingMaintenanceService';
+import { cleanupStartupMessageEmbeddings } from '@server/services/embedding/EmbeddingMaintenanceService';
 import { startFileIndexing, stopFileIndexing } from './services/fileIndexing';
 import { scheduleService } from './services/ScheduleService';
 import { registerActorMemberResolver } from '@server/realtime/actorMember';

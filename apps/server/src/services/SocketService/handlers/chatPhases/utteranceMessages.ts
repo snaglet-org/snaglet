@@ -15,7 +15,7 @@ import { Messages } from '@snaglet/db/tables/messages';
 import { stripFabricatedSubagentReports } from '@server/services/subagents/subagentText';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import type { SnagletAgent } from '@server/services/AgentService';
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 import { hooks } from '@server/services/HookService';
 import { wsService } from '@server/services/WebSocketService';
 import { generateId, getErrorMessage, isoNow } from '@snaglet/shared/utils';

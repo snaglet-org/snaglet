@@ -2,7 +2,7 @@ import { Messages } from '@snaglet/db/tables/messages';
 import { Users } from '@snaglet/db/tables/users';
 import type { SnagletAgent } from '@server/services/AgentService';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 import type { Message } from '@server/services/SocketService/types';
 import { wsService } from '@server/services/WebSocketService';
 import { getErrorMessage } from '@snaglet/shared/utils';

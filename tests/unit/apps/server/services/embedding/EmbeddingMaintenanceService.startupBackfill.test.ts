@@ -104,7 +104,7 @@ import {
   getMaintenanceStatus,
   listMaintenanceModels,
   startMaintenanceJob,
-} from '@server/services/EmbeddingMaintenanceService';
+} from '@server/services/embedding/EmbeddingMaintenanceService';
 
 const MODEL_ROW = {
   id: 'model-local',

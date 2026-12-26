@@ -9,7 +9,7 @@ import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { wsService } from '@server/services/WebSocketService';
 import { agentService } from '@server/services/AgentService';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 import { syncMessageEntities } from '@server/services/NlpEntityService';
 import { getSession, setSessionParticipants } from '../store';
 import {

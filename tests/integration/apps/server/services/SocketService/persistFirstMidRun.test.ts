@@ -27,7 +27,7 @@ jest.mock('@server/services/WebSocketService', () => ({
 }));
 
 // The local embedder must not spin up in jest.
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn(async () => undefined),
 }));
 

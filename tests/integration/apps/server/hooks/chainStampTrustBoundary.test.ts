@@ -21,7 +21,7 @@ jest.mock('@server/services/WebSocketService', () => ({
     registerHandler: jest.fn(),
   },
 }));
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn(async () => undefined),
 }));
 const dispatchToThreadInternal = jest.fn(async () => ({

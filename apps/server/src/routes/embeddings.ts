@@ -11,8 +11,8 @@ import {
   listMaintenanceModels,
   startMaintenanceJob,
   startBackfillForActiveModel,
-} from '@server/services/EmbeddingMaintenanceService';
-import { getStorageStats } from '@server/services/EmbeddingQueryService';
+} from '@server/services/embedding/EmbeddingMaintenanceService';
+import { getStorageStats } from '@server/services/embedding/EmbeddingQueryService';
 const router = Router();
 router.get(
   '/reembed/status',

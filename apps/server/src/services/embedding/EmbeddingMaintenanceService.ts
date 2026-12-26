@@ -1,34 +1,31 @@
 import {
   classifySemanticEntries,
   embedSemanticEntryTarget,
-} from './tableSemantic/TableSemanticService';
+} from '@server/services/tableSemantic/TableSemanticService';
 import { randomUUID } from 'crypto';
-import { removeAllIneligibleMessageEmbeddings } from './embedding/injectedMessageCleanup';
+import { removeAllIneligibleMessageEmbeddings } from './injectedMessageCleanup';
 import { getDb } from '@snaglet/db/db';
 import { Embeddings } from '@snaglet/db/tables/embeddings';
 import { FileEmbeddings } from '@snaglet/db/tables/files';
 import { Models, type ModelRow } from '@snaglet/db/tables/models';
 import { getErrorMessage, isoNow, sleep } from '@snaglet/shared/utils';
-import { embedNode } from './embedding/EmbeddingOrchestrator';
-import { embedFileContent } from './embedding/fileContentEmbedding';
+import { embedNode } from './EmbeddingOrchestrator';
+import { embedFileContent } from './fileContentEmbedding';
 import {
   BACKFILL_EMBEDDING_NODE_TYPES,
   classifyEmbeddingTargets,
   isEmbeddingNodeType,
   listEmbeddingTargets,
   type EmbeddingNodeType,
-} from './embedding/EmbeddingNodeClassifier';
+} from './EmbeddingNodeClassifier';
 import {
   probeEmbeddingModel,
   resolveEmbeddingProviderForModel,
   type EmbeddingProvider,
-} from './embedding/EmbeddingProvider';
-import { embeddingSettings } from './embedding/EmbeddingSettings';
-import { getLocalEmbedderStatus } from './embedding/LocalEmbedderService';
-import {
-  LOCAL_EMBEDDER_MODEL_ID,
-  LOCAL_EMBEDDER_PROVIDER_ID,
-} from './embedding/embedderModelManifest';
+} from './EmbeddingProvider';
+import { embeddingSettings } from './EmbeddingSettings';
+import { getLocalEmbedderStatus } from './LocalEmbedderService';
+import { LOCAL_EMBEDDER_MODEL_ID, LOCAL_EMBEDDER_PROVIDER_ID } from './embedderModelManifest';
 import { logger } from '@server/config/logger';
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { emitFileEmbeddingCoverageChanged } from '@server/realtime/surfaces/fileEmbeddings';

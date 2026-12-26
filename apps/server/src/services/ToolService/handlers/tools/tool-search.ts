@@ -1,7 +1,7 @@
 import { toolView } from '@snaglet/db';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { generateQueryEmbedding } from '@server/services/EmbeddingService';
+import { generateQueryEmbedding } from '@server/services/embedding/EmbeddingService';
 import { fuseRRF, RRF_K } from '@server/services/search/fuseRRF';
 import {
   resolveAgentTools,

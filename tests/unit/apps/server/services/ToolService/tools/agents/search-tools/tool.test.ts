@@ -1,14 +1,14 @@
 /**
  * Unit tests for the search_tools handler.
  *
- * Mocks: `@snaglet/db` (toolView), `@server/services/EmbeddingService` (generateQueryEmbedding),
+ * Mocks: `@snaglet/db` (toolView), `@server/services/embedding/EmbeddingService` (generateQueryEmbedding),
  * `@server/services/AgentToolResolver` (resolveAgentTools), `@server/config/logger`.
  * fuseRRF runs for real — it's pure.
  */
 
 import searchTools from '@server/services/ToolService/handlers/tools/tool-search';
 import { Tools, toolView } from '@snaglet/db';
-import { generateQueryEmbedding } from '@server/services/EmbeddingService';
+import { generateQueryEmbedding } from '@server/services/embedding/EmbeddingService';
 import {
   resolveAgentTools,
   resolveAgentToolsForExecution,
@@ -28,7 +28,7 @@ jest.mock('@snaglet/db', () => ({
   },
 }));
 
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   generateQueryEmbedding: jest.fn(),
 }));
 

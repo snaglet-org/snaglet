@@ -24,7 +24,7 @@ jest.mock('@server/services/WebSocketService', () => ({
     broadcastToChannel: (...args: unknown[]) => mockBroadcastToChannel(...(args as [])),
   },
 }));
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: () => mockSyncMessageEmbedding(),
 }));
 jest.mock('@server/services/PendingAgentMessageService', () => ({

@@ -10,7 +10,7 @@ jest.mock('@server/services/embedding/EmbeddingProvider', () => ({
 }));
 jest.mock('@snaglet/db/tables/models', () => ({ Models: {} }));
 
-import { syncMessageEmbedding } from '@server/services/EmbeddingService';
+import { syncMessageEmbedding } from '@server/services/embedding/EmbeddingService';
 
 const previousLocalIntelligence = process.env.SNAGLET_LOCAL_INTELLIGENCE;
 

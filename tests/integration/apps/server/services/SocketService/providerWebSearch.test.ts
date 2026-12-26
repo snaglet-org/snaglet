@@ -25,7 +25,7 @@ jest.mock('@server/realtime/surfaces/threads', () => ({ emitThreadMessageUpdated
 jest.mock('@server/services/WebSocketService', () => ({
   wsService: { broadcastToChannel: jest.fn() },
 }));
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: async () => undefined,
 }));
 jest.mock('@server/services/HookService', () => ({ hooks: { emit: jest.fn() } }));

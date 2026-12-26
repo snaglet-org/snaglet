@@ -26,7 +26,7 @@ const VectorByText = new Map<string, number[]>(
   PARA.map((text, i) => [text, [0.98, 0.19 + i * 0.0005, 0.05]])
 );
 
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn(async () => undefined),
   generateDocumentEmbedding: jest.fn(async () => ({
     embedding: null,

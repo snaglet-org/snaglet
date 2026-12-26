@@ -29,7 +29,9 @@ const mockExecute = jest.fn();
 jest.mock('@server/services/MentionParser', () => ({
   parseMentions: (...args: unknown[]) => mockParseMentions(...(args as [])),
 }));
-jest.mock('@server/services/EmbeddingService', () => ({ syncMessageEmbedding: jest.fn() }));
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
+  syncMessageEmbedding: jest.fn(),
+}));
 jest.mock('@server/services/WebSocketService', () => ({
   wsService: { broadcastToChannel: jest.fn(), sendToClient: jest.fn() },
 }));

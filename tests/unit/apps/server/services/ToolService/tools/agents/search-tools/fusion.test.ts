@@ -12,13 +12,13 @@
 
 import searchTools from '@server/services/ToolService/handlers/tools/tool-search';
 import { toolView } from '@snaglet/db';
-import { generateQueryEmbedding } from '@server/services/EmbeddingService';
+import { generateQueryEmbedding } from '@server/services/embedding/EmbeddingService';
 
 jest.mock('@snaglet/db', () => ({
   Tools: { listAvailableForAgent: jest.fn() },
   toolView: { searchByKeyword: jest.fn(), semanticSearch: jest.fn() },
 }));
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   generateQueryEmbedding: jest.fn(),
 }));
 jest.mock('@server/services/AgentToolResolver', () => ({ resolveAgentTools: jest.fn() }));

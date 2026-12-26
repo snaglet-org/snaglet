@@ -44,7 +44,7 @@ jest.mock('@snaglet/db/tables/thread_summaries', () => ({
   },
 }));
 
-jest.mock('@server/services/EmbeddingService.js', () => ({
+jest.mock('@server/services/embedding/EmbeddingService.js', () => ({
   generateDocumentEmbedding: (...args: unknown[]) => generateDocumentEmbedding(...args),
   generateQueryEmbedding: (...args: unknown[]) => generateQueryEmbedding(...args),
 }));

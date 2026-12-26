@@ -10,12 +10,12 @@ const listMaintenanceModels = jest.fn();
 const startBackfillForActiveModel = jest.fn();
 const startMaintenanceJob = jest.fn();
 
-jest.mock('@server/services/EmbeddingQueryService', () => ({
+jest.mock('@server/services/embedding/EmbeddingQueryService', () => ({
   getStorageStats: (...args: unknown[]) => getStorageStats(...args),
   listEmbeddingLog: (...args: unknown[]) => listEmbeddingLog(...args),
 }));
 
-jest.mock('@server/services/EmbeddingMaintenanceService', () => ({
+jest.mock('@server/services/embedding/EmbeddingMaintenanceService', () => ({
   cancelMaintenanceJob: (...args: unknown[]) => cancelMaintenanceJob(...args),
   getMaintenanceStatus: (...args: unknown[]) => getMaintenanceStatus(...args),
   listMaintenanceModels: (...args: unknown[]) => listMaintenanceModels(...args),

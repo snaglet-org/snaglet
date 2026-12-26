@@ -97,7 +97,7 @@ async function defaultEmbed(text: string): Promise<number[] | null> {
   // Dynamic import keeps this module dependency-light for unit tests, which
   // inject a deterministic stub instead (the policy is under test, not the
   // embedder).
-  const { generateQueryEmbedding } = await import('@server/services/EmbeddingService');
+  const { generateQueryEmbedding } = await import('@server/services/embedding/EmbeddingService');
   const result = await generateQueryEmbedding(text);
   return result.embedding;
 }

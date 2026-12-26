@@ -79,7 +79,7 @@ jest.mock('@server/services/ContextWindowService', () => ({
   >('@server/services/contextWindow/budget').requestMaxOutputTokens,
 }));
 
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: jest.fn().mockResolvedValue(undefined),
 }));
 

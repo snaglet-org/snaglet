@@ -38,7 +38,7 @@ jest.mock('@snaglet/db/tables/thread_participants', () => ({
     isAgentParticipant: (...args: unknown[]) => mockIsAgentParticipant(...(args as [])),
   },
 }));
-jest.mock('@server/services/EmbeddingService', () => ({
+jest.mock('@server/services/embedding/EmbeddingService', () => ({
   syncMessageEmbedding: (...args: unknown[]) => mockSyncEmbedding(...(args as [])),
 }));
 jest.mock('@server/services/WebSocketService', () => ({
