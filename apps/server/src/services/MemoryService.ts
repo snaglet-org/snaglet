@@ -496,14 +496,15 @@ export const memoryService = {
       content = applied.content;
     }
 
-    const change = {
-      ...(edit ? { content } : {}),
-      ...(input.projectId !== undefined ? { projectId } : {}),
-      ...(input.newKey ? { key } : {}),
-    };
     const moves =
       input.projectId !== undefined &&
       (projectId !== existing.projectId || isProjectRemoved(existing));
+    // Writing back an unchanged project or key would undo an overlapping move or rename.
+    const change = {
+      ...(edit ? { content } : {}),
+      ...(moves ? { projectId } : {}),
+      ...(key !== existing.key ? { key } : {}),
+    };
     let edited: MemoryRow | null;
     if (key && (moves || !isSameKey(key, existing.key))) {
       const result = await Memories.updateKeyed(existing, change, {
@@ -594,7 +595,8 @@ export const memoryService = {
   ): Promise<MemoryRow | null> {
     const existing = await Memories.findById(id);
     if (!existing || !input.key || isSameKey(input.key, existing.key)) {
-      return existing && Memories.update(id, input);
+      const key = input.key === existing?.key ? undefined : input.key;
+      return existing && Memories.update(id, { ...input, key });
     }
     const result = await Memories.updateKeyed(existing, input, {
       owner: toOwnerRef(
