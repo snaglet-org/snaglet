@@ -69,3 +69,10 @@ export function keyConflictPlace(memory: {
   if (!memory.projectId) return 'global (whole workspace)';
   return name ? `in project "${name}"` : `in project ${memory.projectId}`;
 }
+
+/** One line per memory that shares a key: its id and where it lives. */
+export function keyMatchLines(
+  memories: ReadonlyArray<{ id: string } & Parameters<typeof keyConflictPlace>[0]>
+): string {
+  return memories.map((memory) => `- ${memory.id} ${keyConflictPlace(memory)}`).join('\n');
+}

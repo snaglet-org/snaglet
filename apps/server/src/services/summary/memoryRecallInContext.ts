@@ -31,10 +31,9 @@ interface ToolExchange {
   result: string;
 }
 
-/** A recall line without its trailing `(<owner>, project <name>, <age>)`; the age changes. */
+/** A recall line without its age, which changes. Its owner and project still have to match. */
 function recallLineBody(line: string): string {
-  const metaAt = line.lastIndexOf(' (');
-  return metaAt > 0 ? line.slice(0, metaAt) : line;
+  return line.replace(/, (?:today|\d+(?:d|mo|y) ago)\)$/, ')');
 }
 
 /** The memory lines of the recalled-memories blocks that earlier turns were sent. */

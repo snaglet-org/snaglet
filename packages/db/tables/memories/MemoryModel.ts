@@ -264,10 +264,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const conflict = await transaction(async (tx) => {
       await lockKey(tx, input, input.key);
       if (!input.force) {
-        const existing =
-          input.keyScope === 'place'
-            ? await this.findKeyInPlace(input, input.key, input.projectId ?? null, tx)
-            : await this.findByKey(input, input.key, tx);
+        const existing = await this.findKeyConflict(input, input.projectId ?? null, tx);
         if (existing) return existing;
       }
       await this.insertMemory(tx, input);
@@ -830,7 +827,18 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return rows[0] ? mapRow(rows[0]) : null;
   }
 
-  /** Two rows suffice to distinguish a unique edit target from a key shared by forced copies. */
+  /** What blocks a create in `projectId`: a match there or workspace-wide before one elsewhere. */
+  async findKeyConflict(
+    input: OwnerRef & { key: string; keyScope?: KeyScope },
+    projectId: string | null,
+    runner: NodeRunner = this.pool
+  ): Promise<MemoryRow | null> {
+    const inPlace = await this.findKeyInPlace(input, input.key, projectId, runner);
+    if (inPlace || input.keyScope === 'place') return inPlace;
+    return this.findByKey(input, input.key, runner);
+  }
+
+  /** The owner's memories that share a key, newest first; ten are enough to choose from. */
   async findKeyMatches(
     ownerArg: OwnerArg,
     key: string,
@@ -840,7 +848,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const { rows } = await runner.query<MemoryRawRow>(
       `${this.memorySelect}
        WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2)
-       ORDER BY n.updated_at DESC, m.id LIMIT 2`,
+       ORDER BY n.updated_at DESC, m.id LIMIT 10`,
       [ownerId(owner), key]
     );
     return rows.map(mapRow);

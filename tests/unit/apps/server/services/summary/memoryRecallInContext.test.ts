@@ -135,6 +135,16 @@ describe('an earlier recall still in the history', () => {
     expect(kept([inProject(NOW)], [earlier])).toEqual([]);
   });
 
+  it('sends a memory again when the same text was shown for another project', () => {
+    const inProject = (name: string | null) => ({
+      ...recalled(),
+      line: renderMemoryLine(row(), 'Test Agent', NOW, name),
+    });
+    const earlier = earlierTail([inProject('Site A')]);
+    expect(kept([inProject('Site B')], [earlier])).toEqual([ID]);
+    expect(kept([inProject(null)], [earlier])).toEqual([ID]);
+  });
+
   it('sends the other recalled memories', () => {
     const other = recalled({ id: 'memory-2222222222222-bbbbbbbbb', content: 'Run checks first.' });
     expect(kept([recalled(), other], [earlierTail([recalled()])])).toEqual([other.id]);
