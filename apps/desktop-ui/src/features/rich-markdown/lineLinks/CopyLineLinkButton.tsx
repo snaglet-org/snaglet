@@ -1,7 +1,6 @@
 import type { FC } from 'react';
 import { createPortal } from 'react-dom';
 import { CopyToClipboardButton } from '@desktop/components/CopyToClipboardButton';
-import { CheckIcon } from '@desktop/components/Icons';
 import { showToast } from '@desktop/utils/toast';
 import { fixedLayerScale, fixedLayerViewport, toFixedLayer } from '@desktop/utils/cssZoom';
 import { escapeChipTitle } from '@desktop/utils/nodeChip';
@@ -41,11 +40,14 @@ export function headingLinkMarkdown(
 
 function selectionStyle(anchor: SelectionAnchor) {
   const scale = fixedLayerScale();
-  const halfWidth = 54 * scale;
+  const size = 24 * scale;
+  const gap = 5 * scale;
+  const edge = size / 2 + gap;
   const center = (anchor.left + anchor.right) / 2;
-  const left = Math.min(Math.max(halfWidth, center), fixedLayerViewport().width - halfWidth);
-  const top = anchor.top < 40 * scale ? anchor.top + 24 * scale : anchor.top - 34 * scale;
-  return toFixedLayer({ top, left });
+  const left = Math.min(Math.max(edge, center), fixedLayerViewport().width - edge);
+  const above = anchor.top - size - gap;
+  const top = above < gap ? anchor.top + 24 * scale : above;
+  return toFixedLayer({ top, left, width: size, height: size });
 }
 
 export function LinkIcon() {
@@ -85,18 +87,7 @@ export const CopyLineLinkButton: FC<{
       copiedTitle="Link copied"
       aria-label={title}
       data-testid={'heading' in target ? 'copy-heading-link' : 'copy-line-link'}
-      idleContent={
-        <>
-          <LinkIcon />
-          Copy link
-        </>
-      }
-      copiedContent={
-        <>
-          <CheckIcon />
-          Link copied
-        </>
-      }
+      idleContent={<LinkIcon />}
     />,
     document.body
   );

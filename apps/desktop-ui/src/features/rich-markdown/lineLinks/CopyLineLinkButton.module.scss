@@ -4,29 +4,22 @@
   @include layout-button-reset;
   @include focus-ring;
   pointer-events: auto;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-1);
-  padding-inline: var(--space-2);
-  font: var(--font-medium) var(--text-xs) / 1 var(--font-sans);
+  display: grid;
+  place-items: center;
   color: var(--color-primary);
-  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-background));
-  border: 1px solid color-mix(in srgb, var(--color-primary) 38%, transparent);
-  border-radius: var(--radius-sm);
-  white-space: nowrap;
+  background: var(--color-popover);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 24%, transparent);
+  border-radius: var(--radius-xs);
   cursor: pointer;
 
   position: fixed;
   z-index: 2100;
   transform: translateX(-50%);
-  width: 98px;
-  height: 28px;
   box-shadow: var(--shadow-sm);
 
   &:hover,
   &:focus-visible {
-    background: var(--color-primary);
-    color: var(--color-primary-foreground);
+    border-color: var(--color-primary);
+    background: color-mix(in srgb, var(--color-primary) 10%, var(--color-popover));
   }
 }

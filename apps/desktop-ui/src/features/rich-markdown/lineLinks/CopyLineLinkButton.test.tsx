@@ -54,9 +54,13 @@ describe('copy line link', () => {
     fireEvent.keyUp(ta, { key: 'Shift' });
 
     const button = await screen.findByTestId('copy-line-link');
+    expect(button).toHaveAccessibleName(/^Copy link to /);
+    expect(button.textContent).toBe('');
     await act(async () => {
       fireEvent.click(button);
     });
+    expect(button).toHaveAttribute('title', 'Link copied');
+    expect(button.textContent).toBe('');
     expect(writeText).toHaveBeenCalledWith(`[Penny › L3:11–3:27](${DOC}#L3:11-L3:27)`);
   });
 
