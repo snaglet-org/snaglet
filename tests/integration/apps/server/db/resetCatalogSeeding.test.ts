@@ -124,12 +124,12 @@ describe('DatabaseBackupService clean-slate reset — catalog reseeding (real DB
         );
         expect(cloudCatalog).toEqual([
           { provider_id: 'anthropic', n: '16' },
-          { provider_id: 'codex', n: '11' },
+          { provider_id: 'codex', n: '12' },
           { provider_id: 'copilot', n: '30' },
           { provider_id: 'deepseek', n: '2' },
           { provider_id: 'google', n: '14' },
           { provider_id: 'mistral', n: '37' },
-          { provider_id: 'openai', n: '65' },
+          { provider_id: 'openai', n: '66' },
           { provider_id: 'together', n: '171' },
           { provider_id: 'xai', n: '8' },
         ]);
