@@ -609,12 +609,12 @@ async function main(): Promise<void> {
     // pulled, and must come from local discovery instead.
     const SEEDED_MODEL_COUNTS: Array<[string, number]> = [
       ['anthropic', 16],
-      ['codex', 11],
+      ['codex', 12],
       ['copilot', 30],
       ['deepseek', 2],
       ['google', 14],
       ['mistral', 37],
-      ['openai', 65],
+      ['openai', 66],
       ['together', 171],
       ['xai', 8],
     ];
@@ -639,7 +639,9 @@ async function main(): Promise<void> {
       ['anthropic', 'claude-fable-5-2', 1000000],
       ['anthropic', 'claude-opus-4-5', 200000],
       ['openai', 'gpt-6.2-astra', 1050000],
+      ['openai', 'gpt-6.3-astra', 1050000],
       ['codex', 'gpt-6.1-sol', 500000],
+      ['codex', 'gpt-6.3-astra', 272000],
     ] as const) {
       const { rows } = await db.query<{ ctx: number | null; active: boolean }>(
         `SELECT context_window_tokens AS ctx, is_active AS active FROM public.models
