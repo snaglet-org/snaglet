@@ -180,6 +180,9 @@ export const SEED_REPLAY_FILES: readonly string[] = [
   // rows only; custom rows and their `user_tables` physical tables are never
   // touched. No FKs, so its position is free.
   'seeds/table-catalog.sql',
+  // Feature flags. A missing flag reads as off, so without these a full reset
+  // would turn the Home page off for good.
+  'seeds/feature-flags.sql',
 ];
 
 /**
