@@ -87,7 +87,7 @@ describe('prompt rules are stated once', () => {
 
   it('recalled memories: how to read one lives in the cached Memory section, not the tail header', async () => {
     const text = await coreText();
-    expect(count(text, 'Recalled memories may be stale')).toBe(1);
+    expect(count(text, 'use it as a pointer and check the source')).toBe(1);
     expect(MEMORY_RECALL_HEADER).not.toMatch(/stale|verify/i);
   });
 
