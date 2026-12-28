@@ -32,8 +32,11 @@ import { reconcileProject } from '@server/services/fileIndexing';
 import { purgeProjectIndex } from '@server/services/fileIndexing/watcher';
 import { searchFileNodes } from '@server/services/search/fileNodeSearch';
 
-/** These tests embed freshly written files; the 30 s settle window is covered separately. */
-const NO_SETTLE = { settleMs: 0 } as const;
+/**
+ * These tests embed freshly written files; the 30 s settle window is covered separately.
+ * The clock runs 1 ms ahead because `Date.now()` drops the microseconds `updated_at` keeps.
+ */
+const NO_SETTLE = { settleMs: 0, now: () => Date.now() + 1 } as const;
 
 const RUN = Date.now();
 const PROVIDER_ID = `mockfemb-${RUN}`;
