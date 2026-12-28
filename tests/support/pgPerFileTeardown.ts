@@ -1,7 +1,7 @@
 /** Close and drop the one PostgreSQL database owned by this integration file. */
 import { lstatSync, realpathSync, rmSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve } from 'node:path';
-import { afterAll } from '@jest/globals';
+import { afterAll, jest } from '@jest/globals';
 import { closeDatabase } from '@snaglet/db';
 import {
   assertSafeDatabaseName,
@@ -46,6 +46,10 @@ function loadState(): TeardownState {
   }
   return { handoff, database, testHome };
 }
+
+// Set here because Jest ignores `testTimeout` in a project's config. A test
+// file's own limit still overrides it.
+jest.setTimeout(20_000);
 
 // Capture immutable state before tests can mutate process.env.
 const state = loadState();
