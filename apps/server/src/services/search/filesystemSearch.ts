@@ -10,7 +10,10 @@
 import path from 'path';
 import { promises as fs } from 'fs';
 import { getDb } from '@snaglet/db';
-import { refreshProjectFolderAlias, projectAliasPath } from '@server/services/projectFolder';
+import {
+  refreshProjectFolderAlias,
+  projectAliasPath,
+} from '@server/services/linkedFolders/projectFolder';
 
 export type PaletteFilesystemKind = 'file' | 'folder';
 

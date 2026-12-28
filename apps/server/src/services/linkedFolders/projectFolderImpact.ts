@@ -4,11 +4,11 @@ import { Projects } from '@snaglet/db';
 import { AppError } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { assertFolderExists } from './projectFolder';
-import { compileIgnoreRules } from './fileIndexing/exclusions';
-import { readWatchConfig } from './fileIndexing/watchConfig';
-import { scanProjectFiles } from './fileIndexing/scan';
-import { getProjectIndexingRuntime } from './fileIndexing/projectIndexingStatus';
-import { findFolderOverlaps } from './fileIndexing/ownership';
+import { compileIgnoreRules } from '@server/services/fileIndexing/exclusions';
+import { readWatchConfig } from '@server/services/fileIndexing/watchConfig';
+import { scanProjectFiles } from '@server/services/fileIndexing/scan';
+import { getProjectIndexingRuntime } from '@server/services/fileIndexing/projectIndexingStatus';
+import { findFolderOverlaps } from '@server/services/fileIndexing/ownership';
 
 const FOLDER_CONFIRM_FILE_THRESHOLD = 500;
 const ROOT_MARKERS = ['.git', 'package.json', 'Cargo.toml', 'pyproject.toml', 'go.mod', 'pom.xml'];

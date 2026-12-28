@@ -20,8 +20,10 @@ jest.mock('@snaglet/db/tables/projects', () => ({
   },
 }));
 jest.mock('@server/config/logger', () => ({ logger: { warn: mockWarn, info: jest.fn() } }));
-jest.mock('@server/services/projectFolder', () => ({ linkProjectFolder: mockLink }));
-jest.mock('@server/services/projectFolderImpact', () => ({ assertProjectFolderIdle: mockIdle }));
+jest.mock('@server/services/linkedFolders/projectFolder', () => ({ linkProjectFolder: mockLink }));
+jest.mock('@server/services/linkedFolders/projectFolderImpact', () => ({
+  assertProjectFolderIdle: mockIdle,
+}));
 jest.mock('@server/services/NotificationService', () => ({
   notificationService: { create: mockNotify },
 }));
@@ -30,7 +32,7 @@ jest.mock('@server/realtime/surfaces/tree', () => ({ emitTreeNodeUpdated: mockEm
 import {
   recoverProjectFolder,
   unavailableNativeFolderResolver,
-} from '@server/services/projectFolderRecovery';
+} from '@server/services/linkedFolders/projectFolderRecovery';
 
 const projectId = 'container-1111111111111-aaaaaaaaa';
 describe('project folder recovery (real disposable folders, mocked persistence)', () => {

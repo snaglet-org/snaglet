@@ -8,7 +8,7 @@ jest.mock('@snaglet/db', () => ({ Projects: { listAll: mockListAll } }));
 import {
   inspectProjectFolder,
   validateProjectFolderChange,
-} from '@server/services/projectFolderImpact';
+} from '@server/services/linkedFolders/projectFolderImpact';
 
 describe('project folder impact with real filesystem candidates', () => {
   let root: string;
