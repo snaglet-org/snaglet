@@ -697,7 +697,7 @@ describe('CalendarView', () => {
     fireEvent.click(remove);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Event' })).toBeNull());
     const root = document.querySelector<HTMLElement>('[data-zoom]')!;
-    expect(root).toContainElement(document.activeElement as HTMLElement);
+    await waitFor(() => expect(root).toContainElement(document.activeElement as HTMLElement));
     fireEvent.keyDown(document.activeElement!, { key: 'm' });
     expect(screen.getByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
   });
