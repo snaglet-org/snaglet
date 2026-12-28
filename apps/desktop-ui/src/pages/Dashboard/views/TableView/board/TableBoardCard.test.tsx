@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { TableEntry, TableField } from '@snaglet/shared/types';
 import { TableBoardCard } from './TableBoardCard';
-import { cellRepeatKey } from './repeat/useTableRepeats';
+import { cellRepeatKey } from '../repeat/useTableRepeats';
 
 const toast = vi.hoisted(() => ({ showToast: vi.fn() }));
 vi.mock('@desktop/utils/toast', () => toast);

@@ -1,7 +1,7 @@
 /**
  * Pointer gesture for the calendar grids: moving / resizing an item,
  * and sweeping empty grid to create an event. Shaped like
- * `TableView/cardDrag.ts`: pointer events (never HTML5 DnD), a 4 px threshold
+ * `TableView/board/cardDrag.ts`: pointer events (never HTML5 DnD), a 4 px threshold
  * (in the pane's own px: the travel is divided by its CSS zoom), the
  * original item at 35 % while it lifts, edge auto-scroll of the calendar
  * scroller, Esc cancels, and the click after a drag is swallowed so it
