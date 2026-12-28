@@ -67,12 +67,7 @@ export const AutomationRunLog: FC<{ automation: AutomationRecord }> = ({ automat
   const [error, setError] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reload, setReload] = useState(0);
-  const pageRef = useRef(page);
   const loadingMoreRef = useRef(false);
-
-  useEffect(() => {
-    pageRef.current = page;
-  }, [page]);
 
   useEffect(() => {
     let stale = false;
@@ -93,8 +88,8 @@ export const AutomationRunLog: FC<{ automation: AutomationRecord }> = ({ automat
     };
   }, [id, changeKey, reload]);
 
+  const cursor = page?.nextCursor;
   const loadMore = useCallback(async () => {
-    const cursor = pageRef.current?.nextCursor;
     if (!cursor || loadingMoreRef.current) return;
     loadingMoreRef.current = true;
     setLoadingMore(true);
@@ -115,7 +110,7 @@ export const AutomationRunLog: FC<{ automation: AutomationRecord }> = ({ automat
       loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  }, [id]);
+  }, [id, cursor]);
 
   // After a failed read, older pages load only from the button (no retry per scroll event).
   const onScroll = (event: UIEvent<HTMLDivElement>) => {
