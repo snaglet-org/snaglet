@@ -15,6 +15,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Check for docs-only changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.files.outputs.docs_only }}
+    steps:
+      - name: List the changed files
+        id: files
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
+        run: |
+          # A renamed file counts under both names. If the list can't be read, the Mac build runs.
+          docs='^(docs/.+|release-notes/.+|[^/]+)\.(md|png|jpe?g|gif|svg|webp)$'
+          if files="$(gh api --paginate "$FILES_URL" --jq '.[] | .filename, (.previous_filename // empty)')" &&
+            [ -n "$files" ] && ! grep -qvE "$docs" <<< "$files"; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          fi
+
   source:
     name: Source and package contracts
     runs-on: ubuntu-latest
@@ -146,10 +167,16 @@ jobs:
 
   desktop-preview:
     name: Desktop preview artifact (macOS arm64)
+    needs: changes
     # macOS and Windows runners are billed at a multiple on private repositories.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && needs.changes.outputs.docs_only != 'true' }}
     runs-on: macos-15
     timeout-minutes: 90
+    # One Mac build at a time across the repository. GitHub cancels a job that waits
+    # about 15 minutes for a free Mac, but a job waiting in this queue has not asked for one.
+    concurrency:
+      group: ci-macos
+      queue: max
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
