@@ -50,7 +50,7 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 - **Folder indexing:** it no longer fails when two passes reach the same new file at once.
 - **Trimmed threads:** outdated summaries no longer show up in search.
 - **Tables in docs:** the expand and × buttons sit above the table, clear of the last column heading.
-- **Automations:** the run time limit box and its unit picker fit on one line.
+- **Run time limit:** the number box is normal size, with its unit picker on the same line.
 - **API:** updating a thread with an unknown field returns an error that names it.
 
 Full details and credits: [1.0.4](https://github.com/snaglet-org/snaglet/blob/v1.0.4/release-notes/1.0.4.md)
