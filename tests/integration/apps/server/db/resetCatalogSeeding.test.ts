@@ -164,4 +164,29 @@ describe('DatabaseBackupService clean-slate reset — catalog reseeding (real DB
     };
     expect(after).toEqual(before);
   });
+
+  it('puts the feature flags back after a full wipe, and keeps a flag someone changed', async () => {
+    const flags = async (client: Pick<DbClient, 'query'>) =>
+      (await client.query('SELECT id, name, enabled FROM public.feature_flags ORDER BY id')).rows;
+
+    await expect(
+      transaction(async (client) => {
+        const fresh = await flags(client);
+        expect(fresh).toContainEqual(expect.objectContaining({ name: 'hub_home', enabled: true }));
+
+        await client.query('DELETE FROM public.feature_flags');
+        await replayAll(client);
+        expect(await flags(client)).toEqual(fresh);
+
+        await client.query(
+          "UPDATE public.feature_flags SET enabled = false WHERE name = 'hub_home'"
+        );
+        await replayAll(client);
+        expect(await flags(client)).toContainEqual(
+          expect.objectContaining({ name: 'hub_home', enabled: false })
+        );
+        throw new RollbackSentinel();
+      })
+    ).rejects.toBeInstanceOf(RollbackSentinel);
+  });
 });

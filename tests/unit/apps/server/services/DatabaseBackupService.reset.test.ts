@@ -15,6 +15,10 @@ jest.mock('@snaglet/db/migrations', () => ({
   reapplyLocalModelSeeds: jest.fn(),
   SEED_REPLAY_FILES: [],
 }));
+const getOrCreateLocalUser = jest.fn(async () => ({ id: 'local_user' }));
+jest.mock('@snaglet/db/tables/users', () => ({
+  Users: { getOrCreateLocalUser: () => getOrCreateLocalUser() },
+}));
 jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn() },
 }));
@@ -33,6 +37,7 @@ import { getDbJobStatus, startReset } from '@server/services/DatabaseBackupServi
 describe('DatabaseBackupService reset preservation', () => {
   beforeEach(() => {
     renewWorkspaceId.mockClear();
+    getOrCreateLocalUser.mockClear();
     query.mockReset();
     query.mockImplementation(async (sql) => {
       if (sql.includes('FROM information_schema.tables')) {
@@ -87,6 +92,18 @@ describe('DatabaseBackupService reset preservation', () => {
     const deletes = query.mock.calls.map(([sql]) => sql).filter((sql) => sql.startsWith('DELETE'));
     expect(deletes).toContain('DELETE FROM public."docs"');
     expect(deletes).not.toContain('DELETE FROM public."feature_flags"');
+  });
+
+  it.each([
+    ['content', 0],
+    ['all', 1],
+  ] as const)('on a %s reset, creates the local user %i time(s)', async (scope, times) => {
+    startReset({ createBackup: false, scope });
+    for (let attempt = 0; attempt < 100 && getDbJobStatus().running; attempt += 1) {
+      await new Promise<void>((resolve) => setImmediate(resolve));
+    }
+    expect(getDbJobStatus()).toMatchObject({ running: false, error: null });
+    expect(getOrCreateLocalUser).toHaveBeenCalledTimes(times);
   });
 
   it('still succeeds when the new id cannot be saved', async () => {
