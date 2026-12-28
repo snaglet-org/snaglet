@@ -148,7 +148,7 @@ You can also start it manually. It defines these jobs:
   `pnpm verify:artifacts --profile desktop-preview`.
 - **Secret scan**: gitleaks over the full history.
 
-`retry-unstarted.yml` runs after `ci.yml`. If GitHub cancelled a job because no machine was
+`retry-unstarted.yml` runs after `ci.yml`. If GitHub canceled a job because no machine was
 free, it restarts that job, up to three times, unless the branch has a newer run. A job
 that ran and failed stays red.
 

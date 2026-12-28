@@ -169,7 +169,7 @@ jobs:
     name: Desktop preview artifact (macOS arm64)
     needs: changes
     # macOS and Windows runners are billed at a multiple on private repositories.
-    if: ${{ !cancelled() && !github.event.repository.private && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !github.event.repository.private && needs.changes.outputs.docs_only != 'true' }}
     runs-on: macos-15
     timeout-minutes: 90
     # One Mac build at a time across the repository. GitHub cancels a job that waits
