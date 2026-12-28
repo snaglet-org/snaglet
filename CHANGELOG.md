@@ -4,14 +4,14 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 
 ## [Unreleased]
 
-## [1.0.4] - 2026-12-26
+## [1.0.4] - 2026-12-27
 
-- PRs: 41
+- PRs: 43
 - Contributors: 10
 - New contributors: 8
-- Lines added: 16,865
-- Lines deleted: 7,765
-- Files changed: 562
+- Lines added: 17,012
+- Lines deleted: 7,774
+- Files changed: 566
 
 Agents search the web through their own provider and link their sources. Memories stay with their project, are no longer overwritten by accident, and can be renamed, moved or deleted by key. Preview a doc's sections from its margin.
 
