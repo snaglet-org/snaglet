@@ -31,7 +31,7 @@ jest.mock('@snaglet/db', () => ({
   Agents: { appendToolAccessAllowList: appendAgentAllowList, findById: findAgentById },
   ThreadParticipants: { grantToolAccess: grantThreadToolAccess },
 }));
-jest.mock('@server/services/askNotifications', () => ({
+jest.mock('@server/services/notifications/askNotifications', () => ({
   notifyToolApprovalAsk: (input: unknown) => notifyToolApprovalAsk(input),
 }));
 // Only the instructions tool's definition is known: it marks `text` for the prompt in full.

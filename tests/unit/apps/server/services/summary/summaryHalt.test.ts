@@ -38,7 +38,7 @@ jest.mock('@server/services/WebSocketService', () => ({
 jest.mock('@server/services/ActiveWorkRegistry', () => ({
   activeWorkRegistry: { snapshot: () => workSnapshot() },
 }));
-jest.mock('@server/services/NotificationService', () => ({
+jest.mock('@server/services/notifications/NotificationService', () => ({
   notificationService: { create: (...a: unknown[]) => notificationCreate(...a) },
 }));
 jest.mock('@server/services/SocketService/abortStore', () => ({

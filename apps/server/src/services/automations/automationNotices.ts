@@ -6,7 +6,7 @@
  */
 import { getErrorMessage, snippet } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
-import { notificationService } from '@server/services/NotificationService';
+import { notificationService } from '@server/services/notifications/NotificationService';
 
 interface NoticeTarget {
   name: string;

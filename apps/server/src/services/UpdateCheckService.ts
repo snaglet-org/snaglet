@@ -18,7 +18,7 @@ import { getErrorMessage } from '@snaglet/shared/utils';
 import { SNAGLET_REPOSITORY, appUpdateOfferTitle } from '@snaglet/shared/constants';
 import { appUpdateOfferVersion, compareVersions } from '@snaglet/shared/constants/release';
 import { logger } from '@server/config/logger';
-import { notificationService } from '@server/services/NotificationService';
+import { notificationService } from '@server/services/notifications/NotificationService';
 import { Settings } from '@snaglet/db/tables/settings';
 
 const LOG_PREFIX = '[update-check]';

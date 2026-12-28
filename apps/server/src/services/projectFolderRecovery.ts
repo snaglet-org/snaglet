@@ -6,7 +6,7 @@ import type { NodeRunner } from '@snaglet/db/tables/nodes';
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { emitTreeNodeUpdated } from '@server/realtime/surfaces/tree';
-import { notificationService } from './NotificationService';
+import { notificationService } from '@server/services/notifications/NotificationService';
 import { linkProjectFolder } from './projectFolder';
 import { assertProjectFolderIdle } from './projectFolderImpact';
 import { findProjectFolderByMarker } from './projectFolderIdentity';

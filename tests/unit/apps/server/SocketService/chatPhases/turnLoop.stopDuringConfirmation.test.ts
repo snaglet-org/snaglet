@@ -73,7 +73,7 @@ jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), debug: jest.fn(), error: jest.fn() },
 }));
 
-jest.mock('@server/services/askNotifications', () => ({
+jest.mock('@server/services/notifications/askNotifications', () => ({
   notifyToolApprovalAsk: jest.fn(() => ({
     notificationId: Promise.resolve('notification-1111111111111-aaaaaaaaa'),
     settle: settleAskMock,

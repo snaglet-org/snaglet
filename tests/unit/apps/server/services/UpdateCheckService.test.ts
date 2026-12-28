@@ -22,7 +22,7 @@ jest.mock('@server/services/ProviderCredentialService/credentials', () => ({
 }));
 const mockListVisibleOfType = jest.fn();
 const mockDismiss = jest.fn();
-jest.mock('@server/services/NotificationService', () => ({
+jest.mock('@server/services/notifications/NotificationService', () => ({
   notificationService: {
     create: (...args: unknown[]) => mockNotify(...args),
     listVisibleOfType: (...args: unknown[]) => mockListVisibleOfType(...args),

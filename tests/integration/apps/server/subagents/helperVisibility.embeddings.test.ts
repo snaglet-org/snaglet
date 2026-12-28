@@ -32,7 +32,7 @@ import {
   isKnownHelperThread,
 } from '@server/services/subagents/helperVisibility';
 import { haltOnSummaryFailure } from '@server/services/summary/summaryHalt';
-import { notificationService } from '@server/services/NotificationService';
+import { notificationService } from '@server/services/notifications/NotificationService';
 import {
   AGENT_ID,
   HELPER_AGENT_ID,

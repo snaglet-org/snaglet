@@ -23,7 +23,7 @@ import { Subagents } from '@snaglet/db/tables/subagents';
 import type { ClarificationRequest, NotificationType } from '@snaglet/shared/types';
 import { getErrorMessage, safeJsonParse, snippet } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
-import { notificationService } from '@server/services/NotificationService';
+import { notificationService } from './NotificationService';
 
 /** Longest notification body an ask writes; the prompt in the thread has the rest. */
 export const ASK_PREVIEW_CHARS = 200;

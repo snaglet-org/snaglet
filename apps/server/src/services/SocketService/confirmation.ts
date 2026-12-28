@@ -11,7 +11,10 @@ import { appendAgentToolAllowList } from '@server/services/agentToolAllowList';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
-import { notifyToolApprovalAsk, type AskNotification } from '@server/services/askNotifications';
+import {
+  notifyToolApprovalAsk,
+  type AskNotification,
+} from '@server/services/notifications/askNotifications';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
 import { announceAsk, announceAskSettled } from './askFeed';
 import { wsService } from '../WebSocketService';
