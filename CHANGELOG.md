@@ -13,7 +13,15 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 - Lines deleted: 7,774
 - Files changed: 566
 
-Agents search the web through their own provider and link their sources. Memories stay with their project, are no longer overwritten by accident, and can be renamed, moved or deleted by key. Preview a doc's sections from its margin.
+### Highlights
+
+- **Web search:** Claude, OpenAI, Codex and Gemini agents can search the web through their own provider and link their sources.
+- **Project memories:** agents no longer automatically recall memories from archived or deleted projects.
+- **Safer saves:** saving a memory under an existing key no longer overwrites it.
+- **Managing memories:** agents can rename a memory or delete it by key.
+- **Docs:** preview a document's sections from the left margin and copy links to them.
+- **Models:** GPT-6.3 Astra is in the built-in list for OpenAI and Codex.
+- **Wipe everything:** it keeps the Home page, and restores it if an earlier wipe removed it.
 
 Full details and credits: [1.0.4](https://github.com/snaglet-org/snaglet/blob/v1.0.4/release-notes/1.0.4.md)
 
