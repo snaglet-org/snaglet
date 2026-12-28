@@ -1,0 +1,49 @@
+name: Retry jobs that never started
+
+# GitHub cancels a job when no machine picks it up in time, which happens mostly to Mac jobs.
+# This restarts that job. A job that ran and failed is left alone.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  retry:
+    name: Retry a job no machine picked up
+    # The first attempt plus three retries.
+    if: ${{ github.event.workflow_run.conclusion != 'success' && github.event.workflow_run.run_attempt < 4 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Find the job and restart it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          EVENT: ${{ github.event.workflow_run.event }}
+        run: |
+          # Restarting an older run would cancel the newer one on the same branch.
+          newest="$(gh api --method GET "repos/$REPO/actions/workflows/ci.yml/runs" \
+            -f branch="$BRANCH" -f event="$EVENT" -f per_page=1 --jq '.workflow_runs[0].id')"
+          if [ "$newest" != "$RUN_ID" ]; then
+            echo "A newer run exists on this branch."
+            exit 0
+          fi
+          jobs="$(gh api "repos/$REPO/actions/runs/$RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "") | .id')"
+          for job in $jobs; do
+            # A job cancelled by a newer push has no runner either, but not this message.
+            messages="$(gh api "repos/$REPO/check-runs/$job/annotations" --jq '.[].message')"
+            if grep -q 'not acquired by Runner' <<< "$messages"; then
+              echo "Restarting job $job"
+              gh api --method POST "repos/$REPO/actions/jobs/$job/rerun"
+              exit 0
+            fi
+          done
+          echo "No job was waiting for a machine."
