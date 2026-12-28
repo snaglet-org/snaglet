@@ -6,18 +6,19 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 
 ## [1.0.4] - 2026-12-27
 
-- PRs: 43
+- PRs: 44
 - Contributors: 10
 - New contributors: 8
-- Lines added: 17,012
-- Lines deleted: 7,774
-- Files changed: 566
+- Lines added: 17,060
+- Lines deleted: 7,781
+- Files changed: 569
 
 ### Highlights
 
 - **Web search:** Claude, OpenAI, Codex and Gemini agents can search the web through their own provider and link their sources.
 - **Project memories:** agents no longer automatically recall memories from archived or deleted projects.
 - **Safer saves:** saving a memory under an existing key no longer overwrites it.
+- **New memories:** agents can recall a memory they just saved when its words clearly match.
 - **Managing memories:** agents can rename a memory or delete it by key.
 - **Docs:** preview a document's sections from the left margin and copy links to them.
 - **Models:** GPT-6.3 Astra is in the built-in list for OpenAI and Codex.
