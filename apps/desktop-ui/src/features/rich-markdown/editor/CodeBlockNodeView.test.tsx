@@ -9,7 +9,7 @@ vi.hoisted(() => {
 
 // The diagram renderer has its own tests; here it is a probe for the source
 // the node view hands it.
-vi.mock('@desktop/features/rich-markdown/renderer/MermaidDiagram', () => ({
+vi.mock('@desktop/features/rich-markdown/renderer/mermaid/MermaidDiagram', () => ({
   MermaidDiagram: ({ source }: { source: string }) => (
     <div data-testid="mermaid-diagram" data-source={source} />
   ),
