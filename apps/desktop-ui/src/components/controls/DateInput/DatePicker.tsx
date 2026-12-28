@@ -22,10 +22,9 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { userTimeZone } from '@snaglet/shared/utils';
+import { addDays, userTimeZone } from '@snaglet/shared/utils';
 import { useAnchoredPosition } from '@desktop/components/Popover';
 import {
-  addDays,
   addMonths,
   dayOfMonth,
   instantToZoned,

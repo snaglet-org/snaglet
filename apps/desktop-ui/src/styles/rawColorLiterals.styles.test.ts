@@ -1,8 +1,8 @@
 // Theme guard — raw color literals must not appear in stylesheets.
 //
 // The theme is driven from the custom properties in
-// `packages/ui/styles/_tokens.scss`. A hex / rgb() / hsl() literal in a module
-// keeps its color whatever the theme says, so this test fails on them. Two
+// `apps/desktop-ui/src/styles/_tokens.scss`. A hex / rgb() / hsl() literal in
+// a module keeps its color whatever the theme says, so this test fails on them. Two
 // explicit escape hatches: TOKEN_SOURCES (files that declare the palette) and
 // DOCUMENTED_EXCEPTIONS (one-offs, each with a written reason).
 
@@ -12,11 +12,11 @@ import { describe, expect, it } from 'vitest';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
 
-const SCAN_ROOTS = ['apps/desktop-ui/src', 'packages/ui'];
+const SCAN_ROOTS = ['apps/desktop-ui/src'];
 
 // Files that define the palette. Raw color belongs here and
 // nowhere else.
-const TOKEN_SOURCES = new Set(['packages/ui/styles/_tokens.scss']);
+const TOKEN_SOURCES = new Set(['apps/desktop-ui/src/styles/_tokens.scss']);
 
 // Genuine one-offs. Each entry states why the literal cannot be a token.
 const DOCUMENTED_EXCEPTIONS = new Map<string, string>([
@@ -75,7 +75,7 @@ const findOffenders = (): { file: string; line: number; text: string }[] => {
 };
 
 const HOW_TO_FIX = [
-  'Raw color literals are not themeable — they ignore packages/ui/styles/_tokens.scss.',
+  'Raw color literals are not themeable — they ignore apps/desktop-ui/src/styles/_tokens.scss.',
   'Use a role token instead:',
   '  surfaces  --color-background / --color-surface-raised / --color-foreground / --color-field',
   '  text      --color-text / --color-text-muted / --color-text-subtle',
@@ -84,7 +84,7 @@ const HOW_TO_FIX = [
   '  status    --color-success / --color-warning / --color-error / --color-danger',
   '  shadows   rgb(var(--shadow-color) / <alpha>)',
   'Need a shade of an existing role? color-mix(in srgb, var(--color-x) N%, transparent).',
-  'No token fits? Add one to packages/ui/styles/_tokens.scss named for its ROLE',
+  'No token fits? Add one to apps/desktop-ui/src/styles/_tokens.scss named for its ROLE',
   '(--color-surface-raised, never --beige-2), then point every call site at it.',
   'Genuinely un-themeable one-off? Add it to DOCUMENTED_EXCEPTIONS in this file',
   'with a written reason.',

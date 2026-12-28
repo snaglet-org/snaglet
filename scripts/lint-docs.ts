@@ -43,7 +43,7 @@ if (violations.length > 0) {
     console.error(`${violation.file}:${violation.line} [${violation.rule}] ${violation.message}`);
   }
   console.error(
-    `\nlint:docs: ${violations.length} problem(s). See the Documentation section of CONTRIBUTING.md.`
+    `\nlint:docs: ${violations.length} problem(s). See the Documentation section of docs/conventions.md.`
   );
   process.exit(1);
 }

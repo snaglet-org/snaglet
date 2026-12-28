@@ -3,9 +3,6 @@
  * wave limit, `dispatchToThreadInternal` returns
  * `{ok: true, capHit: true, reason: 'cap_hit'}` (the budget math itself is
  * covered by ConversationBudget.test.ts and buildConversationBudget.test.ts).
- * A persisted `thread.maxAgentDispatches` value (0, null, or a positive
- * number) does not affect the soft/hard dispatch thresholds, which always come
- * from the settings registry; the wave cap already bounds every agent.
  *
  * Every direct import of `dispatchToThread.ts` is mocked so only the wave-loop
  * control flow runs; `createRunAgentTurn` is a no-op so each wave completes
@@ -130,7 +127,7 @@ import {
 } from '@server/services/SocketService/dispatch/dispatchToThread';
 import { createRunAgentTurn } from '@server/services/SocketService/handlers/chatPhases/runAgentTurn';
 
-function makeDeps(overrides: Partial<InternalDispatchDeps> = {}): InternalDispatchDeps {
+function makeDeps(): InternalDispatchDeps {
   const sessionId = `test-${randomUUID()}`;
   return {
     session: {
@@ -161,7 +158,6 @@ function makeDeps(overrides: Partial<InternalDispatchDeps> = {}): InternalDispat
     effectiveParallelDispatch: false,
     thread: { id: 'thread-cap-test', dispatchMode: 'all' } as InternalDispatchDeps['thread'],
     threadRuntimeConfig: null,
-    ...overrides,
   };
 }
 
@@ -171,15 +167,8 @@ describe('dispatchToThreadInternal — cap behavior', () => {
     FAKE_MAX_WAVES = DEFAULT_FAKE_MAX_WAVES;
   });
 
-  it('a null per-thread dispatch limit uses the settings default (per-thread override removed)', async () => {
-    await dispatchToThreadInternal(
-      makeDeps({
-        thread: {
-          dispatchMode: 'all',
-          maxAgentDispatches: null,
-        },
-      })
-    );
+  it('derives the hard ceiling from the dispatch soft threshold', async () => {
+    await dispatchToThreadInternal(makeDeps());
 
     const mockedCreateRunAgentTurn = jest.mocked(createRunAgentTurn);
     expect(mockedCreateRunAgentTurn).toHaveBeenCalledTimes(1);
@@ -187,43 +176,6 @@ describe('dispatchToThreadInternal — cap behavior', () => {
       softDispatchThreshold: 5,
       hardDispatchCeiling: 10,
       HARD_DISPATCH_CEILING: 10,
-    });
-  });
-
-  it('a persisted 0 per-thread value is ignored — the settings default applies', async () => {
-    // Existing threads with a value set must not break: a persisted 0 neither
-    // errors nor stops dispatch; it is simply not read.
-    await dispatchToThreadInternal(
-      makeDeps({
-        thread: {
-          dispatchMode: 'all',
-          maxAgentDispatches: 0,
-        },
-      })
-    );
-
-    const mockedCreateRunAgentTurn = jest.mocked(createRunAgentTurn);
-    expect(mockedCreateRunAgentTurn.mock.calls[0]?.[0]).toMatchObject({
-      softDispatchThreshold: 5,
-      hardDispatchCeiling: 10,
-      HARD_DISPATCH_CEILING: 10,
-    });
-  });
-
-  it('a persisted positive per-thread dispatch value is ignored — the settings default applies', async () => {
-    await dispatchToThreadInternal(
-      makeDeps({
-        thread: {
-          dispatchMode: 'all',
-          maxAgentDispatches: 3,
-        },
-      })
-    );
-
-    const mockedCreateRunAgentTurn = jest.mocked(createRunAgentTurn);
-    expect(mockedCreateRunAgentTurn.mock.calls[0]?.[0]).toMatchObject({
-      softDispatchThreshold: 5,
-      hardDispatchCeiling: 10,
     });
   });
 

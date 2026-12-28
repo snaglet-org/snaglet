@@ -29,7 +29,6 @@ function snapshotKindTag(kind: DbSnapshot['kind']): string {
   if (kind === 'pre-reset') return 'auto · pre-reset';
   if (kind === 'pre-restore') return 'auto · pre-restore';
   if (kind === 'pre-migration') return 'auto · pre-migration';
-  if (kind === 'auto') return 'auto';
   return 'manual';
 }
 

@@ -25,14 +25,14 @@ afterAll(() => {
 });
 
 describe('discoverCodexModels', () => {
-  it('restricts a ChatGPT-account (OAuth) token to the supported slice, incl gpt-5.5', async () => {
+  it('restricts a ChatGPT-account (OAuth) token to the supported slice', async () => {
     // A JWT-looking secret is treated as OAuth.
     getSecret.mockResolvedValue('eyJhbGciOi.payload.sig');
 
     const models = await discoverCodexModels();
     const ids = models.map((m) => m.modelId).sort();
 
-    expect(ids).toEqual(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.5', 'gpt-6-astra', 'gpt-6.1-sol']);
+    expect(ids).toEqual(['gpt-6-astra', 'gpt-6.1-sol']);
     expect(models.find((model) => model.modelId === 'gpt-6-astra')).toMatchObject({
       displayName: 'GPT-6 Astra',
       family: 'gpt-6',
@@ -68,8 +68,13 @@ describe('discoverCodexModels', () => {
 
     expect(ids).toContain('gpt-6.1-sol');
     expect(ids).toContain('gpt-6-astra');
+    // Only codex-latest is gone for everyone (#228); the rest still work with an API key.
     expect(ids).toContain('gpt-5.5');
     expect(ids).toContain('gpt-5.4');
+    expect(ids).toContain('gpt-5.4-mini');
+    expect(ids).toContain('gpt-5.3-codex');
+    expect(ids).toContain('gpt-5.2');
+    expect(ids).not.toContain('codex-latest');
     expect(ids).toContain('gpt-5.2-codex'); // curated list is unfiltered for API keys
     expect(models.every((model) => model.supportsVision)).toBe(true);
   });

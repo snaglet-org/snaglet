@@ -2040,3 +2040,72 @@ it('preserves unpersisted thinking when a buffered run is aborted', () => {
     steps: [{ kind: 'thinking', text: 'Unpersisted final thought' }],
   });
 });
+
+describe('Provider web search', () => {
+  const run = { threadId: THREAD_ID, sessionId: 's1', agentId: 'agent-1', runId: 'R1' };
+  const action = { id: 'ws-1', type: 'search', queries: ['example'], status: 'completed' };
+  const webSearch = {
+    actions: [action],
+    citations: [{ start: 0, end: 6, title: 'Result', url: 'https://example.org/' }],
+  };
+
+  it('updates only the matching search in place without resetting streamed prose', () => {
+    const { result } = renderHook(() => useChatStream(THREAD_ID));
+    push({ type: 'socket:delta', payload: { ...run, text: 'Before' } });
+    const progress = {
+      type: 'socket:web_search',
+      payload: { ...run, action: { ...action, status: 'in_progress' } },
+    };
+    push(progress);
+    push(progress);
+    push({ type: 'socket:web_search', payload: { ...run, action } });
+    push(progress);
+    expect(result.current.messages[0]?.content).toBe('Before');
+    expect(result.current.activities.get('R1')?.steps).toMatchObject([
+      { kind: 'web_search', action },
+    ]);
+    push({
+      type: 'socket:chat:message_created',
+      payload: { ...run, id: 'msg-1', role: 'assistant', content: 'Result', webSearch },
+    });
+    expect(result.current.messages[0]?.webSearch).toEqual(webSearch);
+    push({ type: 'socket:done', payload: { ...run, reply: 'Result', webSearch } });
+    expect(result.current.messages).toHaveLength(1);
+    expect(result.current.activities.get('R1')?.steps[0]).not.toHaveProperty('action');
+  });
+
+  it('retains citations across checkbox toggles and drops them after prose edits', () => {
+    const { result } = renderHook(() => useChatStream(THREAD_ID));
+    push({
+      type: 'socket:chat:message_created',
+      payload: {
+        ...run,
+        id: 'msg-1',
+        role: 'assistant',
+        content: 'Result\n- [ ] check',
+        webSearch,
+      },
+    });
+    const edit = (content: string) =>
+      push({
+        type: 'socket:chat:message_updated',
+        payload: { ...run, id: 'msg-1', content },
+      });
+    edit('Result\n- [x] check');
+    expect(result.current.messages[0]?.webSearch).toEqual(webSearch);
+    edit('Change\n- [x] check');
+    expect(result.current.messages[0]?.webSearch?.citations).toEqual([]);
+  });
+
+  it('uses final reply offsets when done arrives before the persisted message', () => {
+    const { result } = renderHook(() => useChatStream(THREAD_ID));
+    push({ type: 'socket:delta', payload: { ...run, text: 'partial' } });
+    push({ type: 'socket:done', payload: { ...run, reply: 'Result', webSearch } });
+    expect(result.current.messages).toMatchObject([{ content: 'Result', webSearch }]);
+    push({
+      type: 'socket:chat:message_created',
+      payload: { ...run, id: 'msg-1', role: 'assistant', content: 'Result', webSearch },
+    });
+    expect(result.current.messages).toMatchObject([{ id: 'msg-1', content: 'Result', webSearch }]);
+  });
+});

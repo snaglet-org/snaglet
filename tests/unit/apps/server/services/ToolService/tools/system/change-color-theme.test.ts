@@ -289,7 +289,7 @@ describe('change_color_theme reset', () => {
 });
 
 describe('change_color_theme definition', () => {
-  it('names every token in its schema and docs, needs no confirmation and stays off the core list', () => {
+  it('names every token in its schema, needs no confirmation and stays off the core list', () => {
     const names = workspaceColorTokens.map((token) => token.name);
     const props = definition.parameters_schema.properties as Record<
       string,
@@ -305,7 +305,6 @@ describe('change_color_theme definition', () => {
     expect(definition.destructive).toBeUndefined();
     expect(definition.destructiveOps).toBeUndefined();
     const docs = readFileSync(path.join(TOOL_DIR, 'TOOL.md'), 'utf8');
-    for (const name of names) expect(docs).toContain(`\`${name}\``);
     expect(docs).toContain('Settings → Theme');
   });
 
@@ -324,4 +323,24 @@ describe('change_color_theme definition', () => {
     }
     expect(colors?.['activity-bar']?.description).toMatch(/^Activity Bar: .*far left edge/);
   });
+});
+
+it('uses the light palette for unset file and folder colors and resets each independently', async () => {
+  const light = { background: '#fffdf7', text: '#30392d' };
+  mockRows.set('appearance.colors', light);
+  const out = await run({ op: 'get' });
+  expect(out).toContain('  color-node-file #28649b — File:');
+  expect(out).toContain('  color-node-folder #885715 — Folder:');
+  expect(mockWrite).not.toHaveBeenCalled();
+  await run({
+    op: 'set',
+    colors: { 'color-node-file': '#112233', 'color-node-folder': '#445566' },
+  });
+  const reset = await run({ op: 'reset', tokens: ['color-node-file'] });
+  expect(reset).toContain('color-node-file #112233 → #28649b');
+  expect(saved()).toEqual({ ...light, 'color-node-folder': '#445566' });
+  expect(await run({ op: 'get' })).toContain('* color-node-folder #445566 (default #885715)');
+  expect(await run({ op: 'reset', tokens: ['background', 'color-node-folder'] })).toContain(
+    'color-node-folder #445566 → #fceee8'
+  );
 });

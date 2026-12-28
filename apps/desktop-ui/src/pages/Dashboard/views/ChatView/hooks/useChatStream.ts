@@ -47,6 +47,7 @@ import {
   handleToolConfirmationRequest,
   handleToolConfirmationTimeout,
   handleToolResult,
+  handleWebSearch,
   type StreamChunkBuffer,
 } from './chatStreamRunHandlers';
 import type {
@@ -376,6 +377,10 @@ export function useChatStream(threadId: string, opts: UseChatStreamOpts = {}): U
           break;
         case 'socket:thinking:chunk':
           handleThinkingChunk(raw, ctx, streamBuffer);
+          break;
+        case 'socket:web_search':
+          flushPendingChunks();
+          handleWebSearch(raw, ctx);
           break;
         case 'socket:tool:call':
           flushPendingChunks();

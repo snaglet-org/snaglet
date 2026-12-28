@@ -21,7 +21,7 @@ const operations = [
 const definition: BuiltinToolDefinition = {
   id: 'imessage',
   name: 'iMessage',
-  description: `Read, search, and send messages through macOS Messages with a flat operation union. ${describeOperationRequirements(operations)}.`,
+  description: `Read, search and send messages through macOS Messages. ${describeOperationRequirements(operations)}.`,
   type: 'builtin',
   tier: 'standard',
   destructive: true,

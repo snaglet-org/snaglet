@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm';
-import { getErrorMessage } from '@snaglet/shared/utils/errors';
+import { AppError, badRequest, getErrorMessage } from '@snaglet/shared/utils/errors';
+import { ErrorCode } from '@snaglet/shared/types/error';
 
 describe('getErrorMessage', () => {
   it('should extract message from Error instance', () => {
@@ -36,4 +37,20 @@ describe('cross-realm and empty messages', () => {
     expect(getErrorMessage(new Error(''), 'fallback')).toBe('fallback'));
   it('falls back for empty object message', () =>
     expect(getErrorMessage({ message: '' }, 'fallback')).toBe('fallback'));
+});
+
+describe('badRequest', () => {
+  it('returns an AppError with the validation code and 400 status', () => {
+    const error = badRequest('name is required');
+    expect(error).toBeInstanceOf(AppError);
+    expect(error.message).toBe('name is required');
+    expect(error.code).toBe(ErrorCode.VALIDATION_ERROR);
+    expect(error.statusCode).toBe(400);
+    expect(error.isOperational).toBe(true);
+  });
+
+  it('keeps distinct messages distinct', () => {
+    expect(badRequest('a').message).toBe('a');
+    expect(badRequest('b').message).toBe('b');
+  });
 });

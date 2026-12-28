@@ -39,6 +39,37 @@ const FOLDER_PLACEMENT_KEYS = ['container_id', 'containerId'] as const;
 const SORT_ORDER_KEYS = ['sort_order', 'sortOrder'] as const;
 
 /**
+ * The body keys a PATCH /api/threads/:id may carry, in both spellings. The
+ * thread tool refuses unknown keys (see threadUpdate.ts); the API refuses the
+ * same ones here, so a typo like `max_wave` is a 400 instead of a quiet no-op.
+ */
+const THREAD_UPDATE_KEYS = new Set([
+  'title',
+  'project_id',
+  'projectId',
+  'sort_order',
+  'sortOrder',
+  'max_waves',
+  'maxWaves',
+  'max_total_output_tokens',
+  'maxTotalOutputTokens',
+  'thread_system_prompt',
+  'threadSystemPrompt',
+  'dispatch_mode',
+  'dispatchMode',
+]);
+
+function rejectUnknownUpdateKeys(body: Record<string, unknown>): void {
+  const unknown = Object.keys(body).filter((key) => !THREAD_UPDATE_KEYS.has(key));
+  if (unknown.length === 0) return;
+  throw new AppError(
+    `unknown field(s): ${unknown.join(', ')}`,
+    ErrorCode.VALIDATION_ERROR,
+    HTTP_STATUS.BAD_REQUEST
+  );
+}
+
+/**
  * Threads are not placed in the folder tree: a thread is scoped by
  * `project_id` (a project container id, or null for a flat thread) and
  * ordered by `sort_order` within that list. A body that still carries a
@@ -189,26 +220,15 @@ export function registerThreadCrudRoutes(router: Router): void {
     asyncHandler(async (req, res) => {
       const body = (req.body ?? {}) as Record<string, unknown>;
       rejectPlacementFields(body, 'update');
+      rejectUnknownUpdateKeys(body);
       const title = asNonEmptyString(body.title);
-      // `max_agent_dispatches` ("Max per-agent dispatches") is inert: the
-      // dispatch loop does not read it. It is still accepted and persisted
-      // (not rejected) so an older caller or UI request doesn't 400.
-      const rawDispatches = body.max_agent_dispatches;
-      const maxAgentDispatches =
-        rawDispatches === null
-          ? null
-          : typeof rawDispatches === 'number' &&
-              Number.isInteger(rawDispatches) &&
-              rawDispatches > 0
-            ? rawDispatches
-            : undefined;
-
       const projectId = readProjectId(body);
       const sortOrder = readSortOrder(body);
 
       // Thread budget / tool-access settings are typed columns. There is no
       // `config_json` passthrough (it would let a client write keys nothing
-      // validates); unknown body keys are ignored.
+      // validates), and a body key outside `THREAD_UPDATE_KEYS` is refused by
+      // `rejectUnknownUpdateKeys` above rather than ignored.
       /**
        * Read a settings field that distinguishes three cases: absent (leave
        * alone), explicit null (clear the override), and a value.
@@ -273,27 +293,19 @@ export function registerThreadCrudRoutes(router: Router): void {
         !title &&
         projectId === undefined &&
         sortOrder === undefined &&
-        maxAgentDispatches === undefined &&
         maxWaves === undefined &&
         maxTotalOutputTokens === undefined &&
         threadSystemPrompt === undefined &&
         dispatchMode === undefined
       ) {
         throw new AppError(
-          'title, project_id, sort_order, max_agent_dispatches, max_waves, max_total_output_tokens, thread_system_prompt, or dispatch_mode is required',
+          'title, project_id, sort_order, max_waves, max_total_output_tokens, thread_system_prompt, or dispatch_mode is required',
           ErrorCode.VALIDATION_ERROR,
           HTTP_STATUS.BAD_REQUEST
         );
       }
 
-      // Capture the prior values of every NARRATED setting so we only emit on a
-      // REAL change — a no-op PATCH should not write a thread_event. One read
-      // covers all three; emitted after a successful update in whichever branch
-      // runs below. `max_agent_dispatches` is deliberately not narrated: the
-      // dispatch loop does not read it (see the note above), so an event for
-      // it would tell agents about a knob that does nothing. The same read
-      // supplies the project the thread is leaving, so a move to the project it
-      // is already in is a no-op that emits nothing.
+      // Read prior settings and placement so no-op updates emit no events.
       let priorDispatchMode: 'all' | 'mentioned' | null = null;
       let priorMaxWaves: number | null = null;
       let priorMaxTotalOutputTokens: number | null = null;
@@ -369,7 +381,6 @@ export function registerThreadCrudRoutes(router: Router): void {
       // project change without sort_order lands at the top of that list.
       if (fromProjectId !== undefined) input.projectId = projectId;
       if (sortOrder !== undefined) input.sortOrder = sortOrder;
-      if (maxAgentDispatches !== undefined) input.maxAgentDispatches = maxAgentDispatches;
       if (maxWaves !== undefined) input.maxWaves = maxWaves;
       if (maxTotalOutputTokens !== undefined) input.maxTotalOutputTokens = maxTotalOutputTokens;
       if (threadSystemPrompt !== undefined) input.threadSystemPrompt = threadSystemPrompt;

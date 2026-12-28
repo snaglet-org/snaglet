@@ -257,7 +257,9 @@ export function TreeSearchWidget({ search }: TreeSearchWidgetProps) {
                         onClick={() => handleFileResultClick(file)}
                       >
                         <span className={styles.searchResultBadges}>
-                          <span className={styles.searchResultKind}>File</span>
+                          <span className={`${styles.searchResultKind} ${styles.searchFile}`}>
+                            File
+                          </span>
                         </span>
                         <span className={styles.searchResultLabel}>{file.relativePath}</span>
                         <span className={styles.searchResultMeta}>
@@ -279,7 +281,9 @@ export function TreeSearchWidget({ search }: TreeSearchWidgetProps) {
                           className={styles.searchResultRow}
                           title={item.path}
                         >
-                          <span className={styles.searchResultKind}>Folder</span>
+                          <span className={`${styles.searchResultKind} ${styles.searchFolder}`}>
+                            Folder
+                          </span>
                           <span className={styles.searchResultLabel}>{item.name}</span>
                           <span className={styles.searchResultMeta}>{item.path}</span>
                         </div>
@@ -293,7 +297,9 @@ export function TreeSearchWidget({ search }: TreeSearchWidgetProps) {
                           title={item.path}
                           onClick={() => handleFileResultClick(item)}
                         >
-                          <span className={styles.searchResultKind}>File</span>
+                          <span className={`${styles.searchResultKind} ${styles.searchFile}`}>
+                            File
+                          </span>
                           <span className={styles.searchResultLabel}>{item.name}</span>
                           <span className={styles.searchResultMeta}>{item.path}</span>
                         </button>

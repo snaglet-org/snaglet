@@ -118,7 +118,7 @@ export async function createCalendarOp(input: Record<string, unknown>): Promise<
   if (description !== undefined && description !== null && typeof description !== 'string')
     throw badInput('description must be text');
   if (color !== undefined && color !== null && typeof color !== 'string')
-    throw badInput('color must be text such as #3366cc');
+    throw badInput('color must be text such as #3a7bd5');
   const timeZone = zoneInput(input.tz);
   const calendar = await createCalendar({
     title,

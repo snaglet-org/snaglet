@@ -40,7 +40,6 @@ function renderCascadeLines(counts: ArchiveCascadeCounts, nodeType: string): Rea
         : `• ${plural(counts.threads, 'thread')}`
     );
   }
-  if (counts.memories > 0) lines.push(`• ${plural(counts.memories, 'memory', 'memories')}`);
   if (lines.length === 0) {
     if (nodeType === 'container' || nodeType === 'project' || nodeType === 'thread') {
       return <p className={styles.modalMessage}>No active children — only this item.</p>;

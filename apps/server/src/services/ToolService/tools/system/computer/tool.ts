@@ -10,7 +10,6 @@ import {
   AGENT_CURSOR_EVENT,
   AGENT_CURSOR_FLOWER_EVENT,
   FLOWER_HANDOFF_MS,
-  resolveAgentCursor,
 } from '@snaglet/shared/constants/agentCursor';
 import type {
   AgentCursorEvent,
@@ -40,8 +39,6 @@ const execFileAsync = promisify(execFile);
 interface CursorAgentRow {
   id: string;
   name: string;
-  cursor_flower: string | null;
-  cursor_color: string | null;
 }
 
 const lastPos = new Map<string, { x: number; y: number }>();
@@ -70,12 +67,7 @@ export function forgetCursorPosition(agentId: string): void {
 export const TAKEOVER_DISTANCE_PX = 12;
 
 export function emitCursor(
-  agent: {
-    id: string;
-    name: string;
-    cursor_flower?: string | null;
-    cursor_color?: string | null;
-  },
+  agent: { id: string; name: string },
   state: AgentCursorState,
   pos: { x: number; y: number },
   label?: string,
@@ -89,16 +81,9 @@ export function emitCursor(
     // been quit from the menu bar or crashed since the claim). Rate-limited inside.
     if (state !== 'hidden' && cursorClaimService.holderAgentId() === agent.id)
       systemCursorOverlayLauncher.ensure();
-    const { flower, color } = resolveAgentCursor(
-      agent.id,
-      agent.cursor_flower ?? null,
-      agent.cursor_color ?? null
-    );
     const payload: AgentCursorEvent = {
       agentId: agent.id,
       name: agent.name,
-      flower,
-      color,
       state,
       x: pos.x,
       y: pos.y,
@@ -296,21 +281,7 @@ function resolveSpec(
 
 async function loadAgentRow(agentId: string): Promise<CursorAgentRow> {
   const agent = await Agents.findById(agentId).catch(() => null);
-  return {
-    id: agentId,
-    name: agent?.name ?? 'An agent',
-    // Agent rows are camelCase; the snake_case names are what the tests feed.
-    cursor_flower:
-      (agent as { cursorFlower?: string | null; cursor_flower?: string | null } | null)
-        ?.cursorFlower ??
-      (agent as { cursor_flower?: string | null } | null)?.cursor_flower ??
-      null,
-    cursor_color:
-      (agent as { cursorColor?: string | null; cursor_color?: string | null } | null)
-        ?.cursorColor ??
-      (agent as { cursor_color?: string | null } | null)?.cursor_color ??
-      null,
-  };
+  return { id: agentId, name: agent?.name ?? 'An agent' };
 }
 
 const ERROR_TEXT_MAX = 160;
@@ -465,17 +436,10 @@ const computerTool: ToolHandler = async (
       const busyNow = cursorClaimService.busyFor(agentId);
       if (busyNow) return json(busyNow);
       if (approvalRequired() && !cursorApprovalService.hasSessionGrant(agentId)) {
-        const { flower, color } = resolveAgentCursor(
-          agentId,
-          agentRow.cursor_flower,
-          agentRow.cursor_color
-        );
         const outcome = await cursorApprovalService.requestApproval({
           agentId,
           name: agentRow.name,
           reason,
-          flower,
-          color,
         });
         if (outcome === 'deny') {
           return json({

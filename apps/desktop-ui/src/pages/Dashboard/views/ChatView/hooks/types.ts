@@ -1,3 +1,4 @@
+import type { WebSearchAction } from '@snaglet/shared/types/webSearch';
 import type { ThreadMessage } from '@desktop/utils/api';
 import type { PageError } from './useThreadHistory';
 import type {
@@ -34,6 +35,12 @@ export interface StreamingMessage {
  * here for live display.
  */
 export type ActivityStep =
+  | {
+      kind: 'web_search';
+      id: string;
+      action?: WebSearchAction;
+      createdAt: string;
+    }
   | {
       kind: 'thinking';
       id: string;

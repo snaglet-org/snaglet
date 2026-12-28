@@ -35,7 +35,6 @@ const cascadeCounts = {
   projects: 0,
   threads: 0,
   messages: 0,
-  memories: 0,
 };
 
 function renderModal() {
@@ -60,15 +59,15 @@ beforeEach(() => {
 });
 
 describe('ArchiveNodeModal actions', () => {
-  it('writes the irregular plural for archived memories', async () => {
+  it('does not list memories: they stay active when their thread is archived', async () => {
     counts.mockResolvedValue({
       node: archivedNode,
-      counts: { ...cascadeCounts, memories: 2 },
+      counts: { ...cascadeCounts, threads: 1, messages: 3 },
     });
     renderModal();
 
-    expect(await screen.findByText(/2 memories/)).toBeTruthy();
-    expect(screen.queryByText(/2 memorys/)).toBeNull();
+    expect(await screen.findByText(/1 thread \(3 messages\)/)).toBeTruthy();
+    expect(screen.queryByText(/memor/i)).toBeNull();
   });
 
   it('exposes named actions while guarding destructive actions until counts load', () => {

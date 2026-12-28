@@ -7,7 +7,7 @@ import { Select } from './Select';
 const read = (path: string) => readFileSync(join(__dirname, path), 'utf8');
 const selectScss = read('Select.module.scss');
 const inputScss = read('../TextInput/TextInput.module.scss');
-const tokens = read('../../../../../../packages/ui/styles/_tokens.scss');
+const tokens = read('../../../styles/_tokens.scss');
 
 /** The body of the first rule whose selector line is exactly `selector`. */
 function block(scss: string, selector: string): string {

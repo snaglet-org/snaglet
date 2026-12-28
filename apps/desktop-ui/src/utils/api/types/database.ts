@@ -5,8 +5,7 @@
 /**
  * A database snapshot stored under ~/.snaglet/backups, surfaced in Settings →
  * Data → Backups. `kind` distinguishes manual snapshots from the safety
- * backups taken right before a migration, reset, or restore. 'auto' snapshots
- * come only from older releases' scheduled and shutdown backups.
+ * backups taken right before a migration, reset, or restore.
  */
 export interface DbSnapshot {
   id: string;
@@ -14,7 +13,7 @@ export interface DbSnapshot {
   createdAt: string;
   sizeBytes: number;
   dbName: string;
-  kind: 'manual' | 'pre-reset' | 'pre-restore' | 'pre-migration' | 'auto';
+  kind: 'manual' | 'pre-reset' | 'pre-restore' | 'pre-migration';
   engine: 'postgres' | 'legacy-embedded';
   format: 'custom' | 'plain-gzip' | 'legacy-embedded';
   fileName: string;

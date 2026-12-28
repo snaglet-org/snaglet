@@ -178,10 +178,6 @@ export async function dispatchToThreadInternal(
       threadRuntimeConfig,
       seed: deps.budgetSeed,
     });
-    // Per-agent dispatch soft threshold: always the settings-registry
-    // default. `thread.maxAgentDispatches` is deliberately ignored: the wave
-    // cap already bounds every agent (at most one dispatch per wave), so a
-    // per-thread override is redundant. The column is unused.
     SOFT_DISPATCH_THRESHOLD = await settingsService.read(dispatchSettings.softThreshold);
   } catch (err) {
     // A caller that already ack'd "queued" to a client must not have that

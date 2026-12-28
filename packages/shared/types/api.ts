@@ -3,6 +3,7 @@
  */
 
 import type { CursorSpec } from '../cursor/types';
+import type { WebSearchMode } from './webSearch';
 
 /**
  * An agent's home thread as one local user sees it
@@ -41,6 +42,7 @@ export interface SnagletAgent {
   systemPrompt: string;
   /** Raw stored value — may be a wiki-link ref like `![Name](doc-id)`. Used by the editor. */
   rawSystemPrompt: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode: string | null;
   toolAccessAllowList: string[] | null;
   toolAccessDenyList: string[] | null;
@@ -76,10 +78,6 @@ export interface SnagletAgent {
   disableModelFallback: boolean;
   /** Per-agent TTS voice id for voice mode; null → deterministic default voice. */
   voice?: string | null;
-  /** Agent cursor flower id (see CURSOR_FLOWERS); null/absent → per-agent default. */
-  cursorFlower?: string | null;
-  /** Agent cursor #rrggbb tint; null/absent → the flower's default color. */
-  cursorColor?: string | null;
   /** Generated flower-with-a-face spec (theme-token colors); null/absent → derived from the agent id. */
   cursorSpec?: CursorSpec | null;
   createdAt: string;

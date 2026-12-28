@@ -8,11 +8,10 @@
  * calendar and the agent tool say.
  */
 import type { AutomationRecord, AutomationWhen } from '@snaglet/shared/types';
-import { capitalize, describeAutomationWhen, isRecord } from '@snaglet/shared/utils';
+import { capitalize, describeAutomationWhen, isRecord, DAY_MS } from '@snaglet/shared/utils';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
-const DAY_MS = 24 * HOUR_MS;
 const ISO_DAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
 /** "Every weekday at 9:00 AM → wake Test Agent A in Test thread". */

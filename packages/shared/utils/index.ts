@@ -9,41 +9,20 @@ export {
   isoStamp,
   relativeFromNow,
   formatTimestamp,
-  startOfToday,
   formatRelativeTime,
   formatClockTime,
-  formatClockTime24,
-  formatClockTimeWithSeconds,
   formatShortDate,
   formatDateTime,
-  formatLongDate,
   sleep,
-  parseIntervalToMs,
   MIN_INTERVAL_MS,
+  DAY_MS,
+  addDays,
 } from './dateTime';
 
 // Number utilities
-export {
-  parseOptionalPositiveInt,
-  requirePositiveInt,
-  formatUptime,
-  formatBytes,
-  asFiniteNumber,
-  clampInt,
-} from './numbers';
+export { formatUptime, formatBytes, clampInt } from './numbers';
 
-// Text utilities
-export {
-  wordCount,
-  withLineNumbers,
-  truncate,
-  plural,
-  getInitial,
-  getInitials,
-  findAndReplace,
-  escapeXml,
-} from './text';
-export type { FindReplaceResult, FindReplaceOptions } from './text';
+// Markdown utilities
 export { maskCodeRegions } from './markdownCode';
 
 // File utilities
@@ -68,37 +47,44 @@ export {
   asTrimmedString,
   readTrimmedString,
   asStringArray,
-  normalizeStringArray,
   requireString,
 } from './type-guards';
 
-// String case conversion & text helpers
+// String utilities
 export {
   snakeToCamel,
-  camelToSnake,
   toSnakeCase,
   slugifyAgentName,
   isHttpUrl,
   generateId,
   normalizeWhitespace,
   capitalize,
-  parseCsv,
   snippet,
   vectorLiteral,
-  recencyScore,
   flattenTextBlocks,
   escapeRegex,
   escapeMarkdownLinkLabel,
+  wordCount,
+  plural,
+  getInitial,
+  escapeXml,
 } from './strings';
 
 // Error utilities and classes
-export { getErrorMessage, AppError, AuthError, ConflictError, RateLimitError } from './errors';
+export {
+  getErrorMessage,
+  badRequest,
+  AppError,
+  AuthError,
+  ConflictError,
+  RateLimitError,
+} from './errors';
 
 // JSON utilities
 export { safeJsonParse } from './json';
 
 // Array utilities
-export { compareByName, compareNames, deduplicateBy, unique } from './arrays';
+export { compareByName, compareNames, unique } from './arrays';
 
 // Math utilities
 export { clamp } from './math';
@@ -178,7 +164,6 @@ export {
   nextRepeatOccurrence,
   normalizeRepeatRule,
   repeatIntervalProblem,
-  repeatOccurrenceToColumn,
   skipTableRepeatToUpcoming,
   tableRepeatIntervalOccurrences,
   tableRepeatIntervalSeconds,

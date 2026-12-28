@@ -7,7 +7,7 @@
  * local times (`YYYY-MM-DD` for date fields, `YYYY-MM-DDTHH:MM:SS` for
  * datetime fields), so "every Monday at 09:00" stays at 09:00 across DST.
  * Datetime columns convert a wall time to an instant in the row's snapshotted
- * `tz` only when writing the column ({@link repeatOccurrenceToColumn}).
+ * `tz` only when writing the column.
  *
  * Series semantics (completion model A):
  * - `dtstart` is the fixed anchor and always the first occurrence, even when
@@ -33,12 +33,8 @@
  * interval never changes how much work a call does.
  */
 import * as rruleModule from 'rrule';
-import {
-  tableDateTimeLocalDate,
-  tableDateTimeToUtc,
-  tableWallMsToInstant,
-  tableZoneWallMs,
-} from './tableDateTime';
+import { DAY_MS } from './dateTime';
+import { tableDateTimeLocalDate, tableWallMsToInstant, tableZoneWallMs } from './tableDateTime';
 import { REPEAT_WEEKDAYS, type TableRepeatWeekday } from './tableRepeatPeriods';
 import type { Options as RRuleOptions, RRule as RRuleType } from 'rrule';
 
@@ -90,7 +86,6 @@ const SIGNED_INT_LIST = /^[+-]?\d{1,3}(,[+-]?\d{1,3})*$/;
 const WALL_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const WALL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})$/;
 const ZONE_NAME = /^[A-Za-z][A-Za-z0-9_+\-/]*$/;
-const DAY_MS = 86_400_000;
 /** Hard cap on occurrences walked in one call (skip-to-upcoming, COUNT checks). */
 export const TABLE_REPEAT_SCAN_LIMIT = 5000;
 
@@ -899,17 +894,6 @@ export function jumpTableRepeatToUpcoming(
     next = intervalAtOrAfter(series, { wall: nowDate });
   }
   return { ok: true, value: next ? { ...repeat, current: dateToWall(next, series.kind) } : null };
-}
-
-/**
- * The column value for an occurrence: date fields store the wall date as is;
- * datetime fields store the instant the wall time names in the row's `tz`
- * (DST gaps and overlaps resolve as PostgreSQL resolves them).
- */
-export function repeatOccurrenceToColumn(repeat: TableRepeat, occurrence: string): string | null {
-  const kind = wallKind(occurrence);
-  if (!kind || !wallToDate(occurrence)) return null;
-  return kind === 'date' ? occurrence : tableDateTimeToUtc(occurrence, repeat.tz);
 }
 
 /** A short human summary, e.g. "every week on Monday". */

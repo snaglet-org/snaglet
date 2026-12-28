@@ -95,6 +95,17 @@
     }
   }
 
+  a.webCitation {
+    margin-inline: 0.15em;
+    padding: 0 0.35em;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-primary) 10%, transparent);
+    font-size: 0.9em;
+    font-weight: 600;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+  }
+
   // A stored image is a node link: the image itself, click opens the preview.
   a.storedImageLink {
     display: block;

@@ -17,6 +17,7 @@ import {
 } from '@snaglet/shared/types';
 import {
   AppError,
+  badRequest,
   getErrorMessage,
   normalizeTableFieldDefinition,
   tableDateTimeToUtc,
@@ -156,10 +157,6 @@ function sameDefinition(
     JSON.stringify(field.options) === JSON.stringify(value.options ?? null) &&
     sameRecurrence(field.recurrence, value.recurrence)
   );
-}
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, 400);
 }
 
 /** The Name field's column in a newly created table. */

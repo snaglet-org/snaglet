@@ -383,3 +383,124 @@ describe('MessageRow — avatar in the agent name tag', () => {
     expect(user.querySelector('[data-tid="tagAvatar"]')).toBeNull();
   });
 });
+
+describe('Web search citations', () => {
+  const url = 'https://example.org/one';
+  const link = { url, title: 'A <script> title', start: 0, end: 6 };
+  const role = 'assistant';
+  const other = 'https://example.net/two';
+
+  it.each(['raw', 'md'] as const)(
+    'links multiple citations at the correct UTF-16 offsets in %s',
+    (renderMode) => {
+      const message = baseMessage({
+        role,
+        content: '🌐 One and two.',
+        webSearch: {
+          actions: [],
+          citations: [link, { start: 11, end: 14, title: 'Two', url: other }],
+        },
+      });
+      const { container } = render(
+        <MessageRow message={message} agentNameById={agentNameById} renderMode={renderMode} />
+      );
+      expect(container.querySelector('.snaglet-message-find-text')?.textContent).toBe(
+        '🌐 Oneexample.org and twoexample.net.'
+      );
+      const first = screen.getByRole('link', { name: 'example.org' });
+      expect(first).toHaveAttribute('href', url);
+      expect(first).toHaveAttribute('title', link.title);
+      expect(first).toHaveAttribute('rel', 'noopener noreferrer');
+      expect(container.querySelector('script')).toBeNull();
+      expect(screen.getByRole('link', { name: 'example.net' })).toHaveAttribute('href', other);
+    }
+  );
+
+  it('reuses an existing Markdown link and separates other sources without duplicating links', () => {
+    const content = 'Domains ([example.org](' + url + '))';
+    const message = baseMessage({
+      role,
+      content,
+      webSearch: {
+        actions: [
+          {
+            id: 'search-1',
+            type: 'search',
+            status: 'completed',
+            sources: [url, other, other, 'javascript:alert(1)'],
+          },
+        ],
+        citations: [{ ...link, url: url + '?utm_source=openai', start: 8, end: content.length }],
+      },
+    });
+    const { container } = render(
+      <MessageRow message={message} agentNameById={agentNameById} renderMode="md" />
+    );
+    const citation = screen.getByRole('link', { name: 'example.org' });
+    expect(citation).toHaveAttribute('title', link.title);
+    expect(citation).toHaveAttribute('href', url);
+    expect(screen.getByText('Other sources consulted (1)')).toBeInTheDocument();
+    expect(screen.getByText('Web activity (1)')).toBeInTheDocument();
+    expect(container.querySelectorAll('a')).toHaveLength(2);
+    expect(container.querySelector('details a')).toHaveAttribute('href', other);
+  });
+
+  it('leaves logged actions in the run disclosure, including on an error row', () => {
+    const action = { id: 'ws-1', type: 'search' as const, status: 'failed' as const };
+    const message = baseMessage({ role, webSearch: { actions: [action], citations: [] } });
+    const step = {
+      kind: 'web_search' as const,
+      action,
+      id: action.id,
+      createdAt: message.createdAt,
+    };
+    const { rerender } = render(
+      <MessageRow
+        message={message}
+        searchSteps={[step]}
+        agentNameById={agentNameById}
+        renderMode="md"
+      />
+    );
+    expect(screen.queryByText(/Web activity/)).not.toBeInTheDocument();
+    rerender(
+      <MessageRow
+        message={{ ...message, runError: { kind: 'runtime', summary: 'Stopped' } }}
+        activity={{
+          runId: 'run-1',
+          agentId: 'agent-1',
+          threadId: 'thread-1',
+          status: 'complete',
+          startedAt: message.createdAt,
+          finishedAt: message.createdAt,
+          steps: [step],
+        }}
+        agentNameById={agentNameById}
+        renderMode="md"
+      />
+    );
+    expect(screen.getByText('1 web action')).toBeInTheDocument();
+  });
+
+  it('keeps markup and checkbox offsets intact across repeated citations in a paragraph', () => {
+    const content = '**First** second third\n\n- [ ] test';
+    const message = baseMessage({
+      role,
+      content,
+      webSearch: {
+        actions: [],
+        citations: [
+          { ...link, start: 2, end: 7 },
+          { ...link, start: 10, end: 16 },
+          { ...link, start: 17, end: 22 },
+        ],
+      },
+    });
+    const { container } = render(
+      <MessageRow message={message} agentNameById={agentNameById} renderMode="md" />
+    );
+    expect(container.querySelector('strong')?.textContent).toBe('Firstexample.org');
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getByRole('checkbox')).toBeEnabled();
+  });
+});

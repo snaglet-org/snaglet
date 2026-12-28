@@ -20,9 +20,9 @@ import { Router, type Request, type Response } from 'express';
 import { isAutomaticLocalIntelligenceEnabled } from '@server/config/localIntelligencePolicy';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
-import { ErrorCode, HTTP_STATUS, isWorkerMode } from '@snaglet/shared/types';
+import { isWorkerMode } from '@snaglet/shared/types';
 import type { WorkerQueueDepth, WorkerStatusResponse } from '@snaglet/shared/types';
-import { AppError, getErrorMessage } from '@snaglet/shared/utils';
+import { badRequest, getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { settingsService } from '@server/services/settings/settingsService';
 import {
@@ -78,10 +78,6 @@ router.get(
     sendOk(res, body);
   })
 );
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 function parseIntInRange(value: unknown, label: string, min: number, max: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || !Number.isInteger(value)) {

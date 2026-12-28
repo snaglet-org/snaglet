@@ -6,8 +6,7 @@
  *
  * The ConversationBudget wave counter is the only wave cap, and `maxWaves` is
  * not clamped to a server ceiling. What makes an absurd override finite is the
- * per-agent hard dispatch ceiling (`dispatch.soft_threshold * 2`), which a
- * per-thread maxAgentDispatches cannot change.
+ * per-agent hard dispatch ceiling (`dispatch.soft_threshold * 2`).
  *
  * Every ending carries a ConversationStopReason (DispatchResult.stopReason and
  * the persisted [conversation ended …] event); solo natural endings emit no
@@ -85,13 +84,7 @@ function chatterScript(lines: string[], firstDelayMs?: number) {
 
 describe('wave characterization — current behavior', () => {
   it('(a3) an absurd maxWaves override is not clamped — the per-agent dispatch ceiling is the backstop', async () => {
-    // There is no server wave ceiling: `maxWaves` is deliberately not a
-    // clampable field (see clampToCeiling in groupChat/safety.ts), and there
-    // is no per-thread `maxAgentDispatches` override. What bounds a runaway
-    // relay is the per-agent hard dispatch ceiling —
-    // `dispatch.soft_threshold * 2`, i.e. 10 at the registry default — plus
-    // the stagnation detector, so the relay stops on a per-agent/quality
-    // guard rather than at any wave number.
+    // The dispatch ceiling and stagnation detector can stop the relay before the wave cap.
     scenario = await createScenario({
       prefix: 'waveceil',
       dispatchMode: 'mentioned',
@@ -205,17 +198,14 @@ describe('wave characterization — current behavior', () => {
     expect(gammaContinuing.length).toBeLessThanOrEqual(1);
   });
 
-  it('(d) all-mode fan-out re-wakes participants in the same wave, bounded by the settings ceiling a per-thread override cannot tighten', async () => {
+  it('(d) all-mode fan-out re-wakes participants in the same wave, bounded by the settings ceiling', async () => {
     // In 'all' mode every persisted reply, even one with no @mentions, fans out
     // to every other participant (routeAllModeMidRunMessage) and wakes idle ones
     // into the current wave, so two agents re-wake each other inside wave 1.
-    // The budget is checked only at wave boundaries; the per-agent hard
-    // dispatch ceiling is the only in-wave guard. maxAgentDispatches=2 is inert
-    // (no per-thread override): the bound is the registry's (soft 5 → hard 10).
+    // Only the per-agent dispatch ceiling bounds repeated dispatches within one wave.
     scenario = await createScenario({
       prefix: 'waveall',
       dispatchMode: 'all',
-      maxAgentDispatches: 2,
       agents: [
         { key: 'alpha', script: chatterScript(RELAY_LINES) },
         { key: 'beta', script: chatterScript([...RELAY_LINES].reverse(), 150) },
@@ -231,7 +221,7 @@ describe('wave characterization — current behavior', () => {
     expect(result.stopReason).toBe('all-passed');
     // The fan-out re-wake ping-pong ran beyond the initial two turns, all
     // inside wave 1, bounded by the settings hard ceiling (10 = 2x the
-    // dispatch soft threshold) rather than by the thread's inert override.
+    // dispatch soft threshold).
     // Exact counts are timing-sensitive under parallel jest files (a wake
     // that lands while the peer is still running queues instead of waking,
     // ending the storm early) — the invariants are the bounds.
@@ -239,7 +229,7 @@ describe('wave characterization — current behavior', () => {
     expect(scenario.callsFor('beta').length).toBeLessThanOrEqual(10);
     expect(
       scenario.callsFor('alpha').length + scenario.callsFor('beta').length
-    ).toBeGreaterThanOrEqual(3);
+    ).toBeGreaterThanOrEqual(4);
     // Zero socket:agent:continuing frames → every turn ran at round 0
     // (wave 1); the "waves" never advanced while the ping-pong ran.
     const continuing = scenario.events.filter((e) => e.type === 'socket:agent:continuing');
@@ -277,38 +267,6 @@ describe('wave characterization — current behavior', () => {
     expect(ended[0]!.payload['stop_reason']).toBe('all-passed');
     // The whole exchange stayed in wave 1.
     expect(scenario.events.filter((e) => e.type === 'socket:agent:continuing')).toHaveLength(0);
-  });
-
-  it('(d2) a default thread (absent max_agent_dispatches) gets the settings ceiling, bounding the all-mode ping-pong', async () => {
-    // threads.maxAgentDispatches is unpacked from config_json->>'max_agent_dispatches',
-    // which is NULL when the key is absent — i.e. for every normally-created
-    // thread. Null/absent falls back to the settings registry (soft 5 → hard
-    // ceiling 10) rather than meaning "explicitly unlimited" (which would let
-    // the all-mode fan-out ping-pong of (d) run unbounded), so a default
-    // thread is bounded: each agent runs to exactly 10 calls inside wave 1, then the
-    // conversation converges.
-    scenario = await createScenario({
-      prefix: 'wavehole',
-      dispatchMode: 'all',
-      agents: [
-        { key: 'alpha', script: chatterScript(RELAY_LINES) },
-        { key: 'beta', script: chatterScript([...RELAY_LINES].reverse(), 150) },
-      ],
-    });
-
-    const result = await scenario.send('Everyone, thoughts?');
-
-    expect(result.ok).toBe(true);
-    if (!result.ok) return;
-    expect(result.reason).toBe('completed');
-    expect(result.stopReason).toBe('all-passed');
-    // Bounded by the settings-default ceiling (soft 5 → hard 10);
-    // ranges rather than exact counts — see (d) on storm timing sensitivity.
-    expect(scenario.callsFor('alpha').length).toBeLessThanOrEqual(10);
-    expect(scenario.callsFor('beta').length).toBeLessThanOrEqual(10);
-    expect(
-      scenario.callsFor('alpha').length + scenario.callsFor('beta').length
-    ).toBeGreaterThanOrEqual(4);
   });
 
   it('(g) mid-run injected user message: solo terminal drain persists it and re-wakes the agent for one extra wave', async () => {

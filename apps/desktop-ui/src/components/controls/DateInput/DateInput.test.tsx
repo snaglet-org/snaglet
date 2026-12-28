@@ -1,8 +1,9 @@
+import { addDays } from '@snaglet/shared/utils';
 import { useState, type ComponentProps } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { addDays, localeWeekStart, startOfWeek } from '@desktop/features/calendar/calendarDates';
+import { localeWeekStart, startOfWeek } from '@desktop/features/calendar/calendarDates';
 import { __setCalendarWeekStartForTests } from '@desktop/features/calendar/weekStart';
 import { DateInput } from './DateInput';
 import { rangeSpan } from './DatePicker';

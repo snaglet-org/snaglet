@@ -12,7 +12,7 @@ const definition: BuiltinToolDefinition = {
   destructiveOps: [],
   description:
     'LLM providers and models. op list: operation:"providers" (default) lists configured ' +
-    'providers; operation:"models" with provider_id lists that provider\'s live chat-model catalog. ' +
+    'providers; operation:"models" with provider_id lists that provider\'s active configured chat models, including custom models. ' +
     'op add: add a custom chat model (and its metadata) to an LLM provider, or update one already there — ' +
     'needs provider_id + model_id; blank fields keep their values; a removed model is restored.',
   keywords: [

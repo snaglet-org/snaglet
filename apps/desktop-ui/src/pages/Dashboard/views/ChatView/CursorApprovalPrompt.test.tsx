@@ -7,12 +7,17 @@ import {
   resetCursorApprovalStore,
 } from '@desktop/components/AgentCursorApproval/cursorApprovalStore';
 
+vi.mock('@desktop/components/agentCursor/useAgentSpecs', () => ({
+  useAgentSpecs: () => ({ specFor: () => ({}) }),
+}));
+vi.mock('@desktop/components/agentCursor/FlowerAvatar', () => ({
+  FlowerAvatar: () => <span data-testid="flower-avatar" />,
+}));
+
 const req = (over = {}) => ({
   requestId: 'r1',
   agentId: 'a1',
   name: 'Bob',
-  flower: 'daisy' as const,
-  color: '#fff',
   kind: 'browser' as const,
   profile: 'main',
   reason: 'Open the calendar',

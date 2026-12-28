@@ -158,6 +158,51 @@
   white-space: nowrap;
 }
 
+.webSources {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+
+  summary {
+    cursor: pointer;
+  }
+}
+
+.webDetail {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.webDetail a,
+.webSources a {
+  display: block;
+  color: var(--color-primary);
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+}
+
+// Google's Search Suggestions under a Gemini reply: one compact line, styled
+// by Google (its terms forbid restyling it). Only its frame is set here: the
+// strip scrolls sideways rather than wrapping, never outgrows the bubble, and
+// clips anything positioned inside it (`contain: paint`), so its styles can
+// never cover the rest of the app.
+.searchSuggestions {
+  position: relative;
+  display: block;
+  max-width: 100%;
+  margin-top: 6px;
+  overflow-x: auto;
+  contain: paint;
+  font-size: var(--text-xs);
+}
+
+.rawCitation {
+  margin-inline: 0.3em;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
 // Raw / plain-text body. Wraps long lines and preserves whitespace so
 // the agent's literal output stays readable when markdown rendering is
 // off. Tight line-height so soft wraps and explicit `\n`s don't gap.

@@ -86,6 +86,12 @@ export default defineConfig(({ command, mode, isPreview }) => {
       'import.meta.env.VITE_API_BASE_URL': JSON.stringify(env.VITE_API_BASE_URL || '/api'),
       'import.meta.env.VITE_APP_NAME': JSON.stringify(env.VITE_APP_NAME || 'Snaglet'),
     },
+    resolve: {
+      // The theme build writes the stylesheet to dist/theme, outside the package.
+      alias: {
+        '@snaglet/theme/tokens.scss': resolve(repoRoot, 'dist/theme/tokens.scss'),
+      },
+    },
     // Treat linked workspace packages as source so HMR picks up edits
     // (don't pre-bundle into node_modules-style optimized deps).
     optimizeDeps: {

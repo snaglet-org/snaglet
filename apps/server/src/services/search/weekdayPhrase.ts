@@ -14,8 +14,9 @@
  * sun) count only after this/next/last, since "sat" and "wed" are also words.
  * Dates are `YYYY-MM-DD` in the user's zone.
  */
+import { addDays } from '@snaglet/shared/utils';
 import { clean, group, LEAD, type MonthPhrase, type MonthRange } from './monthPhrase';
-import { addDays, parseDay, range, short } from './weekPhrase';
+import { parseDay, range, short } from './weekPhrase';
 
 const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const SHORT_NAMES: Record<string, number> = {

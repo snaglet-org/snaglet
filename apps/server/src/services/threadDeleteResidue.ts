@@ -3,11 +3,16 @@
  *
  * A thread's node delete cascades every row that points at it, but not what
  * those rows own in turn: the `nodes` rows (with their embeddings and links)
- * of its messages, summaries and memories; its subagent helpers' runs (the
+ * of its messages and summaries; its subagent helpers' runs (the
  * helper threads themselves go through the subagents trigger, and the helper
  * agents are archived, not deleted); its automations' schedules, run logs and
  * reminder ledger rows. Tray notifications and hook run logs name the thread
  * without a foreign key, so nothing cascades to them.
+ *
+ * Memories outlive their thread: the delete clears their `source_thread_id`
+ * and keeps the row, so a memory node is removed here only if its row is gone
+ * too. A caller that deletes them on purpose (`deleteMemories`,
+ * `clearMemories`) deletes their nodes itself.
  *
  * `collectThreadResidue` reads the ids before the caller's mutation, inside
  * the purge transaction; `removeThreadResidue` deletes them after it, in the
@@ -42,6 +47,12 @@ interface ThreadResidue {
   helperThreads: Owned[];
   /** Message, summary and memory nodes whose rows the delete cascades away. */
   childNodeIds: string[];
+  /**
+   * Memories formed in the helper threads. A helper's memories go with its
+   * thread, as a retire deletes them; only the purged threads' own memories
+   * outlive them.
+   */
+  helperMemories: Owned[];
   /** The threads' runs and their helpers' runs, including retired helpers' thread-less runs. */
   runs: Owned[];
   helperAgents: Owned[];
@@ -81,6 +92,7 @@ export async function collectThreadResidue(
       threadIds,
       helperThreads: [],
       childNodeIds: [],
+      helperMemories: [],
       runs: [],
       helperAgents: [],
       automations: [],
@@ -102,6 +114,12 @@ export async function collectThreadResidue(
      UNION ALL
      SELECT id FROM public.memories WHERE source_thread_id = ANY($1::text[])`,
     [scope]
+  );
+  const helperMemories = await owned(
+    tx,
+    `SELECT source_thread_id AS "threadId", id FROM public.memories
+      WHERE source_thread_id = ANY($1::text[])`,
+    helperThreads.map((helper) => helper.id)
   );
   // A helper's runs are found through its thread while that exists, and
   // through its agent once a retire has deleted the thread (runs.thread_id is
@@ -144,6 +162,7 @@ export async function collectThreadResidue(
     threadIds,
     helperThreads,
     childNodeIds: children.map((row) => row.id),
+    helperMemories,
     runs,
     helperAgents,
     automations,
@@ -159,7 +178,9 @@ export async function removeThreadResidue(
   tx: DbQueryable
 ): Promise<RemovedThreadResidue> {
   // A dead message node keeps a doc's link to it alive (every doc save
-  // re-creates the link); a dead summary or memory node keeps its embeddings.
+  // re-creates the link); a dead summary node keeps its embeddings. A memory
+  // whose thread is gone keeps its row (source_thread_id is SET NULL), so its
+  // node and embeddings stay; only a memory node without a row goes.
   if (residue.childNodeIds.length > 0) {
     await tx.query(
       `DELETE FROM public.nodes n
@@ -186,6 +207,19 @@ export async function removeThreadResidue(
   const goneThreads = [...gone, ...residue.helperThreads.filter(isGone).map((helper) => helper.id)];
   const runIds = residue.runs.filter(isGone).map((run) => run.id);
 
+  // A gone helper thread's memories, as a retire deletes them (node, row and
+  // embeddings). Their source_thread_id is NULL by now, so they are found by
+  // the ids read before the delete.
+  const goneHelperThreads = new Set(
+    residue.helperThreads.filter(isGone).map((helper) => helper.id)
+  );
+  const helperMemoryIds = residue.helperMemories
+    .filter((memory) => goneHelperThreads.has(memory.threadId))
+    .map((memory) => memory.id);
+  if (helperMemoryIds.length > 0) {
+    await tx.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [helperMemoryIds]);
+  }
+
   // Activity first: its run_id is ON DELETE SET NULL, so deleting the runs
   // first would strand it.
   if (runIds.length > 0) {
@@ -198,8 +232,8 @@ export async function removeThreadResidue(
   // The helper agents stay, archived and out of every other thread, as a
   // retire or the subagent sweep leaves them: docs, containers and calendar
   // events a helper wrote name its member, and deleting it would erase that
-  // authorship. Their runs went above; their memories and summaries of the
-  // deleted threads went with the child nodes.
+  // authorship. Their runs and their memories went above; their summaries of
+  // the deleted threads went with the child nodes.
   const helperAgentIds = residue.helperAgents.filter(isGone).map((helper) => helper.id);
   if (helperAgentIds.length > 0) {
     await tx.query(

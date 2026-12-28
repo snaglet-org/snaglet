@@ -8,8 +8,7 @@
  *   - `messages.id` references `nodes(id)`, so deletes go through the node spine;
  *   - `agent_activity_log.run_id` is ON DELETE SET NULL, so activity is
  *     deleted before its runs;
- *   - a summary survives unless the user asks to remove it, with its coverage
- *     bookkeeping repaired;
+ *   - discarded folds leave search, while ordinary summaries can keep their text;
  *   - all of it is all-or-nothing.
  * Each test seeds its own thread so ordering between tests cannot matter.
  */
@@ -28,6 +27,7 @@ import { getDb, Messages, Threads, Users } from '@snaglet/db';
 import { Agents } from '@snaglet/db/tables/agents';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { Runs } from '@snaglet/db/tables/runs';
+import { semanticFtsCandidates } from '@server/services/ToolService/handlers/search/workspaceSearch/semanticCandidates';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
 import { errorHandler } from '@server/middleware';
 import { registerTrimRoutes } from '@server/domains/threads/handlers/trimHandlers';
@@ -650,7 +650,7 @@ describe('thread history trimming', () => {
   });
 
   describe('POST /:id/trim/apply — persisted compactions', () => {
-    it('stops applying a fold saved as a thread summary when history is removed, and keeps its text', async () => {
+    it('removes discarded folds from replay and search along with their links', async () => {
       const { threadId, ids, runIds } = await seedThread('fold-summary', [
         { kind: 'user' },
         { kind: 'run', runId: 'a', replies: 2, activity: 0 },
@@ -662,7 +662,7 @@ describe('thread history trimming', () => {
         id: foldId,
         threadId,
         agentId: AGENT_ID,
-        summaryText: 'Describes the removed turns.',
+        summaryText: 'discardedfoldmarker describes the removed turns.',
         messagesCovered: 3,
         compaction: {
           through: { effectiveStart: 'x', startAt: 'x', sortId: ids[2]! },
@@ -673,18 +673,85 @@ describe('thread history trimming', () => {
       expect(await ThreadSummaries.getLatestCompaction(threadId, AGENT_ID)).not.toBeNull();
       expect(runIds).toHaveLength(2);
 
+      const search = async () =>
+        (
+          await semanticFtsCandidates({
+            query: 'discardedfoldmarker',
+            kinds: ['thread_summary'],
+            limit: 20,
+            allowedContainerIds: null,
+            timeRange: null,
+            includeArchived: false,
+          })
+        ).map((row) => row.id);
+      expect(await search()).toContain(foldId);
+      await getDb().query(
+        `INSERT INTO public.embeddings (id, node_id, model_id, vector, content_hash)
+         SELECT $1, $2, id, $3::vector, 'fold-hash' FROM public.models LIMIT 1`,
+        [`fold-check-${PREFIX}-embedding`, foldId, `[${Array(768).fill(1).join(',')}]`]
+      );
+      const linkId = `fold-check-${PREFIX}-link`;
+      await getDb().query(
+        `INSERT INTO public.links (id, source_id, target_id, relation) VALUES ($1, $2, $3, 'summarizes')`,
+        [linkId, foldId, ids[4]]
+      );
       const p = await preview(threadId, { firstRetainedIndex: 3, removeSummaries: false });
+      expect(p.summaryImpact).toMatchObject({ removedAsInvalidated: 1, repairedCoverage: 0 });
       const res = await applyFrom(threadId, p);
       expect(res.status).toBe(200);
-
-      // Replay finds no cut to apply; the summary text is still there as a summary.
+      expect(res.body.data.removed.summaries).toBe(1);
       expect(await ThreadSummaries.getLatestCompaction(threadId, AGENT_ID)).toBeNull();
-      const kept = await ThreadSummaries.findByIdWithNode(foldId);
-      expect(kept?.summaryText).toBe('Describes the removed turns.');
-      expect(kept?.compaction).toBeNull();
-      // Folded units are not messages; the digest's watermark must not read them as such.
-      expect(kept?.messagesCovered).toBe(0);
-      expect(kept?.lastMessageId).toBeNull();
+      expect(await ThreadSummaries.findByIdWithNode(foldId)).toBeNull();
+      expect(
+        await countRows('SELECT count(*)::text AS n FROM public.embeddings WHERE node_id = $1', [
+          foldId,
+        ])
+      ).toBe(0);
+      expect(await search()).not.toContain(foldId);
+      expect(
+        await countRows('SELECT count(*)::text AS n FROM public.links WHERE id = $1', [linkId])
+      ).toBe(0);
+      expect(await orderedMessageIds(threadId)).toEqual(ids.slice(3));
+    });
+
+    it('deletes all fold versions across agents but repairs ordinary coverage once', async () => {
+      const { threadId, ids } = await seedThread('fold-versions', [
+        { kind: 'user' },
+        { kind: 'user' },
+        { kind: 'user' },
+      ]);
+      const other = AGENT_ID + '-folds';
+      await Agents.create({ id: other, name: other });
+      try {
+        const ordinary = await seedSummary(threadId, 'ordinary', ids[1]!, 2);
+        for (const [i, agentId] of [AGENT_ID, AGENT_ID, other].entries()) {
+          await ThreadSummaries.insertNewVersion({
+            id: `thread_summary-${PREFIX}-version-${i}`,
+            threadId,
+            agentId,
+            summaryText: 'Earlier fold ' + i,
+            messagesCovered: 1,
+            compaction: {
+              through: { effectiveStart: 'x', startAt: 'x', sortId: ids[0]! },
+              folded_units: 1,
+              carry_forward: null,
+            },
+          });
+        }
+        const p = await preview(threadId, { firstRetainedIndex: 1, removeSummaries: false });
+        expect(p.summaryImpact).toMatchObject({
+          removedAsInvalidated: 3,
+          repairedCoverage: 1,
+          preserved: 1,
+        });
+        expect((await applyFrom(threadId, p)).status).toBe(200);
+        expect((await ThreadSummaries.getHistoryByThread(threadId)).map((row) => row.id)).toEqual([
+          ordinary,
+        ]);
+        expect((await summaryState(ordinary)).messagesCovered).toBe(0);
+      } finally {
+        await getDb().query('DELETE FROM public.agents WHERE id = $1', [other]);
+      }
     });
   });
 

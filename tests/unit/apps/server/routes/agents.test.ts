@@ -124,6 +124,20 @@ describe('Agents Routes', () => {
     });
   });
 
+  describe('Provider web search', () => {
+    it.each(
+      [null, '', 'false', 'LIVE', true, 1, ['cached'], { mode: 'live' }].map((value) => ({ value }))
+    )('rejects malformed modes on create and update (%j)', async ({ value: webSearchMode }) => {
+      await request(app)
+        .post('/api/agents')
+        .send({ name: 'Test Agent', webSearchMode })
+        .expect(400);
+      await request(app).patch('/api/agents/a1').send({ webSearchMode }).expect(400);
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+  });
+
   describe('POST /api/agents', () => {
     it('should create agent with valid body', async () => {
       const newAgent = makeAgent({ id: 'new' });

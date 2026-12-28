@@ -5,7 +5,7 @@ How to set up, run and check Snaglet from a source checkout.
 ## Prerequisites
 
 - macOS 14 or later on Apple Silicon.
-- Node.js 22 or newer, and pnpm through Corepack (`package.json` pins it). If
+- Node.js 22.18 or newer, and pnpm through Corepack (`package.json` pins it). If
   your Node.js has no `corepack` command, install it with
   `npm install -g corepack`. If `corepack enable` can't write next to your Node.js
   installation, run it with `sudo`.
@@ -21,6 +21,8 @@ How to set up, run and check Snaglet from a source checkout.
   `source ~/.cargo/env`. The desktop scripts run the Tauri CLI with that
   version through `RUSTUP_TOOLCHAIN`, so no rustup default is needed, and they
   stop with the `rustup toolchain install` command to run when it is missing.
+  Running `cargo` directly needs `pnpm --filter @snaglet/theme build` first: the
+  shell reads the default theme from `dist/theme` when it compiles.
 - Apple's on-device dictation: it runs on macOS 26 or later, and its helper
   (`apps/server/native/apple-stt`) builds only with the macOS 26 SDK, from
   Xcode 26 or its Command Line Tools (they need macOS 15.6 or later). With an
@@ -189,6 +191,34 @@ compiled PostgreSQL runtime. Deleting only `.env` leaves a cluster whose
 credentials need the old key, so `pnpm dev:setup` refuses to make a new one.
 The next `pnpm dev` creates a new key and compiles PostgreSQL again.
 
+## Checks
+
+Run these locally before you open a pull request:
+
+```bash
+pnpm verify:changed   # checks related to the files you changed
+pnpm test:unit        # fast, no database
+pnpm typecheck        # theme, shared, db, sdk and server
+pnpm lint             # ESLint, realtime boundaries and the docs gate
+pnpm format:check     # Prettier
+```
+
+Run `pnpm test:integration` when you touch database code. Run
+`pnpm typecheck:all` when you touch shared types, the UI or package boundaries.
+
+**On a low-memory Mac:** Start with `pnpm verify:changed`. It checks affected packages and related tests, and only one copy runs at a time. A full `pnpm typecheck:all` peaks at about 1.5 GB, mostly the desktop UI step. Avoid running `pnpm typecheck:all`, a full `pnpm test` or `pnpm build:desktop` in parallel. For a full Jest run, set `SNAGLET_JEST_WORKERS=1` to use one worker instead of the default three. CI runs `typecheck:all` and the unit, integration and desktop UI suites on every PR, including PRs targeting feature branches.
+
+- To run part of a suite, pass a path or a name pattern:
+  `pnpm test:unit tests/unit/packages/shared`.
+- A test that passes prints no log or console output; a test that fails prints all of it. To
+  see the output of passing tests too, set `SNAGLET_TEST_LOGS=true`:
+  `SNAGLET_TEST_LOGS=true pnpm test:unit tests/unit/packages/shared`.
+- The end-to-end dictation test is skipped by default because dictation is in beta. Set
+  `SNAGLET_TEST_VOICE=true` to run it.
+- `pnpm typecheck` builds `@snaglet/shared` before it checks the other packages. To
+  typecheck a single package with `pnpm --filter`, run
+  `pnpm --filter @snaglet/shared build` first.
+
 ## Common scripts
 
 Every script in the root `package.json`:
@@ -244,7 +274,6 @@ pnpm test                   # every Jest project
 pnpm test:unit              # server + shared unit tests, no database
 pnpm test:integration       # integration tests, one database per test file
 pnpm test:coverage          # unit tests with coverage
-pnpm test:ui                # @snaglet/ui component tests
 pnpm test:desktop-ui        # desktop UI tests
 pnpm test:e2e               # fresh-install server gate
 pnpm test:e2e:ui            # Playwright against the running dev UI

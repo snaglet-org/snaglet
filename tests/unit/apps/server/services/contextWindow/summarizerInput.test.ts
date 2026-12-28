@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import type { ProviderMessage } from '@server/services/ProviderChatService';
+import { buildPayloadDigest } from '@server/services/contextWindow/toolResultSummary';
 import { buildSummarizerInput } from '@server/services/contextWindow/summarizerInput';
 
 const toolUse = (id: string, name: string, input: Record<string, unknown>) =>
@@ -18,6 +19,24 @@ const cycle = (
 ];
 
 describe('buildSummarizerInput — messages', () => {
+  it('keeps safe cited URLs when replay is stripped without crowding out the answer', () => {
+    const url = 'https://example.org/source';
+    const messages: ProviderMessage[] = [
+      {
+        role: 'assistant',
+        content: 'The finding',
+        citedUrls: ['javascript:alert(1)', url, url, 'https://example.org/' + 'a'.repeat(2000)],
+      },
+    ];
+    for (const text of [buildSummarizerInput(messages), buildPayloadDigest(messages)]) {
+      expect(text).toContain('The finding');
+      expect(text.split(url)).toHaveLength(2);
+      expect(text).not.toContain('javascript:');
+      expect(text.length).toBeLessThan(200);
+    }
+    expect(buildPayloadDigest(messages, 30)).toBe('- assistant: The finding');
+  });
+
   it('keeps every message whole, with no 150- or 80-character cuts', () => {
     const long = 'The decision was to keep the retry budget at three. '.repeat(40).trim();
     const out = buildSummarizerInput([

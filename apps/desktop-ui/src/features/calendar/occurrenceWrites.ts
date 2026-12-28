@@ -25,12 +25,11 @@ import type {
   TableEntryValues,
   TableHistoryStep,
 } from '@snaglet/shared/types';
-import { type TableRepeatInput } from '@snaglet/shared/utils';
+import { addDays, type TableRepeatInput } from '@snaglet/shared/utils';
 import { tableRepeatsApi, type RepeatActionResult } from '@desktop/utils/api/tableRepeats';
 import { tablesApi } from '@desktop/utils/api';
 import { showToast } from '@desktop/utils/toast';
 import { newestTableStep, stepTableHistory } from '@desktop/features/database/tableHistory';
-import { addDays } from './calendarDates';
 import { markOwnWrite } from './calendarRealtime';
 import { offerUndo } from './calendarUndo';
 import { moveEvent, toEventTime } from './eventActions';

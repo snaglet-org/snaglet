@@ -27,7 +27,7 @@ const operations = [
 const definition: BuiltinToolDefinition = {
   id: 'google_drive_admin',
   name: 'Google Drive Admin',
-  description: `Create, mutate, upload, share, and delete Google Drive files with a flat operation union. Use google_drive for read-only lookup and downloads. ${describeOperationRequirements(operations)}.`,
+  description: `Upload, organize, share and delete Google Drive files and create folders. Use google_drive for read-only lookup and downloads. ${describeOperationRequirements(operations)}.`,
   type: 'builtin',
   providerId: 'google-workspace',
   tier: 'standard',

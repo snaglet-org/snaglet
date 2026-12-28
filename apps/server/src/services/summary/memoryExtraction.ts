@@ -6,10 +6,11 @@
  * approval while the app has no screen to approve it on.
  * Best-effort, never throws; an unusable response is retried once, a parsed
  * array (even `[]`) is final. Keys are stable dotted paths (services/memoryKey.ts);
- * one without a dot gets its kind as the first segment. The store upserts by
- * (owner, key), so repeated compactions refresh rather than duplicate.
+ * one without a dot gets its kind as the first segment. A key already used in
+ * the same project or workspace-wide is skipped, so compaction cannot replace a deliberate save.
  */
 
+import type { OwnerRef } from '@snaglet/db/ownerRef';
 import { Messages, type MessageRow } from '@snaglet/db/tables/messages';
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
@@ -50,6 +51,18 @@ export const MEMORY_KINDS = ['connection', 'user', 'agent', 'understanding'] as 
 
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
+/**
+ * Kinds that hold everywhere, saved workspace-wide: facts about the person
+ * and lessons about how an agent works. The rest describe this
+ * conversation's work and belong to the thread's project.
+ */
+const WORKSPACE_WIDE_KINDS: ReadonlySet<MemoryKind> = new Set(['user', 'agent']);
+
+/** Where an extracted memory belongs: workspace-wide (null), or omitted for the thread's project. */
+export function extractedMemoryProject(kind: MemoryKind): { projectId?: null } {
+  return WORKSPACE_WIDE_KINDS.has(kind) ? { projectId: null } : {};
+}
+
 /** Kind applied when the model omits one or emits something unrecognized. */
 export const DEFAULT_MEMORY_KIND: MemoryKind = 'understanding';
 
@@ -66,7 +79,7 @@ export interface MemoryExtractionResult {
   saved: number;
   /** Always 0: extraction no longer proposes. Kept for the socket payload. */
   proposed: number;
-  /** Writes that refreshed an existing key instead of adding a row. */
+  /** Skipped because of an existing key or a near match. */
   duplicates: number;
   /** Candidates discarded: invalid shape, unresolvable member, failed save. */
   dropped: number;
@@ -180,7 +193,7 @@ export function normalizeMemoryKind(raw: unknown): MemoryKind {
 
 /**
  * Put the kind in front of a key with no dot. `agent-clio-slow` becomes
- * `agent.clio-slow`, not `agent.agent-clio-slow`: the upsert-by-key dedupe
+ * `agent.clio-slow`, not `agent.agent-clio-slow`: deduplication
  * needs the same fact to give the same key on every pass.
  */
 export function applyKindPrefix(key: string, kind: MemoryKind): string {
@@ -408,6 +421,7 @@ export async function extractMemoriesFromCompaction(
     const kindTally: string[] = [];
     for (const candidate of candidates) {
       try {
+        let owner: OwnerRef;
         if (candidate.scope === 'member') {
           if (humanMemberId === undefined) {
             humanMemberId = await resolveThreadHumanMemberId(args.threadId);
@@ -420,29 +434,27 @@ export async function extractMemoriesFromCompaction(
             );
             continue;
           }
-          const outcome = await memoryService.store({
-            memberId: humanMemberId,
-            threadId: args.threadId,
-            key: candidate.key,
-            content: candidate.content,
-            verified: false,
-            status: 'active',
-          });
-          saved += 1;
-          if (outcome?.isDuplicate) duplicates += 1;
+          owner = { memberId: humanMemberId };
         } else {
-          const outcome = await memoryService.store({
-            agentId: args.agentId,
-            threadId: args.threadId,
-            key: candidate.key,
-            content: candidate.content,
-            verified: false,
-            status: 'active',
-          });
-          saved += 1;
-          if (outcome?.isDuplicate) duplicates += 1;
+          owner = { agentId: args.agentId };
         }
-        kindTally.push(candidate.kind);
+        const outcome = await memoryService.store({
+          ...owner,
+          threadId: args.threadId,
+          key: candidate.key,
+          content: candidate.content,
+          verified: false,
+          status: 'active',
+          // Nobody is asked here, so another project's key must not drop the fact.
+          keyScope: 'place',
+          ...extractedMemoryProject(candidate.kind),
+        });
+        if (outcome.status === 'saved') {
+          saved += 1;
+          kindTally.push(candidate.kind);
+        } else {
+          duplicates += 1;
+        }
       } catch (error) {
         dropped += 1;
         logger.debug(
@@ -456,7 +468,7 @@ export async function extractMemoriesFromCompaction(
     // indistinguishable from a disabled one before).
     logger.info(
       `[memory-extraction] ${label}: active ${saved}, ` +
-        `refreshed-dup ${duplicates}, dropped-invalid ${dropped}` +
+        `duplicates ${duplicates}, dropped-invalid ${dropped}` +
         (kindTally.length > 0 ? ` [${kindTally.join(', ')}]` : '')
     );
     return { saved, proposed: 0, duplicates, dropped };

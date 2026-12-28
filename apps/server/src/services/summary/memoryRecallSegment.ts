@@ -10,7 +10,8 @@
  * The block rides the per-turn ephemeral tail (behind the durable cache
  * breakpoint), so per-turn variance costs
  * only the bounded tail, never the cached prefix. It is never persisted as a
- * message row and never replayed.
+ * message row. A memory the turn's payload already shows is left out (see
+ * ./memoryRecallInContext.ts).
  *
  * Relevance floor — inject nothing rather than pad with weak matches. The
  * admission rule (a row must stand out from the other candidates, not clear a
@@ -27,9 +28,12 @@
 
 import { Messages } from '@snaglet/db/tables/messages';
 import type { MemorySearchResult } from '@snaglet/db/tables/memories';
+import { Projects } from '@snaglet/db/tables/projects';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { memoryService } from '@server/services/MemoryService';
+import { PROJECT_NAME_MAX } from '@server/services/ToolService/handlers/memory/memoryProject';
+import { trimUntrustedToOneLine } from '@server/services/ToolService/handlers/search/workspaceSearch/helpers';
 import { selectRecalledMemories } from './memoryRecallFloor';
 import { resolveMemoryRecallProjectScope } from './memoryRecallScope';
 import { resolveMemberName, resolveThreadHumanMemberId } from './threadHuman';
@@ -69,6 +73,14 @@ export interface MemoryRecallSegmentInput {
   hasMemoryTools: boolean;
 }
 
+/** One memory admitted for this turn, with the line it renders as. */
+export interface RecalledMemory {
+  id: string;
+  key: string | null;
+  content: string;
+  line: string;
+}
+
 /**
  * The message this wake is responding to: the newest non-event message not
  * written by `agentId`, else the newest message of any author. Exported for
@@ -101,11 +113,17 @@ export function formatMemoryAge(createdAt: string, nowMs: number = Date.now()): 
   return `${Math.round(days / 365.25)}y ago`;
 }
 
-/** One line per memory: `· <content> (<owner>, <age>)`. Exported for tests. */
+export const MEMORY_RECALL_LINE_PREFIX = '· ';
+
+/**
+ * One line per memory: `· <content> (<owner>, project <name>, <age>)`, without the project when
+ * the memory is workspace-wide. Exported for tests.
+ */
 export function renderMemoryLine(
   row: MemorySearchResult,
   ownerName: string,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  projectName: string | null = null
 ): string {
   // One line per memory: collapse all whitespace runs (memories are often
   // multi-line) before truncating.
@@ -114,8 +132,11 @@ export function renderMemoryLine(
     content = `${content.slice(0, MEMORY_RECALL_ENTRY_MAX_CHARS - 1).trimEnd()}…`;
   }
   const age = formatMemoryAge(row.createdAt, nowMs);
-  const meta = age ? `${ownerName}, ${age}` : ownerName;
-  return `· ${content} (${meta})`;
+  const project = projectName
+    ? `project ${trimUntrustedToOneLine(projectName, PROJECT_NAME_MAX)}`
+    : null;
+  const meta = [ownerName, project, age].filter(Boolean).join(', ');
+  return `${MEMORY_RECALL_LINE_PREFIX}${content} (${meta})`;
 }
 
 /**
@@ -133,16 +154,21 @@ export const MEMORY_RECALL_HEADER =
 /** Attribution for a kept fact about the thread's human when their name is unknown. */
 const MEMBER_FALLBACK_NAME = 'the user';
 
+/** The recalled-memories block for `memories`, or null when there are none. */
+export function renderMemoryRecallSegment(memories: readonly RecalledMemory[]): string | null {
+  if (memories.length === 0) return null;
+  return [MEMORY_RECALL_HEADER, ...memories.map((memory) => memory.line)].join('\n');
+}
+
 /**
- * Build the recalled-memories segment for this wake, or null when there is
- * nothing worth injecting (no memory tools, no inbound context to query with,
- * nothing above the relevance floor, or recall failed). Best-effort: never
- * throws into the turn.
+ * The memories worth injecting for this wake; empty when there is nothing (no
+ * memory tools, no inbound context to query with, nothing above the relevance
+ * floor, or recall failed). Best-effort: never throws into the turn.
  */
-export async function buildMemoryRecallSegment(
+export async function recallMemoriesForTurn(
   input: MemoryRecallSegmentInput
-): Promise<string | null> {
-  if (!input.hasMemoryTools || !input.threadId) return null;
+): Promise<RecalledMemory[]> {
+  if (!input.hasMemoryTools || !input.threadId) return [];
   try {
     // Query = the thread title plus what this wake is responding to (the
     // latest message not written by this agent).
@@ -152,7 +178,7 @@ export async function buildMemoryRecallSegment(
       .join('\n')
       .slice(0, MEMORY_RECALL_QUERY_MAX_CHARS)
       .trim();
-    if (!query) return null;
+    if (!query) return [];
 
     // Project-family scope: in a project thread, only this project
     // family's memories (+ agent-global ones, + projects the query names) are
@@ -172,24 +198,36 @@ export async function buildMemoryRecallSegment(
       ...(memberId ? { alsoMemberId: memberId } : {}),
     });
     const admitted = selectRecalledMemories(results).slice(0, MEMORY_RECALL_CAP);
-    if (admitted.length === 0) return null;
+    if (admitted.length === 0) return [];
 
     const ownerName = input.agentName?.trim() || input.agentId;
     const aboutMember =
       memberId && admitted.some((row) => row.memberId)
         ? `about ${(await resolveMemberName(memberId)) ?? MEMBER_FALLBACK_NAME}`
         : null;
+    const projectNames = admitted.some((row) => row.projectId)
+      ? new Map(
+          (await Projects.listAll().catch(() => [])).map((project) => [project.id, project.name])
+        )
+      : null;
     const now = Date.now();
-    const lines = admitted.map((row) =>
-      renderMemoryLine(row, row.memberId && aboutMember ? aboutMember : ownerName, now)
-    );
-    return [MEMORY_RECALL_HEADER, ...lines].join('\n');
+    return admitted.map((row) => ({
+      id: row.id,
+      key: row.key,
+      content: row.content,
+      line: renderMemoryLine(
+        row,
+        row.memberId && aboutMember ? aboutMember : ownerName,
+        now,
+        (row.projectId && projectNames?.get(row.projectId)) || null
+      ),
+    }));
   } catch (err) {
-    logger.warn('[memoryRecall] buildMemoryRecallSegment failed — injecting nothing', {
+    logger.warn('[memoryRecall] recallMemoriesForTurn failed — injecting nothing', {
       agentId: input.agentId,
       threadId: input.threadId,
       err: getErrorMessage(err),
     });
-    return null;
+    return [];
   }
 }

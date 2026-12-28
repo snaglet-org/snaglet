@@ -11,7 +11,7 @@
  *   --version <tag>  Required. Release tag, e.g. v0.1.0.
  *   --build          Run `pnpm build:desktop` + artifact verification first.
  *                    Without it, ships the existing dist/desktop-production output.
- *   --notes <text>   Release notes body (defaults to a generated summary).
+ *   --notes <text>   Release notes body, including the tagged full-report link.
  *   --no-dmg         Skip DMG creation (ship the zip only).
  *   --allow-unsigned Ship a build that is not Developer-ID-signed + notarized.
  *                    Public shipping requires notarization by default because
@@ -58,8 +58,9 @@
 import { execFileSync, execSync } from 'node:child_process';
 import {
   assertReleaseNativeHelpers,
+  assertReleaseReportLink,
   assertReleaseVersion,
-  changelogSection,
+  releaseHighlights,
   renderReleaseNotes,
   verifyAppEntitlements,
 } from './release/contracts.mjs';
@@ -141,6 +142,15 @@ const getOpt = (name) => {
 const version = getOpt('--version');
 if (!version || !/^v\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) {
   fail('A semver tag is required, e.g. --version v0.1.0');
+}
+const notesOverride = getOpt('--notes');
+if (getFlag('--notes') && notesOverride === undefined)
+  fail('--notes requires a release notes body.');
+let highlights;
+try {
+  highlights = releaseHighlights(ROOT, REPO, version, notesOverride);
+} catch (err) {
+  fail(err.message);
 }
 const dryRun = getFlag('--dry-run');
 // GitHub's "latest" release never points at a pre-release, so installed apps
@@ -315,9 +325,32 @@ if (updaterPubkey && !readFileSync(join(ARTIFACTS, manifest.executable)).include
   );
 }
 
+const notarized = manifest.signed === true && manifest.notarized === true;
+// release notes
+// The download page is where the Gatekeeper question gets asked, so it is where
+// it has to be answered. Signed + notarized builds get the clean install copy;
+// unsigned builds get the "Open Anyway" walkthrough. --notes still overrides.
+const commit = provenance.sourceIdentifier ?? '';
+const notesTemplate = notarized ? 'release-notes-signed.md' : 'release-notes.md';
+let notes = notesOverride;
+if (notes === undefined) {
+  try {
+    notes = renderReleaseNotes(readFileSync(join(ROOT, 'scripts/release', notesTemplate), 'utf8'), {
+      VERSION: version,
+      RELEASE_REPOSITORY: REPO,
+      SOURCE_REPOSITORY: REPO,
+      COMMIT_SHORT: commit.slice(0, 9),
+      COMMIT: commit,
+      WHATS_NEW: highlights,
+    });
+    assertReleaseReportLink(notes, REPO, version);
+  } catch (err) {
+    fail(`${notesTemplate}: ${err.message}`);
+  }
+}
+
 // Gatekeeper gate: notarized by default, explicit opt-out for dev shipping
 const allowUnsigned = getFlag('--allow-unsigned');
-const notarized = manifest.signed === true && manifest.notarized === true;
 if (notarized) {
   verifyAppEntitlements(join(ARTIFACTS, 'Snaglet.app'));
   run(`xcrun stapler validate "${join(ARTIFACTS, 'Snaglet.app')}"`, { capture: true });
@@ -504,28 +537,6 @@ const dmgLine = dmgPath ? `${await sha256(dmgPath)}  ${dmgName}\n` : '';
 const updaterLine = updater ? `${await sha256(updater.archivePath)}  ${updater.archiveName}\n` : '';
 writeFileSync(sumsPath, `${dmgLine}${zipHash}  ${zipName}\n${updaterLine}${pipelineSums}\n`);
 console.log(`\n${dmgLine}${zipHash}  ${zipName}\n${updaterLine}`);
-
-// release notes
-// The download page is where the Gatekeeper question gets asked, so it is where
-// it has to be answered. Signed + notarized builds get the clean install copy;
-// unsigned builds get the "Open Anyway" walkthrough. --notes still overrides.
-const commit = provenance.sourceIdentifier ?? '';
-const notesTemplate = notarized ? 'release-notes-signed.md' : 'release-notes.md';
-let notes = getOpt('--notes');
-if (notes === undefined) {
-  try {
-    notes = renderReleaseNotes(readFileSync(join(ROOT, 'scripts/release', notesTemplate), 'utf8'), {
-      VERSION: version,
-      RELEASE_REPOSITORY: REPO,
-      SOURCE_REPOSITORY: REPO,
-      COMMIT_SHORT: commit.slice(0, 9),
-      COMMIT: commit,
-      WHATS_NEW: changelogSection(readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8'), version),
-    });
-  } catch (err) {
-    fail(`${notesTemplate}: ${err.message}`);
-  }
-}
 
 // publish
 const assets = [

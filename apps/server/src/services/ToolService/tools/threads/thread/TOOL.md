@@ -23,7 +23,7 @@ every turn. They work exactly as before: pass them as normal fields.
 
 - `thread` (object, op `update`): a thread-level partial update. Fields:
   `title`, `project_id`, `dispatch_mode`, `system_prompt`, `max_waves`,
-  `max_total_output_tokens`, `max_agent_dispatches`, `tool_access_mode`,
+  `max_total_output_tokens`, `tool_access_mode`,
   `tool_access_allow_list`, `tool_access_deny_list`, `working_directory`.
   Omitted fields are unchanged; `null` clears where documented.
 - `thread.working_directory` (string or null): the folder agents in the thread

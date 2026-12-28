@@ -101,8 +101,6 @@ export interface ApprovalPort {
     agentId: string;
     name: string;
     reason?: string;
-    flower: string;
-    color: string;
     profile: string;
   }): Promise<'allow' | 'allow-session' | 'deny' | 'timeout'>;
   /** Ask the user to finish a step in the browser window (Done = allow, Cancel = deny). */
@@ -110,8 +108,6 @@ export interface ApprovalPort {
     agentId: string;
     name: string;
     message: string;
-    flower: string;
-    color: string;
     timeoutMs: number;
   }): Promise<'allow' | 'allow-session' | 'deny' | 'timeout'>;
 }
@@ -592,8 +588,6 @@ export class BrowserController {
         agentId: agent.id,
         name: agent.name,
         message: message.slice(0, 300),
-        flower: agent.flower,
-        color: agent.color,
         timeoutMs: this.handoffTimeoutMs(),
       });
       t.refs.clear();
@@ -740,8 +734,6 @@ export class BrowserController {
         agentId: agent.id,
         name: agent.name,
         reason: str(input.reason) || undefined,
-        flower: agent.flower,
-        color: agent.color,
         profile,
       });
       if (outcome === 'deny') {
@@ -837,8 +829,6 @@ export class BrowserController {
     const theme = await this.theme();
     const av = await this.avatar(agent);
     const identity = JSON.stringify({
-      flower: agent.flower,
-      color: agent.color,
       name: agent.name || 'Agent',
       ...(theme ? { theme } : {}),
       ...(av ?? {}),

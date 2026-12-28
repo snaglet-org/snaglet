@@ -23,7 +23,6 @@ import { DEFAULT_CONVERSATION_OUTPUT_TOKENS } from '@snaglet/shared/constants';
 
 const base = {
   threadSystemPrompt: null,
-  maxAgentDispatches: null,
   toolAccessAllowList: null,
   toolAccessDenyList: null,
 };

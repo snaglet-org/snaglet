@@ -43,7 +43,6 @@ export const ON_DEMAND_BUILTIN_TOOL_ORDER: readonly string[] = Object.freeze([
   'node',
   'container',
   'agent',
-  'web_search',
   'hook',
   'custom_tool',
   'mcp',

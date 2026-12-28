@@ -17,6 +17,7 @@ const recall = jest.fn<(input: unknown) => Promise<MemorySearchResult[]>>();
 const getRecentDescending = jest.fn<(threadId: string, limit: number) => Promise<unknown[]>>();
 const resolveScope =
   jest.fn<(threadId: string, query: string) => Promise<{ allowedProjectIds: string[] } | null>>();
+const listProjects = jest.fn<() => Promise<Array<{ id: string; name: string }>>>();
 const warn = jest.fn();
 const resolveMemberId = jest.fn<(threadId: string) => Promise<string | null>>();
 const resolveMemberName = jest.fn<(memberId: string) => Promise<string | null>>();
@@ -39,6 +40,9 @@ jest.mock('@snaglet/db/tables/messages', () => ({
     getRecentDescending: (...args: unknown[]) => getRecentDescending(...(args as [string, number])),
   },
 }));
+jest.mock('@snaglet/db/tables/projects', () => ({
+  Projects: { listAll: () => listProjects() },
+}));
 jest.mock('@server/services/summary/threadHuman', () => ({
   resolveThreadHumanMemberId: (...args: unknown[]) => resolveMemberId(...(args as [string])),
   resolveMemberName: (...args: unknown[]) => resolveMemberName(...(args as [string])),
@@ -49,7 +53,8 @@ jest.mock('@server/services/summary/memoryRecallScope', () => ({
 }));
 
 import {
-  buildMemoryRecallSegment,
+  recallMemoriesForTurn,
+  renderMemoryRecallSegment,
   findInboundMessage,
   formatMemoryAge,
   renderMemoryLine,
@@ -95,6 +100,12 @@ function baseInput(overrides: Record<string, unknown> = {}) {
     hasMemoryTools: true,
     ...overrides,
   };
+}
+
+async function buildMemoryRecallSegment(
+  input: Parameters<typeof recallMemoriesForTurn>[0]
+): Promise<string | null> {
+  return renderMemoryRecallSegment(await recallMemoriesForTurn(input));
 }
 
 beforeEach(() => {
@@ -246,6 +257,41 @@ describe('age + owner attribution', () => {
     expect(line).toBe('· psql -c does not interpolate variables (venus, 34d ago)');
   });
 
+  it('names the project of each memory that has one', async () => {
+    listProjects.mockResolvedValue([
+      { id: 'container-a', name: 'Site A' },
+      { id: 'container-b', name: 'Site\nB' },
+    ]);
+    const deploy = (id: string, content: string, projectId: string | null) =>
+      memory({ id, content, projectId, createdAt: new Date().toISOString(), vectorScore: 0.9 });
+    recall.mockResolvedValue([
+      deploy('m-a', 'Deploys happen on Fridays.', 'container-a'),
+      deploy('m-b', 'Deploys happen on Mondays.', 'container-b'),
+      deploy('m-c', 'Deploys need a review.', null),
+      ...Array.from({ length: 7 }, (_, i) => memory({ id: `weak-${i}`, vectorScore: 0.2 })),
+    ]);
+    const lines = (await recallMemoriesForTurn(baseInput())).map((entry) => entry.line);
+    expect(lines).toEqual([
+      '· Deploys happen on Fridays. (venus, project Site A, today)',
+      '· Deploys happen on Mondays. (venus, project Site B, today)',
+      '· Deploys need a review. (venus, today)',
+    ]);
+  });
+
+  it('still recalls when the project lookup fails', async () => {
+    listProjects.mockRejectedValueOnce(new Error('db down'));
+    recall.mockResolvedValue([memory({ projectId: 'container-a' })]);
+    expect((await recallMemoriesForTurn(baseInput())).map((entry) => entry.id)).toEqual([
+      'memory-1',
+    ]);
+  });
+
+  it('does not look projects up when every memory is workspace-wide', async () => {
+    recall.mockResolvedValue([memory()]);
+    await recallMemoriesForTurn(baseInput());
+    expect(listProjects).not.toHaveBeenCalled();
+  });
+
   it('omits the age (not NaN) when createdAt is unparseable, and falls back to agentId as owner', async () => {
     recall.mockResolvedValue([memory({ createdAt: 'garbage' })]);
     const out = await buildMemoryRecallSegment(baseInput({ agentName: '  ' }));
@@ -260,7 +306,7 @@ describe('failure never breaks the turn', () => {
     const out = await buildMemoryRecallSegment(baseInput());
     expect(out).toBeNull();
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('buildMemoryRecallSegment failed'),
+      expect.stringContaining('recallMemoriesForTurn failed'),
       expect.objectContaining({ agentId: 'agent-1', err: 'embedding provider down' })
     );
   });
@@ -278,10 +324,9 @@ describe('ephemeral tail placement', () => {
   it('rides the ephemeral turn-context message, not a durable message row', async () => {
     recall.mockResolvedValue([memory()]);
     const segment = await buildMemoryRecallSegment(baseInput());
-    // The runtime folds the segment into turnContextData, which is wrapped by
-    // buildTurnContextMessage — the one structurally `ephemeral: true` user
-    // message that anthropicMessagePrep keeps behind the durable cache
-    // breakpoint (never persisted, never replayed).
+    // The runtime passes the segment to buildTurnContextMessage — the one
+    // structurally `ephemeral: true` user message that anthropicMessagePrep
+    // keeps behind the durable cache breakpoint (never a message row).
     const msg = buildTurnContextMessage(['**Your current coordinates:**\n- Thread: `t`', segment]);
     expect(msg).not.toBeNull();
     expect(msg!.ephemeral).toBe(true);
@@ -326,8 +371,8 @@ describe('framing', () => {
     const block = await perceptionBlock({
       agentTools: [{ tool: { id: 'memory' } }],
     } as never);
-    expect(block?.text).toContain('Recalled memories may be stale.');
-    expect(block?.text).toContain('correct or delete stale memories of your own');
+    expect(block?.text).toContain('use it as a pointer and check the source');
+    expect(block?.text).toContain('fix the wrong one if it is yours');
   });
 });
 

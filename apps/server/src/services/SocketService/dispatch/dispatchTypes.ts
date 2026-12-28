@@ -100,7 +100,6 @@ export interface InternalDispatchDeps {
     kind?: 'chat' | 'home';
     /** Set for a subagent helper's own thread. */
     parentThreadId?: string | null;
-    maxAgentDispatches?: number | null;
   } | null;
   threadRuntimeConfig: ThreadRuntimeConfig | null;
 

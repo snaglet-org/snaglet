@@ -66,7 +66,8 @@ container is a plain folder in the Workspace tree.
 - Renames: `apps/server/src/domains/files/renameProjectFile.ts` and `ImageModel.rename`
   (`packages/db/tables/images/ImageModel.ts`).
 - UI: `apps/desktop-ui/src/pages/Dashboard/views/ContainerView/` and
-  `apps/desktop-ui/src/features/workspace-tree/`. Agents use the `container` tool.
+  `apps/desktop-ui/src/features/workspace-tree/`. Agents read, create and update containers and
+  projects with the `container` tool (alias `project`).
 - More: [Architecture](./architecture.md#data-model).
 
 ## Related

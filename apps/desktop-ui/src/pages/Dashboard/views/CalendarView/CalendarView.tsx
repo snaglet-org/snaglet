@@ -30,7 +30,7 @@ import { ChevronLeftIcon, ChevronRightIcon, OverviewIcon } from '@desktop/compon
 import { cn } from '@desktop/utils/classNames';
 import { tablesApi } from '@desktop/utils/api';
 import { showToast } from '@desktop/utils/toast';
-import { getErrorMessage } from '@snaglet/shared/utils';
+import { addDays, getErrorMessage } from '@snaglet/shared/utils';
 import { markOwnWrite } from '@desktop/features/calendar/calendarRealtime';
 import { tableRepeatsApi } from '@desktop/utils/api/tableRepeats';
 import { useYearOccurrences } from '@desktop/features/calendar/useYearOccurrences';
@@ -60,7 +60,6 @@ import { RepeatMoveChoice } from '@desktop/features/calendar/RepeatMoveChoice';
 import { MoveToPopover } from '@desktop/features/calendar/MoveToPopover';
 import { useCalendarMoves } from './useCalendarMoves';
 import {
-  addDays,
   clampZoom,
   instantToZoned,
   navigate,

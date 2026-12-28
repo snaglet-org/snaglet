@@ -125,7 +125,6 @@ export function frameOutsideContent(text: string, notice: string = OUTSIDE_CONTE
  */
 const OUTSIDE_CONTENT_TOOL_IDS: ReadonlySet<string> = new Set([
   'web_fetch',
-  'web_search',
   'browser',
   'computer',
   'google_gmail',

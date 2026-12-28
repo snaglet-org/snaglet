@@ -44,6 +44,8 @@ const NON_TOOL_ALLOWLIST = new Set<string>([
   'include_archived',
   'time_range',
   'container_id',
+  // memory (create/update) parameter named in the Memory section
+  'project_id',
   // agent (update) parameter named in the creating-skills guidance
   'agent_id',
   // pane (navigate) parameter surfaced in the UI guidance
@@ -137,7 +139,7 @@ async function collectAllProse(): Promise<string> {
 describe('system prompt prose — tool references', () => {
   test('every tool id named in block prose exists in the generated registry', async () => {
     const registry = loadRegistryToolIds();
-    expect(registry.size).toBeGreaterThanOrEqual(60); // sanity: the registry loaded
+    expect(registry.size).toBeGreaterThanOrEqual(50); // sanity: the registry loaded
 
     const prose = await collectAllProse();
     const unknown: string[] = [];

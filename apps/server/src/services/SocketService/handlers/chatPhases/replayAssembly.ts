@@ -9,6 +9,7 @@
 //    cycles plus an outcome marker. Over-budget runs drop reasoning, then trim or
 //    drop the oldest tool cycles.
 
+import { searchReplayChars } from '@server/services/ProviderChatService/responsesReplay';
 import { resolveAuthorLabel } from '@snaglet/shared/constants/systemAgents';
 import {
   buildCompactionSummaryMessage,
@@ -345,7 +346,8 @@ export function estimateReplayTokens(messages: ProviderMessage[]): number {
   let tokens = 0;
   for (const m of messages) {
     tokens +=
-      Math.ceil(providerMessageChars(m) / REPLAY_CHARS_PER_TOKEN) + REPLAY_MESSAGE_OVERHEAD_TOKENS;
+      Math.ceil((providerMessageChars(m) + searchReplayChars(m)) / REPLAY_CHARS_PER_TOKEN) +
+      REPLAY_MESSAGE_OVERHEAD_TOKENS;
     if (m.role === 'assistant' && m.responses) tokens += m.responses.reasoningTokens;
   }
   return tokens;

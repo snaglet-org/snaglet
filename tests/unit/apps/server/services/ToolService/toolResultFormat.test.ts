@@ -18,12 +18,12 @@ import {
  */
 describe('resolveEffectiveToolName', () => {
   test('returns the block name for directly-listed (non-action) tools', () => {
-    expect(resolveEffectiveToolName({ name: 'web_search' })).toBe('web_search');
+    expect(resolveEffectiveToolName({ name: 'web_fetch' })).toBe('web_fetch');
   });
 
   test('unwraps the real tool id from the action gateway input', () => {
-    expect(resolveEffectiveToolName({ name: 'action', input: { tool: 'Web Search' } })).toBe(
-      'web_search'
+    expect(resolveEffectiveToolName({ name: 'action', input: { tool: 'Web Fetch' } })).toBe(
+      'web_fetch'
     );
     expect(
       resolveEffectiveToolName({ name: 'action', input: { tool_name: 'Read Multiple Files' } })

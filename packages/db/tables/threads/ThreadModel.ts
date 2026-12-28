@@ -47,12 +47,6 @@ export interface ThreadRow {
    */
   dispatchMode: 'all' | 'mentioned';
   /**
-   * Conversation-wide cap on per-agent participation. Positive N = soft
-   * threshold (hard ceiling is 2x); `0` = explicitly unlimited; `null` = use
-   * the settings default (not unlimited).
-   */
-  maxAgentDispatches: number | null;
-  /**
    * Cap on dispatch waves per user message.
    *   `null` = settings default · `-1` = unbounded · N > 0 = exactly N.
    *
@@ -116,7 +110,6 @@ export interface CreateThreadInput {
   title?: string | null;
   /** Project scope; omitted or null creates a flat thread. */
   projectId?: string | null;
-  maxAgentDispatches?: number | null;
   dispatchMode?: 'all' | 'mentioned';
   /** Shared prompt addendum for everyone in this thread. Null = none. */
   threadSystemPrompt?: string | null;
@@ -161,7 +154,6 @@ export interface UpdateThreadInput {
   projectId?: string | null;
   /** Manual position in the (target) project's list; see {@link ThreadPlacementInput}. */
   sortOrder?: number;
-  maxAgentDispatches?: number | null;
   /** See ThreadRow.maxWaves — `-1` means unbounded, null means settings default. */
   maxWaves?: number | null;
   maxTotalOutputTokens?: number | null;
@@ -236,7 +228,6 @@ class ThreadModel extends Model<ThreadRow, CreateThreadInput, UpdateThreadInput>
         n.project_id    AS "projectId",
         n.sort_order    AS "sortOrder",
         t.dispatch_mode AS "dispatchMode",
-        t.max_agent_dispatches AS "maxAgentDispatches",
         t.max_waves     AS "maxWaves",
         t.max_total_output_tokens AS "maxTotalOutputTokens",
         t.tool_access_mode AS "toolAccessMode",
@@ -268,7 +259,6 @@ class ThreadModel extends Model<ThreadRow, CreateThreadInput, UpdateThreadInput>
       id,
       title = null,
       projectId = null,
-      maxAgentDispatches = null,
       dispatchMode = 'mentioned',
       threadSystemPrompt = null,
       parentThreadId = null,
@@ -325,19 +315,9 @@ class ThreadModel extends Model<ThreadRow, CreateThreadInput, UpdateThreadInput>
       }
       await tx.query(
         `INSERT INTO ${this.qualifiedTable}
-           (id, title, dispatch_mode, max_agent_dispatches, thread_system_prompt, parent_thread_id,
-            kind, home_agent_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [
-          id,
-          title,
-          dispatchMode,
-          maxAgentDispatches ?? null,
-          threadSystemPrompt,
-          parentThreadId,
-          kind,
-          homeAgentId,
-        ]
+           (id, title, dispatch_mode, thread_system_prompt, parent_thread_id, kind, home_agent_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [id, title, dispatchMode, threadSystemPrompt, parentThreadId, kind, homeAgentId]
       );
     };
     // A caller that passes its own runner owns the transaction: the thread
@@ -568,7 +548,6 @@ class ThreadModel extends Model<ThreadRow, CreateThreadInput, UpdateThreadInput>
     // caller names it, so an unmentioned field keeps its stored value rather
     // than being reset.
     const scalarColumns: Array<[keyof UpdateThreadInput, string]> = [
-      ['maxAgentDispatches', 'max_agent_dispatches'],
       ['maxWaves', 'max_waves'],
       ['maxTotalOutputTokens', 'max_total_output_tokens'],
       ['toolAccessMode', 'tool_access_mode'],

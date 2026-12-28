@@ -1,3 +1,4 @@
+import { isCheckboxOnlyEdit } from '@snaglet/shared/utils/webSearch';
 import type { Router } from 'express';
 import { participantAgentId } from './participantAgentId';
 import { Messages } from '@snaglet/db/tables/messages';
@@ -24,6 +25,7 @@ interface ThreadActivitySummaryRow {
   hasContent: boolean;
   tokenEstimate: number;
   tool: string | null;
+  toolInput?: { id: string };
   toolError: boolean;
   durationMs: number | null;
   createdAt: string;
@@ -56,6 +58,9 @@ function toActivitySummary(row: ThreadActivityLogRow): ThreadActivitySummaryRow 
     hasContent: Boolean(row.content),
     tokenEstimate: row.tokenEstimate,
     tool: row.tool,
+    ...(row.actionType === 'browse_web' && typeof row.toolInput?.id === 'string'
+      ? { toolInput: { id: row.toolInput.id } }
+      : {}),
     toolError: Boolean(output?.error),
     durationMs: row.durationMs,
     createdAt: row.createdAt,
@@ -224,7 +229,21 @@ export function registerMessageRoutes(router: Router): void {
       if (!existing || existing.threadId !== threadId) {
         throw new AppError('Message not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
       }
-      const updated = await Messages.update(messageId, { content });
+      const clearCitations =
+        existing.webSearch &&
+        existing.content !== content &&
+        !isCheckboxOnlyEdit(existing.content, content);
+      const updated = await Messages.update(messageId, {
+        content,
+        ...(clearCitations
+          ? {
+              metadata: {
+                ...existing.metadata,
+                web_search: { ...existing.webSearch, citations: [] },
+              },
+            }
+          : {}),
+      });
       if (!updated) {
         throw new AppError('Message not found', ErrorCode.NOT_FOUND, HTTP_STATUS.NOT_FOUND);
       }

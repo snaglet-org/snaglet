@@ -14,9 +14,3 @@ export function isToolAccessEqual(left: ToolAccessConfig, right: ToolAccessConfi
 
   return true;
 }
-
-// Per-agent budget reads return only agent-scope fields (per-call/per-turn limits).
-// Conversation-level caps (maxWaves, maxAgentDispatches) live on the thread itself.
-// Conversation-wide budget caps stored at threads.config_json.budget.
-// config_json.history takes no part in compression — the tail derives from the
-// token budget server-side — so a stale stanza in a stored config is ignored.

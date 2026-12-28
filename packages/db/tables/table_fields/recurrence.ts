@@ -15,15 +15,11 @@
  *   back.
  */
 import type { DbQueryable } from '@snaglet/db/db';
-import { ErrorCode, type TableFieldRecurrence, type TableFieldType } from '@snaglet/shared/types';
-import { AppError } from '@snaglet/shared/utils';
+import type { TableFieldRecurrence, TableFieldType } from '@snaglet/shared/types';
+import { AppError, badRequest } from '@snaglet/shared/utils';
 import { findField, storedRecurrence } from './fieldRows';
 import { fieldConflict } from './fieldSchema';
 import type { EntryRepeats } from '../table_history/types';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, 400);
-}
 
 /**
  * The setting every date and datetime field starts with: rows can repeat,

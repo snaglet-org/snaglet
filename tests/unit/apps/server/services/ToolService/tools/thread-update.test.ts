@@ -101,7 +101,6 @@ describe('thread op:update tool', () => {
           system_prompt: 'Coordinate carefully.',
           max_waves: -1,
           max_total_output_tokens: 9000,
-          max_agent_dispatches: 4,
           tool_access_mode: 'deny_list',
           tool_access_deny_list: ['shell_exec'],
         },
@@ -116,7 +115,6 @@ describe('thread op:update tool', () => {
       threadSystemPrompt: 'Coordinate carefully.',
       maxWaves: -1,
       maxTotalOutputTokens: 9000,
-      maxAgentDispatches: 4,
       toolAccessMode: 'deny_list',
       toolAccessDenyList: ['shell_exec'],
     });
@@ -153,6 +151,11 @@ describe('thread op:update tool', () => {
   });
 
   it.each([
+    [
+      'removed dispatch limit',
+      { thread: { title: 'Must not persist', max_agent_dispatches: 4 } },
+      /unknown field\(s\): max_agent_dispatches/,
+    ],
     [
       'invalid dispatch mode',
       { thread: { title: 'Must not persist', dispatch_mode: 'random' } },

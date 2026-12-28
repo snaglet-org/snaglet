@@ -22,17 +22,13 @@
 
 import { Router } from 'express';
 import { asyncHandler } from '@server/middleware';
-import { AppError } from '@snaglet/shared/utils';
+import { AppError, badRequest } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { sendOk } from '@server/utils/http';
 import { getCurrentActor } from '@server/realtime/actorContext';
 import { EXPORT_KINDS, runExport, type ExportKind } from '@server/services/ExportService';
 
 const router = Router();
-
-function badRequest(message: string): never {
-  throw new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 /** RFC 5987 — keeps non-ASCII titles intact without breaking older clients. */
 export function contentDisposition(fileName: string): string {
@@ -52,7 +48,7 @@ interface ExportBody {
 
 function readKind(value: unknown): ExportKind {
   if (typeof value !== 'string' || !EXPORT_KINDS.includes(value as ExportKind)) {
-    badRequest(`kind must be one of: ${EXPORT_KINDS.join(', ')}`);
+    throw badRequest(`kind must be one of: ${EXPORT_KINDS.join(', ')}`);
   }
   return value as ExportKind;
 }
@@ -61,7 +57,7 @@ function readMessageLimit(value: unknown): number | undefined {
   if (value === undefined || value === null) return undefined;
   const n = typeof value === 'number' ? value : Number(value);
   if (!Number.isInteger(n) || n <= 0) {
-    badRequest('options.messageLimit must be a positive integer');
+    throw badRequest('options.messageLimit must be a positive integer');
   }
   return n;
 }
@@ -72,7 +68,7 @@ router.post(
     const body = (req.body ?? {}) as ExportBody;
     const kind = readKind(body.kind);
     const id = typeof body.id === 'string' ? body.id.trim() : '';
-    if (!id) badRequest('id is required');
+    if (!id) throw badRequest('id is required');
 
     const actor = getCurrentActor();
     const destDir = typeof body.destDir === 'string' ? body.destDir : undefined;
@@ -88,7 +84,7 @@ router.post(
           HTTP_STATUS.FORBIDDEN
         );
       }
-      if (!destDir?.trim()) badRequest('destDir is required for container exports');
+      if (!destDir?.trim()) throw badRequest('destDir is required for container exports');
     }
 
     // Only a person may export an agent's memories through the HTTP surface.

@@ -136,3 +136,25 @@ it('copies the same message path before and after opening its preview, without c
     ['read_one_off_file', { ...scope, id: selected.slice(9) }, undefined],
   ]);
 });
+
+it('distinguishes file and folder chips by icon even when both have the same label', async () => {
+  const value = '[item](file:/project/item) [item](folder:/project/item)';
+  const { container } = render(
+    <>
+      <MarkdownRenderer content={value} />
+      <ChipEditableInput
+        value={value}
+        onChange={vi.fn()}
+        allowInlineParse
+        enableNodeMentions={false}
+      />
+    </>
+  );
+  await waitFor(() => {
+    const files = container.querySelectorAll('.md-chip-file > svg');
+    const folders = container.querySelectorAll('.md-chip-folder > svg');
+    expect(files).toHaveLength(2);
+    expect(folders).toHaveLength(2);
+    expect(files[0]?.innerHTML).not.toBe(folders[0]?.innerHTML);
+  });
+});

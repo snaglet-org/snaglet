@@ -19,7 +19,7 @@ The product commands above are the supported entry points; build ordering stays 
 ## Local verification gate
 
 `pnpm verify` runs `build`, `typecheck:all`, `test:package-exports`,
-`test:tool-registry`, `test:ui`, and `test`.
+`test:tool-registry`, and `test`.
 `pnpm lint` adds ESLint, the realtime import boundaries and the documentation gate. CI runs `lint:baseline` for ESLint and Knip, which fails on
 any increase over the checked-in baseline (`quality-baseline.json`).
 
@@ -34,7 +34,7 @@ pass `--allow-unsigned`.
 
 `.github/workflows/ci.yml` defines jobs on three runner classes. Whether they run
 depends on the repository's Actions settings; the checks to run locally before a
-pull request are in [CONTRIBUTING.md](../CONTRIBUTING.md#check-your-change).
+pull request are in [Development environment → Checks](../docs/dev-environment.md#checks).
 
 - Ubuntu: the source job, and a build and smoke test of the browser preview.
 - macOS 14 arm64: a build and check of the packaged desktop preview.

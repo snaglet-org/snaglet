@@ -91,9 +91,9 @@ Snaglet has no account, no Snaglet server and no telemetry. These are the connec
   get.enterprisedb.com.
 - **Apple speech.** On macOS 26, the first dictation may have macOS download Apple's on-device
   speech model.
-- **Tools agents call.** `web_search` queries DuckDuckGo. `web_fetch`, `screenshot` and the
-  `browser` tool load the pages an agent asks for. `orient` with `mode: "local"` looks up your
-  approximate location from your public IP address (ipwho.is, falling back to ipapi.co).
+- **Tools agents call.** `web_fetch`, `screenshot` and the `browser` tool load the pages an agent
+  asks for. `orient` with `mode: "local"` looks up your approximate location from your public IP
+  address (ipwho.is, falling back to ipapi.co).
   `text_to_speech` sends text to OpenAI, and `image_generate` sends its prompt to OpenAI, Google
   Gemini or Together AI (the one the agent names, or the first with a saved credential), whatever
   model the agent itself uses. Integrations such as Google Workspace

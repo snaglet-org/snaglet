@@ -1,6 +1,6 @@
+import { addDays } from '@snaglet/shared/utils';
 import { describe, expect, it } from 'vitest';
 import {
-  addDays,
   addMonths,
   clampZoom,
   dayOfWeek,

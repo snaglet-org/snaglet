@@ -15,6 +15,7 @@
  * occurrence's day and time (`occurrence`), not the series' first; editing
  * the time edits the series' start, so the editor says so.
  */
+import { addDays } from '@snaglet/shared/utils';
 import { useEffect, useRef, useState } from 'react';
 import type {
   Calendar,
@@ -27,7 +28,7 @@ import { DateInput, Switch, TextInput } from '@desktop/components';
 import { TrashIcon } from '@desktop/components/Icons';
 import { ReminderSettingsControl } from '@desktop/features/reminders/ReminderSettingsControl';
 import { AnchoredSurface } from './AnchoredSurface';
-import { addDays, diffDays, instantToZoned, zonedToInstant } from './calendarDates';
+import { diffDays, instantToZoned, zonedToInstant } from './calendarDates';
 import { calendarApi } from './calendarApi';
 import { calendarColor } from './calendarStore';
 import { calendarColorProps } from './calendarColors';

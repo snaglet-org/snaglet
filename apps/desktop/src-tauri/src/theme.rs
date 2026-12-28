@@ -1,19 +1,19 @@
-//! Snaglet's default color theme (Soft Pastel Garden) for the native windows.
+//! Snaglet's default color theme for the native windows.
 //!
-//! Read at compile time from the @snaglet/theme package's generated
-//! `defaultTheme.json`, the same palette the app's stylesheet ships, so the
+//! Read at compile time from `dist/theme/defaultTheme.json`, which the
+//! @snaglet/theme build writes, the same palette the app's stylesheet ships, so the
 //! splash and the app window open in the app's own colors instead of white.
 
 use serde_json::{Map, Value};
 use std::sync::OnceLock;
 
-const DEFAULT_THEME_JSON: &str = include_str!("../../../../packages/theme/defaultTheme.json");
+const DEFAULT_THEME_JSON: &str = include_str!("../../../../dist/theme/defaultTheme.json");
 
 fn palette() -> &'static Map<String, Value> {
     static PALETTE: OnceLock<Map<String, Value>> = OnceLock::new();
     PALETTE.get_or_init(|| {
         serde_json::from_str(DEFAULT_THEME_JSON)
-            .expect("packages/theme/defaultTheme.json is a JSON object")
+            .expect("dist/theme/defaultTheme.json is a JSON object")
     })
 }
 

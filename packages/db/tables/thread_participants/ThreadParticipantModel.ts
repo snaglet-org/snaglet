@@ -12,6 +12,8 @@
  * own id, never a derived principal that might be absent.
  */
 
+import type { ToolAccessConfig } from '@snaglet/shared/types';
+import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
 import { Model } from '@snaglet/db/Model';
 import { Members } from '@snaglet/db/tables/members';
 import type { NodeRunner } from '@snaglet/db/tables/nodes';
@@ -236,6 +238,30 @@ class ThreadParticipantModelClass extends Model<ThreadParticipantRow> {
       [threadId, memberId, at ?? null]
     );
     return rows.length > 0;
+  }
+
+  /** Read current grants and restrictions together before a provider can search. */
+  async webSearchPolicy(threadId: string, agentId: string) {
+    return this.queryOne<{ mode: WebSearchMode; policies: ToolAccessConfig[] }>(
+      `SELECT a.web_search_mode AS mode,
+              (SELECT jsonb_agg(jsonb_build_object(
+                 'mode', COALESCE(p.mode, 'all'),
+                 'allowList', COALESCE(p.allow_list, '[]'::jsonb),
+                 'denyList', COALESCE(p.deny_list, '[]'::jsonb)))
+               FROM (VALUES
+                 (a.tool_access_mode, a.tool_access_allow_list, a.tool_access_deny_list),
+                 (t.tool_access_mode, t.tool_access_allow_list, t.tool_access_deny_list),
+                 (tp.tool_access_mode, tp.tool_access_allow_list, tp.tool_access_deny_list)
+               ) AS p(mode, allow_list, deny_list)) AS policies
+         FROM public.thread_participants tp
+         JOIN public.members m ON m.id = tp.member_id
+         JOIN public.agents a ON a.id = m.agent_id
+         JOIN public.threads t ON t.id = tp.thread_id
+        WHERE tp.thread_id = $1 AND a.id = $2 AND NOT a.archived AND a.parent_agent_id IS NULL
+          AND (a.tool_overrides #>> '{web_search,requiresConfirmation}') IS DISTINCT FROM 'true'
+          AND (tp.tool_overrides #>> '{web_search,requiresConfirmation}') IS DISTINCT FROM 'true'`,
+      [threadId, agentId]
+    );
   }
 
   /** Update per-participant overrides for this agent in this thread. */

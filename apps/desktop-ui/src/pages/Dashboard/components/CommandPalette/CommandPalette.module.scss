@@ -234,6 +234,12 @@
 .kind-doc {
   --kind-color: var(--color-node-doc);
 }
+.kind-file {
+  --kind-color: var(--color-node-file);
+}
+.kind-folder {
+  --kind-color: var(--color-node-folder);
+}
 .kind-thread {
   --kind-color: var(--color-node-thread);
 }

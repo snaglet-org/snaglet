@@ -168,8 +168,6 @@ export interface BrowserDriver {
 export interface AgentInfo {
   id: string;
   name: string;
-  flower: string;
-  color: string;
   /** The agent's avatar spec (saved or default); drawn in web pages with the neutral face. */
   cursorSpec?: CursorSpec;
   /** The agent's project folder (uploads/downloads). */

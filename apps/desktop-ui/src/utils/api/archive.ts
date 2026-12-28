@@ -33,7 +33,6 @@ export interface ArchiveCascadeCounts {
   projects: number;
   threads: number;
   messages: number;
-  memories: number;
 }
 
 interface ArchiveCountsResponse {

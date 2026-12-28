@@ -168,9 +168,9 @@ test('pnpm command parsing', () => {
   assert.deepEqual(parsePnpmCommand('dev'), { script: 'dev', scope: '', anyPackage: false });
   assert.equal(parsePnpmCommand('install --frozen-lockfile'), null);
   assert.deepEqual(parsePnpmCommand('-r build'), { script: 'build', scope: '', anyPackage: true });
-  assert.deepEqual(parsePnpmCommand('--filter @snaglet/ui test'), {
+  assert.deepEqual(parsePnpmCommand('--filter @snaglet/desktop-ui test'), {
     script: 'test',
-    scope: '@snaglet/ui',
+    scope: '@snaglet/desktop-ui',
     anyPackage: false,
   });
 });

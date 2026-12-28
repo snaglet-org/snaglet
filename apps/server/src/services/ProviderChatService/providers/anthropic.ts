@@ -11,8 +11,12 @@ import {
   scrubLoneSurrogates,
 } from '../shared';
 import { logger } from '@server/config/logger';
-import { elapsedMs, getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
-import { ProviderRetryHandledError, TRANSIENT_NETWORK_CODES } from '../errors';
+import { elapsedMs, getErrorMessage, isRecord, safeJsonParse } from '@snaglet/shared/utils';
+import {
+  isContextOverflowError,
+  ProviderRetryHandledError,
+  TRANSIENT_NETWORK_CODES,
+} from '../errors';
 import {
   CLAUDE_CODE_REAUTH_MESSAGE,
   isClaudeCodeTokenKnownBad,
@@ -30,6 +34,7 @@ import type {
   ProviderVerifyResult,
   ToolCall,
 } from '../types';
+import { isThinkingBlock } from '../types';
 import {
   applyMessageCacheBreakpoints,
   applySystemCacheTtl,
@@ -48,6 +53,17 @@ import {
 } from './claudeCliVersion';
 import { readSSEJsonEvents } from './shared/sse';
 import { anthropicMaxOutput } from './anthropicLimits';
+import {
+  AnthropicWebSearch,
+  anthropicTurnState,
+  anthropicWebSearchTool,
+  dropUnpairedServerBlocks,
+  hasHostedSearchBlocks,
+  pendingServerSearches,
+  withNativeAnthropicTurns,
+  type AnthropicNativeBlock,
+} from './anthropicWebSearch';
+import { WEB_SEARCH_INSTRUCTIONS, webSearchBudget } from '../webSearchActions';
 
 /**
  * The id Anthropic's API knows for a stored model id. An agent saved on a
@@ -108,6 +124,24 @@ const RETRYABLE_STREAM_ERROR_TYPES = new Set(['overloaded_error', 'api_error']);
 // in ../errors.ts for the shared code set.
 const MAX_ANTHROPIC_RETRIES = 2; // 3 attempts total
 const ANTHROPIC_RETRY_BASE_MS = 500; // exponential backoff: 500ms, then 1000ms
+// A hosted search can pause after ten server-side rounds; each resume is another request.
+const MAX_PAUSE_CONTINUATIONS = 5;
+
+/** One request's outcome, with the blocks a paused or search turn replays. */
+interface AnthropicStreamResult extends ProviderChatResult {
+  /** Every content block as received, in order. */
+  native: AnthropicNativeBlock[];
+  /** The same turn without hosted tool blocks: text, thinking and local tool calls. */
+  neutral: AssistantTurnBlock[];
+  cutOff: boolean;
+}
+
+/** What a request shares with the rest of its turn. */
+interface AnthropicTurnContext {
+  search?: AnthropicWebSearch;
+  /** Reply text already streamed by earlier requests of this turn. */
+  replyOffset: number;
+}
 
 /** A transient Anthropic failure that is safe to re-send. `detail` tags the log. */
 class AnthropicRetryableError extends ProviderRetryHandledError {
@@ -130,11 +164,12 @@ async function retryAnthropicStream(
   body: Record<string, unknown>,
   agent: SnagletAgent,
   onChunk: OnChunkCallback | undefined,
-  options: ProviderChatOptions | undefined
-): Promise<ProviderChatResult> {
+  options: ProviderChatOptions | undefined,
+  turn: AnthropicTurnContext
+): Promise<AnthropicStreamResult> {
   for (let attempt = 0; ; attempt++) {
     try {
-      return await streamAnthropicMessage(headers, body, agent, onChunk, options);
+      return await streamAnthropicMessage(headers, body, agent, onChunk, options, turn);
     } catch (err) {
       const canRetry =
         err instanceof AnthropicRetryableError &&
@@ -186,16 +221,39 @@ export async function chatAnthropic(
   // guard is a safety net: a non-zero conversion count means an upstream
   // compaction boundary sliced a tool cycle and should be fixed there, so
   // surface it loudly rather than swallowing it.
-  const { apiMessages, orphanedToolResults, orphanedToolUses } =
-    prepareAnthropicApiMessages(messages);
-  if (orphanedToolResults > 0 || orphanedToolUses > 0) {
-    logger.warn(
-      `[anthropic] last-mile tool-pairing guard converted ${orphanedToolResults} orphaned ` +
-        `tool_result(s) + ${orphanedToolUses} orphaned tool_use(s) to text for ` +
-        `model=${agent.modelId} — an upstream compaction boundary landed inside a tool cycle`
-    );
-  }
-
+  const searchTool = anthropicWebSearchTool(
+    options?.webSearchMode,
+    apiModelId,
+    (options?.tools ?? []).map((tool) => tool.id)
+  );
+  // Native blocks are bound to the credential that received them, the default one included.
+  const source = {
+    model: apiModelId,
+    credentialId: searchTool ? await pickCredentialId(agent) : null,
+  };
+  // The API accepts hosted search blocks only beside the tool that produced them.
+  const nativeHistory = searchTool ? withNativeAnthropicTurns(messages, source) : messages;
+  const sendsNativeTurns = nativeHistory.some((message, index) => message !== messages[index]);
+  const prepare = (history: ProviderMessage[]): AnthropicApiMessage[] => {
+    const prepared = prepareAnthropicApiMessages(history);
+    if (prepared.orphanedToolResults > 0 || prepared.orphanedToolUses > 0) {
+      logger.warn(
+        `[anthropic] last-mile tool-pairing guard converted ${prepared.orphanedToolResults} orphaned ` +
+          `tool_result(s) + ${prepared.orphanedToolUses} orphaned tool_use(s) to text for ` +
+          `model=${agent.modelId} — an upstream compaction boundary landed inside a tool cycle`
+      );
+    }
+    return searchTool ? dropUnpairedServerBlocks(prepared.apiMessages) : prepared.apiMessages;
+  };
+  const apiMessages = prepare(nativeHistory);
+  const search = searchTool
+    ? new AnthropicWebSearch(webSearchBudget(options?.webSearchBudget), options?.onWebSearch)
+    : undefined;
+  for (const [id, query] of pendingServerSearches(apiMessages)) search?.resume(id, query);
+  // Revocation prevents new searches, but earlier results remain untrusted.
+  const hasWebContent =
+    Boolean(searchTool) ||
+    messages.some((message) => message.role === 'assistant' && message.citedUrls?.length);
   // One TTL for every breakpoint (tools, system, messages): resolved chain is
   // model_metadata.cacheTtl -> '1h' for chat.
   const cacheTtl: '5m' | '1h' = options?.cacheTtl ?? '1h';
@@ -204,6 +262,7 @@ export async function chatAnthropic(
   // applyMessageCacheBreakpoints for the placement rules and why the tail
   // breakpoint alone was not enough.
   const cachedMessages = applyMessageCacheBreakpoints(apiMessages, cacheTtl);
+  const cachedSystem = applySystemCacheTtl(system, cacheTtl);
 
   const body: Record<string, unknown> = {
     // `apiModelId` is the id Anthropic recognizes (a `[1m]` suffix is
@@ -213,12 +272,12 @@ export async function chatAnthropic(
     // model generation's cap.
     max_tokens: options?.maxOutputTokens ?? anthropicMaxOutput(apiModelId),
     stream: true,
-    system: applySystemCacheTtl(system, cacheTtl),
+    system: hasWebContent ? withSearchNotice(cachedSystem) : cachedSystem,
     messages: cachedMessages,
   };
 
   if (options?.tools && options.tools.length > 0) {
-    const anthropicTools = toAnthropicTools(options.tools);
+    const anthropicTools: unknown[] = toAnthropicTools(options.tools);
     // Cache the tool definitions on their own breakpoint (the first
     // of the 4-breakpoint budget). Tools sit at the very front of the cache
     // prefix (tools → system → messages), and the advertised set is only the
@@ -231,47 +290,182 @@ export async function chatAnthropic(
         ttl: cacheTtl,
       };
     }
-    body.tools = anthropicTools;
+    // Search goes first so the cache marker stays on the last local tool and
+    // the tool order never depends on which local tools are advertised.
+    body.tools = searchTool ? [searchTool, ...anthropicTools] : anthropicTools;
+  } else if (searchTool) {
+    body.tools = [searchTool];
   }
 
   logProviderPayload('anthropic', agent, body, headers);
 
-  try {
-    return await sendWithThinkingFallback(headers, body, agent, onChunk, options);
-  } catch (err) {
-    if (err instanceof AnthropicClaudeCodeVersionError) {
-      throw explainVersionRejection(err, agent.modelId || apiModelId, cliVersion);
-    }
-    if (!(err instanceof AnthropicAuthError) || !isAnthropicOAuthToken(secret)) throw err;
-    // Revoked/expired Claude Code token: re-read the keychain once. A rotated
-    // token gets exactly one retry with fresh auth headers; otherwise the
-    // credential is now marked failed and the user is told to sign in again.
-    const recovered = await recoverClaudeCodeToken(secret, credentialId);
-    if (!recovered) throw new Error(CLAUDE_CODE_REAUTH_MESSAGE, { cause: err });
-    logger.warn(
-      `[anthropic] retrying once with the rotated Claude Code token (model=${agent.modelId})`
-    );
-    const retry = buildAnthropicAuthedRequest({
-      secret: recovered,
-      model: apiModelId,
-      system: agent.systemPrompt,
-      systemBlocks: options?.systemBlocks,
-      claudeCliVersion: cliVersion?.version,
-    });
+  const send = async (authHeaders: Record<string, string>): Promise<ProviderChatResult> => {
+    const attempt = (request: Record<string, unknown>): Promise<ProviderChatResult> =>
+      sendAnthropicTurn(authHeaders, request, agent, onChunk, options, search, source);
     try {
-      return await sendWithThinkingFallback(retry.headers, body, agent, onChunk, options);
-    } catch (retryErr) {
-      if (retryErr instanceof AnthropicClaudeCodeVersionError) {
-        throw explainVersionRejection(retryErr, agent.modelId || apiModelId, cliVersion);
+      return await attempt(body);
+    } catch (err) {
+      // A refused request ran nothing. Stored search blocks the API rejects
+      // must not fail every later turn, so the history goes once more as the
+      // plain text and tool calls stored beside them. Other refusals have
+      // their own recovery.
+      if (
+        !sendsNativeTurns ||
+        search?.started ||
+        err instanceof AnthropicClaudeCodeVersionError ||
+        isContextOverflowError(err) ||
+        !/\[status=400,/.test(getErrorMessage(err))
+      ) {
+        throw err;
       }
-      // The rotated token is dead too: remember it so the next run stops early.
-      if (retryErr instanceof AnthropicAuthError) {
-        await markClaudeCodeTokenRejected(recovered);
-        throw new Error(CLAUDE_CODE_REAUTH_MESSAGE, { cause: retryErr });
-      }
-      throw retryErr;
+      logger.warn(
+        `[anthropic] replayed search blocks refused for model=${agent.modelId}; ` +
+          `resending as plain text: ${getErrorMessage(err)}`
+      );
+      return await attempt({
+        ...body,
+        messages: applyMessageCacheBreakpoints(prepare(messages), cacheTtl),
+      });
     }
+  };
+
+  const sendWithAuthRecovery = async (): Promise<ProviderChatResult> => {
+    try {
+      return await send(headers);
+    } catch (err) {
+      if (err instanceof AnthropicClaudeCodeVersionError) {
+        throw explainVersionRejection(err, agent.modelId || apiModelId, cliVersion);
+      }
+      if (!(err instanceof AnthropicAuthError) || !isAnthropicOAuthToken(secret)) throw err;
+      // Revoked/expired Claude Code token: re-read the keychain once. A rotated
+      // token gets exactly one retry with fresh auth headers; otherwise the
+      // credential is now marked failed and the user is told to sign in again.
+      const recovered = await recoverClaudeCodeToken(secret, credentialId);
+      if (!recovered) throw new Error(CLAUDE_CODE_REAUTH_MESSAGE, { cause: err });
+      logger.warn(
+        `[anthropic] retrying once with the rotated Claude Code token (model=${agent.modelId})`
+      );
+      const retry = buildAnthropicAuthedRequest({
+        secret: recovered,
+        model: apiModelId,
+        system: agent.systemPrompt,
+        systemBlocks: options?.systemBlocks,
+        claudeCliVersion: cliVersion?.version,
+      });
+      try {
+        return await send(retry.headers);
+      } catch (retryErr) {
+        if (retryErr instanceof AnthropicClaudeCodeVersionError) {
+          throw explainVersionRejection(retryErr, agent.modelId || apiModelId, cliVersion);
+        }
+        // The rotated token is dead too: remember it so the next run stops early.
+        if (retryErr instanceof AnthropicAuthError) {
+          await markClaudeCodeTokenRejected(recovered);
+          throw new Error(CLAUDE_CODE_REAUTH_MESSAGE, { cause: retryErr });
+        }
+        throw retryErr;
+      }
+    }
+  };
+
+  try {
+    return await sendWithAuthRecovery();
+  } catch (err) {
+    // Nothing still open will complete once every attempt has failed.
+    search?.abandon();
+    throw err;
   }
+}
+
+/** Append the untrusted-content notice after the cached system blocks. */
+function withSearchNotice(system: unknown): unknown {
+  if (Array.isArray(system)) return [...system, { type: 'text', text: WEB_SEARCH_INSTRUCTIONS }];
+  return typeof system === 'string' && system.trim()
+    ? `${system}\n\n${WEB_SEARCH_INSTRUCTIONS}`
+    : WEB_SEARCH_INSTRUCTIONS;
+}
+
+/** The paused turn as the API expects it back: unchanged, without trailing whitespace. */
+function pausedTurn(native: AnthropicNativeBlock[]): AnthropicNativeBlock[] {
+  const last = native[native.length - 1];
+  if (last?.type !== 'text' || typeof last.text !== 'string') return native;
+  const text = last.text.trimEnd();
+  // The API rejects an empty text block.
+  return text ? [...native.slice(0, -1), { ...last, text }] : native.slice(0, -1);
+}
+
+/**
+ * Run one model turn. A hosted search that pauses is resumed by sending the
+ * paused blocks back as the last assistant message, so the reply, the search
+ * limit and the citations span every request of the turn.
+ */
+async function sendAnthropicTurn(
+  headers: Record<string, string>,
+  body: Record<string, unknown>,
+  agent: SnagletAgent,
+  onChunk: OnChunkCallback | undefined,
+  options: ProviderChatOptions | undefined,
+  search: AnthropicWebSearch | undefined,
+  source: { model: string; credentialId: string | null }
+): Promise<ProviderChatResult> {
+  let turn = await sendWithThinkingFallback(headers, body, agent, onChunk, options, {
+    search,
+    replyOffset: 0,
+  });
+  for (let pauses = 1; turn.stopReason === 'pause_turn'; pauses++) {
+    if (pauses > MAX_PAUSE_CONTINUATIONS) {
+      throw new Error(
+        `Anthropic paused this turn ${MAX_PAUSE_CONTINUATIONS} times without finishing it ` +
+          `[model=${agent.modelId}]`
+      );
+    }
+    const paused = pausedTurn(turn.native);
+    const resumed = paused.length
+      ? {
+          ...body,
+          messages: [
+            ...(body.messages as AnthropicApiMessage[]),
+            { role: 'assistant', content: paused },
+          ],
+        }
+      : body;
+    const next = await sendWithThinkingFallback(headers, resumed, agent, onChunk, options, {
+      search,
+      replyOffset: turn.reply.length,
+    });
+    turn = {
+      ...next,
+      reply: turn.reply + next.reply,
+      toolCalls:
+        turn.toolCalls || next.toolCalls
+          ? [...(turn.toolCalls ?? []), ...(next.toolCalls ?? [])]
+          : undefined,
+      thinkingContent: (turn.thinkingContent ?? '') + (next.thinkingContent ?? '') || undefined,
+      thinkingDropped: turn.thinkingDropped || next.thinkingDropped,
+      native: [...turn.native, ...next.native],
+      neutral: [...turn.neutral, ...next.neutral],
+      // The last request's prompt already contains the earlier ones, so its
+      // input figures describe the turn; only output adds up.
+      usage: {
+        ...(next.usage ?? turn.usage),
+        outputTokens: (turn.usage?.outputTokens ?? 0) + (next.usage?.outputTokens ?? 0),
+      },
+      // A resumed turn that is then cut off continues from all of its text.
+      ...(next.assistantContent ? { assistantContent: [...turn.neutral, ...next.neutral] } : {}),
+    };
+  }
+
+  const { native, neutral, cutOff, ...result } = turn;
+  // A search requested beside local tool calls runs on the next request.
+  const webSearch = search?.finish(result.stopReason === 'tool_use');
+  if (webSearch) result.webSearch = webSearch;
+  // A cut-off turn is rebuilt by the run, so its native form no longer matches.
+  if (cutOff || !hasHostedSearchBlocks(native)) return result;
+  return {
+    ...result,
+    assistantContent: neutral,
+    responses: anthropicTurnState(source, neutral, native),
+  };
 }
 
 /**
@@ -285,10 +479,11 @@ async function sendWithThinkingFallback(
   body: Record<string, unknown>,
   agent: SnagletAgent,
   onChunk: OnChunkCallback | undefined,
-  options: ProviderChatOptions | undefined
-): Promise<ProviderChatResult> {
+  options: ProviderChatOptions | undefined,
+  turn: AnthropicTurnContext
+): Promise<AnthropicStreamResult> {
   try {
-    return await retryAnthropicStream(headers, body, agent, onChunk, options);
+    return await retryAnthropicStream(headers, body, agent, onChunk, options, turn);
   } catch (err) {
     const messages = body.messages as AnthropicApiMessage[];
     if (!isThinkingBindingRejection(getErrorMessage(err)) || !hasThinkingBlocks(messages)) {
@@ -299,7 +494,7 @@ async function sendWithThinkingFallback(
         `resending without thinking blocks: ${getErrorMessage(err)}`
     );
     const stripped = { ...body, messages: withoutThinking(messages) };
-    const result = await retryAnthropicStream(headers, stripped, agent, onChunk, options);
+    const result = await retryAnthropicStream(headers, stripped, agent, onChunk, options, turn);
     return { ...result, thinkingDropped: true };
   }
 }
@@ -311,8 +506,10 @@ async function streamAnthropicMessage(
   body: Record<string, unknown>,
   agent: SnagletAgent,
   onChunk: OnChunkCallback | undefined,
-  options: ProviderChatOptions | undefined
-): Promise<ProviderChatResult> {
+  options: ProviderChatOptions | undefined,
+  turn: AnthropicTurnContext
+): Promise<AnthropicStreamResult> {
+  const { search, replyOffset } = turn;
   const requestStartedAt = Date.now();
   let res: Response;
   try {
@@ -415,6 +612,11 @@ async function streamAnthropicMessage(
   let currentText: { type: 'text'; text: string } | null = null;
   let unparsedToolInput: unknown = null;
   let currentThinking: { type: 'thinking'; thinking: string; signature: string } | null = null;
+  const native: AnthropicNativeBlock[] = [];
+  let currentNative: AnthropicNativeBlock | null = null;
+  let nativeInputJson = '';
+  let textStart = 0;
+  let webSearchRequests = 0;
 
   for await (const ev of readSSEJsonEvents<Record<string, unknown>>(
     res.body,
@@ -436,6 +638,17 @@ async function streamAnthropicMessage(
         | undefined;
       currentText = null;
       currentThinking = null;
+      nativeInputJson = '';
+      textStart = replyOffset + reply.length;
+      currentNative =
+        isRecord(ev.content_block) && typeof ev.content_block.type === 'string'
+          ? (structuredClone(ev.content_block) as AnthropicNativeBlock)
+          : null;
+      if (currentNative) {
+        native.push(currentNative);
+        search?.begin(currentNative);
+        search?.result(currentNative);
+      }
       if (block?.type === 'tool_use') {
         currentToolId = block.id ?? '';
         currentToolName = block.name ?? '';
@@ -469,8 +682,23 @@ async function streamAnthropicMessage(
             partial_json?: string;
             thinking?: string;
             signature?: string;
+            citation?: unknown;
           }
         | undefined;
+      if (currentNative && delta) {
+        const block = currentNative;
+        const append = (key: string, value: string | undefined): void => {
+          if (value) block[key] = String(block[key] ?? '') + value;
+        };
+        if (delta.type === 'text_delta') append('text', delta.text);
+        if (delta.type === 'thinking_delta') append('thinking', delta.thinking);
+        if (delta.type === 'signature_delta') append('signature', delta.signature);
+        if (delta.type === 'input_json_delta') nativeInputJson += delta.partial_json ?? '';
+        if (delta.type === 'citations_delta' && delta.citation) {
+          const citations = Array.isArray(currentNative.citations) ? currentNative.citations : [];
+          currentNative.citations = [...citations, delta.citation];
+        }
+      }
       if (inThinkingBlock && delta?.type === 'thinking_delta' && delta.thinking) {
         thinkingContent += delta.thinking;
         if (currentThinking) currentThinking.thinking += delta.thinking;
@@ -491,6 +719,16 @@ async function streamAnthropicMessage(
     }
 
     if (type === 'content_block_stop') {
+      if (currentNative?.type === 'server_tool_use') {
+        try {
+          currentNative.input = parseToolInputJson(nativeInputJson);
+        } catch {
+          currentNative.input = {};
+        }
+        search?.requested(currentNative);
+      } else if (currentNative?.type === 'text') {
+        search?.cite(currentNative.citations, textStart, replyOffset + reply.length);
+      }
       if (currentToolId) {
         let parsedInput: Record<string, unknown>;
         try {
@@ -499,6 +737,8 @@ async function streamAnthropicMessage(
           // A reply cut off at max_tokens closes its last tool call with
           // incomplete JSON; that call is dropped once the stop reason is in.
           unparsedToolInput ??= err;
+          if (currentNative) native.splice(native.indexOf(currentNative), 1);
+          currentNative = null;
           currentToolId = '';
           currentToolName = '';
           currentToolInputJson = '';
@@ -506,6 +746,7 @@ async function streamAnthropicMessage(
           currentThinking = null;
           continue;
         }
+        if (currentNative) currentNative.input = parsedInput;
         toolCalls.push({
           id: currentToolId,
           name: currentToolName,
@@ -523,6 +764,7 @@ async function streamAnthropicMessage(
       }
       currentText = null;
       currentThinking = null;
+      currentNative = null;
     }
 
     if (type === 'message_delta') {
@@ -533,6 +775,19 @@ async function streamAnthropicMessage(
       const usage = ev.usage as Record<string, unknown> | undefined;
       if (usage) {
         outputTokens = Number(usage.output_tokens ?? 0) || undefined;
+        if (search) {
+          // A hosted search grows the prompt after `message_start`: results are
+          // billed as input, so the final figures replace the opening ones.
+          const count = (value: unknown, opening: number | undefined): number | undefined =>
+            typeof value === 'number' ? value || undefined : opening;
+          inputTokens = count(usage.input_tokens, inputTokens);
+          cacheReadTokens = count(usage.cache_read_input_tokens, cacheReadTokens);
+          cacheCreationTokens = count(usage.cache_creation_input_tokens, cacheCreationTokens);
+          const serverTools = usage.server_tool_use;
+          if (isRecord(serverTools)) {
+            webSearchRequests = Number(serverTools.web_search_requests ?? 0) || 0;
+          }
+        }
         emitUsage();
       }
     }
@@ -560,12 +815,19 @@ async function streamAnthropicMessage(
         reply.length > 0 ||
         thinkingContent.length > 0 ||
         toolCalls.length > 0 ||
-        currentToolId !== '';
+        currentToolId !== '' ||
+        // Re-sending could run, and bill, a search a second time.
+        Boolean(search?.started);
       if (RETRYABLE_STREAM_ERROR_TYPES.has(errType) && !alreadyStreamed) {
         throw new AnthropicRetryableError(full, `type=${errType}`);
       }
       throw new Error(full);
     }
+  }
+
+  // A search-enabled stream that stops early may hold half a search exchange.
+  if (search?.started && !stopReason) {
+    throw new Error('Search-enabled response ended before completion');
   }
 
   const fresh = inputTokens ?? 0;
@@ -588,7 +850,8 @@ async function streamAnthropicMessage(
       `agent_id=${agent.id} agent_name=${escapedAgentName} ` +
       `model=${agent.modelId} input=${fresh} cache_read=${read} ` +
       `cache_creation=${write} output=${outputTokens ?? 0} ` +
-      `hit_ratio=${(hitPct / 100).toFixed(3)} latency_ms=${latencyMs}`
+      `hit_ratio=${(hitPct / 100).toFixed(3)} latency_ms=${latencyMs}` +
+      (search ? ` web_searches=${webSearchRequests}` : '')
   );
 
   const cutOff = stopReason === 'max_tokens' || stopReason === 'model_context_window_exceeded';
@@ -606,10 +869,15 @@ async function streamAnthropicMessage(
       (!cutOff || b.type !== 'tool_use')
   );
   const replayThinking =
-    (stopReason === 'tool_use' || cutOff) &&
-    replayBlocks.some((b) => b.type === 'thinking' || b.type === 'redacted_thinking');
+    (stopReason === 'tool_use' || cutOff) && replayBlocks.some(isThinkingBlock);
 
   return {
+    native: native.filter(
+      (b) =>
+        (b.type !== 'text' || Boolean(b.text)) && (b.type !== 'thinking' || Boolean(b.signature))
+    ),
+    neutral: replayBlocks,
+    cutOff,
     reply,
     toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
     stopReason: stopReason ?? 'end_turn',

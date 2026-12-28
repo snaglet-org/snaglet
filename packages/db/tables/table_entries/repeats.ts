@@ -11,7 +11,12 @@
  */
 import type { DbQueryable } from '@snaglet/db/db';
 import { CUSTOM_TABLES_SCHEMA } from '@snaglet/db/runtime/postgres/readerRole';
-import { tableRepeatProblem, tableRepeatWallTime, type TableRepeat } from '@snaglet/shared/utils';
+import {
+  DAY_MS,
+  tableRepeatProblem,
+  tableRepeatWallTime,
+  type TableRepeat,
+} from '@snaglet/shared/utils';
 import type { RepeatOp } from '../table_history/types';
 
 export type OccurrenceKind = 'done' | 'skipped' | 'moved';
@@ -472,7 +477,6 @@ export function cleanupOps(state: EntryRepeatState): RepeatOp[] {
 // wall-clock arithmetic
 
 const WALL = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}):(\d{2}))?$/;
-const DAY_MS = 86_400_000;
 
 /** A wall time as milliseconds of a UTC clock, or null when malformed. */
 export function wallMs(wall: string): number | null {

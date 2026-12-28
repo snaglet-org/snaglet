@@ -16,22 +16,16 @@
  */
 
 import type { Router } from 'express';
-import { AppError, isRecord } from '@snaglet/shared/utils';
-import {
-  ErrorCode,
-  HTTP_STATUS,
-  type ThreadTrimApplyRequest,
-  type ThreadTrimmedBroadcast,
-  type ThreadTrimPreviewRequest,
+import { badRequest, isRecord } from '@snaglet/shared/utils';
+import type {
+  ThreadTrimApplyRequest,
+  ThreadTrimmedBroadcast,
+  ThreadTrimPreviewRequest,
 } from '@snaglet/shared/types';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
 import { wsService } from '@server/services/WebSocketService';
 import { applyThreadTrim, getThreadTrimStats, previewThreadTrim } from '../trim/threadTrimService';
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 /** Booleans arrive as real booleans; anything else is a client bug, not a default. */
 function readBoolean(body: Record<string, unknown>, key: string): boolean {

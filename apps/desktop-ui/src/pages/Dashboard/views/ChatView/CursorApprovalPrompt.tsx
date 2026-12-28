@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { CursorApprovalDecision } from '@snaglet/shared/constants/agentCursor';
 import { Button } from '@desktop/components/controls/Button/Button';
-import { FlowerIcon } from '@desktop/components/agentCursor/FlowerIcon';
+import { FlowerAvatar } from '@desktop/components/agentCursor/FlowerAvatar';
+import { useAgentSpecs } from '@desktop/components/agentCursor/useAgentSpecs';
 import {
   approvalButtons,
   approvalPhrase,
@@ -28,6 +29,7 @@ function CursorApprovalPrompt({ request, onAnswer }: PromptProps): ReactElement 
   }, []);
   const secondsLeft = Math.max(0, Math.ceil((request.expiresAt - now) / 1000));
   const labels = approvalButtons(request);
+  const { specFor } = useAgentSpecs();
 
   return (
     <InteractionPanel
@@ -61,7 +63,12 @@ function CursorApprovalPrompt({ request, onAnswer }: PromptProps): ReactElement 
       ) : (
         <>
           <div className={styles.head}>
-            <FlowerIcon flower={request.flower} color={request.color} size={28} />
+            <FlowerAvatar
+              spec={specFor(request.agentId)}
+              emotion="curious"
+              size={28}
+              animate={false}
+            />
             <p className={styles.who}>
               <strong>{request.name}</strong> {approvalPhrase(request)}
             </p>

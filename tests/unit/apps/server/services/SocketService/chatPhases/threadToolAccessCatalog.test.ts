@@ -67,7 +67,8 @@ jest.mock('@server/services/SocketService/handlers/chatPhases/replayLoader', () 
   }),
 }));
 jest.mock('@server/services/summary/memoryRecallSegment', () => ({
-  buildMemoryRecallSegment: async () => null,
+  recallMemoriesForTurn: async () => [],
+  renderMemoryRecallSegment: () => null,
 }));
 jest.mock('@server/services/SocketService/handlers/chatPhases/buildPriorRunHint', () => ({
   buildPriorRunHint: async () => null,

@@ -829,6 +829,7 @@ describe('snaglet_thread external inputSchema: admin fields unlisted in-app stay
     const inner = (def.unlisted_params!.thread as { properties: Record<string, unknown> })
       .properties;
     const published = external.thread!.properties as Record<string, unknown>;
+    expect(inner).not.toHaveProperty('max_agent_dispatches');
     expect(Object.keys(published).sort()).toEqual(
       Object.keys(inner)
         .filter((field) => !field.startsWith('tool_access_'))
@@ -923,7 +924,7 @@ describe('external shape: every allowed param exists, and the gateway check foll
     ).toBe(
       '`thread.tool_access_mode` is not a parameter of snaglet_thread op update for MCP clients; ' +
         'thread takes title, project_id, dispatch_mode, system_prompt, max_waves, ' +
-        'max_total_output_tokens, max_agent_dispatches, working_directory. Anything else stays ' +
+        'max_total_output_tokens, working_directory. Anything else stays ' +
         'in the Snaglet app.'
     );
     expect(

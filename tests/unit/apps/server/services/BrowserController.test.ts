@@ -231,12 +231,10 @@ describe('BrowserController', () => {
   const A = {
     id: 'test-agent-a',
     name: 'Test A',
-    flower: 'daisy',
-    color: '#fff',
     cursorSpec: defaultCursorSpec('test-agent-a'),
     cwd: '',
   };
-  const B = { id: 'test-agent-b', name: 'Test B', flower: 'rose', color: '#000' };
+  const B = { id: 'test-agent-b', name: 'Test B' };
   const page = (i = 0, ctx = 0) => ctxs[ctx].pages[i];
 
   beforeEach(async () => {
@@ -395,7 +393,7 @@ describe('BrowserController', () => {
     it('installs the agent cursor identity on its page', async () => {
       await open();
       expect(page().installed[0]).toContain('window.__snagletAgentCursor');
-      expect(page().installed[0]).toContain('"daisy"');
+      expect(page().installed[0]).toContain('"name":"Test A"');
       expect(page().installed[0]).toContain(
         '"theme":{"background":"#111111","text":"#eeeeee","border":"#333333"}'
       );

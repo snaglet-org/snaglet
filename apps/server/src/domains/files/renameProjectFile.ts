@@ -16,7 +16,7 @@ import path from 'node:path';
 import { link, lstat, rename, rm, stat } from 'node:fs/promises';
 import { Projects } from '@snaglet/db';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
-import { AppError, isRenamableProjectFile } from '@snaglet/shared/utils';
+import { AppError, badRequest, isRenamableProjectFile } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { canonicalFolder } from '@server/services/fileIndexing/ownership';
 import { renameRefusal } from '@server/utils/fsRefusal';
@@ -35,10 +35,6 @@ const FORBIDDEN_NAME_CHARS = /[/\\:\u0000-\u001f\u007f]/;
 const FORMAT_SPELLINGS: Readonly<Record<string, string>> = { jpeg: 'jpg', tiff: 'tif' };
 /** Errors `link` raises on a volume without hard links. */
 const LINK_UNSUPPORTED = new Set(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'EXDEV', 'EMLINK', 'ENOSYS']);
-
-function badRequest(message: string): AppError {
-  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
-}
 
 /** Why `name` cannot be a file name, or null when it can. */
 function projectFileNameProblem(name: string): string | null {

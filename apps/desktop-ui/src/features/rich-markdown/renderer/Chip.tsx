@@ -10,6 +10,7 @@ import {
   WikiLinkPreviewModal,
   type WikiNodeKind,
 } from '@desktop/features/rich-markdown/preview/WikiLinkPreviewModal';
+import { DocIcon, FolderIcon } from '@desktop/components/Icons';
 import { FilePreviewModal, FolderPreviewModal } from '@desktop/components/FilePreview';
 import {
   setChipDragPayload,
@@ -227,6 +228,8 @@ export const Chip: FC<ChipProps> = ({
 
   const wikiKind = toWikiKind(kind);
 
+  const pathIcon = kind === 'file' ? <DocIcon /> : kind === 'folder' ? <FolderIcon /> : null;
+
   if (!interactive) {
     return (
       <span
@@ -237,6 +240,7 @@ export const Chip: FC<ChipProps> = ({
         data-chip-title={labelTitle}
         title={stateTitle}
       >
+        {pathIcon}
         <span className="md-chip-title">{displayTitle}</span>
         {anchor && <span className="md-chip-lines">{docAnchorLabel(anchor, lineRefLabel)}</span>}
       </span>
@@ -277,6 +281,7 @@ export const Chip: FC<ChipProps> = ({
           });
         }}
       >
+        {pathIcon}
         {isInclude && (
           <span className="md-chip-include-mark" aria-hidden>
             ↳

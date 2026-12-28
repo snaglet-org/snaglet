@@ -5,6 +5,7 @@ import tableSchema from '@server/services/ToolService/handlers/tables/tableSchem
 import tableDelete from '@server/services/ToolService/handlers/tables/tableDelete';
 import tableFields from '@server/services/ToolService/handlers/tables/tableFields';
 import tableQuery from '@server/services/ToolService/handlers/tables/tableQuery';
+import { refuseForeignFields } from '@server/services/ToolService/lib/refuseForeignFields';
 
 type Input = Record<string, unknown>;
 
@@ -22,20 +23,6 @@ export const TABLE_OP_FIELDS: Readonly<Record<string, readonly string[]>> = {
   fields: ['table'],
   query: ['sql', 'limit', 'max_cell'],
 };
-
-function refuseForeignFields(op: string, input: Input): void {
-  const own = new Set(TABLE_OP_FIELDS[op]);
-  for (const [otherOp, fields] of Object.entries(TABLE_OP_FIELDS)) {
-    if (otherOp === op) continue;
-    for (const field of fields) {
-      if (!own.has(field) && input[field] !== undefined) {
-        throw new Error(
-          `table ${op}: \`${field}\` belongs to op ${otherOp}, not ${op}. Nothing was changed.`
-        );
-      }
-    }
-  }
-}
 
 /** Each op hands its handler the input without `op`. */
 const strip = (input: Input): Input => {
@@ -62,7 +49,7 @@ const tool: ToolHandler = async (input, settings, context) => {
   if (!op || !handler) {
     throw new Error(`op is required and must be one of ${Object.keys(OPS).join(' | ')}.`);
   }
-  refuseForeignFields(op, input);
+  refuseForeignFields('table', op, input, TABLE_OP_FIELDS);
   return handler(input, settings, context);
 };
 

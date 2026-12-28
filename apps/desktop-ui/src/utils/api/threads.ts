@@ -1,3 +1,4 @@
+import { readWebSearchData } from './webSearch';
 import { readOriginalAgentName } from '@snaglet/shared/constants/systemAgents';
 import { fetchData, getApiUrl, fetchJson } from './core';
 import { getPanelJsonHeaders } from '@desktop/utils/panelToken';
@@ -72,12 +73,6 @@ function normalizeThreadSummary(raw: unknown): ThreadSummary {
       thread.projectId == null && thread.project_id == null
         ? null
         : String(thread.projectId ?? thread.project_id),
-    maxAgentDispatches:
-      typeof thread.maxAgentDispatches === 'number'
-        ? thread.maxAgentDispatches
-        : typeof thread.max_agent_dispatches === 'number'
-          ? thread.max_agent_dispatches
-          : null,
     dispatchMode,
     parentThreadId:
       thread.parentThreadId == null && thread.parent_thread_id == null
@@ -142,6 +137,7 @@ function normalizeThreadMessage(raw: unknown): ThreadMessage {
       (message.thinkingContent as string | null | undefined) ??
       (message.thinking_content as string | null | undefined) ??
       null,
+    webSearch: readWebSearchData(message.webSearch, String(message.content ?? '')),
     toolActivity:
       (message.toolActivity as ThreadMessage['toolActivity']) ??
       (message.tool_activity as ThreadMessage['toolActivity']) ??

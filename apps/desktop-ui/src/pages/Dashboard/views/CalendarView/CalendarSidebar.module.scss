@@ -2,7 +2,7 @@
 @use '../../../../features/calendar/calendarShared' as cal;
 
 // Calendar sidebar. Rows follow the Database sidebar's tree rows
-// (`@snaglet/ui/abstracts/tree`), so calendars look like tables there.
+// (`styles/abstracts/_tree.scss`), so calendars look like tables there.
 
 .root {
   @include cal.calendar-color-tokens;

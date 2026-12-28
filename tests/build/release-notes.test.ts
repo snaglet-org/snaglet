@@ -7,7 +7,6 @@ import {
   latestReleaseTag,
   pullRequestNumbers,
   readReleaseNote,
-  releaseNoteProblem,
 } from '../../scripts/release/release-notes.mjs';
 
 const template = readFileSync(
@@ -21,13 +20,11 @@ function body(note: string): string {
 
 test('the untouched pull request template fails the check', () => {
   assert.equal(readReleaseNote(template).status, 'empty');
-  assert.match(String(releaseNoteProblem(template)), /is empty/);
 });
 
 test('a body without the section fails the check', () => {
   assert.equal(readReleaseNote('## Summary\n\nStuff').status, 'missing');
   assert.equal(readReleaseNote(null).status, 'missing');
-  assert.match(String(releaseNoteProblem('## Summary')), /no "## Release note" section/);
 });
 
 test('None passes and is left out of the draft', () => {
@@ -40,9 +37,9 @@ test('None passes and is left out of the draft', () => {
     'N/A',
     'n/a',
     'NA',
+    'None\nThis only changes CI.',
   ])
     assert.deepEqual(readReleaseNote(body(none)), { status: 'none', text: '' });
-  assert.equal(releaseNoteProblem(body('None')), null);
 });
 
 test('a written note passes, without the comment, bullet or the next section', () => {
@@ -54,7 +51,6 @@ test('a written note passes, without the comment, bullet or the next section', (
     status: 'note',
     text: 'Code blocks have a Copy button.',
   });
-  assert.equal(releaseNoteProblem(filled), null);
 });
 
 test('Windows line endings are fine', () => {
@@ -77,13 +73,12 @@ test('words that only start like None are real notes', () => {
     assert.deepEqual(readReleaseNote(body(note)), { status: 'note', text: note });
 });
 
-test('more than one line fails the check', () => {
+test('multiple release notes are preserved, one change per line', () => {
   const two = body('- Fixed a thing\n- And another');
   assert.deepEqual(readReleaseNote(two), {
-    status: 'multiple',
+    status: 'note',
     text: 'Fixed a thing\nAnd another',
   });
-  assert.match(String(releaseNoteProblem(two)), /more than one line/);
 });
 
 test('changeType groups Conventional Commit types', () => {

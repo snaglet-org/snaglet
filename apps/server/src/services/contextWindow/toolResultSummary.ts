@@ -4,6 +4,7 @@
  * when compression trims and no fold replaced it.
  */
 
+import { citationNote } from './summarizerInput';
 import type { ProviderMessage } from '@server/services/ProviderChatService';
 import {
   resolveEffectiveToolName,
@@ -41,8 +42,12 @@ export function buildPayloadDigest(
   let totalChars = 0;
   let i = 0;
 
-  const addLine = (line: string): boolean => {
+  const addLine = (line: string, message?: ProviderMessage): boolean => {
     if (totalChars + line.length > maxSummaryChars) return false;
+    if (message) {
+      const note = citationNote(message, line);
+      if (totalChars + line.length + note.length <= maxSummaryChars) line += note;
+    }
     lines.push(line);
     totalChars += line.length;
     return true;
@@ -54,7 +59,7 @@ export function buildPayloadDigest(
     if (typeof msg.content === 'string') {
       // Plain text message (user or assistant)
       const preview = msg.content.length > 150 ? msg.content.slice(0, 150) + '…' : msg.content;
-      if (!addLine(`- ${msg.role}: ${preview}`)) break;
+      if (!addLine(`- ${msg.role}: ${preview}`, msg)) break;
       i++;
       continue;
     }
@@ -78,7 +83,7 @@ export function buildPayloadDigest(
       if (textParts.length > 0 && toolCalls.length === 0) {
         const text = textParts.join(' ');
         const preview = text.length > 150 ? text.slice(0, 150) + '…' : text;
-        if (!addLine(`- assistant: ${preview}`)) break;
+        if (!addLine(`- assistant: ${preview}`, msg)) break;
         i++;
         continue;
       }
@@ -125,7 +130,7 @@ export function buildPayloadDigest(
       if (textParts.length > 0) {
         const text = textParts.join(' ');
         const preview = text.length > 80 ? text.slice(0, 80) + '…' : text;
-        if (!addLine(`- assistant: ${preview}`)) break;
+        if (!addLine(`- assistant: ${preview}`, msg)) break;
       }
 
       // Emit grouped tool call → result lines

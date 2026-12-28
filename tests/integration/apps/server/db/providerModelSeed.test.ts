@@ -64,13 +64,13 @@ async function modelsFingerprint(client: Pick<DbClient, 'query'>): Promise<strin
 // on a freshly provisioned database. Machine-local providers (ollama,
 // lm-studio) are deliberately absent — their models describe one laptop.
 const SEEDED_MODEL_COUNTS: Record<string, number> = {
-  anthropic: 18,
+  anthropic: 16,
   codex: 12,
   copilot: 30,
   deepseek: 2,
   google: 14,
   mistral: 37,
-  openai: 65,
+  openai: 66,
   together: 171,
   xai: 8,
 };
@@ -152,12 +152,11 @@ describe('provider-models seed — shipped catalog, replayed safely (real DB)', 
     const { rows: marked } = await getDb().query<{ id: string; lifecycle: string | null }>(
       `SELECT id, metadata->>'lifecycle' AS lifecycle FROM public.models
         WHERE id = ANY($1::text[]) ORDER BY id`,
-      [['anthropic:claude-fable-5-2', 'anthropic:claude-opus-4-8', 'anthropic:claude-sonnet-4-5']]
+      [['anthropic:claude-fable-5-2', 'anthropic:claude-opus-4-8']]
     );
     expect(marked).toEqual([
       { id: 'anthropic:claude-fable-5-2', lifecycle: null },
       { id: 'anthropic:claude-opus-4-8', lifecycle: 'legacy' },
-      { id: 'anthropic:claude-sonnet-4-5', lifecycle: 'deprecated' },
     ]);
 
     const { rows: pins } = await getDb().query<{
@@ -189,6 +188,66 @@ describe('provider-models seed — shipped catalog, replayed safely (real DB)', 
       pin('together', 'zai-org/GLM-5.3-Flash'),
     ]);
   });
+
+  it.each(['0016_gpt_6_3_astra.sql', 'seeds/provider-models.sql'])(
+    'adds GPT-6.3 Astra for OpenAI and Codex from %s, and keeps a removed or edited row',
+    async (file) => {
+      const astra = async (client: Pick<DbClient, 'query'>) =>
+        (
+          await client.query(
+            `SELECT id, provider_id, display_name, description, family, context_window_tokens,
+                    max_output_tokens, supports_tools, supports_vision, supports_reasoning,
+                    type, dimensions, sort_order, metadata, is_active
+               FROM public.models WHERE model_id = 'gpt-6.3-astra' ORDER BY id`
+          )
+        ).rows;
+      const shared = {
+        display_name: 'GPT-6.3 Astra',
+        description: '',
+        family: 'gpt-6',
+        supports_tools: true,
+        supports_vision: true,
+        supports_reasoning: true,
+        type: 'llm',
+        dimensions: null,
+        sort_order: 999,
+        metadata: {},
+        is_active: true,
+      };
+
+      await expect(
+        transaction(async (client) => {
+          await client.query(`DELETE FROM public.models WHERE model_id = 'gpt-6.3-astra'`);
+          await reapplySeedFiles(client, [file]);
+          expect(await astra(client)).toEqual([
+            {
+              ...shared,
+              id: 'codex:gpt-6.3-astra',
+              provider_id: 'codex',
+              context_window_tokens: 272000,
+              max_output_tokens: null,
+            },
+            {
+              ...shared,
+              id: 'openai:gpt-6.3-astra',
+              provider_id: 'openai',
+              context_window_tokens: 1050000,
+              max_output_tokens: 128000,
+            },
+          ]);
+
+          await client.query(
+            `UPDATE public.models SET is_active = FALSE, metadata = '{"deactivatedBy": "user"}'::jsonb
+              WHERE model_id = 'gpt-6.3-astra'`
+          );
+          const edited = await astra(client);
+          await reapplySeedFiles(client, [file]);
+          expect(await astra(client)).toEqual(edited);
+          throw new RollbackSentinel();
+        })
+      ).rejects.toBeInstanceOf(RollbackSentinel);
+    }
+  );
 
   it('is idempotent — replaying against an intact catalog changes nothing', async () => {
     let before!: string;

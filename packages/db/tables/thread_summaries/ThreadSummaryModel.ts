@@ -38,8 +38,7 @@ export interface ThreadSummaryRow {
   isCurrent: boolean;
   /**
    * Set on a fold (the summary the agent reads in place of the history it folded): where it
-   * stopped, how many replay units it stands in for, the carry-forward note. Null once a trim
-   * has cleared it.
+   * stopped, how many replay units it stands in for, the carry-forward note.
    */
   compaction?: Record<string, unknown> | null;
   createdAt: string;

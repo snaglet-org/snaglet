@@ -7,12 +7,12 @@
  * day → that day opens in the pane (`jumpCalendarTo`: Month → Day view,
  * Week / 3-day → its range with the day marked, Day → that day).
  */
+import { addDays } from '@snaglet/shared/utils';
 import { useMemo, useState } from 'react';
 import type { CalendarOccurrence } from '@snaglet/shared/types';
 import { cn } from '@desktop/utils/classNames';
 import type { StoredZoom } from '@desktop/features/calendar/calendarDates';
 import {
-  addDays,
   addMonths,
   dayOfMonth,
   instantToZoned,

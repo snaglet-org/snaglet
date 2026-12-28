@@ -15,6 +15,7 @@
  */
 
 import { Model } from '@snaglet/db/Model';
+import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
 import { transaction, type DbQueryable } from '@snaglet/db/db';
 import { TableReferences, type ClearedItemLinks } from '@snaglet/db/tables/table_references';
 import { GHOST_AGENT_ID, GHOST_AGENT_NAME, GHOST_MEMBER_ID } from '@snaglet/shared/constants';
@@ -34,6 +35,7 @@ export interface AgentRow {
   modelId: string | null;
   providerId: string | null;
   credentialId: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode: string | null;
   toolAccessAllowList: string[] | null;
   toolAccessDenyList: string[] | null;
@@ -64,10 +66,6 @@ export interface AgentRow {
   disableModelFallback: boolean;
   /** Per-agent TTS voice id for voice mode; null → code-level default. */
   voice: string | null;
-  /** Agent cursor flower id; null → per-agent default. */
-  cursorFlower: string | null;
-  /** Agent cursor #rrggbb tint; null → the flower's default color. */
-  cursorColor: string | null;
   /** Generated flower avatar spec; null → derived from the agent id in code. */
   cursorSpec: Record<string, unknown> | null;
   /** From public.agents.created_at. */
@@ -119,6 +117,7 @@ export interface CreateAgentInput {
   modelId?: string | null;
   providerId?: string | null;
   credentialId?: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode?: string | null;
   toolAccessAllowList?: string[] | null;
   toolAccessDenyList?: string[] | null;
@@ -131,8 +130,6 @@ export interface CreateAgentInput {
   fallbacks?: Array<Record<string, unknown>> | null;
   disableModelFallback?: boolean;
   voice?: string | null;
-  cursorFlower?: string | null;
-  cursorColor?: string | null;
   cursorSpec?: Record<string, unknown> | null;
   /** Subagent helpers only. */
   parentAgentId?: string | null;
@@ -147,6 +144,7 @@ export interface UpdateAgentInput {
   modelId?: string | null;
   providerId?: string | null;
   credentialId?: string | null;
+  webSearchMode?: WebSearchMode;
   toolAccessMode?: string | null;
   toolAccessAllowList?: string[] | null;
   toolAccessDenyList?: string[] | null;
@@ -159,8 +157,6 @@ export interface UpdateAgentInput {
   fallbacks?: Array<Record<string, unknown>> | null;
   disableModelFallback?: boolean;
   voice?: string | null;
-  cursorFlower?: string | null;
-  cursorColor?: string | null;
   cursorSpec?: Record<string, unknown> | null;
 }
 
@@ -175,6 +171,7 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         modelId: 'model_id',
         providerId: 'provider_id',
         credentialId: 'credential_id',
+        webSearchMode: 'web_search_mode',
         toolAccessMode: 'tool_access_mode',
         toolAccessAllowList: 'tool_access_allow_list',
         toolAccessDenyList: 'tool_access_deny_list',
@@ -185,8 +182,6 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         maxToolCallsPerTurn: 'max_tool_calls_per_turn',
         maxDurationSeconds: 'max_duration_seconds',
         disableModelFallback: 'disable_model_fallback',
-        cursorFlower: 'cursor_flower',
-        cursorColor: 'cursor_color',
         cursorSpec: 'cursor_spec',
         parentAgentId: 'parent_agent_id',
       },
@@ -208,6 +203,7 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         a.model_id                AS "modelId",
         a.provider_id             AS "providerId",
         a.credential_id           AS "credentialId",
+        a.web_search_mode         AS "webSearchMode",
         a.tool_access_mode        AS "toolAccessMode",
         a.tool_access_allow_list  AS "toolAccessAllowList",
         a.tool_access_deny_list   AS "toolAccessDenyList",
@@ -220,8 +216,6 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         a.fallbacks,
         a.disable_model_fallback  AS "disableModelFallback",
         a.voice,
-        a.cursor_flower           AS "cursorFlower",
-        a.cursor_color            AS "cursorColor",
         a.cursor_spec             AS "cursorSpec",
         a.created_at              AS "createdAt",
         a.updated_at              AS "updatedAt",

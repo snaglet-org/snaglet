@@ -87,7 +87,6 @@ function threadWithBudget(budget: {
     agentId: 'agent-1',
     title: 'Test thread',
     projectId: null,
-    maxAgentDispatches: 30,
     dispatchMode: 'all',
     maxWaves: budget.maxWaves ?? null,
     maxTotalOutputTokens: budget.maxTotalOutputTokens ?? null,

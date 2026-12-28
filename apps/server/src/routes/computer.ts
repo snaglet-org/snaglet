@@ -84,17 +84,7 @@ router.post('/stop', async (_req: Request, res: Response) => {
   const former = cursorClaimService.revoke();
   if (former) {
     forgetCursorPosition(former.agentId);
-    const agent = await Agents.findById(former.agentId).catch(() => null);
-    emitCursor(
-      {
-        id: former.agentId,
-        name: former.name,
-        cursor_flower: agent?.cursorFlower ?? null,
-        cursor_color: agent?.cursorColor ?? null,
-      },
-      'hidden',
-      { x: 0, y: 0 }
-    );
+    emitCursor({ id: former.agentId, name: former.name }, 'hidden', { x: 0, y: 0 });
   }
   res.json({ ok: true, revoked: former?.agentId ?? null, browserTabsClosed });
 });

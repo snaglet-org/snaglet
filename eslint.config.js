@@ -9,9 +9,6 @@ export default [
       '**/node_modules/**',
       '**/coverage/**',
       'apps/server/src/services/ToolService/generated/**',
-      // Generated from packages/theme/src by its generate script.
-      'packages/theme/index.js',
-      'packages/theme/index.d.ts',
       'apps/desktop/src-tauri/binaries/**',
       'apps/desktop/src-tauri/resources/**',
       'apps/desktop/src-tauri/target/**',

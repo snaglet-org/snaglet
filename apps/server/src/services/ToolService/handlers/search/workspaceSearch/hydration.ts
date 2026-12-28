@@ -119,9 +119,13 @@ export async function hydrateSemanticHits(
           content: string | null;
           agent_id: string | null;
           source_thread_id: string | null;
+          project_removed: boolean;
+          project_id: string | null;
+          project_name: string | null;
           updated_at: string;
         }>(
-          `SELECT mem.id, mem.memory_key, mem.content, mem.agent_id, mem.source_thread_id, n.updated_at
+          `SELECT mem.id, mem.memory_key, mem.content, mem.agent_id, mem.source_thread_id, n.updated_at,
+                  mem.project_removed_at IS NOT NULL AS project_removed, mem.project_id, mem.project_name
              FROM public.memories mem
              JOIN public.nodes n ON n.id = mem.id
             WHERE mem.id = ANY($1::text[])
@@ -136,6 +140,9 @@ export async function hydrateSemanticHits(
             content: row.content,
             agentId: row.agent_id,
             sourceThreadId: row.source_thread_id,
+            projectRemoved: row.project_removed,
+            projectId: row.project_id,
+            projectName: row.project_name,
             updatedAt: row.updated_at,
           });
         }

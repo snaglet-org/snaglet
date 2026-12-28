@@ -6,6 +6,7 @@
  * only closes it. Positions come from minutes times the pane's scale
  * (`useTimeScaleContext`), never from pointer offsets.
  */
+import { addDays } from '@snaglet/shared/utils';
 import {
   Fragment,
   useEffect,
@@ -35,7 +36,6 @@ import {
 import { minutesAtY } from '@desktop/features/calendar/occurrenceMoves';
 import type { QuickAddSlot } from '@desktop/features/calendar/QuickAddPopover';
 import {
-  addDays,
   dayOfMonth,
   formatClock,
   formatMinutes,

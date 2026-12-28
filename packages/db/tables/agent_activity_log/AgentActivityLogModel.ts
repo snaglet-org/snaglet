@@ -59,7 +59,9 @@ function activityColumns(summary = false): string {
   return summary
     ? `a.id, a.agent_id, a.run_id, a.action_type, a.trigger_type,
        NULL::text AS reason, CASE WHEN a.content <> '' THEN '1' ELSE NULL END AS content,
-       a.token_estimate, a.tool, NULL::jsonb AS tool_input,
+       a.token_estimate, a.tool,
+       CASE WHEN a.action_type = 'browse_web' THEN jsonb_build_object('id', a.tool_input->'id')
+         ELSE NULL END AS tool_input,
        CASE WHEN a.tool_output->'error' IS NOT NULL
          AND a.tool_output->'error' NOT IN ('null'::jsonb, 'false'::jsonb, '0'::jsonb, '""'::jsonb)
          THEN '{"error":true}'::jsonb ELSE NULL END AS tool_output,

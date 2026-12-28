@@ -1,4 +1,4 @@
-import { ErrorCode, type ValidationError } from '../types/error';
+import { ErrorCode, HTTP_STATUS, type ValidationError } from '../types/error';
 
 /**
  * Extract a human-readable message from an unknown caught value.
@@ -58,6 +58,15 @@ export class AppError extends Error {
 
     Object.setPrototypeOf(this, AppError.prototype);
   }
+}
+
+/**
+ * A 400 error for malformed client input.
+ *
+ * Returns the error so callers read `throw badRequest(...)`.
+ */
+export function badRequest(message: string): AppError {
+  return new AppError(message, ErrorCode.VALIDATION_ERROR, HTTP_STATUS.BAD_REQUEST);
 }
 
 export class AuthError extends AppError {

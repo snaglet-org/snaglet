@@ -1,3 +1,4 @@
+import { addDays } from '@snaglet/shared/utils';
 /**
  * Typed text and locale display for the Snaglet date and time pickers.
  *
@@ -7,7 +8,6 @@
  * plain calendar strings (calendarDates): a date never passes through UTC
  * midnight, and a wall time never through a zone.
  */
-import { addDays } from '@desktop/features/calendar/calendarDates';
 
 export type PickerKind = 'date' | 'datetime-local' | 'time';
 

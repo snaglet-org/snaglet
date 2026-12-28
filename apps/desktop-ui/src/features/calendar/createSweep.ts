@@ -10,8 +10,9 @@
  * column; the end is then that day's time (a multi-day timed event), the way
  * Google does it. All-day sweeps count whole days of the band.
  */
+import { addDays } from '@snaglet/shared/utils';
 import type { QuickAddSlot } from './QuickAddPopover';
-import { addDays, formatClockRange, formatMinutes, weekdayShort } from './calendarDates';
+import { formatClockRange, formatMinutes, weekdayShort } from './calendarDates';
 import { SNAP_MIN } from './occurrenceMoves';
 
 const DAY_MIN = 24 * 60;

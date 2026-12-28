@@ -139,8 +139,6 @@ export interface CreateScenarioOptions {
   dispatchMode?: 'all' | 'mentioned';
   /** Written to threads.config_json.budget (thread-level overrides). */
   budget?: ScenarioBudgetOverride;
-  /** threads.config_json.max_agent_dispatches (null = unlimited). */
-  maxAgentDispatches?: number | null;
 }
 
 export interface CapturedEvent {
@@ -216,9 +214,6 @@ export async function createScenario(opts: CreateScenarioOptions): Promise<Scena
     id: threadId,
     title: `${prefix} scenario`,
     dispatchMode: opts.dispatchMode ?? 'all',
-    ...(opts.maxAgentDispatches !== undefined
-      ? { maxAgentDispatches: opts.maxAgentDispatches }
-      : {}),
   });
   if (opts.budget) {
     // Typed columns. maxWaves uses the -1 sentinel for "genuinely

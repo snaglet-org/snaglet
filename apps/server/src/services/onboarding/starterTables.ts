@@ -16,7 +16,12 @@
 import { transaction } from '@snaglet/db';
 import { TableCatalog } from '@snaglet/db/tables/table_catalog';
 import type { TableEntryValue, TableSelectOptionColor } from '@snaglet/shared/types';
-import { ConflictError, tableDateTimeLocalDate, userTimeZone } from '@snaglet/shared/utils';
+import {
+  addDays,
+  ConflictError,
+  tableDateTimeLocalDate,
+  userTimeZone,
+} from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import {
   ensureDefaultCalendar,
@@ -41,20 +46,6 @@ const EXAMPLE_NOTE = 'Example row: delete it when you are ready.';
 const SAMPLE_NOTE = 'Example row: edit or delete it.';
 
 // --- dates -------------------------------------------------------------------
-
-const DAY_MS = 86_400_000;
-
-function dateMs(date: string): number {
-  return Date.UTC(
-    Number(date.slice(0, 4)),
-    Number(date.slice(5, 7)) - 1,
-    Number(date.slice(8, 10))
-  );
-}
-
-function addDays(date: string, days: number): string {
-  return new Date(dateMs(date) + days * DAY_MS).toISOString().slice(0, 10);
-}
 
 /** Today in the user's time zone, `YYYY-MM-DD`. */
 function localToday(): string {

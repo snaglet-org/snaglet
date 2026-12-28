@@ -12,7 +12,7 @@ import {
 import { findNodeTitle } from '@desktop/pages/Dashboard/chrome/PathHeader/nodeAncestors';
 import { WHEEL_SCROLL_X_PROPS } from '@desktop/utils/horizontalWheelScroll';
 import { Chip } from './Chip';
-import { CodeCopyButton } from '@desktop/components/CodeBlock';
+import { CodeCopyButton } from '@desktop/features/rich-markdown/blocks/code';
 import {
   extractMermaidChips,
   mermaidChipSlot,

@@ -290,3 +290,20 @@ it('leaves the derived tokens to the stylesheet when a saved color does not chan
   expect(css.getPropertyValue('--on-selected')).toBe('');
   expect(css.getPropertyValue('--hover-mix')).toBe('');
 });
+it('adapts unset file and folder colors to the palette without saving the fallbacks', async () => {
+  api.list.mockResolvedValue([savedTheme(SAGE)]);
+  const theme = await import('./workspaceTheme');
+  await theme.initializeWorkspaceTheme();
+  const css = document.documentElement.style;
+  expect(css.getPropertyValue('--color-node-file')).toBe('#28649b');
+  expect(css.getPropertyValue('--color-node-folder')).toBe('#885715');
+  expect(api.patch).not.toHaveBeenCalled();
+
+  await theme.setWorkspaceColors({ 'color-node-file': '#123456' });
+  await theme.setWorkspaceColors({ background: '#101010', text: '#ffffff' });
+  expect(css.getPropertyValue('--color-node-file')).toBe('#123456');
+  expect(css.getPropertyValue('--color-node-folder')).toBe('');
+  await theme.resetWorkspaceColors(['color-node-file']);
+  expect(css.getPropertyValue('--color-node-file')).toBe('');
+  expect(api.patch).toHaveBeenLastCalledWith('appearance', 'colors', { 'color-node-file': null });
+});

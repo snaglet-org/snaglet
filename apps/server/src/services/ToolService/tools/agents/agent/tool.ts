@@ -8,6 +8,7 @@ import {
   archiveAgent,
   restoreAgent,
 } from '@server/services/ToolService/handlers/agents/agentLifecycle';
+import { refuseForeignFields } from '@server/services/ToolService/lib/refuseForeignFields';
 
 type Input = Record<string, unknown>;
 
@@ -68,20 +69,6 @@ const OP_FIELDS: Record<string, readonly string[]> = {
 
 export const AGENT_OPS = Object.keys(OP_FIELDS);
 
-function refuseForeignFields(op: string, input: Input): void {
-  const own = new Set([...SHARED_FIELDS, ...OP_FIELDS[op]]);
-  for (const [otherOp, fields] of Object.entries(OP_FIELDS)) {
-    if (otherOp === op) continue;
-    for (const field of fields) {
-      if (!own.has(field) && input[field] !== undefined) {
-        throw new Error(
-          `agent ${op}: \`${field}\` belongs to op ${otherOp}, not ${op}. Nothing was changed.`
-        );
-      }
-    }
-  }
-}
-
 const strip = ({ op: _op, ...rest }: Input): Input => rest;
 
 const OPS: Record<string, ToolHandler> = {
@@ -115,7 +102,7 @@ const tool: ToolHandler = async (input, settings, context) => {
   if (!op || !handler) {
     throw new Error(`op is required and must be one of ${Object.keys(OPS).join(', ')}.`);
   }
-  refuseForeignFields(op, input);
+  refuseForeignFields('agent', op, input, OP_FIELDS, SHARED_FIELDS);
   return handler(input, settings, context);
 };
 

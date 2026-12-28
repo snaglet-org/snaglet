@@ -360,9 +360,6 @@ export async function resolveThreadRuntimeConfig(
   if (typeof thread.maxTotalOutputTokens === 'number') {
     budget.maxTotalOutputTokens = thread.maxTotalOutputTokens;
   }
-  if (typeof thread.maxAgentDispatches === 'number') {
-    budget.maxAgentDispatches = thread.maxAgentDispatches;
-  }
   // A subagent's thread has no limits to set (its settings show neither): it
   // runs with no wave cap and the largest output budget the server allows,
   // whatever its row or the settings profile say.

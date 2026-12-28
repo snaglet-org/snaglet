@@ -14,10 +14,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { contrastRatio } from '@desktop/features/calendar/calendarColors';
+import { contrastRatio } from '@snaglet/theme';
+import { renderTokensScss } from '@snaglet/theme/stylesheet';
 
 const REPO_ROOT = resolve(process.cwd(), '../..');
-const SCAN_ROOTS = ['apps/desktop-ui/src', 'packages/ui'];
+const SCAN_ROOTS = ['apps/desktop-ui/src'];
 
 // Fills that carry no text, keyed `file → selector`.
 const TEXTLESS_FILLS = new Map<string, string>([
@@ -157,7 +158,7 @@ const HOW_TO_FIX = [
   'A fill with no text on it goes in TEXTLESS_FILLS in this file, with a reason.',
 ].join('\n');
 
-const tokens = readFileSync(join(REPO_ROOT, 'packages/theme/tokens.scss'), 'utf8');
+const tokens = renderTokensScss();
 /** A default-theme palette color as hex, following `var(--…)` aliases. */
 function tokenHex(name: string): string {
   const value = new RegExp(`^\\s*--${name}:\\s*([^;]+);`, 'm').exec(tokens)?.[1]?.trim();
@@ -213,7 +214,7 @@ describe('theme guard: text on the Selected fill', () => {
   // Children of a Selected surface that keep their own accent rules.
   it('re-inks accent text inside selected tree rows and the pressed md / txt pill', () => {
     const tree = stripNoise(
-      readFileSync(join(REPO_ROOT, 'packages/ui/styles/abstracts/_tree.scss'), 'utf8')
+      readFileSync(join(REPO_ROOT, 'apps/desktop-ui/src/styles/abstracts/_tree.scss'), 'utf8')
     );
     const onSelected = tree.slice(tree.indexOf('@mixin -on-selected'));
     expect(onSelected).toMatch(

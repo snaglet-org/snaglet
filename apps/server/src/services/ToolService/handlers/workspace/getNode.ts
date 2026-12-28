@@ -12,7 +12,7 @@ interface WorkspaceGetNodeInput {
   include_archived?: boolean;
 }
 
-interface NodeRow {
+export interface NodeRow {
   id: string;
   type: string;
   title: string | null;
@@ -33,6 +33,8 @@ interface NodeRow {
   folder_path: string | null;
   github_url: string | null;
   description: string | null;
+  /** Containers only: whether the project's linked folder is indexed. */
+  file_indexing_enabled: boolean | null;
 }
 
 /**
@@ -45,6 +47,7 @@ const NODE_COLUMNS = `n.id, n.type, n.archived, n.archived_at, n.container_id,
     c.category AS category,
     c.folder_path AS folder_path, c.github_url AS github_url,
     c.description AS description,
+    c.file_indexing_enabled AS file_indexing_enabled,
     COALESCE(
       c.name, d.title, t.title,
       i.alt_text, m.memory_key
@@ -56,6 +59,22 @@ const NODE_JOINS = `LEFT JOIN containers  c  ON c.id  = n.id AND n.type = 'conta
     LEFT JOIN images      i  ON i.id  = n.id AND n.type = 'image'
     LEFT JOIN memories    m  ON m.id  = n.id AND n.type = 'memory'`;
 
+/**
+ * One node by id through the canonical join map, archived or not; undefined
+ * when there is no such node. `container` op get reads through this too, so
+ * both tools see the same row.
+ */
+export async function readNodeRow(nodeId: string): Promise<NodeRow | undefined> {
+  const { rows } = await getDb().query<NodeRow>(
+    `SELECT ${NODE_COLUMNS}
+       FROM nodes n
+       ${NODE_JOINS}
+      WHERE n.id = $1`,
+    [nodeId]
+  );
+  return rows[0];
+}
+
 export default async function execute(params: WorkspaceGetNodeInput) {
   const nodeId = (params.node_id ?? '').trim();
   if (!nodeId) {
@@ -64,15 +83,7 @@ export default async function execute(params: WorkspaceGetNodeInput) {
 
   const pool = getDb();
 
-  const { rows } = await pool.query<NodeRow>(
-    `SELECT ${NODE_COLUMNS}
-       FROM nodes n
-       ${NODE_JOINS}
-      WHERE n.id = $1`,
-    [nodeId]
-  );
-
-  const node = rows[0];
+  const node = await readNodeRow(nodeId);
   if (!node) {
     throw new Error(`Node not found: ${nodeId}`);
   }

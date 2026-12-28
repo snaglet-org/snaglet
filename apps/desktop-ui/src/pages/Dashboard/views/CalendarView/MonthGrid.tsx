@@ -10,11 +10,11 @@
  * calendar's color, side by side after the date and
  * before the day's items ({@link IntervalDots}).
  */
+import { addDays } from '@snaglet/shared/utils';
 import { Fragment, useMemo, useState, type KeyboardEvent } from 'react';
 import type { CalendarOccurrence } from '@snaglet/shared/types';
 import { cn } from '@desktop/utils/classNames';
 import {
-  addDays,
   dayOfMonth,
   instantToZoned,
   longDayLabel,

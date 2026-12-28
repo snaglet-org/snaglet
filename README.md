@@ -47,7 +47,7 @@ One page per part of Snaglet. Each covers how to use it and how it is built.
 
 ### Run from source
 
-For development, with Node.js 22 or newer, Corepack and Apple's Command Line Tools
+For development, with Node.js 22.18 or newer, Corepack and Apple's Command Line Tools
 (`xcode-select --install`):
 
 ```bash
@@ -93,7 +93,7 @@ To reset your workspace but keep the app, see [Clean slate](docs/backups.md#clea
 ## Documentation
 
 Every page is listed in [docs/INDEX.md](docs/INDEX.md). What works today and what is in progress
-is in [Status](docs/status.md), and changes are in the [Changelog](CHANGELOG.md).
+is in [Status](docs/status.md), and the [Changelog](CHANGELOG.md) links release highlights to the full reports and contributor credits.
 
 ## Getting help
 

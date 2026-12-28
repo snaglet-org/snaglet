@@ -10,13 +10,14 @@
  */
 
 import {
+  addDays,
   isTableRepeatUpcoming,
   tableRepeatIntervalOccurrences,
   tableRepeatIntervalSeconds,
   type TableRepeat,
   type TableRepeatWeekday,
 } from '@snaglet/shared/utils';
-import { addDays, zonedToInstant } from '@desktop/features/calendar/calendarDates';
+import { zonedToInstant } from '@desktop/features/calendar/calendarDates';
 import type { OccurrenceLogRow } from '@desktop/utils/api/tableRepeats';
 
 type Weekday = TableRepeatWeekday;

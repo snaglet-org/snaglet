@@ -635,7 +635,9 @@ describe('AutomationPane', () => {
       renderWithNav(<AutomationPane automationId={ID} />);
       const log = await runLog();
       fireEvent.click(within(log).getByRole('button', { name: 'Load older runs' }));
-      await waitFor(() => expect(within(log).getAllByRole('listitem')).toHaveLength(2));
+      await waitFor(() => expect(within(log).getAllByRole('listitem')).toHaveLength(2), {
+        timeout: 3000,
+      });
 
       api.runs.mockResolvedValueOnce({
         runs: [

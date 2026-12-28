@@ -11,7 +11,6 @@ import {
   AGENT_CURSOR_FLOWER_EVENT,
   FLOWER_CORNER,
   FLOWER_GRIP,
-  clickRingColor,
   resetsFlowerSettle,
   type AgentCursorEvent,
   type AgentCursorFlowerEvent,
@@ -685,7 +684,7 @@ export const AgentCursorOverlay: FC<{ standalone?: boolean }> = ({ standalone = 
                     key={`ring-${entry.seenAt}`}
                     className="snaglet-agent-cursor__ring"
                     data-testid="agent-cursor-ring"
-                    style={{ color: petal || clickRingColor(event.flower, event.color) }}
+                    style={{ color: petal }}
                   />
                 ) : null}
                 <div

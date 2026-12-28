@@ -8,6 +8,7 @@ import {
   defaultTheme,
   deriveThemeTokens,
   THEME_TOKEN_KEYS,
+  themeDefaults,
   type DerivedThemeTokens,
   type ThemeTokenKey,
 } from '@snaglet/theme';
@@ -67,22 +68,22 @@ function applyDerived(style: CSSStyleDeclaration) {
     style.removeProperty('color-scheme');
   else style.setProperty('color-scheme', derived['color-scheme']);
 }
-/** Set each color as an inline override; a null drops it, showing the stylesheet default. */
+// A light fallback can look identical to a saved pick. Only the latter survives a scheme change.
+let applied: ColorPatch = {};
+export const getThemeDefaults = (): Record<string, string> => themeDefaults(applied);
+
 function apply(colors: ColorPatch) {
-  const style = document.documentElement.style;
-  for (const [name, color] of Object.entries(colors))
-    if (color) style.setProperty(`--${name}`, color);
-    else style.removeProperty(`--${name}`);
-  applyDerived(style);
-  emit();
+  applySaved({ ...applied, ...colors });
 }
-/** Show exactly the saved theme: saved tokens set, every other token back to the stylesheet default. */
-function applySaved(saved: Record<string, string>) {
+
+function applySaved(saved: ColorPatch) {
+  applied = saved;
+  const defaults = themeDefaults(saved);
   const style = document.documentElement.style;
   let changed = false;
-  for (const name of Object.keys(defaultWorkspaceColors)) {
+  for (const name of THEME_TOKEN_KEYS) {
     const property = `--${name}`;
-    const color = saved[name] ?? '';
+    const color = saved[name] ?? (defaults[name] === defaultTheme[name] ? '' : defaults[name]);
     if (style.getPropertyValue(property).trim() === color) continue;
     changed = true;
     if (color) style.setProperty(property, color);
