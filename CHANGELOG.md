@@ -4,10 +4,27 @@ Release highlights and counts. The reports for 1.0.1–1.0.3 were written after 
 
 ## [Unreleased]
 
-### Added
+## [1.0.4] - 2026-12-27
 
-- Agents can read a container's or project's properties, such as a project's linked folder,
-  with the `container` tool. Calling or searching for `project` finds the same tool.
+- PRs: 44
+- Contributors: 10
+- New contributors: 8
+- Lines added: 17,060
+- Lines deleted: 7,781
+- Files changed: 569
+
+### Highlights
+
+- **Web search:** Claude, OpenAI, Codex and Gemini agents can search the web through their own provider and link their sources.
+- **Project memories:** agents no longer automatically recall memories from archived or deleted projects.
+- **Safer saves:** saving a memory under an existing key no longer overwrites it.
+- **New memories:** agents with only a few memories can recall one they just saved when its words clearly match.
+- **Managing memories:** agents can rename a memory or delete it by key.
+- **Docs:** preview a document's sections from the left margin and copy links to them.
+- **Models:** GPT-6.3 Astra is in the built-in list for OpenAI and Codex.
+- **Wipe everything:** it keeps the Home page, and restores it if an earlier wipe removed it.
+
+Full details and credits: [1.0.4](https://github.com/snaglet-org/snaglet/blob/v1.0.4/release-notes/1.0.4.md)
 
 ## [1.0.3] - 2026-12-10
 
