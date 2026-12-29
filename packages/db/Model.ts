@@ -15,13 +15,14 @@
  */
 
 import { getDb, type DbQueryable } from './db';
+import { quoteIdentifier, buildFilterClause, type FilterValue } from './sql-utils';
+import { snakeToCamel } from '@snaglet/shared/utils/strings';
+
 // Minimal query-row shape. The `any` index signature
 // (matching pg's own QueryResultRow) is what lets concrete row interfaces
 // satisfy the generic constraint on `.query<Row>()`.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type QueryResultRow = { [column: string]: any };
-import { quoteIdentifier, buildFilterClause, type FilterValue } from './sql-utils';
-import { snakeToCamel } from '@snaglet/shared/utils/strings';
 
 /** Column mapping: camelCase property name → snake_case DB column. */
 export type ColumnMap = Record<string, string>;

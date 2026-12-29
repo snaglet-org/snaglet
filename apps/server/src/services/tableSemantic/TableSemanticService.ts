@@ -36,7 +36,6 @@ import {
   resolveEmbeddingProvider,
   type EmbeddingProvider,
 } from '@server/services/embedding/EmbeddingProvider';
-export type { SemanticStatus };
 import {
   completed,
   cursors,
@@ -55,6 +54,7 @@ import {
 } from './rowCard';
 import { clearTurnedOff, recordTurnedOff } from './defaultOn';
 import { estimateSemanticSize, SEMANTIC_ROW_CAP } from './sizeEstimate';
+export type { SemanticStatus };
 
 /** The vector size of `table_entry_embeddings`: Snaglet's one local embedder. */
 const VECTOR_DIMENSIONS = 768;

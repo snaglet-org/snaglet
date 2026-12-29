@@ -1,4 +1,11 @@
 import { useEffect, useState, type FC, type ReactNode } from 'react';
+import {
+  chipMd,
+  containerRecordToTreeNode,
+  findContainerInTree,
+  firstNonEmptyLine,
+  parseChipUrl,
+} from './helpers';
 import type { DocAnchor } from '@snaglet/shared/utils';
 import { requestDocLineFocus } from '@desktop/features/rich-markdown/lineLinks/lineFocusStore';
 import { Modal } from '@desktop/components';
@@ -151,13 +158,6 @@ const KindIcon: FC<{ kind: WikiNodeKind }> = ({ kind }) => {
  * container, project) mount that same view; memory and thread summary show a
  * small inline summary.
  */
-import {
-  chipMd,
-  containerRecordToTreeNode,
-  findContainerInTree,
-  firstNonEmptyLine,
-  parseChipUrl,
-} from './helpers';
 
 /**
  * Convert a `Loaded` node into a `LibraryTreeChild` the Dashboard can

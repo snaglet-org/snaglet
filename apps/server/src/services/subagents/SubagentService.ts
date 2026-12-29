@@ -70,9 +70,9 @@ import {
   noteHelperTurnFailure,
   takeHelperTurnFailure,
 } from './turnFailures';
+import { describeAbort, helperSystemPrompt, noticeText, resultText } from './subagentText';
 
 export { SubagentError } from './errors';
-import { describeAbort, helperSystemPrompt, noticeText, resultText } from './subagentText';
 
 const NAME_MAX = 60;
 /**

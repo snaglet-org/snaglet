@@ -18,12 +18,12 @@ import { FORBIDDEN_STAGED_PATH } from '../../../build/scripts/staged-path-policy
 import { stageWindowsCrt } from '../../../build/scripts/windows-crt.mjs';
 import { signServerFsevents } from './lib/signServerFsevents.mjs';
 import targetModule from './ripgrep-target.cjs';
+import ripgrepStageModule from './ripgrep-stage.cjs';
 const {
   RIPGREP_VERSION: ripgrepVersion,
   pinnedRipgrepArchiveSha256,
   ripgrepTarget: resolveRipgrepTarget,
 } = targetModule;
-import ripgrepStageModule from './ripgrep-stage.cjs';
 const { validateRipgrepCache } = ripgrepStageModule;
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));

@@ -5,6 +5,7 @@
 import { clientConfig } from '@desktop/config';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { withUnloadKeepalive } from '@desktop/utils/unloadFlush';
+import type { ApiResponse as ApiEnvelope, ApiSuccess } from '@snaglet/shared/types/api';
 
 /**
  * Normalizes URL path by ensuring proper slash handling
@@ -51,7 +52,6 @@ export function getApiUrl(path: string): string {
 // Use `fetchData<T>()` for enveloped routes. `fetchJson` is only for endpoints
 // that do not wrap responses in the ApiResponse envelope — reading fields off a
 // raw envelope through it silently yields undefined.
-import type { ApiResponse as ApiEnvelope, ApiSuccess } from '@snaglet/shared/types/api';
 export type ApiResponse<T = unknown> = ApiSuccess<T>;
 
 /**

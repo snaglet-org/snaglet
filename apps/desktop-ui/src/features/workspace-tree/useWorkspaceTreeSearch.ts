@@ -27,14 +27,14 @@ import {
   DEFAULT_SEARCH_CHANNELS,
   type SearchChannels,
 } from '@desktop/components/SearchModeControl';
+import type { WorkspaceTreeProps } from './types';
+import { getPaletteHitLabel, viewForHitKind } from './searchUtils';
 
 /** Most node hits the dropdown lists. */
 const MAX_RESULTS = 8;
 
 /** file:/folder: filter — not a workspace node kind. */
 export type TreeFsFilter = 'file' | 'folder';
-import type { WorkspaceTreeProps } from './types';
-import { getPaletteHitLabel, viewForHitKind } from './searchUtils';
 
 /** Flatten per-kind buckets into one score-sorted list. */
 function flattenSearchHits(response: PaletteAugmentedResponse | null): PaletteSearchHit[] {

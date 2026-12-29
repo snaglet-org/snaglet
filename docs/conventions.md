@@ -31,6 +31,8 @@ Path aliases live in `tsconfig.base.json`:
 - No file extensions in import or export paths; the build adds them. ESLint
   enforces this.
 - No `/index` at the end of an import path.
+- Imports go at the top of the file; ESLint enforces this on source files (test
+  files may call `jest.mock` or `vi.mock` first).
 - Shared components use named exports and are imported from their group
   barrel. Use a default export only when a framework requires one.
 - Add a folder `index.ts` only when the folder has several public exports.
