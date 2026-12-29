@@ -30,8 +30,6 @@ export interface TrimPlanTokenPayload {
   f: string;
   /** Last retained message id. */
   l: string;
-  /** removeSummaries. */
-  s: boolean;
   /** Digest of the reviewed impact figures. */
   d: string;
   /** Issued-at, ms since epoch. */
@@ -100,7 +98,6 @@ export function verifyTrimToken(token: string): TrimPlanTokenPayload | null {
     typeof parsed.f !== 'string' ||
     typeof parsed.l !== 'string' ||
     typeof parsed.d !== 'string' ||
-    typeof parsed.s !== 'boolean' ||
     typeof parsed.i !== 'number'
   ) {
     return null;

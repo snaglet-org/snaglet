@@ -3,9 +3,8 @@
  *
  * Trimming permanently removes a contiguous run of a thread's history from one
  * or both ends, together with every dependent execution record (runs, agent
- * activity, embeddings). Summaries are the exception: they are the compressed
- * memory of what is being deleted, so they go only when the user asks for them
- * to (see {@link ThreadTrimSummaryImpact}).
+ * activity, embeddings) and any summaries in the thread (see
+ * {@link ThreadTrimSummaryImpact}).
  *
  * There is exactly one operation: pick the first and the last retained message.
  * That two-handle range already expresses every cut — leave the first handle at
@@ -85,37 +84,16 @@ export interface ThreadTrimBoundary {
 /**
  * What happens to the thread's summaries under this plan.
  *
- * A summary is the compressed memory OF the history it covers, so trimming
- * never destroys one on its own initiative: `removeSummaries` is the only thing
- * that deletes a summary. A summary whose covered span intersects deleted
- * history is instead kept and its coverage bookkeeping repaired —
- * `messages_covered` drops to 0 and `last_message_id` is cleared — so the row
- * stops accounting for messages that no longer exist and the next summarization
- * pass re-reads the whole retained transcript on top of the text it already
- * holds.
- *
- * The trade this makes, stated rather than hidden: a repaired summary still
- * contains prose condensed from deleted messages, and it stays `is_current`, so
- * it still reaches prompt assembly and search. Trimming reclaims context; it is
- * not an expunge. `removeSummaries` is the expunge.
+ * Any trim that removes messages deletes every summary in the thread.
  */
 export interface ThreadTrimSummaryImpact {
-  /** Deleted because the user checked "remove summaries". */
+  /** Deleted summaries. */
   removedByChoice: number;
-  /**
-   * Deleted summaries that also covered removed history — a subset of the
-   * deleted set, reported apart from `removedByChoice` so the two reasons
-   * partition it without double counting. Zero unless `removeSummaries` is
-   * true, because stale coverage on its own no longer deletes anything.
-   */
+  /** Deleted summaries that also covered removed history. */
   removedAsInvalidated: number;
-  /** Total summaries kept (`total - removed`), repaired ones included. */
+  /** Total summaries kept (`total - removed`). */
   preserved: number;
-  /**
-   * Kept summaries whose `messages_covered` / `last_message_id` were reset
-   * because their coverage reached into deleted history. A subset of
-   * `preserved`; zero when `removeSummaries` is true.
-   */
+  /** Kept summaries whose coverage was reset (always 0 when summaries are removed). */
   repairedCoverage: number;
   /** Total summaries deleted (`removedByChoice + removedAsInvalidated`). */
   removed: number;
@@ -144,14 +122,12 @@ export interface ThreadTrimPreviewRequest {
   firstRetainedMessageId?: string;
   lastRetainedIndex?: number;
   lastRetainedMessageId?: string;
-  removeSummaries: boolean;
 }
 
 export interface ThreadTrimPreview {
   threadId: string;
   /** Which sides this plan really cuts, derived from the resolved interval. */
   sides: ThreadTrimSides;
-  removeSummaries: boolean;
   /** Exactly what the client asked for, echoed back as resolved ordinals. */
   requested: { firstRetainedIndex: number; lastRetainedIndex: number };
   /** The interval that will actually be retained, after run-atomicity expansion. */
@@ -184,7 +160,6 @@ export interface ThreadTrimPreview {
 export interface ThreadTrimApplyRequest {
   firstRetainedMessageId: string;
   lastRetainedMessageId: string;
-  removeSummaries: boolean;
   token: string;
 }
 
@@ -192,7 +167,6 @@ export interface ThreadTrimApplyResult {
   threadId: string;
   /** Which sides were really cut, recomputed inside the deleting transaction. */
   sides: ThreadTrimSides;
-  removeSummaries: boolean;
   firstRetainedMessageId: string;
   lastRetainedMessageId: string;
   /** Recomputed inside the deleting transaction — the authoritative figures. */

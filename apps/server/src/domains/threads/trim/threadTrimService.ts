@@ -4,7 +4,7 @@
  *   direct delete leaks the node); the cascade takes embeddings and links.
  * - agent_activity_log goes before runs (its run_id is ON DELETE SET NULL, and
  *   orphans can't be traced to a thread); runs are deleted explicitly.
- * - Summaries go only when the user asks; otherwise their coverage is repaired.
+ * - Any trim that removes messages deletes every summary in the thread.
  * - Shared nodes (files, docs…), actors and memories stay. The thread's
  *   last_message_at is corrected, since its trigger only fires on insert.
  */
@@ -34,7 +34,6 @@ import {
   type RetainedInterval,
 } from './threadTrimPlan';
 import {
-  SUMMARY_FATES_SQL,
   calculateThreadTotals,
   calculateTrimImpact,
   loadRunMessageSpans,
@@ -158,7 +157,6 @@ export async function previewThreadTrim(
     trimTail: plan.trimTail,
     first: { createdAt: plan.first.createdAtExact, id: plan.first.messageId },
     last: { createdAt: plan.last.createdAtExact, id: plan.last.messageId },
-    removeSummaries: request.removeSummaries,
   });
 
   const revision = computeThreadRevision(shape);
@@ -168,7 +166,6 @@ export async function previewThreadTrim(
     r: revision,
     f: plan.first.messageId,
     l: plan.last.messageId,
-    s: request.removeSummaries,
     d: digest,
     i: Date.now(),
   });
@@ -176,7 +173,6 @@ export async function previewThreadTrim(
   return {
     threadId,
     sides: plan.sides,
-    removeSummaries: request.removeSummaries,
     requested: { firstRetainedIndex: requestedFirst, lastRetainedIndex: requestedLast },
     firstRetained: toBoundary(plan.first),
     lastRetained: toBoundary(plan.last),
@@ -213,8 +209,7 @@ export async function applyThreadTrim(
   if (
     payload.t !== threadId ||
     payload.f !== request.firstRetainedMessageId ||
-    payload.l !== request.lastRetainedMessageId ||
-    payload.s !== request.removeSummaries
+    payload.l !== request.lastRetainedMessageId
   ) {
     throw badRequest(
       'The trim plan token does not match the submitted plan. Nothing was deleted — reopen the preview.'
@@ -265,7 +260,6 @@ export async function applyThreadTrim(
         trimTail: plan.trimTail,
         first: { createdAt: plan.first.createdAtExact, id: plan.first.messageId },
         last: { createdAt: plan.last.createdAtExact, id: plan.last.messageId },
-        removeSummaries: request.removeSummaries,
       },
       tx
     );
@@ -279,26 +273,19 @@ export async function applyThreadTrim(
       throw badRequest('This plan would not remove any history.');
     }
 
-    const executed = await executeTrim(threadId, plan, request.removeSummaries, tx);
+    const executed = await executeTrim(threadId, plan, tx);
 
-    // Every count must agree with what the user confirmed — including the
-    // summaries the preview promised to keep and repair, since a preview that
-    // said "10 kept" while the repair touched 9 is the same broken promise as a
-    // miscounted delete. A mismatch means the derivation and the execution
-    // disagree; abort rather than guess.
     if (
       executed.messages !== impact.removed.messages ||
       executed.runs !== impact.removed.runs ||
       executed.activity !== impact.removed.activity ||
-      executed.summaries !== impact.removed.summaries ||
-      executed.summariesRepaired !== impact.summary.repairedCoverage
+      executed.summaries !== impact.removed.summaries
     ) {
       throw new ConflictError(
         `Trim aborted: executed counts (${executed.messages} messages, ${executed.runs} runs, ` +
-          `${executed.activity} activity, ${executed.summaries} summaries deleted, ` +
-          `${executed.summariesRepaired} summaries repaired) did not match the confirmed plan ` +
+          `${executed.activity} activity, ${executed.summaries} summaries deleted) did not match the confirmed plan ` +
           `(${impact.removed.messages}/${impact.removed.runs}/${impact.removed.activity}/` +
-          `${impact.removed.summaries}/${impact.summary.repairedCoverage}). Nothing was deleted.`
+          `${impact.removed.summaries}). Nothing was deleted.`
       );
     }
 
@@ -308,17 +295,14 @@ export async function applyThreadTrim(
     logger.info(
       `[thread-trim] thread=${threadId} sides=${plan.sides} ` +
         `retained=[${plan.first.messageId}..${plan.last.messageId}] ` +
-        `removeSummaries=${request.removeSummaries} ` +
         `removed={messages:${executed.messages},runs:${executed.runs},activity:${executed.activity},` +
         `summaries:${executed.summaries},bytes:${impact.removed.bytes.total}} ` +
-        `repairedSummaries=${executed.summariesRepaired} ` +
         `remaining={messages:${impact.remaining.messages},bytes:${impact.remaining.bytes.total}}`
     );
 
     return {
       threadId,
       sides: plan.sides,
-      removeSummaries: request.removeSummaries,
       firstRetainedMessageId: plan.first.messageId,
       lastRetainedMessageId: plan.last.messageId,
       removed: impact.removed,
@@ -336,23 +320,18 @@ interface ExecutedCounts {
   runs: number;
   activity: number;
   summaries: number;
-  /** Kept summaries whose coverage bookkeeping was reset. */
-  summariesRepaired: number;
 }
 
 /**
  * The deletion itself. Order is load-bearing:
  *   1. activity (its `run_id` is ON DELETE SET NULL, so it cannot follow runs)
  *   2. runs
- *   3. invalidated folds and any summaries the user asked to remove
- *   4. coverage repair on kept summaries, before the messages go, so the FK's
- *      ON DELETE SET NULL never races us for the anchor column
- *   5. message nodes, cascading the `messages` rows, embeddings and links
+ *   3. summary nodes
+ *   4. message nodes, cascading the `messages` rows, embeddings and links
  */
 async function executeTrim(
   threadId: string,
   plan: ResolvedPlan,
-  removeSummaries: boolean,
   tx: NodeRunner
 ): Promise<ExecutedCounts> {
   const params = [
@@ -436,27 +415,11 @@ async function executeTrim(
     }
   }
 
-  const summaryFates = (
-    await tx.query<{ id: string; repair: boolean }>(
-      `WITH msg AS (
-         SELECT m.id, m.created_at,
-                (
-                  ($2::boolean AND (m.created_at, m.id) < ($4::timestamptz, $5::text))
-                  OR
-                  ($3::boolean AND (m.created_at, m.id) > ($6::timestamptz, $7::text))
-                ) AS removed
-           FROM public.messages m
-          WHERE m.thread_id = $1
-       ),
-       ${SUMMARY_FATES_SQL}
-       SELECT id, NOT removed AS repair
-         FROM summ_flag
-        WHERE removed OR invalidated`,
-      [...params, removeSummaries]
-    )
-  ).rows;
-  const removedSummaryIds = summaryFates.filter((r) => !r.repair).map((r) => r.id);
-  const repairedSummaryIds = summaryFates.filter((r) => r.repair).map((r) => r.id);
+  const removedSummaryIds = (
+    await tx.query<{ id: string }>(`SELECT id FROM public.thread_summaries WHERE thread_id = $1`, [
+      threadId,
+    ])
+  ).rows.map((r) => r.id);
 
   // 1. activity, strictly before runs.
   let activityDeleted = 0;
@@ -486,23 +449,7 @@ async function executeTrim(
     summariesDeleted = res.rowCount ?? 0;
   }
 
-  // 4. Coverage repair on kept summaries. Left as is, `messages_covered` and
-  // `last_message_id` would count and point at deleted messages. Zero plus a NULL
-  // anchor means "covers none of the remaining messages". `version` and
-  // `is_current` stay: clearing `is_current` would hide the memory from prompts.
-  let summariesRepaired = 0;
-  if (repairedSummaryIds.length > 0) {
-    const res = await tx.query(
-      `UPDATE public.thread_summaries
-          SET messages_covered = 0,
-              last_message_id  = NULL
-        WHERE id = ANY($1::text[])`,
-      [repairedSummaryIds]
-    );
-    summariesRepaired = res.rowCount ?? 0;
-  }
-
-  // 5. messages, via the node spine (cascades messages + embeddings + links).
+  // 4. messages, via the node spine (cascades messages + embeddings + links).
   let messagesDeleted = 0;
   if (removedMessageIds.length > 0) {
     const res = await tx.query(`DELETE FROM public.nodes WHERE id = ANY($1::text[])`, [
@@ -525,7 +472,6 @@ async function executeTrim(
     runs: runsDeleted,
     activity: activityDeleted,
     summaries: summariesDeleted,
-    summariesRepaired,
   };
 }
 
@@ -584,9 +530,6 @@ function impactDigest(impact: TrimImpact): string {
     impact.remaining.runs,
     impact.remaining.activity,
     impact.remaining.bytes.total,
-    // The kept-and-repaired count is part of the promise, so it is part of what
-    // the token binds: a plan whose repair set moved is a plan to re-confirm.
-    impact.summary.repairedCoverage,
   ]);
 }
 

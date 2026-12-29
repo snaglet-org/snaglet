@@ -20,7 +20,6 @@ import type {
 } from '@snaglet/shared/types';
 
 export interface TrimPreviewParams {
-  removeSummaries: boolean;
   firstRetainedIndex?: number;
   lastRetainedIndex?: number;
   firstRetainedMessageId?: string;
@@ -68,7 +67,6 @@ export const threadTrimApi = {
     plan: {
       firstRetainedMessageId: string;
       lastRetainedMessageId: string;
-      removeSummaries: boolean;
       token: string;
     }
   ): Promise<ThreadTrimApplyResult> =>

@@ -7,8 +7,8 @@
  * goes through the confirmation dialog.
  */
 
-import { useEffect, useState, type FC } from 'react';
-import { Button, Checkbox } from '@desktop/components';
+import { useState, type FC } from 'react';
+import { Button } from '@desktop/components';
 import { formatBytes } from '@snaglet/shared/utils';
 import type { ThreadTrimApplyResult } from '@snaglet/shared/types';
 import type { UseThreadTrimResult } from './useThreadTrim';
@@ -31,20 +31,6 @@ export const TrimPanel: FC<TrimPanelProps> = ({ trim, onTrimmed, onCancel }) => 
   const preview = trim.preview;
   const busy = trim.stats?.threadBusy ?? false;
   const canTrim = Boolean(preview) && !preview?.noop && !busy && !trim.applying;
-
-  // "Remove summaries" is offered only when the thread has summaries to
-  // remove. The count
-  // is the server's whole-thread total, the newest preview's when there is one.
-  const summaryCount = preview?.totals.summaries ?? trim.stats?.totals.summaries ?? 0;
-  const offerRemoveSummaries = summaryCount > 0;
-  const { removeSummaries, setRemoveSummaries } = trim;
-  // A choice left checked after the last summary went (a trim that removed
-  // them) must not keep asking the server to remove summaries that are gone.
-  useEffect(() => {
-    if (!offerRemoveSummaries && removeSummaries && (trim.stats || preview)) {
-      setRemoveSummaries(false);
-    }
-  }, [offerRemoveSummaries, removeSummaries, setRemoveSummaries, trim.stats, preview]);
 
   // A side is jumpable when the resolved plan cuts it. Read off the same
   // `sides` value the dimming and the confirmation read, so the buttons never
@@ -92,7 +78,6 @@ export const TrimPanel: FC<TrimPanelProps> = ({ trim, onTrimmed, onCancel }) => 
   }
 
   const removed = preview?.removed;
-  const summaryImpact = preview?.summaryImpact;
 
   return (
     <div className={styles.panel} data-tid="trimPanel">
@@ -155,22 +140,6 @@ export const TrimPanel: FC<TrimPanelProps> = ({ trim, onTrimmed, onCancel }) => 
       </div>
 
       <footer className={styles.foot}>
-        {offerRemoveSummaries && (
-          <Checkbox
-            checked={trim.removeSummaries}
-            onChange={trim.setRemoveSummaries}
-            disabled={busy}
-          >
-            Remove summaries
-            {summaryImpact && summaryImpact.removed > 0 && (
-              <span className={styles.checkboxDetail}>
-                {' '}
-                — {summaryImpact.removed}, {formatBytes(summaryImpact.removedBytes)}
-              </span>
-            )}
-          </Checkbox>
-        )}
-
         {/*
           The last settled figures stay put while a new preview is in flight,
           marked stale rather than blanked, so they don't flicker on every drag.
@@ -207,18 +176,6 @@ export const TrimPanel: FC<TrimPanelProps> = ({ trim, onTrimmed, onCancel }) => 
           )}
         </div>
 
-        {/*
-          Not a warning: nothing is lost here. A summary whose covered span is
-          being deleted keeps its text and only has its coverage counter reset,
-          so the condensed memory of the trimmed history survives the trim.
-        */}
-        {!trim.removeSummaries && (summaryImpact?.repairedCoverage ?? 0) > 0 && (
-          <p className={styles.note}>
-            {summaryImpact?.repairedCoverage} summar
-            {summaryImpact?.repairedCoverage === 1 ? 'y' : 'ies'} kept — their coverage is reset
-            because the messages they summarize are going. The summary text stays.
-          </p>
-        )}
         {preview?.expandedForRunAtomicity && (
           <p className={styles.warn}>Boundaries widened to keep agent runs whole.</p>
         )}

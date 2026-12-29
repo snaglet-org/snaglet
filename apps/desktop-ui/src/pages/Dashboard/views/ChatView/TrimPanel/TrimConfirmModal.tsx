@@ -120,7 +120,11 @@ export const TrimConfirmModal: FC<TrimConfirmModalProps> = ({
           </dd>
 
           <dt>Summaries</dt>
-          <dd>{summaryLabel(preview)}</dd>
+          <dd>
+            {summaryImpact.removed > 0
+              ? `Removing all ${summaryImpact.removed.toLocaleString()} summaries.`
+              : 'No summaries in this thread.'}
+          </dd>
         </dl>
 
         {preview.expandedForRunAtomicity && (

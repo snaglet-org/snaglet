@@ -121,11 +121,10 @@ export function describeTrimSides(sides: TrimSides): ThreadTrimSides {
 export interface SummaryTally {
   /** Every summary on the thread. */
   total: number;
-  /** Includes discarded folds even when ordinary summaries are kept. */
+  /** How many the plan deletes. */
   removed: number;
   /** How many cover history this plan deletes, deleted or not. */
   invalidated: number;
-  removeSummaries: boolean;
 }
 
 /** The four buckets a thread's summaries fall into under a plan. */
@@ -136,7 +135,10 @@ export interface SummaryPartition {
   repairedCoverage: number;
 }
 
-// Without bulk removal, only invalidated folds are deleted. Other stale summaries need repair.
+/**
+ * Split a thread's summaries into what the plan deletes and what it keeps.
+ * The two removal buckets partition the deleted set without overlapping.
+ */
 export function partitionSummaryImpact(tally: SummaryTally): SummaryPartition {
   const removed = Math.max(0, Math.min(tally.removed, tally.total));
   const invalidated = Math.max(0, Math.min(tally.invalidated, tally.total));
@@ -144,6 +146,6 @@ export function partitionSummaryImpact(tally: SummaryTally): SummaryPartition {
     removedByChoice: Math.max(0, removed - invalidated),
     removedAsInvalidated: Math.min(invalidated, removed),
     preserved: Math.max(0, tally.total - removed),
-    repairedCoverage: tally.removeSummaries ? 0 : Math.max(0, invalidated - removed),
+    repairedCoverage: 0,
   };
 }
