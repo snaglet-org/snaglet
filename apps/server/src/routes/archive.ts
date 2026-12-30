@@ -26,8 +26,8 @@ import { Automations } from '@snaglet/db/tables/automations';
 import { TableCatalog } from '@snaglet/db/tables/table_catalog';
 import { agentService } from '@server/services/AgentService';
 import { automationService } from '@server/services/automations/AutomationService';
-import { archiveTtlSweeper } from '@server/services/ArchiveTtlSweeper';
-import { purgeExpiredArchivedNodes } from '@server/services/ArchivePurge';
+import { archiveTtlSweeper } from '@server/services/archive/ArchiveTtlSweeper';
+import { purgeExpiredArchivedNodes } from '@server/services/archive/ArchivePurge';
 import { emitTreeNodeDeleted } from '@server/realtime/surfaces/tree';
 import { emitThreadDeleted } from '@server/realtime/surfaces/threads';
 import { getCurrentActor } from '@server/realtime/actorContext';
@@ -44,7 +44,7 @@ import {
   tableToArchiveNode,
   toWorkspaceNodeKind,
   type ArchiveNodeRow,
-} from '@server/services/ArchiveService';
+} from '@server/services/archive/ArchiveService';
 import {
   announceProjectTablesDrop,
   archiveTableCounts,

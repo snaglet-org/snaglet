@@ -28,8 +28,6 @@ describe('CursorApprovalService', () => {
   const req = {
     agentId: 'test-agent-a',
     name: 'Test User',
-    flower: 'daisy' as never,
-    color: '#fff',
   };
   const reqId = () => sent.find((m) => m.type === 'agent:cursor-request')!.payload.requestId;
 

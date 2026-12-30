@@ -28,7 +28,7 @@ export const BROWSER_CURSOR_PAGE_SCRIPT = String.raw`
     if (!faces.neutral && av) faces.neutral = av;
     if (!faces.stumped) { var legacy = okUrl(id.avatarStumped); if (legacy) faces.stumped = legacy; }
     var ring = typeof id.ringColor === 'string' && /^#[0-9a-f]{6}$/i.test(id.ringColor) ? id.ringColor : '';
-    return { avatar: av || faces.neutral || '', faces: faces, ring: ring, color: ring || (/^#[0-9a-f]{6}$/i.test(id.color) ? id.color : '#8a8f98'), name: id.name || 'Agent', theme: theme };
+    return { avatar: av || faces.neutral || '', faces: faces, ring: ring, color: ring || 'CanvasText', name: id.name || 'Agent', theme: theme };
   }
   function ensure() {
     if (host && host.isConnected) return true;
@@ -44,7 +44,7 @@ export const BROWSER_CURSOR_PAGE_SCRIPT = String.raw`
     bloom = document.createElement('div');
     bloom.style.cssText = 'position:absolute;left:-40px;top:-40px;width:80px;height:80px;box-sizing:border-box;border-radius:50%;opacity:0;pointer-events:none;';
     tag = document.createElement('div');
-    tag.style.cssText = 'position:absolute;left:30px;top:16px;width:max-content;max-width:300px;padding:2px 8px;border-radius:10px;font:600 11px/15px system-ui,sans-serif;color:#fff;white-space:normal;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.3);';
+    tag.style.cssText = 'position:absolute;left:30px;top:16px;width:max-content;max-width:300px;padding:2px 8px;border-radius:10px;font:600 11px/15px system-ui,sans-serif;white-space:normal;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.3);';
     wrap.appendChild(bloom); wrap.appendChild(svgBox); wrap.appendChild(tag);
     host.appendChild(wrap);
     root.appendChild(host);
@@ -75,9 +75,9 @@ export const BROWSER_CURSOR_PAGE_SCRIPT = String.raw`
       tag.style.color = id.theme.text;
       tag.style.border = '1px solid ' + id.theme.border;
     } else {
-      tag.style.background = id.color;
-      tag.style.color = '#fff';
-      tag.style.border = '0';
+      tag.style.background = 'Canvas';
+      tag.style.color = 'CanvasText';
+      tag.style.border = '1px solid ' + id.color;
     }
     bloom.style.border = '2px solid ' + id.color;
   }

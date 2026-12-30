@@ -22,9 +22,15 @@ import { Model } from '@snaglet/db/Model';
 import { transaction } from '@snaglet/db/db';
 import { quoteIdentifier } from '@snaglet/db/sql-utils';
 import { Nodes, type NodeRunner } from '@snaglet/db/tables/nodes';
-import { normalizeOwner, ownerColumn, ownerId, type OwnerArg } from '@snaglet/db/ownerRef';
+import {
+  normalizeOwner,
+  ownerColumn,
+  ownerId,
+  type OwnerArg,
+  type OwnerRef,
+} from '@snaglet/db/ownerRef';
 import { anyTermQueryText } from '@snaglet/db/tables/memories/anyTermQuery';
-import { vectorLiteral } from '@snaglet/shared/utils';
+import { ConflictError, vectorLiteral } from '@snaglet/shared/utils';
 import { NODE_KIND } from '@snaglet/shared/constants';
 
 /**
@@ -42,11 +48,42 @@ export interface MemoryRow {
   key: string | null;
   content: string;
   sourceThreadId: string | null;
+  /** The project this memory is associated with, if any; null means workspace-wide. */
+  projectId: string | null;
+  /**
+   * When the memory's project was archived or deleted; null while it has a
+   * live project or is workspace-wide. With `projectId` set the project is
+   * archived; with `projectId` null it was deleted, and the memory is not
+   * workspace-wide. Such a memory is kept and searchable but never recalled.
+   */
+  projectRemovedAt: string | null;
+  /**
+   * The name the project had when it was archived or deleted, set and
+   * cleared with `projectRemovedAt`. Null otherwise, and for a project deleted
+   * before names were kept.
+   */
+  projectName: string | null;
   /** False for machine-extracted, unreviewed facts. */
   verified: boolean;
   status: MemoryStatus;
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * Which memories block a create with the same key: any of the owner's, or only those in the
+ * same project or workspace-wide.
+ */
+export type KeyScope = 'owner' | 'place';
+
+/** A keyed memory with the project it lives in, or lived in when `projectRemoved`. */
+export interface KeyedMemory {
+  id: string;
+  key: string;
+  content: string;
+  projectId: string | null;
+  projectName: string | null;
+  projectRemoved: boolean;
 }
 
 export interface CreateMemoryInput {
@@ -57,6 +94,8 @@ export interface CreateMemoryInput {
   key?: string | null;
   content: string;
   sourceThreadId?: string | null;
+  /** A project container's id, or null (the default) for workspace-wide. */
+  projectId?: string | null;
   /** Defaults to false: unspecified writes are treated as unreviewed. */
   verified?: boolean;
   /** Defaults to 'active'. */
@@ -84,6 +123,8 @@ export interface UpdateMemoryInput {
   key?: string | null;
   content?: string;
   sourceThreadId?: string | null;
+  /** A project container's id, or null for workspace-wide. Omitted keeps it. */
+  projectId?: string | null;
   verified?: boolean;
   status?: MemoryStatus;
 }
@@ -116,10 +157,52 @@ interface MemoryRawRow {
   key: string | null;
   content: string;
   source_thread_id: string | null;
+  project_id: string | null;
+  project_removed_at: string | null;
+  project_name: string | null;
   verified: boolean;
   status: MemoryStatus;
   created_at: string;
   updated_at: string;
+}
+
+/**
+ * `project_removed_at` for a memory placed in the project bound to `param`:
+ * the time that project was archived, or NULL when it is live or `param` is
+ * NULL (workspace-wide). The archive trigger only flags memories that exist
+ * when the project is archived, so one saved into an archived project
+ * afterward is flagged here.
+ */
+const PROJECT_REMOVED_AT_SQL = (param: string): string =>
+  `(SELECT COALESCE(p.archived_at, now()) FROM public.nodes p WHERE p.id = ${param}::text AND p.archived)`;
+
+/**
+ * `project_name` to go with `PROJECT_REMOVED_AT_SQL`: the archived project's
+ * name, or NULL when it is live or `param` is NULL.
+ */
+const PROJECT_NAME_SQL = (param: string): string =>
+  `(SELECT c.name FROM public.containers c JOIN public.nodes p ON p.id = c.id WHERE c.id = ${param}::text AND p.archived)`;
+
+// Lock before reading placement so the next statement sees any concurrent archive or restore.
+async function lockProject(tx: NodeRunner, projectId: string) {
+  const { rowCount } = await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR SHARE', [
+    projectId,
+  ]);
+  if (!rowCount) throw new ConflictError('That project no longer exists. Nothing was saved.');
+}
+
+async function lockSourceThread(tx: NodeRunner, threadId: string) {
+  const { rowCount } = await tx.query('SELECT id FROM public.nodes WHERE id = $1 FOR KEY SHARE', [
+    threadId,
+  ]);
+  if (!rowCount) throw new ConflictError('This thread no longer exists. Nothing was saved.');
+}
+
+async function lockKey(tx: NodeRunner, owner: OwnerRef, key: string) {
+  await tx.query(`SELECT pg_advisory_xact_lock(hashtextextended($1 || lower($2), 0))`, [
+    `snaglet.memory:${ownerColumn(owner)}:${ownerId(owner)}:`,
+    key,
+  ]);
 }
 
 function mapRow(raw: MemoryRawRow): MemoryRow {
@@ -130,6 +213,9 @@ function mapRow(raw: MemoryRawRow): MemoryRow {
     key: raw.key,
     content: raw.content,
     sourceThreadId: raw.source_thread_id,
+    projectId: raw.project_id,
+    projectRemovedAt: raw.project_removed_at,
+    projectName: raw.project_name,
     verified: raw.verified,
     status: raw.status,
     createdAt: raw.created_at,
@@ -148,6 +234,9 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
         memberId: 'member_id',
         key: 'memory_key',
         sourceThreadId: 'source_thread_id',
+        projectId: 'project_id',
+        projectRemovedAt: 'project_removed_at',
+        projectName: 'project_name',
       },
     });
   }
@@ -157,39 +246,105 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return `
       SELECT
         m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-        m.verified, m.status, m.created_at, n.updated_at
+        m.project_id, m.project_removed_at, m.project_name, m.verified, m.status, m.created_at, n.updated_at
       FROM ${this.qualifiedTable} m
       JOIN ${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')} n ON n.id = m.id
     `.trim();
   }
 
   override async create(input: CreateMemoryInput): Promise<MemoryRow> {
-    // Spine row and memories row commit together, so a failed insert never
-    // leaves an orphan `nodes` row behind.
-    await transaction(async (tx) => {
-      await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
-      await tx.query(
-        `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, verified, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-        [
-          input.id,
-          input.agentId ?? null,
-          input.memberId ?? null,
-          input.key ?? null,
-          input.content,
-          input.sourceThreadId ?? null,
-          input.verified ?? false,
-          input.status ?? 'active',
-        ]
-      );
-    });
+    await transaction((tx) => this.insertMemory(tx, input));
+    return this.readCreated(input.id);
+  }
 
-    const row = await this.findById(input.id);
-    if (!row) throw new Error(`MemoryModel.create: row ${input.id} missing after insert`);
+  /** A forced copy can share a key, so a unique constraint cannot guard concurrent creates. */
+  async createKeyed(
+    input: CreateMemoryInput & OwnerRef & { key: string; force?: boolean; keyScope?: KeyScope }
+  ) {
+    const conflict = await transaction(async (tx) => {
+      await lockKey(tx, input, input.key);
+      if (!input.force) {
+        const existing = await this.findKeyConflict(input, input.projectId ?? null, tx);
+        if (existing) return existing;
+      }
+      await this.insertMemory(tx, input);
+      return null;
+    });
+    if (conflict) return { status: 'key_conflict' as const, existing: conflict };
+    return { status: 'saved' as const, memory: await this.readCreated(input.id) };
+  }
+
+  private async insertMemory(tx: NodeRunner, input: CreateMemoryInput) {
+    await Nodes.ensure(input.id, NODE_KIND.MEMORY, { runner: tx });
+    if (input.projectId) await lockProject(tx, input.projectId);
+    if (input.sourceThreadId) await lockSourceThread(tx, input.sourceThreadId);
+    await tx.query(
+      `INSERT INTO ${this.qualifiedTable} (id, agent_id, member_id, memory_key, content, source_thread_id, project_id, project_removed_at, project_name, verified, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, ${PROJECT_REMOVED_AT_SQL('$7')}, ${PROJECT_NAME_SQL('$7')}, $8, $9)`,
+      [
+        input.id,
+        input.agentId ?? null,
+        input.memberId ?? null,
+        input.key ?? null,
+        input.content,
+        input.sourceThreadId ?? null,
+        input.projectId ?? null,
+        input.verified ?? false,
+        input.status ?? 'active',
+      ]
+    );
+  }
+
+  private async readCreated(id: string) {
+    const row = await this.findById(id);
+    if (!row) throw new Error(`MemoryModel.create: row ${id} missing after insert`);
     return row;
   }
 
   override async update(id: string, input: UpdateMemoryInput): Promise<MemoryRow | null> {
+    if (input.projectId) await transaction((tx) => this.writeUpdate(tx, id, input));
+    else await this.writeUpdate(this.pool, id, input);
+    return this.findById(id);
+  }
+
+  /**
+   * Updates a memory whose key or project changes, unless another of the owner's memories
+   * already has `key` in the destination or workspace-wide. A null `projectId` in `destination`
+   * is workspace-wide. Refuses when `current` was moved or renamed after it was read.
+   */
+  async updateKeyed(
+    current: MemoryRow,
+    input: UpdateMemoryInput,
+    destination: { owner: OwnerRef; key: string; projectId: string | null; force?: boolean }
+  ) {
+    const { owner, key, projectId, force } = destination;
+    const { id } = current;
+    const conflict = await transaction(async (tx) => {
+      await lockKey(tx, owner, key);
+      // Project before memory, the order archive and restore lock them in.
+      if (input.projectId) await lockProject(tx, input.projectId);
+      const { rowCount } = await tx.query(
+        `SELECT id FROM ${this.qualifiedTable}
+         WHERE id = $1 AND memory_key IS NOT DISTINCT FROM $2 AND project_id IS NOT DISTINCT FROM $3
+           AND (project_removed_at IS NOT NULL) = $4
+         FOR UPDATE`,
+        [id, current.key, current.projectId, current.projectRemovedAt !== null]
+      );
+      if (!rowCount) {
+        throw new ConflictError(
+          'That memory was changed at the same time. This update was not applied; try it again.'
+        );
+      }
+      const taken = force ? null : await this.findKeyInPlace(owner, key, projectId, tx, id);
+      if (taken) return taken;
+      await this.writeUpdate(tx, id, input);
+      return null;
+    });
+    if (conflict) return { status: 'key_conflict' as const, existing: conflict };
+    return { status: 'updated' as const, memory: await this.findById(id) };
+  }
+
+  private async writeUpdate(runner: NodeRunner, id: string, input: UpdateMemoryInput) {
     const fields: string[] = [];
     const values: unknown[] = [];
 
@@ -205,6 +360,16 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       values.push(input.sourceThreadId);
       fields.push(`source_thread_id = $${values.length}`);
     }
+    if (input.projectId !== undefined) {
+      // Moving a memory, to a live project or to workspace-wide, clears the
+      // flag. This is done here and not by a trigger on `project_id`:
+      // deleting a project also sets `project_id` to NULL, and that must keep
+      // the flag.
+      values.push(input.projectId);
+      fields.push(`project_id = $${values.length}`);
+      fields.push(`project_removed_at = ${PROJECT_REMOVED_AT_SQL(`$${values.length}`)}`);
+      fields.push(`project_name = ${PROJECT_NAME_SQL(`$${values.length}`)}`);
+    }
     if (input.verified !== undefined) {
       values.push(input.verified);
       fields.push(`verified = $${values.length}`);
@@ -214,14 +379,14 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
       fields.push(`status = $${values.length}`);
     }
 
-    if (fields.length === 0) return this.findById(id);
+    if (fields.length === 0) return;
 
+    if (input.projectId) await lockProject(runner, input.projectId);
     values.push(id);
-    await this.pool.query(
+    await runner.query(
       `UPDATE ${this.qualifiedTable} SET ${fields.join(', ')} WHERE id = $${values.length}`,
       values
     );
-    return this.findById(id);
   }
 
   override async findById(id: string): Promise<MemoryRow | null> {
@@ -245,7 +410,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     >(
       `SELECT
          m.id, m.agent_id, m.member_id, m.memory_key AS key, m.content, m.source_thread_id,
-         m.verified, m.status, m.created_at, n.updated_at,
+         m.project_id, m.project_removed_at, m.project_name, m.verified, m.status, m.created_at, n.updated_at,
          a.name AS agent_name,
          CASE WHEN tn.archived = false THEN t.title END AS source_thread_title
        FROM ${this.qualifiedTable} m
@@ -434,15 +599,12 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
    * Proposed rows are excluded in every arm: a proposal awaiting human
    * approval must never surface as recalled knowledge.
    *
-   * Optional `projectScope` (auto-recall only): memories have no project
-   * column, so a memory's project is its source thread's nodes.project_id.
-   * With a scope, a memory is a candidate only if it is agent-global (no
-   * source thread, or a flat one; a deleted source thread cascades its
-   * memories away) or its source thread's project is in `allowedProjectIds`.
-   * The predicate sits inside every candidate arm so other-project memories
-   * never consume the candidate pool. No scope means unscoped (explicit
-   * memory-tool recall); an empty `allowedProjectIds` means agent-global
-   * memories only.
+   * Optional `projectScope` (auto-recall only): a memory is a candidate only
+   * if it is workspace-wide (`project_id` NULL) or its project is in
+   * `allowedProjectIds`. The predicate sits inside every candidate arm so
+   * other-project memories never consume the candidate pool. No scope means
+   * unscoped (explicit memory-tool recall); an empty `allowedProjectIds`
+   * means workspace-wide memories only.
    */
   async hybridSearch(
     embedding: number[] | null,
@@ -451,6 +613,12 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     opts?: {
       limit?: number;
       projectScope?: { allowedProjectIds: string[] };
+      /**
+       * Include memories whose project was archived or deleted. Off by
+       * default, so recall never brings one back; an explicit search turns it
+       * on and labels them.
+       */
+      includeProjectRemoved?: boolean;
       /**
        * Also admit this member's memories (an agent's recall in a thread whose
        * human is this member): the owner filter becomes "the owner's OR this
@@ -465,7 +633,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     const limit = opts?.limit ?? 10;
     const scopeIds = opts?.projectScope ? [...new Set(opts.projectScope.allowedProjectIds)] : null;
     const alsoMemberId = opts?.alsoMemberId ?? null;
-    const nodesTable = `${quoteIdentifier(this.schema)}.${quoteIdentifier('nodes')}`;
+    const includeProjectRemoved = opts?.includeProjectRemoved === true;
     // Each arm binds its own params first ($1..$base), then the optional
     // member and project-scope params after them. Returns those trailing
     // params with the owner and scope SQL that reference them.
@@ -476,21 +644,19 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
         params.push(alsoMemberId);
         ownerSql = `(m.${column} = $1 OR m.member_id = $${base + params.length})`;
       }
-      let scopeSql = '';
+      let scopeSql = includeProjectRemoved ? '' : 'AND m.project_removed_at IS NULL';
       if (scopeIds !== null) {
         params.push(scopeIds);
-        scopeSql = `AND NOT EXISTS (
-            SELECT 1 FROM ${nodesTable} st
-            WHERE st.id = m.source_thread_id
-              AND st.project_id IS NOT NULL
-              AND st.project_id <> ALL($${base + params.length}::text[])
-          )`;
+        // A deleted project's memory has no project_id but is not workspace-wide.
+        scopeSql += ` AND ((m.project_id IS NULL AND m.project_removed_at IS NULL) OR m.project_id = ANY($${base + params.length}::text[]))`;
       }
       return { params, owner: ownerSql, scope: scopeSql };
     };
     const select = `
       m.id, m.agent_id AS "agentId", m.member_id AS "memberId", m.memory_key AS "key", m.content,
-      m.source_thread_id AS "sourceThreadId", m.verified, m.status,
+      m.source_thread_id AS "sourceThreadId", m.project_id AS "projectId",
+      m.project_removed_at AS "projectRemovedAt", m.project_name AS "projectName",
+      m.verified, m.status,
       m.created_at AS "createdAt", n.updated_at AS "updatedAt"
     `;
     const fromJoin = `
@@ -533,7 +699,7 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
           LIMIT 50
         )
         SELECT ${select},
-          COALESCE(v.vector_score, 0)::real AS "vectorScore",
+          v.vector_score::real AS "vectorScore",
           COALESCE(k.keyword_score, 0)::real AS "keywordScore",
           (COALESCE(v.vector_score, 0) * 0.7
            + COALESCE(k.keyword_score, 0) * 0.3
@@ -590,46 +756,115 @@ class MemoryModelClass extends Model<MemoryRow, CreateMemoryInput, UpdateMemoryI
     return rows;
   }
 
+  /**
+   * The owner's active memory most similar to `embedding`, if above
+   * `threshold`. With a `projectId`, only that project's memories and
+   * workspace-wide ones count (what recall in that project would show). A
+   * null `projectId` (a workspace-wide memory) counts workspace-wide ones
+   * only, so a match is never a memory filed under some project. No
+   * `projectId` at all compares with every memory. A memory whose project was
+   * archived or deleted is never the match: recall would not show it, and
+   * appending to it would file new knowledge under a removed project.
+   */
   async findNearDuplicate(
     ownerArg: OwnerArg,
     embedding: number[],
-    threshold = 0.95
+    threshold = 0.95,
+    opts?: { projectId?: string | null }
   ): Promise<MemoryRow | null> {
     const owner = normalizeOwner(ownerArg);
     const column = ownerColumn(owner);
+    const params: unknown[] = [ownerId(owner), vectorLiteral(embedding), threshold];
+    let scopeSql = 'AND m.project_removed_at IS NULL';
+    if (opts?.projectId) {
+      params.push(opts.projectId);
+      scopeSql += ` AND (m.project_id IS NULL OR m.project_id = $${params.length})`;
+    } else if (opts?.projectId === null) {
+      scopeSql += ' AND m.project_id IS NULL';
+    }
     const raw = await this.rawQueryOne<MemoryRawRow>(
       `${this.memorySelect}
        JOIN public.embeddings e ON e.node_id = m.id
        WHERE m.${column} = $1
+         AND m.status = 'active'
          AND 1 - (e.vector <=> $2::vector) > $3
+         ${scopeSql}
        ORDER BY e.vector <=> $2::vector
        LIMIT 1`,
-      [ownerId(owner), vectorLiteral(embedding), threshold]
+      params
     );
     return raw ? mapRow(raw) : null;
   }
 
-  async findByKey(ownerArg: OwnerArg, key: string): Promise<MemoryRow | null> {
-    const owner = normalizeOwner(ownerArg);
-    const column = ownerColumn(owner);
-    const raw = await this.rawQueryOne<MemoryRawRow>(
+  async findByKey(
+    owner: OwnerArg,
+    key: string,
+    runner: NodeRunner = this.pool
+  ): Promise<MemoryRow | null> {
+    const [match] = await this.findKeyMatches(owner, key, runner);
+    return match ?? null;
+  }
+
+  /**
+   * The owner's memory that already has `key` in this project or workspace-wide, the project's
+   * first. A null `projectId` is workspace-wide and matches workspace-wide memories only.
+   */
+  async findKeyInPlace(
+    owner: OwnerRef,
+    key: string,
+    projectId: string | null,
+    runner: NodeRunner = this.pool,
+    exceptId: string | null = null
+  ): Promise<MemoryRow | null> {
+    const { rows } = await runner.query<MemoryRawRow>(
       `${this.memorySelect}
-       WHERE m.${column} = $1 AND LOWER(m.memory_key) = LOWER($2)
-       ORDER BY n.updated_at DESC LIMIT 1`,
+       WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2)
+         AND m.id IS DISTINCT FROM $3
+         AND ((m.project_id IS NULL AND m.project_removed_at IS NULL) OR m.project_id = $4::text)
+       ORDER BY m.project_id IS NULL, n.updated_at DESC, m.id LIMIT 1`,
+      [ownerId(owner), key, exceptId, projectId]
+    );
+    return rows[0] ? mapRow(rows[0]) : null;
+  }
+
+  /** What blocks a create in `projectId`: a match there or workspace-wide before one elsewhere. */
+  async findKeyConflict(
+    input: OwnerRef & { key: string; keyScope?: KeyScope },
+    projectId: string | null,
+    runner: NodeRunner = this.pool
+  ): Promise<MemoryRow | null> {
+    const inPlace = await this.findKeyInPlace(input, input.key, projectId, runner);
+    if (inPlace || input.keyScope === 'place') return inPlace;
+    return this.findByKey(input, input.key, runner);
+  }
+
+  /** The owner's memories that share a key, newest first; ten are enough to choose from. */
+  async findKeyMatches(
+    ownerArg: OwnerArg,
+    key: string,
+    runner: NodeRunner = this.pool
+  ): Promise<MemoryRow[]> {
+    const owner = normalizeOwner(ownerArg);
+    const { rows } = await runner.query<MemoryRawRow>(
+      `${this.memorySelect}
+       WHERE m.${ownerColumn(owner)} = $1 AND LOWER(m.memory_key) = LOWER($2)
+       ORDER BY n.updated_at DESC, m.id LIMIT 10`,
       [ownerId(owner), key]
     );
-    return raw ? mapRow(raw) : null;
+    return rows.map(mapRow);
   }
 
   /** Every active keyed memory of one owner, in key order: what a key tree is built from. */
-  async listKeyed(
-    ownerArg: OwnerArg
-  ): Promise<Array<{ id: string; key: string; content: string }>> {
+  async listKeyed(ownerArg: OwnerArg): Promise<KeyedMemory[]> {
     const owner = normalizeOwner(ownerArg);
-    return this.rawQuery<{ id: string; key: string; content: string }>(
-      `SELECT id, memory_key AS key, content FROM ${this.qualifiedTable}
-       WHERE ${ownerColumn(owner)} = $1 AND status = 'active' AND memory_key IS NOT NULL
-       ORDER BY memory_key, id`,
+    return this.rawQuery<KeyedMemory>(
+      `SELECT m.id, m.memory_key AS key, m.content, m.project_id AS "projectId",
+              COALESCE(m.project_name, c.name) AS "projectName",
+              m.project_removed_at IS NOT NULL AS "projectRemoved"
+       FROM ${this.qualifiedTable} m
+       LEFT JOIN public.containers c ON c.id = m.project_id
+       WHERE m.${ownerColumn(owner)} = $1 AND m.status = 'active' AND m.memory_key IS NOT NULL
+       ORDER BY m.memory_key, m.id`,
       [ownerId(owner)]
     );
   }

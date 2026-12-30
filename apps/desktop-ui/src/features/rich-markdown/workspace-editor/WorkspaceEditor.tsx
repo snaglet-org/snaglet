@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import type { Editor } from '@tiptap/core';
+import { cn } from '@desktop/utils/classNames';
 import { DocumentFind } from '@desktop/features/pane-find/DocumentFind';
 import { useDocLineLinks } from '../lineLinks/useDocLineLinks';
 import { HostDocProvider } from '../lineLinks/hostDoc';
@@ -227,16 +228,17 @@ const WorkspaceEditorBody = forwardRef<
     onSaveStateChange,
   } = props;
   const visibleTopRightSlot = hideChrome ? null : topRightSlot;
-  const hostDocId = props.kind === 'doc-body' ? (props.lineLinks?.docId ?? null) : null;
+  const lineLinks = props.kind === 'doc-body' ? props.lineLinks : undefined;
+  const hostDocId = lineLinks?.docId ?? null;
   // Switching between the rendered and markdown views keeps the caret,
   // selection and scroll place.
   useModeSwitchPlace(sourceMode, findEditor, sourceRef, autosave.value);
-  const lineLinkButton = useDocLineLinks(
+  const lineLinkControls = useDocLineLinks(
     findEditor,
     autosave.value,
     sourceMode,
     sourceRef,
-    props.kind === 'doc-body' ? props.lineLinks : undefined
+    lineLinks
   );
   useDocOutlineSync(
     findEditor,
@@ -354,6 +356,7 @@ const WorkspaceEditorBody = forwardRef<
             ) : null}
             <SourceMarkdownArea
               ref={sourceRef}
+              lineNumbers={lineLinks && (lineLinks.showLineNumbers ? 'always' : 'hover')}
               // Not `bodyClassName`: that styles the rendered editor. The
               // raw view is monospace over the shared `.body` well, with
               // live heading, list, quote and inline styling.
@@ -377,7 +380,7 @@ const WorkspaceEditorBody = forwardRef<
               placeholder={placeholder}
               multiline={multiline}
               disabled={disabled}
-              className={bodyClassName}
+              className={cn(bodyClassName, hostDocId && styles.withSectionRail)}
               ariaLabel={ariaLabel}
               allowInlineParse={allowInlineParse}
               allowMarkdownPreview={!hideChrome && allowPreview}
@@ -394,9 +397,9 @@ const WorkspaceEditorBody = forwardRef<
             />
           </HostDocProvider>
         )}
+        {lineLinkControls}
       </div>
       {footer}
-      {lineLinkButton}
     </div>
   );
 });

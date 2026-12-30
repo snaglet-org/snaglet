@@ -25,12 +25,16 @@ export function buildProviderReplaySnapshot(
           : undefined;
       // Thinking signatures are valid only within the run that produced them.
       if (native) native.items = native.items.filter((item) => !isThinkingBlock(item));
-      if (message.role === 'assistant' && (!message.responses || native)) {
-        // Other protocols have no persisted provenance for opaque signatures.
-        message.content = message.content.filter((block) => !isThinkingBlock(block));
+      if (message.role === 'assistant') {
+        // A Gemini call's state is valid only within the run that produced it,
+        // whatever provider state the turn carries; stored history stays neutral.
         for (const block of message.content) {
           if (block.type === 'tool_use') delete block.gemini;
         }
+      }
+      if (message.role === 'assistant' && (!message.responses || native)) {
+        // Other protocols have no persisted provenance for opaque signatures.
+        message.content = message.content.filter((block) => !isThinkingBlock(block));
         if (message.content.length === 0) return [];
       }
       // JSONB key ordering must not change the argument strings sent on replay.

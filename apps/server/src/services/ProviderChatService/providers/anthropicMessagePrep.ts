@@ -154,6 +154,71 @@ const isThinkingBlock = (block: unknown): boolean => {
   return type === 'thinking' || type === 'redacted_thinking';
 };
 
+type WireBlock = Record<string, unknown>;
+
+const isWireRecord = (value: unknown): value is WireBlock =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** A text or image block as Claude accepts it inside a tool result. */
+function toAnthropicToolResultPart(part: unknown): WireBlock | null {
+  if (!isWireRecord(part)) return null;
+  if (part.type === 'text') return { type: 'text', text: part.text };
+  if (part.type === 'image') return { type: 'image', source: part.source };
+  return null;
+}
+
+/**
+ * One content block rebuilt from only the fields Claude accepts, so nothing
+ * another provider or Snaglet stored on it (a Gemini call's `gemini` state, a
+ * stale `cache_control`) reaches the Messages API, which rejects unknown
+ * fields ("Extra inputs are not permitted", 400). Thinking blocks keep their
+ * signature byte for byte, and a text block keeps Anthropic's citations.
+ * Anthropic's own hosted search blocks (`server_tool_use`, `*_tool_result`)
+ * are only ever replayed from Anthropic's response for this model and
+ * credential, so they pass through unchanged, minus `cache_control`. Any other
+ * block type is dropped.
+ */
+export function toAnthropicBlock(block: WireBlock): WireBlock | null {
+  switch (block.type) {
+    case 'text':
+      return Array.isArray(block.citations)
+        ? { type: 'text', text: block.text, citations: block.citations }
+        : { type: 'text', text: block.text };
+    case 'image':
+      return { type: 'image', source: block.source };
+    case 'tool_use':
+      return { type: 'tool_use', id: block.id, name: block.name, input: block.input };
+    case 'tool_result': {
+      const content = Array.isArray(block.content)
+        ? block.content.flatMap((part) => {
+            const wire = toAnthropicToolResultPart(part);
+            return wire ? [wire] : [];
+          })
+        : block.content;
+      return {
+        type: 'tool_result',
+        tool_use_id: block.tool_use_id,
+        content,
+        ...(block.is_error === undefined ? {} : { is_error: block.is_error }),
+      };
+    }
+    case 'thinking':
+      return { type: 'thinking', thinking: block.thinking, signature: block.signature };
+    case 'redacted_thinking':
+      return { type: 'redacted_thinking', data: block.data };
+    default: {
+      if (
+        typeof block.type === 'string' &&
+        (block.type === 'server_tool_use' || block.type.endsWith('_tool_result'))
+      ) {
+        const { cache_control: _stripped, ...hosted } = block;
+        return hosted;
+      }
+      return null;
+    }
+  }
+}
+
 /** True when any message carries a thinking or redacted_thinking block. */
 export function hasThinkingBlocks(messages: AnthropicApiMessage[]): boolean {
   return messages.some((m) => Array.isArray(m.content) && m.content.some(isThinkingBlock));
@@ -221,16 +286,18 @@ export function applyMessageCacheBreakpoints(
   messages: AnthropicApiMessage[],
   cacheTtl: CacheTtl
 ): AnthropicApiMessage[] {
-  // Clone, stripping any inherited cache_control: the message objects share
+  // Rebuild every block from the fields Claude accepts (toAnthropicBlock). That
+  // also clones and drops any inherited cache_control: the message objects share
   // content references with upstream thread state, so writing markers in place
-  // would accumulate them across turns and trip the 4-breakpoint cap.
+  // would accumulate them across turns and trip the 4-breakpoint cap. Every
+  // request body passes through here, so nothing stored reaches the API as is.
   const out: AnthropicApiMessage[] = messages.map((msg) =>
     Array.isArray(msg.content)
       ? {
           ...msg, // preserves `ephemeral`
-          content: msg.content.map((block) => {
-            const { cache_control: _stripped, ...rest } = block as Record<string, unknown>;
-            return rest;
+          content: msg.content.flatMap((block) => {
+            const wire = toAnthropicBlock(block as Record<string, unknown>);
+            return wire ? [wire] : [];
           }) as AnthropicApiMessage['content'],
         }
       : { ...msg }

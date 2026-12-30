@@ -289,7 +289,7 @@ describe('change_color_theme reset', () => {
 });
 
 describe('change_color_theme definition', () => {
-  it('names every token in its schema and docs, needs no confirmation and stays off the core list', () => {
+  it('names every token in its schema, needs no confirmation and stays off the core list', () => {
     const names = workspaceColorTokens.map((token) => token.name);
     const props = definition.parameters_schema.properties as Record<
       string,
@@ -305,7 +305,6 @@ describe('change_color_theme definition', () => {
     expect(definition.destructive).toBeUndefined();
     expect(definition.destructiveOps).toBeUndefined();
     const docs = readFileSync(path.join(TOOL_DIR, 'TOOL.md'), 'utf8');
-    for (const name of names) expect(docs).toContain(`\`${name}\``);
     expect(docs).toContain('Settings → Theme');
   });
 

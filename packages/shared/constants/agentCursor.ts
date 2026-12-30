@@ -1,97 +1,10 @@
 /**
- * Agent cursor — the flower each agent's `computer` cursor is drawn as.
- * Shared by the server tool (which emits cursor events), the agent settings
- * picker and the cursor overlay, so all three agree on ids and defaults.
+ * Agent cursor: the events, timings and sizes the server tool, the cursor
+ * overlays and the approval prompts share. Each agent's flower is drawn from
+ * its `cursorSpec` (packages/shared/cursor).
  */
 
 import type { EmotionId } from '../cursor/emotions';
-
-export const CURSOR_FLOWERS = [
-  'blossom',
-  'daisy',
-  'tulip',
-  'sunflower',
-  'rose',
-  'lavender',
-  'cherry-blossom',
-  'lotus',
-  'poppy',
-] as const;
-
-export type CursorFlower = (typeof CURSOR_FLOWERS)[number];
-
-export const CURSOR_FLOWER_COLORS: Record<CursorFlower, string> = {
-  blossom: '#FF9EC7',
-  daisy: '#f5f0e6',
-  tulip: '#ef5d8a',
-  sunflower: '#f6b81a',
-  rose: '#d93b4a',
-  lavender: '#9a7fd1',
-  'cherry-blossom': '#f7a8c4',
-  lotus: '#f08bd0',
-  poppy: '#f2562b',
-};
-
-export function isCursorFlower(value: unknown): value is CursorFlower {
-  return typeof value === 'string' && (CURSOR_FLOWERS as readonly string[]).includes(value);
-}
-
-/** Every agent without a pick gets the pink blossom. */
-export const DEFAULT_CURSOR_FLOWER: CursorFlower = 'blossom';
-
-export function defaultCursorFlower(_agentId?: string): CursorFlower {
-  return DEFAULT_CURSOR_FLOWER;
-}
-
-/** Click-ring color: a lighter pink on the default blossom, else the flower color. */
-export function clickRingColor(flower: CursorFlower, color: string): string {
-  return flower === 'blossom' && color.toLowerCase() === CURSOR_FLOWER_COLORS.blossom.toLowerCase()
-    ? BLOSSOM_RING
-    : color;
-}
-
-export const CURSOR_HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
-
-/** Petal outline of the default pink blossom, and the yellow center every blossom keeps. */
-export const BLOSSOM_DEFAULT_OUTLINE = '#EE669E';
-export const BLOSSOM_CENTER = { fill: '#FFD940', outline: '#CC8C1A' } as const;
-/** Click-ring color of the default blossom. */
-export const BLOSSOM_RING = '#FF8CB3';
-
-/**
- * Darker shade of a #rrggbb color: each channel is scaled by (1 - amount),
- * amount clamped to 0..1. Anything that is not #rrggbb is returned unchanged.
- */
-export function darken(hex: string, amount: number): string {
-  if (!CURSOR_HEX_COLOR.test(hex)) return hex;
-  const k = 1 - Math.min(1, Math.max(0, amount));
-  const channel = (i: number) =>
-    Math.round(parseInt(hex.slice(i, i + 2), 16) * k)
-      .toString(16)
-      .padStart(2, '0');
-  return `#${channel(1)}${channel(3)}${channel(5)}`;
-}
-
-/** Outline for a blossom petal: its own outline on the default pink, else a darker shade. */
-export function blossomOutline(color: string): string {
-  return color.toLowerCase() === CURSOR_FLOWER_COLORS.blossom.toLowerCase()
-    ? BLOSSOM_DEFAULT_OUTLINE
-    : darken(color, 0.25);
-}
-
-export interface ResolvedAgentCursor {
-  flower: CursorFlower;
-  color: string;
-}
-
-export function resolveAgentCursor(
-  agentId: string,
-  flower?: string | null,
-  color?: string | null
-): ResolvedAgentCursor {
-  const resolved = isCursorFlower(flower) ? flower : defaultCursorFlower(agentId);
-  return { flower: resolved, color: color || CURSOR_FLOWER_COLORS[resolved] };
-}
 
 export type AgentCursorState = 'idle' | 'move' | 'click' | 'drag' | 'waiting' | 'hidden';
 
@@ -102,8 +15,6 @@ export type AgentCursorState = 'idle' | 'move' | 'click' | 'drag' | 'waiting' | 
 export interface AgentCursorEvent {
   agentId: string;
   name: string;
-  flower: CursorFlower;
-  color: string;
   state: AgentCursorState;
   x: number;
   y: number;
@@ -225,8 +136,6 @@ export interface AgentCursorRequestEvent {
   profile?: string;
   agentId: string;
   name: string;
-  flower: CursorFlower;
-  color: string;
   reason?: string;
   /** Epoch ms after which the request times out and the agent is told no answer came. */
   expiresAt: number;

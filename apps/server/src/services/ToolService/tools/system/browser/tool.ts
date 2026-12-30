@@ -2,7 +2,6 @@ import { generateId } from '@snaglet/shared/utils';
 import { Agents } from '@snaglet/db/tables/agents';
 import { Images } from '@snaglet/db/tables/images';
 import { defaultCursorSpec, type CursorSpec } from '@snaglet/shared/cursor';
-import { resolveAgentCursor } from '@snaglet/shared/constants/agentCursor';
 import type { ToolHandler, ToolHandlerRichResult } from '@server/services/ToolService/types';
 import { sniffImageMime } from '@server/services/ToolService/lib/sniffImageMime';
 import { resolveAgentImageContainer } from '@server/services/ToolService/lib/resolveAgentImageContainer';
@@ -18,17 +17,12 @@ const tool: ToolHandler = async (
   if (!agentId) throw new Error('browser: requires an agent context');
   const agent = (await Agents.findById(agentId).catch(() => null)) as {
     name?: string | null;
-    cursorFlower?: string | null;
-    cursorColor?: string | null;
     cursorSpec?: CursorSpec | null;
   } | null;
-  const { flower, color } = resolveAgentCursor(agentId, agent?.cursorFlower, agent?.cursorColor);
   const result = await getBrowserController().run(
     {
       id: agentId,
       name: agent?.name ?? 'An agent',
-      flower,
-      color,
       cursorSpec: agent?.cursorSpec ?? defaultCursorSpec(agentId),
       cwd: context?.cwd,
     },

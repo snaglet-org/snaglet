@@ -2,8 +2,7 @@ import type { FC } from 'react';
 
 /**
  * Activity-bar glyph for providers: a cloud with the sun behind it (Bootstrap
- * Icons `cloud-sun`). It stays monochrome so the provider logos in the tree
- * remain the colorful identity layer.
+ * Icons `cloud-sun`).
  */
 export const ProvidersViewIcon: FC = () => (
   <svg viewBox="0 0 16 16" width={20} height={20} fill="currentColor" aria-hidden focusable="false">

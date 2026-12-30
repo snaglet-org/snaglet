@@ -73,10 +73,8 @@ function deleteIcon(): SVGSVGElement {
 /**
  * The rich editor's table: prosemirror-tables' `TableView` (a scrolling
  * `div.tableWrapper` around the table) inside a `div.tableFrame` that also
- * holds a small × and an Expand button inside the table's top-right corner,
- * over the right end of its header row. Both sit outside the scrolling
- * wrapper, so they stay at the corner while a wide table scrolls, and outside
- * the document content, so they never serialize, select or copy.
+ * holds the × and Expand buttons above the table. They stay in view while
+ * a wide table scrolls and never serialize, select or copy with the document.
  *
  * The × deletes this table, found by its own DOM rather than the caret, as
  * one undo step, then puts the caret in the block after (or before, if the

@@ -126,6 +126,25 @@ describe('an earlier recall still in the history', () => {
     expect(kept([recalled()], [earlierTail([earlier])])).toEqual([]);
   });
 
+  it('leaves the memory out when its project name has parentheses', () => {
+    const inProject = (nowMs: number) => ({
+      ...recalled(),
+      line: renderMemoryLine(row(), 'Test Agent', nowMs, 'Site (old)'),
+    });
+    const earlier = earlierTail([inProject(NOW - 2 * 86_400_000)]);
+    expect(kept([inProject(NOW)], [earlier])).toEqual([]);
+  });
+
+  it('sends a memory again when the same text was shown for another project', () => {
+    const inProject = (name: string | null) => ({
+      ...recalled(),
+      line: renderMemoryLine(row(), 'Test Agent', NOW, name),
+    });
+    const earlier = earlierTail([inProject('Site A')]);
+    expect(kept([inProject('Site B')], [earlier])).toEqual([ID]);
+    expect(kept([inProject(null)], [earlier])).toEqual([ID]);
+  });
+
   it('sends the other recalled memories', () => {
     const other = recalled({ id: 'memory-2222222222222-bbbbbbbbb', content: 'Run checks first.' });
     expect(kept([recalled(), other], [earlierTail([recalled()])])).toEqual([other.id]);
@@ -148,6 +167,27 @@ describe('a memory the agent read through a tool call', () => {
   it('leaves out a memory a memory search returned', async () => {
     recall.mockResolvedValue([row({ id: 'memory-2222222222222-bbbbbbbbb', key: 'other' }), row()]);
     const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(kept([recalled()], history)).toEqual([]);
+  });
+
+  it('leaves out a memory a search returned labeled as from a removed project', async () => {
+    recall.mockResolvedValue([{ ...row(), projectRemovedAt: '2026-01-02T00:00:00.000Z' }]);
+    const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(JSON.stringify(history)).toContain('from a removed project');
+    expect(kept([recalled()], history)).toEqual([]);
+  });
+
+  it('leaves out a memory a search returned labeled with its removed project’s name', async () => {
+    recall.mockResolvedValue([
+      {
+        ...row(),
+        projectId: null,
+        projectRemovedAt: '2026-01-02T00:00:00.000Z',
+        projectName: 'Travel (old) ) \n   x',
+      },
+    ]);
+    const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(JSON.stringify(history)).toContain('from removed project Travel (old) ) x (deleted)');
     expect(kept([recalled()], history)).toEqual([]);
   });
 
@@ -186,6 +226,14 @@ describe('a memory the agent read through a tool call', () => {
     expect(kept([recalled(), recalled(long)], history)).toEqual([long.id]);
   });
 
+  it('recognizes a browsed shared key only for the IDs shown', async () => {
+    const other = row({ id: 'memory-2222222222222-bbbbbbbbb' });
+    const unseen = row({ id: 'memory-3333333333333-ccccccccc' });
+    listKeyed.mockResolvedValue([row(), other]);
+    const history = await memoryExchange({ op: 'browse', path: KEY });
+    expect(kept([recalled(), recalled(other), recalled(unseen)], history)).toEqual([unseen.id]);
+  });
+
   it('leaves out a memory hit of the search tool that shows the whole memory', () => {
     const hit = {
       kind: 'memory' as const,
@@ -220,7 +268,12 @@ describe('a memory the agent read through a tool call', () => {
 
 describe('a memory the agent saved in the conversation', () => {
   it('leaves out a memory it created', async () => {
-    store.mockResolvedValue({ id: ID, key: KEY, isDuplicate: false });
+    store.mockResolvedValue({
+      status: 'saved',
+      id: ID,
+      key: KEY,
+      projectId: null,
+    });
     const history = await memoryExchange({ op: 'create', key: KEY, content: CONTENT });
     expect(kept([recalled()], history)).toEqual([]);
   });
@@ -239,13 +292,23 @@ describe('a memory the agent saved in the conversation', () => {
   });
 
   it('sends a created memory that was edited later', async () => {
-    store.mockResolvedValue({ id: ID, key: KEY, isDuplicate: false });
+    store.mockResolvedValue({
+      status: 'saved',
+      id: ID,
+      key: KEY,
+      projectId: null,
+    });
     const history = await memoryExchange({ op: 'create', key: KEY, content: 'An older text.' });
     expect(kept([recalled()], history)).toEqual([ID]);
   });
 
   it('does not count a create that saved a different memory with the same text', async () => {
-    store.mockResolvedValue({ id: 'memory-2222222222222-bbbbbbbbb', key: KEY, isDuplicate: false });
+    store.mockResolvedValue({
+      status: 'saved',
+      id: 'memory-2222222222222-bbbbbbbbb',
+      key: KEY,
+      projectId: null,
+    });
     const history = await memoryExchange({ op: 'create', key: KEY, content: CONTENT });
     expect(kept([recalled()], history)).toEqual([ID]);
   });

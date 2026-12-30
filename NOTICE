@@ -57,12 +57,6 @@ IBM Plex Sans and IBM Plex Mono
   text in apps/desktop-ui/public/fonts/OFL.txt, which ships next to the font
   files.
 
-Provider logos
-  The provider logos in
-  apps/desktop-ui/src/components/ProviderIcon/ProviderIcon.tsx are simplified
-  redrawings of the providers' marks. The provider names and marks belong to
-  their owners; the glyphs are used only to identify the providers.
-
 Wikipedia excerpts (test data, not shipped in the app)
   Introductory text from eight English Wikipedia articles, and quotations
   from it, in tests/support/searchEval/wikipedia/ (source-response.json,

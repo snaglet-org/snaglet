@@ -17,8 +17,12 @@ import { Files, FileEmbeddings, type FileEmbeddingChunkInput } from '@snaglet/db
 import type { ProjectRow } from '@snaglet/db/tables/projects';
 import { listMissingFileEmbeddingCandidates } from '@server/services/embedding/fileContentEmbedding';
 
-/** Freshly written files: the 30 s settle window is covered in fileEmbedSettle.test.ts. */
-const NO_SETTLE = { settleMs: 0 } as const;
+/**
+ * Freshly written files: the 30 s settle window is covered in fileEmbedSettle.test.ts.
+ * The clock runs 1 ms ahead because `Date.now()` drops the microseconds `updated_at` keeps,
+ * so a file written in the same millisecond would count as still changing.
+ */
+const NO_SETTLE = { settleMs: 0, now: () => Date.now() + 1 } as const;
 import { reconcileProject } from '@server/services/fileIndexing';
 
 const RUN = Date.now();

@@ -93,4 +93,13 @@ describe('selectRecalledMemories', () => {
   it('empty input → empty output', () => {
     expect(selectRecalledMemories([])).toEqual([]);
   });
+
+  it('mixed pool: admits unembedded keyword matches alongside embedded rows', () => {
+    const partial = row('one shared term', null, 0.286);
+    const smallPool = [partial, row('fresh', null, 0.4), row('strong', 0.8), row('low', 0.5)];
+    expect(keys(selectRecalledMemories(smallPool))).toEqual(['fresh', 'strong']);
+
+    const fullPool = [partial, row('fresh', null, 0.615), row('hit', 0.85), ...noise(8, 0.5)];
+    expect(keys(selectRecalledMemories(fullPool))).toEqual(['fresh', 'hit']);
+  });
 });

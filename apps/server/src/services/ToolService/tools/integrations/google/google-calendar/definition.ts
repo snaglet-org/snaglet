@@ -27,7 +27,7 @@ const operations = [
 const definition: BuiltinToolDefinition = {
   id: 'google_calendar',
   name: 'Google Calendar',
-  description: `Google Calendar capability with a flat operation union. ${describeOperationRequirements(operations)}.`,
+  description: `Find, create, update and delete Google Calendar events. ${describeOperationRequirements(operations)}.`,
   type: 'builtin',
   providerId: 'google-workspace',
   tier: 'standard',

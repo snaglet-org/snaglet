@@ -1,20 +1,18 @@
 /**
  * The color layer of Snaglet's stylesheet: the palette's custom properties,
  * the tokens derived from it, and the `--color-*` roles the app paints with.
- * `scripts/generate.ts` renders it as `theme.css` and `tokens.scss`; the app
- * loads `tokens.scss` (apps/desktop-ui/src/styles/_tokens.scss), so these are the
- * app's own declarations, not a copy.
- *
- * Dev-time only: not part of the package's JavaScript entry.
+ * `scripts/generate.ts` writes it to dist/theme as `theme.css` and
+ * `tokens.scss`; the app loads `tokens.scss`
+ * (apps/desktop-ui/src/styles/_tokens.scss), so these are the app's own
+ * declarations, not a copy.
  */
 import {
-  DEFAULT_THEME_NAME,
   defaultTheme,
   deriveThemeTokens,
+  fixedColors,
   THEME_TOKEN_KEYS,
   type ThemePalette,
-  type ThemeTokenKey,
-} from './index';
+} from '@snaglet/theme';
 
 /** One `name: value` line, with an optional trailing note. */
 export type Declaration = readonly [name: string, value: string, note?: string];
@@ -26,36 +24,6 @@ export interface Section {
   declarations: readonly Declaration[];
 }
 
-/** What each palette token paints, in a few words (the Theme view has the full text). */
-const PALETTE_NOTES: Record<ThemeTokenKey, string> = {
-  disabled: 'dialog veil and app canvas; mixed into faded text and shadows',
-  background: 'the page inside each pane',
-  foreground: 'pop-up panels, menus, cards',
-  'activity-bar': 'far-left icon strip',
-  sidebar: 'sidebar panel',
-  'status-bar': 'bottom status strip',
-  raised: 'buttons, chat message box, badges',
-  chrome: 'pane title bars',
-  field: 'text boxes, dropdowns, code blocks',
-  selected: 'selected and active things',
-  text: 'body text',
-  'text-muted': 'secondary text, small icons',
-  line: 'thin edges and outlines',
-  border: 'strong outlines, split-pane line',
-  detail: 'main accent (actions, links, focus)',
-  'detail-2': 'activity bar icons, tree arrows, idle tabs',
-  'color-container-project': 'project icons and badges',
-  'color-container-default': 'plain container icons',
-  'color-node-doc': 'doc icons and doc chips',
-  'color-node-thread': 'thread icons and chips; errors',
-  agent: 'flower mood bubble, agent picture frame, mentions',
-  'color-node-tool': 'tool icons',
-  'color-node-memory': 'memory accents',
-  'color-node-image': 'image icons',
-  'color-node-file': 'file icons and chips',
-  'color-node-folder': 'folder icons and chips',
-};
-
 /** The color layer for `palette`, section by section. */
 export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
   const derived = deriveThemeTokens(palette);
@@ -63,11 +31,11 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
     {
       title: 'Palette',
       notes: [
-        `The user-owned role colors, one per Theme view color. These are the`,
-        `defaults (${DEFAULT_THEME_NAME}); a saved theme overrides them inline on`,
-        `the root element. The tokens below only decide where each role appears.`,
+        'The user-owned role colors, one per Theme view color. These are the',
+        'defaults; a saved theme overrides them inline on the root element. The',
+        'tokens below only decide where each role appears.',
       ],
-      declarations: THEME_TOKEN_KEYS.map((key) => [`--${key}`, palette[key], PALETTE_NOTES[key]]),
+      declarations: THEME_TOKEN_KEYS.map((key) => [`--${key}`, palette[key]]),
     },
     {
       title: 'Derived from the palette',
@@ -195,7 +163,7 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
         'does not introduce a hidden second theme.',
       ],
       declarations: [
-        ['--color-success', '#8ab99a', 'muted sage'],
+        ['--color-success', fixedColors['color-success']],
         ['--color-success-bg', 'color-mix(in srgb, var(--color-success) 18%, var(--field))'],
         ['--color-success-border', 'color-mix(in srgb, var(--color-success) 62%, var(--line))'],
         ['--color-warning', 'var(--detail)'],
@@ -222,7 +190,7 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
         'The pulsing "live" dot and the agent-run indicator on tree rows. White so',
         'it reads calm; the <Light> control paints a hairline ring around it.',
       ],
-      declarations: [['--color-status-online', '#ffffff']],
+      declarations: [['--color-status-online', fixedColors['color-status-online']]],
     },
     {
       title: 'Node identity colors',
@@ -238,7 +206,7 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
           'color-mix(in srgb, var(--color-node-project) 16%, var(--disabled))',
         ],
         ['--color-pane-open', 'var(--detail)'],
-        ['--color-node-container', '#25778b', 'deep teal'],
+        ['--color-node-container', fixedColors['color-node-container']],
         [
           '--color-node-container-bg',
           'color-mix(in srgb, var(--color-node-container) 16%, var(--disabled))',
@@ -270,11 +238,11 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
       ],
       declarations: [
         ['--color-select-blue', palette['color-node-doc'], 'the default Doc color'],
-        ['--color-select-pink', '#f982b0', 'bubblegum pink'],
-        ['--color-select-gray', '#b6afb3', 'warm tan'],
-        ['--color-select-yellow', '#ffdb57', 'butter yellow'],
-        ['--color-select-orange', '#f9a658', 'warm amber'],
-        ['--color-select-purple', '#8a79c7', 'soft purple'],
+        ['--color-select-pink', fixedColors['color-select-pink']],
+        ['--color-select-gray', fixedColors['color-select-gray']],
+        ['--color-select-yellow', fixedColors['color-select-yellow']],
+        ['--color-select-orange', fixedColors['color-select-orange']],
+        ['--color-select-purple', fixedColors['color-select-purple']],
       ],
     },
     {
@@ -294,8 +262,8 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
 }
 
 const HEADER = [
-  `${DEFAULT_THEME_NAME}: the default Snaglet color theme.`,
-  'Generated from packages/theme/src by `pnpm --filter @snaglet/theme generate`.',
+  'Default Snaglet color theme.',
+  'Generated from packages/theme/src by `pnpm --filter @snaglet/theme build`.',
   'Do not edit by hand.',
 ];
 

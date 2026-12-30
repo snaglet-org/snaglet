@@ -235,8 +235,6 @@ async function rowToAgent(row: AgentRow): Promise<SnagletAgent> {
     fallbacks: row.fallbacks,
     disableModelFallback: row.disableModelFallback,
     voice: row.voice ?? null,
-    cursorFlower: row.cursorFlower ?? null,
-    cursorColor: row.cursorColor ?? null,
     cursorSpec: (row.cursorSpec as SnagletAgent['cursorSpec']) ?? null,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt ?? row.createdAt,
@@ -352,8 +350,6 @@ export const agentService = {
         fallbacks: data.fallbacks ?? null,
         disableModelFallback: data.disableModelFallback ?? false,
         voice: data.voice ?? null,
-        cursorFlower: data.cursorFlower ?? null,
-        cursorColor: data.cursorColor ?? null,
         cursorSpec: (data.cursorSpec as Record<string, unknown> | null | undefined) ?? null,
       });
     } catch (err) {
@@ -424,8 +420,6 @@ export const agentService = {
     if (data.disableModelFallback !== undefined)
       updateInput.disableModelFallback = data.disableModelFallback;
     if (data.voice !== undefined) updateInput.voice = data.voice || null;
-    if (data.cursorFlower !== undefined) updateInput.cursorFlower = data.cursorFlower || null;
-    if (data.cursorColor !== undefined) updateInput.cursorColor = data.cursorColor || null;
     if (data.cursorSpec !== undefined)
       updateInput.cursorSpec =
         (data.cursorSpec as unknown as Record<string, unknown> | null) ?? null;

@@ -21,7 +21,6 @@ packages/
   snaglet-sdk/    SDK that hooks and custom tools import (`@snaglet/sdk`)
   snaglet-cli/    The `snaglet` command line
   theme/          The default color theme as data (`@snaglet/theme`)
-  ui/             Shared React components
 tests/
   unit/           Jest unit tests
   integration/    Jest tests against disposable managed PostgreSQL databases
@@ -93,7 +92,7 @@ WebSocket services, connects the database and starts background work.
 | ------------------------------------------- | ------------------------------------------------------- |
 | `services/ScheduleService.ts`               | Fires automations and scheduled hooks                   |
 | `domains/reminders/reminderScheduler.ts`    | Fires calendar reminders                                |
-| `services/ArchiveTtlSweeper.ts`             | Removes expired archived items and orphaned row repeats |
+| `services/archive/ArchiveTtlSweeper.ts`     | Removes expired archived items and orphaned row repeats |
 | `workers/EmbeddingWorker.ts`                | Embeds content that is missing or out of date           |
 | `services/fileIndexing/`                    | Watches linked project folders and indexes their files  |
 | Hook, skill and custom-tool folder scanners | Build and register what is saved under the Snaglet home |
@@ -117,13 +116,13 @@ The UI is a React app in `apps/desktop-ui/src/`.
 
 ### The color theme
 
-`@snaglet/theme` (`packages/theme/`) holds the default theme, Soft Pastel Garden, as one typed
-constant in `src/index.ts`. Its generate script writes the package entry, `defaultTheme.json`,
-`theme.css` and `tokens.scss`, which are committed. The UI's stylesheet loads
-`tokens.scss` (`apps/desktop-ui/src/styles/_tokens.scss`), and the server's theme reset
-takes its defaults from the constant. Change a default color in `src/index.ts`, then run
-`pnpm --filter @snaglet/theme generate`; `pnpm --filter @snaglet/theme check` fails while a
-committed file is stale. The token keys are in
+`@snaglet/theme` (`packages/theme/`) holds the default theme as one typed
+constant in `src/index.ts`. The package build writes JavaScript, declarations, `theme.css`,
+`tokens.scss` and `defaultTheme.json` to `dist/theme`; none of them is committed. The UI's
+stylesheet loads `tokens.scss` (`apps/desktop-ui/src/styles/_tokens.scss`), the desktop shell
+reads `defaultTheme.json` when it compiles, and the server's theme reset takes its defaults from
+the constant. Change a default color in `src/index.ts`; `pnpm dev` regenerates the files as you
+save, and every build runs the theme build first. The token keys are in
 [packages/theme/README.md](../packages/theme/README.md).
 
 A saved theme (`appearance.colors`) holds only the colors someone changed, set inline on the root
@@ -493,11 +492,11 @@ request and unloads after inactivity, once all in-flight requests finish.
 
 A feature flag shows or hides a UI surface. It is not an access check: routes enforce their own
 rules. Flags are rows in `feature_flags`, seeded by a migration: `false`, except `hub_home`, which
-ships on. The UI reads them from `GET /api/feature-flags`
-(`apps/server/src/services/FeatureFlagService.ts`) through
-`useFeatureFlag` (`apps/desktop-ui/src/features/featureFlags/FeatureFlagsContext.tsx`), sees only
-the names in `FRONTEND_FEATURE_FLAG_NAMES` (`packages/shared/types/feature-flags.ts`), and fails
-closed: an error or a missing row means off.
+ships on. `seeds/feature-flags.sql` puts back missing rows on every boot and after a full reset. The
+UI reads them from `GET /api/feature-flags` (`apps/server/src/services/FeatureFlagService.ts`)
+through `useFeatureFlag` (`apps/desktop-ui/src/features/featureFlags/FeatureFlagsContext.tsx`), sees
+only the names in `FRONTEND_FEATURE_FLAG_NAMES` (`packages/shared/types/feature-flags.ts`), and
+fails closed: an error or a missing row means off.
 
 | Flag                     | Shows                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
@@ -506,9 +505,9 @@ closed: an error or a missing row means off.
 | `fallback_credentials`   | Primary, fallback and rotation controls on provider keys                                    |
 | `hub_home`               | The Home pane, opened when no other pane is open, with Get started beside it on a first run |
 
-To add one, seed it in a new migration with `ON CONFLICT (name) DO NOTHING`, add the name to
-`FRONTEND_FEATURE_FLAG_NAMES`, and list it here. To turn one on locally, set `enabled = true` on
-its row in your dev database.
+To add one, seed it in a new migration with `ON CONFLICT (name) DO NOTHING`, add the same row to
+`seeds/feature-flags.sql` and the name to `FRONTEND_FEATURE_FLAG_NAMES`, and list it here. To turn
+one on locally, set `enabled = true` on its row in your dev database.
 
 A server-only flag gates server behavior instead and never reaches the UI.
 `featureFlagService.isServerFlagEnabled` reads it, caches the value for 30 seconds, and treats a
@@ -537,7 +536,7 @@ UI paths are under `apps/desktop-ui/src/`; server paths are under `apps/server/s
 | Search                               | `services/search/`, `routes/palette-search.ts`, `services/ToolService/handlers/search/`            |
 | Snaglet home, backups, restore       | `services/snagletHome.ts`, `services/DatabaseBackupService.ts`, `packages/db/runtime/postgres/`    |
 | Desktop shell or packaging           | `apps/desktop/src-tauri/src/`, `build/scripts/`, [release-process.md](./release-process.md)        |
-| Default colors or the theme          | `packages/theme/src/`, then `pnpm --filter @snaglet/theme generate`                                |
+| Default colors or the theme          | `packages/theme/src/`                                                                              |
 | Providers or MCP                     | [providers.md](./providers.md), [mcp.md](./mcp.md)                                                 |
 
 Before you open a pull request, run the checks in [dev-environment.md](./dev-environment.md), at

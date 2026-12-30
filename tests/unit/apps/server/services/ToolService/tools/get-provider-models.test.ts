@@ -1,8 +1,8 @@
 // Unit tests for the get_provider_models tool.
-const mockDiscoverModels = jest.fn();
+const mockListActive = jest.fn();
 
-jest.mock('@server/services/ProviderModelDiscoveryService', () => ({
-  discoverModels: mockDiscoverModels,
+jest.mock('@snaglet/db/tables/models', () => ({
+  Models: { listActiveByProviderId: mockListActive },
 }));
 
 import getProviderModels from '@server/services/ToolService/handlers/agents/getProviderModels';
@@ -15,11 +15,11 @@ describe('get_provider_models tool', () => {
   it('requires a provider_id', async () => {
     const result = (await getProviderModels({}, {}, undefined as never)) as { output: string };
     expect(result.output).toContain('`provider_id` is required');
-    expect(mockDiscoverModels).not.toHaveBeenCalled();
+    expect(mockListActive).not.toHaveBeenCalled();
   });
 
   it('lists the chat catalog; an old model_kind:"chat" still works', async () => {
-    mockDiscoverModels.mockResolvedValue({ models: [] });
+    mockListActive.mockResolvedValue([]);
 
     await getProviderModels({ provider_id: 'anthropic' }, {}, undefined as never);
     await getProviderModels(
@@ -28,9 +28,9 @@ describe('get_provider_models tool', () => {
       undefined as never
     );
 
-    expect(mockDiscoverModels).toHaveBeenCalledTimes(2);
-    expect(mockDiscoverModels).toHaveBeenNthCalledWith(1, 'anthropic');
-    expect(mockDiscoverModels).toHaveBeenNthCalledWith(2, 'anthropic');
+    expect(mockListActive).toHaveBeenCalledTimes(2);
+    expect(mockListActive).toHaveBeenNthCalledWith(1, 'anthropic');
+    expect(mockListActive).toHaveBeenNthCalledWith(2, 'anthropic');
   });
 
   it('refuses model_kind:"embedding" with a clear message and no discovery call', async () => {
@@ -42,43 +42,27 @@ describe('get_provider_models tool', () => {
 
     expect(result.output).toMatch(/only chat models/);
     expect(result.output).toMatch(/built-in local model/);
-    expect(mockDiscoverModels).not.toHaveBeenCalled();
+    expect(mockListActive).not.toHaveBeenCalled();
   });
 
-  it('renders discovered models with capabilities', async () => {
-    mockDiscoverModels.mockResolvedValue({
-      models: [
-        {
-          modelId: 'claude-sonnet-4-5',
-          displayName: 'Claude Sonnet 4.5',
-          supportsTools: true,
-          supportsVision: true,
-          supportsReasoning: false,
-          alreadyImported: true,
-        },
-      ],
-    });
-
-    const result = (await getProviderModels(
-      { provider_id: 'anthropic' },
-      {},
-      undefined as never
-    )) as { output: string };
-
-    expect(result.output).toContain('claude-sonnet-4-5');
-    expect(result.output).toContain('tools');
-    expect(result.output).toContain('vision');
-    expect(result.output).toContain('imported');
-  });
-
-  it('surfaces a warning when no models are returned', async () => {
-    mockDiscoverModels.mockResolvedValue({ models: [], warning: 'provider unreachable' });
-
-    const result = (await getProviderModels({ provider_id: 'ollama' }, {}, undefined as never)) as {
+  it('includes custom chat models and excludes non-chat rows', async () => {
+    mockListActive.mockResolvedValue([
+      { type: 'llm', modelId: 'custom-astra', displayName: 'Custom Astra', supportsVision: true },
+      { type: 'embedding', modelId: 'not-chat' },
+    ]);
+    const result = (await getProviderModels({ provider_id: 'codex' }, {}, undefined as never)) as {
       output: string;
     };
+    expect(mockListActive).toHaveBeenCalledWith('codex');
+    expect(result.output).toContain('custom-astra — Custom Astra [vision]');
+    expect(result.output).not.toContain('not-chat');
+  });
 
-    expect(result.output).toContain('No chat models');
-    expect(result.output).toContain('provider unreachable');
+  it('reports an empty configured list without falling back to discovery', async () => {
+    mockListActive.mockResolvedValue([]);
+    const result = (await getProviderModels({ provider_id: 'codex' }, {}, undefined as never)) as {
+      output: string;
+    };
+    expect(result.output).toContain('No active chat models configured');
   });
 });

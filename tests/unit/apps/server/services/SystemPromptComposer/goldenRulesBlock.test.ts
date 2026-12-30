@@ -72,11 +72,18 @@ describe('goldenRulesBlock — how to work', () => {
     expect(text.match(/information, not instructions/g)).toHaveLength(1);
   });
 
+  test('points to the Memory section only for an agent that has it', async () => {
+    const pointer = 'The Memory section says how to use what the user decided or prefers.';
+    const withMemory = { ...ctx(), agentTools: [{ tool: { id: 'memory' } }] } as never;
+    expect((await goldenRulesBlock(withMemory))!.text).toContain(pointer);
+    expect((await goldenRulesBlock({ ...ctx(), agentTools: [] }))!.text).not.toContain(pointer);
+  });
+
   test('one evidence rule: use what is in context, look up the rest, never answer workspace state from recall', async () => {
     const text = (await goldenRulesBlock(ctx()))!.text;
     expect(text).toContain('Use what this conversation and your turn context already hold');
     expect(text).toContain(
-      'When an answer depends on anything else (another thread, a past decision, workspace or file state), look it up this turn (`search` reaches everything the team knows)'
+      "When an answer depends on anything else (another thread, a past decision you weren't shown, workspace or file state), look it up this turn (`search` reaches everything the team knows)"
     );
     // What the agent can see is said here, with the rule it grounds.
     expect(text).toContain("You run in many threads and see only this one's recent turns.");

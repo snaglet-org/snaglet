@@ -152,8 +152,27 @@ describe('extractMemoriesFromCompaction', () => {
     ]);
     findSoleHumanAuthorId.mockResolvedValue(null);
     findMemberByUser.mockResolvedValue(null);
-    storeMemory.mockResolvedValue({ id: 'memory-x', key: 'k', isDuplicate: false });
+    storeMemory.mockResolvedValue({
+      status: 'saved',
+      id: 'memory-x',
+      key: 'k',
+      projectId: null,
+    });
     listKeyed.mockResolvedValue([]);
+  });
+
+  it('counts a near match as a duplicate, not a save, and never forces it', async () => {
+    storeMemory.mockResolvedValueOnce({
+      status: 'similar',
+      existing: { id: 'memory-old', key: 'connection.db', content: 'Close text.', projectId: null },
+    });
+
+    const result = await extractMemoriesFromCompaction(FOLD);
+
+    expect(result).toEqual({ saved: 1, proposed: 0, duplicates: 1, dropped: 0 });
+    for (const [input] of storeMemory.mock.calls as Array<[{ force?: boolean }]>) {
+      expect(input.force).toBeUndefined();
+    }
   });
 
   it('saves agent facts and facts about the human as active verified=false memories', async () => {
@@ -168,6 +187,7 @@ describe('extractMemoriesFromCompaction', () => {
       key: 'connection.db-mode',
       content: 'The database runs in external mode via a shared socket.',
       verified: false,
+      keyScope: 'place',
       status: 'active',
     });
     expect(storeMemory).toHaveBeenCalledWith({
@@ -177,7 +197,10 @@ describe('extractMemoriesFromCompaction', () => {
       key: 'user.short-reports',
       content: 'Test User prefers short reports in plain language.',
       verified: false,
+      keyScope: 'place',
       status: 'active',
+      // A fact about the person holds everywhere: saved workspace-wide.
+      projectId: null,
     });
 
     for (const [input] of storeMemory.mock.calls as Array<[{ status?: string }]>) {
@@ -415,21 +438,17 @@ describe('extractMemoriesFromCompaction', () => {
     ]);
   });
 
-  it('counts a key-refresh as a duplicate without dropping it', async () => {
-    generateUtilityText.mockResolvedValue(
-      JSON.stringify([
-        { key: 'seen-before', content: 'Refreshed fact.', scope: 'agent', kind: 'connection' },
-      ])
-    );
+  it('skips key conflicts for agent and member facts without forcing either', async () => {
     storeMemory.mockResolvedValue({
-      id: 'memory-existing',
-      key: 'connection.seen-before',
-      isDuplicate: true,
+      status: 'key_conflict',
+      existing: { id: 'memory-existing', key: 'connection.seen-before' },
     });
-
     const result = await extractMemoriesFromCompaction(FOLD);
-
-    expect(result).toEqual({ saved: 1, proposed: 0, duplicates: 1, dropped: 0 });
+    expect(result).toEqual({ saved: 0, proposed: 0, duplicates: 2, dropped: 0 });
+    expect(storeMemory).toHaveBeenCalledTimes(2);
+    for (const [input] of storeMemory.mock.calls as Array<[{ force?: boolean }]>) {
+      expect(input.force).toBeUndefined();
+    }
   });
 
   it('asks for each memory kind in both the main and the retry prompt', () => {
@@ -482,7 +501,9 @@ describe('extractMemoriesFromCompaction', () => {
       key: 'user.short-reports',
       content: 'Test User prefers short reports in plain language.',
       verified: false,
+      keyScope: 'place',
       status: 'active',
+      projectId: null,
     });
   });
 
@@ -544,9 +565,9 @@ describe('extractMemoriesFromCompaction', () => {
       ])
     );
     storeMemory.mockRejectedValueOnce(new Error('constraint violation')).mockResolvedValueOnce({
+      status: 'saved',
       id: 'memory-2',
       key: 'understanding.second-fact',
-      isDuplicate: false,
     });
 
     const result = await extractMemoriesFromCompaction(FOLD);
@@ -670,7 +691,7 @@ describe('parseExtractionResponse', () => {
   });
 
   it('gives the same fact the same key across passes, whatever the key casing', () => {
-    // Idempotence is what makes the upsert-by-key dedupe work: the same fact
+    // Idempotence is what makes the key check work: the same fact
     // re-extracted next compaction must land on the same row.
     const first = parseExtractionResponse(
       '[{"key":"Deploy Needs Manual Migrate","content":"a","scope":"agent","kind":"connection"}]'

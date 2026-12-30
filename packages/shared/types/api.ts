@@ -78,10 +78,6 @@ export interface SnagletAgent {
   disableModelFallback: boolean;
   /** Per-agent TTS voice id for voice mode; null → deterministic default voice. */
   voice?: string | null;
-  /** Agent cursor flower id (see CURSOR_FLOWERS); null/absent → per-agent default. */
-  cursorFlower?: string | null;
-  /** Agent cursor #rrggbb tint; null/absent → the flower's default color. */
-  cursorColor?: string | null;
   /** Generated flower-with-a-face spec (theme-token colors); null/absent → derived from the agent id. */
   cursorSpec?: CursorSpec | null;
   createdAt: string;

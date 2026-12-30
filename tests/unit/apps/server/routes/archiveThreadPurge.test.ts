@@ -39,13 +39,13 @@ jest.mock('@server/services/AgentService', () => ({
   },
 }));
 
-jest.mock('@server/services/ArchiveTtlSweeper', () => ({
+jest.mock('@server/services/archive/ArchiveTtlSweeper', () => ({
   archiveTtlSweeper: { tick: jest.fn() },
 }));
 
 // Sweep-all delegates archived nodes to the shared batched purge (its own
 // transactions, each with its thread purge); see the ArchivePurge tests.
-jest.mock('@server/services/ArchivePurge', () => ({
+jest.mock('@server/services/archive/ArchivePurge', () => ({
   purgeExpiredArchivedNodes: (...args: unknown[]) => purgeExpiredArchivedNodes(...args),
 }));
 
