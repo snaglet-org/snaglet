@@ -137,16 +137,16 @@ Keep route handlers small. Access data through `packages/db` models and
 ## Unused code
 
 `pnpm lint:baseline` compares ESLint and Knip findings with
-`quality-baseline.json`. Fix new findings and lower the corresponding limits
-when you clear existing findings.
+`quality-baseline.json`. Fix new findings instead of raising the limits, and
+lower a limit when you clear existing findings.
 
-Run `pnpm exec knip --include exports,types` to see the names and locations.
-Knip follows re-exports through the `@snaglet/shared` and `@snaglet/db` index
-files to check whether another module imports each name. The SDK and theme
-have public APIs that callers outside this repo can use.
+Run `pnpm exec knip --include exports,types` to list unused exports by name.
+Knip reports an export of `@snaglet/shared` or `@snaglet/db` that no other
+module imports, even when an index file re-exports it. The entry files of the
+SDK and theme packages are public API, so Knip skips their exports.
 
-An unused export can still be used inside its own file. Check callers, tests,
-package entry points and dynamically loaded modules before removing code.
+An unused export can still be used inside its own file. Before you delete one,
+check its callers, tests, package entry points and dynamically loaded modules.
 
 ## Comments
 
