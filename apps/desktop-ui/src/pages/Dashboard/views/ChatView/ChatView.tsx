@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FC } from 'react';
-import type { ThreadTrimApplyResult } from '@snaglet/shared/types';
 import { Button, EmptyState } from '@desktop/components';
 import { useConversationFind } from '@desktop/features/pane-find/useConversationFind';
 import { StatusStrip } from './StatusStrip/StatusStrip';
@@ -15,7 +14,7 @@ import { DispatchHint } from './DispatchHint/DispatchHint';
 import { ChatSettings } from './settings/ChatSettings';
 import { ThreadTopBarControls } from './ThreadTopBar';
 import { ThreadAvatars } from './ThreadAvatars/ThreadAvatars';
-import { TrimPanel, useThreadTrim, useTrimOverlay, useTrimTotalsLabel } from './TrimPanel';
+import { TrimPanel, useThreadTrim, useTrimOverlay } from './TrimPanel';
 import { useChatStream } from './hooks/useChatStream';
 import { useAgentNames } from './hooks/useAgentNames';
 import { useSettingsPanelSize } from './useSettingsPanelSize';
@@ -184,7 +183,7 @@ export const ChatView: FC<ChatViewProps> = ({
 
   const hasAgents = participantCount > 0;
   const [showClear, setShowClear] = useState(false);
-  const [lastTrimResult, setLastTrimResult] = useState<ThreadTrimApplyResult | null>(null);
+  const [trimResult, setTrimResult] = useState<string | null>(null);
 
   // `n` makes a repeat click on the same memory notice a new request.
   const [noticeFocus, setNoticeFocus] = useState<{ agentId: string; n: number } | null>(null);
@@ -199,9 +198,8 @@ export const ChatView: FC<ChatViewProps> = ({
   // but the state lives here.
   const [trimActive, setTrimActive] = useState(false);
   useEffect(() => setTrimActive(false), [threadId]);
-  useEffect(() => setLastTrimResult(null), [threadId]);
+  useEffect(() => setTrimResult(null), [threadId]);
   const closeTrim = useCallback(() => setTrimActive(false), []);
-  const trimTotals = useTrimTotalsLabel(threadId);
 
   // Trim state lives here, not in TrimPanel: the panel and the message list
   // must render the same resolved plan, or the dimming would disagree with
@@ -274,18 +272,7 @@ export const ChatView: FC<ChatViewProps> = ({
     <ChatSettings
       threadId={threadId}
       agentCount={participantAgentIds.length}
-      trimSummary={trimTotals.summary}
-      trimDetail={trimTotals.detail}
-      trimError={trimTotals.error}
-      trimResult={
-        lastTrimResult
-          ? 'Trimmed ' +
-            lastTrimResult.removed.messages.toLocaleString() +
-            ' messages; ' +
-            lastTrimResult.remaining.messages.toLocaleString() +
-            ' remain.'
-          : null
-      }
+      trimResult={trimResult}
       onOpenTrim={() => {
         setTrimActive(true);
         setSettingsOpen(true);
@@ -296,10 +283,11 @@ export const ChatView: FC<ChatViewProps> = ({
             trim={trim}
             onCancel={closeTrim}
             onTrimmed={(result) => {
-              // The History totals are stale by exactly the removed rows.
-              trimTotals.refresh();
               refetchParticipants();
-              setLastTrimResult(result);
+              const removed = result.removed.messages;
+              setTrimResult(
+                `Trimmed ${removed.toLocaleString()} ${removed === 1 ? 'message' : 'messages'}.`
+              );
               // Back to the settings page, where the result is reported.
               setTrimActive(false);
             }}
