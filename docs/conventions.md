@@ -141,9 +141,15 @@ Keep route handlers small. Access data through `packages/db` models and
 lower a limit when you clear existing findings.
 
 Run `pnpm exec knip --include exports,types` to list unused exports by name.
-Knip reports an export of `@snaglet/shared` or `@snaglet/db` that no other
-module imports, even when an index file re-exports it. The entry files of the
-SDK and theme packages are public API, so Knip skips their exports.
+In the shared, db and theme packages, Knip reports an export that no other
+module imports, even when an index file re-exports it. It does not check:
+
+- `packages/db/db.ts` and `packages/db/migrations.ts`, which package scripts run
+  directly.
+- The SDK, whose exports are public API, and the CLI package.
+
+The Snaglet website also uses `@snaglet/theme`, so a theme export listed as
+unused may still have a caller outside this repo.
 
 An unused export can still be used inside its own file. Before you delete one,
 check its callers, tests, package entry points and dynamically loaded modules.

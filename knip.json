@@ -4,6 +4,10 @@
     ".": {
       "entry": ["scripts/**/*.{ts,js,mjs,cjs}", "build/scripts/*.ts"],
       "project": ["scripts/**/*.{ts,js,mjs,cjs}", "build/**/*.{ts,mjs}"],
+      "jest": {
+        "config": [],
+        "entry": ["tests/**/*.test.{ts,js}", "tests/support/**/*.{ts,mts,cjs,mjs}"]
+      },
       "ignoreDependencies": ["lint-staged", "@modelcontextprotocol/sdk"],
       "ignore": ["**/*.d.ts", "**/dist/**", "**/.next/**", "tests/**"]
     },
@@ -58,6 +62,7 @@
       "ignore": ["**/*.d.ts", "dist/**"]
     },
     "packages/theme": {
+      "includeEntryExports": true,
       "entry": ["src/index.ts", "src/stylesheet.ts", "scripts/generate.ts", "scripts/watch.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts"]
     },
