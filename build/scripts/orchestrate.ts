@@ -33,6 +33,8 @@ const commands: Record<BuildTask, readonly string[]> = {
   packages: [
     'pnpm',
     '--filter',
+    '@snaglet/theme',
+    '--filter',
     '@snaglet/shared',
     '--filter',
     '@snaglet/db',

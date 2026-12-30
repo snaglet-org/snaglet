@@ -58,7 +58,7 @@ import imagesRouter from '@server/domains/images/images.routes';
 import { registerThreadCrudRoutes } from '@server/domains/threads/handlers/threadCrud';
 import { errorHandler } from '@server/middleware';
 import { agentService } from '@server/services/AgentService';
-import { archiveItem } from '@server/services/ArchiveService';
+import { archiveItem } from '@server/services/archive/ArchiveService';
 import { automationService } from '@server/services/automations/AutomationService';
 import threadDelete from '@server/services/ToolService/handlers/threads/threadDelete';
 import { pendingAgentMessages } from '@server/services/PendingAgentMessageService';

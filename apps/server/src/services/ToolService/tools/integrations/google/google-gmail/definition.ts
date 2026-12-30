@@ -33,7 +33,7 @@ const operations = [
 const definition: BuiltinToolDefinition = {
   id: 'google_gmail',
   name: 'Google Gmail',
-  description: `Gmail capability with a flat operation union. ${describeOperationRequirements(operations)}.`,
+  description: `Read, search and send Gmail. ${describeOperationRequirements(operations)}.`,
   type: 'builtin',
   providerId: 'google-workspace',
   tier: 'standard',

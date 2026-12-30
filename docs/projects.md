@@ -61,7 +61,7 @@ container is a plain folder in the Workspace tree.
 - Routes: `apps/server/src/domains/containers/` (`ContainerTreeService.ts` builds the tree) and
   `apps/server/src/domains/projects/projects.routes.ts`.
 - `apps/server/src/services/fileIndexing/` watches linked folders, applies the config and fills
-  `files` and `file_embeddings`. `projectFolderRecovery.ts` in `apps/server/src/services/`
+  `files` and `file_embeddings`. `projectFolderRecovery.ts` in `apps/server/src/services/linkedFolders/`
   relinks moved folders.
 - Renames: `apps/server/src/domains/files/renameProjectFile.ts` and `ImageModel.rename`
   (`packages/db/tables/images/ImageModel.ts`).

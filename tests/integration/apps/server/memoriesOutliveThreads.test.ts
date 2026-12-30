@@ -27,7 +27,7 @@ import { Memories } from '@snaglet/db/tables/memories';
 import { Threads } from '@snaglet/db/tables/threads';
 import { registerThreadCrudRoutes } from '@server/domains/threads/handlers/threadCrud';
 import { errorHandler } from '@server/middleware';
-import { archiveItem, restoreItem } from '@server/services/ArchiveService';
+import { archiveItem, restoreItem } from '@server/services/archive/ArchiveService';
 
 const AGENT = 'test-agent-memories-outlive';
 const PROVIDER = 'provider-2841111111111-aaaaaaaaa';

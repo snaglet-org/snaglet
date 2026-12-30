@@ -116,7 +116,7 @@ pnpm test:e2e:app   # after pnpm build:desktop
 `pr-rules.yml` checks outside PRs to any branch when opened, edited, reopened or updated.
 It reads PR metadata using trusted default-branch code, never code from the proposed change.
 It checks the base branch and the description, not the source branch name. The other workflows
-are `ci.yml`, `release.yml` and `tag.yml` (see [Tags](#tags)).
+are `ci.yml`, `retry-unstarted.yml`, `release.yml` and `tag.yml` (see [Tags](#tags)).
 
 **Required-check rollout (#185):** Wait for the new workflow to report on a PR. On that PR,
 confirm the **PR rules** commit status links to the run and appears on its latest head SHA,
@@ -124,7 +124,8 @@ including after a push. Only then replace **Release note** with **PR rules** on 
 Don't require **Report PR metadata**: the `pull_request_target` job runs on a trusted repository
 commit, not the contributor's head. Until the swap, the retired check may still be expected.
 
-`ci.yml` targets pushes and pull requests to `main` and `staging` and defines these jobs:
+`ci.yml` runs on pull requests to any branch and on pushes to `main` and `staging`.
+You can also start it manually. It defines these jobs:
 
 - **Source and package contracts** (Ubuntu): `pnpm format:check`,
   `pnpm lint:baseline` (ESLint and Knip may not exceed
@@ -138,13 +139,18 @@ commit, not the contributor's head. Until the swap, the retired check may still 
   then `pnpm verify:artifacts --profile browser-preview`.
 - **Desktop preview artifact** (macOS 15, Apple Silicon): PostgreSQL runtime
   and fresh-database checks, `pnpm build:desktop-preview`, then
-  `pnpm verify:artifacts --profile desktop-preview`.
+  `pnpm verify:artifacts --profile desktop-preview`. One runs at a time across the
+  repository and the rest wait in line. PRs that only change docs skip it.
 - **Windows x64 desktop and runtime** (Windows Server 2022, started only by
   hand): builds the PostgreSQL runtime and the desktop preview, runs the unit,
   integration and
   desktop UI tests and a native embedding check, then
   `pnpm verify:artifacts --profile desktop-preview`.
 - **Secret scan**: gitleaks over the full history.
+
+`retry-unstarted.yml` runs after `ci.yml`. If GitHub canceled a job because no machine was
+free, it restarts that job, up to three times, unless the branch has a newer run. A job
+that ran and failed stays red.
 
 `release.yml` ("Production candidate") starts only by hand. It repeats the
 source gates, builds a macOS Apple Silicon candidate with `pnpm build:desktop`,

@@ -14,9 +14,8 @@
  * never used as an agent's chat model.
  *
  * Still declared elsewhere (not runtime dispatch): the DB seed row
- * (packages/db/migrations/seeds/provider-catalog.sql — what the UI offers),
- * the discovery normalizer (ProviderModelDiscoveryService), and the UI icon
- * (ProviderIcon.tsx).
+ * (packages/db/migrations/seeds/provider-catalog.sql — what the UI offers) and
+ * the discovery normalizer (ProviderModelDiscoveryService).
  */
 import { verifyGoogleWorkspace } from '@server/integrations/google/googleWorkspace';
 import { verifyGitHub } from '@server/integrations/github/verifyGitHub';

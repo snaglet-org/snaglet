@@ -2,7 +2,7 @@
 // the HTML (in dev, only once the scripts run), and until then the window shows
 // the browser's own white canvas. This plugin puts the default theme's canvas
 // color, text color and color scheme into index.html's <head> so the very
-// first frame is already in the default theme (Soft Pastel Garden), with no
+// first frame is already in the default theme, with no
 // flash of white or of a light theme. A saved theme still applies when the
 // app loads it.
 import { defaultTheme, deriveThemeTokens } from '@snaglet/theme';

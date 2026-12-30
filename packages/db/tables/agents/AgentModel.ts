@@ -66,10 +66,6 @@ export interface AgentRow {
   disableModelFallback: boolean;
   /** Per-agent TTS voice id for voice mode; null → code-level default. */
   voice: string | null;
-  /** Agent cursor flower id; null → per-agent default. */
-  cursorFlower: string | null;
-  /** Agent cursor #rrggbb tint; null → the flower's default color. */
-  cursorColor: string | null;
   /** Generated flower avatar spec; null → derived from the agent id in code. */
   cursorSpec: Record<string, unknown> | null;
   /** From public.agents.created_at. */
@@ -134,8 +130,6 @@ export interface CreateAgentInput {
   fallbacks?: Array<Record<string, unknown>> | null;
   disableModelFallback?: boolean;
   voice?: string | null;
-  cursorFlower?: string | null;
-  cursorColor?: string | null;
   cursorSpec?: Record<string, unknown> | null;
   /** Subagent helpers only. */
   parentAgentId?: string | null;
@@ -163,8 +157,6 @@ export interface UpdateAgentInput {
   fallbacks?: Array<Record<string, unknown>> | null;
   disableModelFallback?: boolean;
   voice?: string | null;
-  cursorFlower?: string | null;
-  cursorColor?: string | null;
   cursorSpec?: Record<string, unknown> | null;
 }
 
@@ -190,8 +182,6 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         maxToolCallsPerTurn: 'max_tool_calls_per_turn',
         maxDurationSeconds: 'max_duration_seconds',
         disableModelFallback: 'disable_model_fallback',
-        cursorFlower: 'cursor_flower',
-        cursorColor: 'cursor_color',
         cursorSpec: 'cursor_spec',
         parentAgentId: 'parent_agent_id',
       },
@@ -226,8 +216,6 @@ class AgentModelClass extends Model<AgentRow, CreateAgentInput, UpdateAgentInput
         a.fallbacks,
         a.disable_model_fallback  AS "disableModelFallback",
         a.voice,
-        a.cursor_flower           AS "cursorFlower",
-        a.cursor_color            AS "cursorColor",
         a.cursor_spec             AS "cursorSpec",
         a.created_at              AS "createdAt",
         a.updated_at              AS "updatedAt",

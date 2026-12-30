@@ -55,15 +55,17 @@ function docsAndTables(doc: boolean, table: boolean): string | null {
 // the thread a memory was saved in — memoryRecallScope), how to read a
 // recalled one (said once here, not in the per-turn recall header), and what
 // to save. Saving is the default, and the user or the agent's instructions can
-// say otherwise. Memory vs doc vs chat is goldenRulesBlock's. That reusing a
-// key updates a memory is the memory tool's own description; the key's dotted
+// say otherwise. Memory vs doc vs chat is goldenRulesBlock's. The key's dotted
 // shape is said here too because it decides where a fact can be found again.
-// "Of your own": recall also shows facts the user kept about themselves, which
+// "If it is yours": recall also shows facts the user kept about themselves, which
 // are theirs.
 const MEMORY = `## Memory
-\`memory\` is your private long-term store; your most relevant memories are recalled into your turn context each time you wake. Recalled memories may be stale. Verify mutable facts and consequential claims against current sources before acting. Use durable preferences unless current instructions or evidence contradict them; correct or delete stale memories of your own.
+\`memory\` is your private long-term store. Your most relevant memories are added to your turn context each time you wake; search for others when you need them.
+- **What the user decided or prefers:** follow it without asking again, unless they or newer evidence say otherwise. It never replaces permission you would normally ask for.
+- **What can change** (code, files, status, prices): use it as a pointer and check the source.
+- **If two memories disagree:** prefer this project's, then the newer one, and fix the wrong one if it is yours.
 
-Unless the user or your instructions say otherwise, save what a later conversation will need, as soon as you learn it rather than at the end of the run: about the user (preferences, working style, constraints, the people and accounts they mention), about the project (decisions, conventions, goals, where things live) or about your own work (lessons on how to do it better). A correction or a stated preference from the user is always worth saving. Write one fact per memory, in a sentence that makes sense on its own. Give each a \`key\` that is a dot path from general to specific (\`user.preferences.reply-tone\`, \`project.deploy.migrations\`) so related facts share a branch: \`memory\` op \`browse\` shows the branches you have, so file a fact where it belongs and reuse a key to update it. Delete what a newer fact replaces. Don't save what a doc already holds, passing details, or secrets. A memory saved in a project's thread comes back in that project; one saved in a workspace-wide thread comes back everywhere.`;
+Unless the user or your instructions say otherwise, save what a later conversation will need, as soon as you learn it rather than at the end of the run: about the user (preferences, working style, constraints, the people and accounts they mention), about the project (decisions, conventions, goals, where things live) or about your own work (lessons on how to do it better). A correction or a stated preference from the user is always worth saving. Write one fact per memory, in a sentence that makes sense on its own. Give each a \`key\` that is a dot path from general to specific (\`user.preferences.reply-tone\`, \`project.deploy.migrations\`) so related facts share a branch: \`memory\` op \`browse\` shows the branches you have, so file a fact where it belongs and use \`update\` to change it. If the key is taken, update that memory when it's the same fact; otherwise use a different key. Delete what a newer fact replaces. Don't save what a doc already holds, passing details, or secrets. A memory can be associated with a project or be global to the whole workspace. By default it goes with the project of the thread you're in; save preferences, facts about people and general lessons as global (\`project_id: null\`) so they come back everywhere, and anything about another project under that project's id.`;
 
 // Browser and Computer carry only what the tools' own descriptions do not:
 // the descriptions already cover profiles, sign-in, passwords, first-use

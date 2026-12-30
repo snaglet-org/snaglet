@@ -436,6 +436,9 @@ importers:
       '@types/node':
         specifier: ^25.6.0
         version: 25.6.0
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
       typescript:
         specifier: ^5.4.5
         version: 5.9.3

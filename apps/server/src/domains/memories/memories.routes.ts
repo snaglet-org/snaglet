@@ -116,11 +116,12 @@ router.get(
 router.post(
   '/',
   asyncHandler(async (req, res) => {
-    const { agentId, key, content, threadId } = req.body as {
+    const { agentId, key, content, threadId, force } = req.body as {
       agentId?: string;
       key?: string;
       content?: string;
       threadId?: string;
+      force?: unknown;
     };
     if (!agentId || !key || !content) {
       throw new AppError(
@@ -129,7 +130,25 @@ router.post(
         HTTP_STATUS.BAD_REQUEST
       );
     }
-    const result = await memoryService.store({ agentId, key, content, threadId });
+    if (force !== undefined && typeof force !== 'boolean') {
+      throw new AppError(
+        'force must be true or false',
+        ErrorCode.VALIDATION_ERROR,
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
+    const result = await memoryService.store({
+      agentId,
+      key,
+      content,
+      threadId,
+      ...(force === true ? { force: true } : {}),
+    });
+    // Both conflict replies describe an existing memory.
+    if (result.status !== 'saved') {
+      sendOk(res, result);
+      return;
+    }
     sendCreated(res, result);
   })
 );
@@ -159,11 +178,18 @@ router.patch(
   '/:id',
   asyncHandler(async (req, res) => {
     const { key, content } = req.body as {
-      key?: string;
+      key?: unknown;
       content?: string;
     };
+    if (key !== undefined && (typeof key !== 'string' || !key.trim())) {
+      throw new AppError(
+        'key must be non-empty text',
+        ErrorCode.VALIDATION_ERROR,
+        HTTP_STATUS.BAD_REQUEST
+      );
+    }
     const updated = await memoryService.update(req.params.id, {
-      key,
+      key: key?.trim(),
       content,
     });
     if (!updated) {

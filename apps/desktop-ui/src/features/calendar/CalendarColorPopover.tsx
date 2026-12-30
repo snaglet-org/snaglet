@@ -10,6 +10,7 @@
  */
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import type { CalendarColor } from '@snaglet/shared/types';
+import { defaultTheme } from '@snaglet/theme';
 import { calendarColorParts, normalizeHexColor } from '@snaglet/shared/utils';
 import { Button, TextInput } from '@desktop/components';
 import { useWorkspaceSwatches } from './colorSwatches';
@@ -39,7 +40,7 @@ function startingHex(value: CalendarColor | null, anchor: HTMLElement): string {
     if (hex) return hex;
   }
   const painted = normalizeHexColor(getComputedStyle(anchor).getPropertyValue('--cal-accent'));
-  return painted ?? liveThemeHex('detail') ?? '#000000';
+  return painted ?? liveThemeHex('detail') ?? defaultTheme.detail;
 }
 
 export function CalendarColorPopover({

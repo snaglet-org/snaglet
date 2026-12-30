@@ -17,6 +17,7 @@ import {
   SEED_REPLAY_FILES,
 } from '@snaglet/db/migrations';
 import { resolveDbHome } from '@snaglet/db/runtime/snaglet-home';
+import { Users } from '@snaglet/db/tables/users';
 import {
   preMigrationCheckpointDir,
   summarizePreMigrationCheckpoints,
@@ -490,6 +491,10 @@ async function doReset(scope: ResetScope): Promise<void> {
       await reapplyLocalModelSeeds(client);
     }
   });
+
+  // A full reset deletes the user too. Startup creates one, but the app stays
+  // open after a reset and needs it before then.
+  if (scope === 'all') await Users.getOrCreateLocalUser();
 
   // Tools are workspace nodes, so both reset scopes delete their database
   // rows. Startup normally syncs the filesystem-backed builtin registry, but

@@ -1,3 +1,4 @@
+import { contrastInk } from '@snaglet/theme';
 import { defaultWorkspaceColors } from '../constants/workspaceTheme';
 import { contrastRatio, pickReadable } from './contrast';
 import { EMOTIONS, type EmotionId } from './emotions';
@@ -147,13 +148,9 @@ export function describeFlower(
     contrastRatio(outline, ringFill) >= 1.5 ? outline : pickReadable(outlineAlts, ringFill, 3);
   const centerStroke =
     contrastRatio(outline, centerFill) >= 1.5 ? outline : pickReadable(outlineAlts, centerFill, 3);
-  const cheekWanted = resolve(spec.colors.cheek);
-  const cheekBase = e.cheekColor ?? cheekWanted;
-  const cheek = e.cheekColor
-    ? contrastRatio(cheekBase, centerFill) >= 1.25
-      ? cheekBase
-      : '#e8527a'
-    : contrastRatio(cheekWanted, centerFill) >= 1.25
+  const cheekWanted = resolve(e.cheekToken ?? spec.colors.cheek);
+  const cheek =
+    contrastRatio(cheekWanted, centerFill) >= 1.25
       ? cheekWanted
       : pickReadable(
           [
@@ -166,10 +163,17 @@ export function describeFlower(
           centerFill,
           1.25
         );
-  const light = '#ffffff';
-  const dark = '#111111';
-  const readableOn = (bg: string): string =>
-    contrastRatio(light, bg) >= contrastRatio(dark, bg) ? light : dark;
+  const text = resolve('text');
+  const background = resolve('background');
+  // The theme's own text or background where one reads on `bg`; a theme with
+  // mid-tone text and background can leave neither readable on a mid-tone fill.
+  const readableOn = (bg: string): string => {
+    const themed =
+      contrastRatio(text, bg) >= contrastRatio(background, bg)
+        ? [text, background]
+        : [background, text];
+    return pickReadable([...themed, contrastInk.light, contrastInk.dark], bg);
+  };
   const glint = readableOn(feature);
   const badgeFill = resolve('agent');
   const badgeText = readableOn(badgeFill);

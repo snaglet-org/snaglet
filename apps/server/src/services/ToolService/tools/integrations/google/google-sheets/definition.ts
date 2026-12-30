@@ -17,7 +17,7 @@ const operations = [
 const definition: BuiltinToolDefinition = {
   id: 'google_sheets',
   name: 'Google Sheets',
-  description: `Google Sheets capability with a flat operation union. ${describeOperationRequirements(operations)}.`,
+  description: `Read, create and append to Google Sheets. ${describeOperationRequirements(operations)}.`,
   type: 'builtin',
   providerId: 'google-workspace',
   tier: 'standard',

@@ -66,7 +66,10 @@ vi.mock('@desktop/features/rich-markdown/workspace-editor/index.js', async () =>
         sourceMode?: boolean;
         onSaveStateChange?: (state: SaveState, error: string | null) => void;
         outline?: DocOutlineStore;
-        lineLinks?: { focus?: { anchor: unknown; nonce: number; jump?: boolean } | null };
+        lineLinks?: {
+          showLineNumbers?: boolean;
+          focus?: { anchor: unknown; nonce: number; jump?: boolean } | null;
+        };
       }
     >(({ sourceMode = false, onSaveStateChange, outline, lineLinks }, ref) => {
       React.useImperativeHandle(ref, () => ({
@@ -79,7 +82,13 @@ vi.mock('@desktop/features/rich-markdown/workspace-editor/index.js', async () =>
         workspaceEditorSaveState.emit = onSaveStateChange ?? null;
         onSaveStateChange?.('dirty', null);
       }, [onSaveStateChange]);
-      return <div data-testid="workspace-editor" data-source-mode={String(sourceMode)} />;
+      return (
+        <div
+          data-testid="workspace-editor"
+          data-source-mode={String(sourceMode)}
+          data-line-numbers={String(lineLinks?.showLineNumbers)}
+        />
+      );
     }),
   };
 });
@@ -321,6 +330,20 @@ describe('DocView Properties header controls', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('save failed');
     expect(alert).toHaveAttribute('title', 'Network down');
+  });
+
+  it('remembers pinned line numbers for this session independently of source mode', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<DocView node={node} />);
+    const toggle = screen.getByRole('button', { name: 'Always show line numbers' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('workspace-editor')).toHaveAttribute('data-line-numbers', 'true');
+    unmount();
+    render(<DocView node={node} />);
+    expect(screen.getByTestId('workspace-editor')).toHaveAttribute('data-line-numbers', 'true');
+    expect(screen.getByTestId('workspace-editor')).toHaveAttribute('data-source-mode', 'false');
   });
 
   it('keeps the source toggle and editor on one controlled state', async () => {

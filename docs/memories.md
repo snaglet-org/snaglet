@@ -17,8 +17,17 @@ which teammates can't read. Knowledge to share belongs in a doc.
   memories as a Markdown file.
 - Deleting a memory (its trash button) can't be undone.
 - A memory outlives its thread. Archiving a thread leaves its memories active, and deleting a thread
-  keeps them, unless you choose to delete them with the thread or clear them with its history. A
-  memory from a deleted thread has no project anymore, so it can be recalled in every project.
+  keeps them, unless you choose to delete them with the thread or clear them with its history.
+- A memory can be associated with a project or be global to the whole workspace. A memory saved in
+  a project thread goes with that project unless the agent saves it as global (preferences, facts
+  about you, general lessons) or under another project. It comes back in its project (and the
+  projects nested with it); a global one comes back everywhere. Moving or deleting its thread
+  doesn't move it.
+- Archiving or deleting a project keeps its memories but stops agents recalling them, in every
+  thread. They don't become global. An agent's search and browse still show them, marked with the project's
+  name: "from removed project Travel (archived)", or "(deleted)" once it is gone. A memory whose
+  project was deleted before names were kept reads "from a removed project". Restoring the project
+  brings them back, and an agent can move one to another project or make it global.
 
 ### Summaries and compaction
 
@@ -40,13 +49,37 @@ Long threads are folded: older turns become a summary so the model can keep goin
 Paths are relative to `apps/server/src/services/` unless they start with `apps/`.
 
 - Table `memories`: owner is exactly one of `agent_id` or `member_id` (a fact about a person);
-  `status` is `active` or `proposed`; project comes from `source_thread_id`, which is set to `NULL`
-  when the thread is deleted (the memory stays). Vectors live in
-  `embeddings`. Summaries and compactions are `thread_summaries` rows.
+  `status` is `active` or `proposed`; optional `project_id` is the project container it's
+  associated with (`NULL` is workspace-wide), defaulting to the thread's project on save.
+  `project_removed_at` is set by database triggers when that project is archived or deleted and
+  cleared when it is restored; deleting the project also sets `project_id` to `NULL`, so a flagged
+  row with no project is a deleted project's memory, never a workspace-wide one. Recall and the
+  near-duplicate check skip flagged rows; the `memory` tool's search and browse, and workspace
+  search, include and label them. `project_name` holds that project's name, set and cleared with the flag; deleting
+  the project keeps it, and renaming an archived project renames it there too. Setting `project_id`
+  through `Memories.update` clears both. `source_thread_id` is provenance only, set to `NULL` when
+  the thread is deleted (the memory stays). Compaction extraction files `user` and `agent` kinds
+  workspace-wide. Vectors live in `embeddings`. Summaries and compactions are `thread_summaries`
+  rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
-  (`ToolService/tools/memory/memory/`). Reusing a key updates that memory.
+  (`ToolService/tools/memory/memory/`). Creating with a key this owner already uses returns
+  the existing memory, its ID and location (`status: 'key_conflict'`), even across projects or after
+  project removal. Only `update` changes the original. Use its ID to edit it or move it, or pass
+  `force: true` on create to keep both under the same key. An edit or a delete requires the ID when
+  several memories share a key. `update` can also rename a memory (`new_key`). A move or rename onto a key
+  used in the destination project or workspace-wide changes nothing and returns that memory, unless
+  `force: true`; a workspace-wide destination checks workspace-wide memories only.
+  `PATCH /api/memories/:id` answers 409 when a new key is taken the same way. A new memory whose
+  embedding is over 0.95 similar to one of the owner's active memories is not saved: `store` returns
+  that memory (`status: 'similar'`) and the caller chooses to append, overwrite, or save it anyway
+  with `force: true`. A project memory is compared with that project's and the workspace-wide
+  ones. A workspace-wide memory is compared with workspace-wide ones only.
+  `POST /api/memories` returns 200 with the existing memory for either kind of conflict and 201
+  for a new save.
 - Recall: `summary/memoryRecallSegment.ts` queries with the thread title and latest inbound
-  message, and adds nothing when no match stands out. It runs only for agents holding `memory`.
+  message, and adds nothing when no match stands out. Each line names the memory's project unless
+  the memory is workspace-wide. Alongside vector matches, a memory without a vector score can
+  still be recalled on a strong keyword match. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the
   query names.
   `summary/memoryRecallInContext.ts` leaves out a memory the turn's payload already shows in full:
@@ -80,8 +113,10 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   `search` return only the agent's own memories.
 - Keys are dotted paths from general to specific, kebab-case inside a segment
   (`user.preferences.reply-tone`), at any depth; the `memory` tool and extraction share the rule
-  in `memoryKey.ts`. An extracted key with no dot gets its kind as the first segment. Saves upsert
-  by owner and key, so repeat compactions refresh rather than duplicate.
+  in `memoryKey.ts`. An extracted key with no dot gets its kind as the first segment. Compaction skips a key
+  already used in the same project or workspace-wide, and near matches, without changing the
+  existing memory. A key used only in another project, live or removed, doesn't block it: the fact
+  is saved as its own memory under the same key.
 - The compaction service runs extraction in the background, once per saved fold.
 
 ## Related

@@ -40,6 +40,12 @@ export const FlowerAvatar: FC<FlowerAvatarProps> = ({
   celebrating = false,
 }) => {
   const palette = useThemePalette();
+  const confetti = [
+    palette.detail,
+    palette['color-node-thread'],
+    palette['detail-2'],
+    palette.selected,
+  ];
   const reduced = usePrefersReducedMotion();
   const moving = animate && !reduced;
   const d = useMemo(
@@ -220,7 +226,7 @@ export const FlowerAvatar: FC<FlowerAvatarProps> = ({
                       width="2"
                       height="4"
                       rx=".4"
-                      fill={['#f7adc9', '#b6d7ff', '#d3b5f8', '#ffe49c'][i % 4]}
+                      fill={confetti[i % confetti.length]}
                       transform={`rotate(${i * 31})`}
                     />
                   </g>
@@ -235,8 +241,8 @@ export const FlowerAvatar: FC<FlowerAvatarProps> = ({
                     key={side}
                     data-tear="true"
                     d="M 0 -2 Q -4.5 3 0 6 Q 4.5 3 0 -2"
-                    fill="#75caff"
-                    stroke="#d8f2ff"
+                    fill={palette['detail-2']}
+                    stroke={palette.text}
                     strokeWidth=".5"
                     transform={`translate(${x} ${y})`}
                   >

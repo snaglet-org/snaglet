@@ -97,7 +97,7 @@ import {
   emitTableUpdated,
 } from '@server/realtime/surfaces/tables';
 import { emitCalendarChanged } from '@server/realtime/surfaces/calendar';
-import { assertNoArchiveSweep } from '@server/services/ArchiveSweepGuard';
+import { assertNoArchiveSweep } from '@server/services/archive/ArchiveSweepGuard';
 import { extractMarkdownRefs } from '@server/services/WorkspaceService/markdownRefs';
 import { createTableInTx, renameTableInTx } from './tableCatalog';
 import {

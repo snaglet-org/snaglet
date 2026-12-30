@@ -57,9 +57,8 @@
       "ignore": ["**/*.d.ts", "dist/**"]
     },
     "packages/theme": {
-      "entry": ["index.js", "src/index.ts", "src/stylesheet.ts", "scripts/generate.ts"],
-      "project": ["src/**/*.ts", "scripts/**/*.ts"],
-      "ignore": ["index.d.ts"]
+      "entry": ["src/index.ts", "src/stylesheet.ts", "scripts/generate.ts", "scripts/watch.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"]
     },
     "packages/snaglet-sdk": {
       "entry": ["src/index.ts", "index.ts"],
