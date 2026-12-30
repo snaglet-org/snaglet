@@ -4,6 +4,7 @@ import { useWs } from '@desktop/ws/useWs';
 const HISTORY_CHANGED_FRAMES = new Set([
   'socket:chat:message_created',
   'socket:chat:message_updated',
+  'thread:message',
   'socket:thread:cleared',
   'socket:thread:trimmed',
 ]);

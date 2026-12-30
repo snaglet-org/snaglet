@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { emptyThreadTrimTotals, type ThreadTrimStats, type WsMessage } from '@snaglet/shared/types';
 
@@ -47,6 +47,8 @@ function broadcast(type: string, threadId = 'thread-1') {
   });
 }
 
+const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
 const usage = (messageTokens: number) => ({
   budget: { tokenThreshold: 1000 },
   tokens: { messageTokens },
@@ -57,6 +59,10 @@ beforeEach(() => {
   api.getStats.mockReset().mockResolvedValue(stats(15));
   api.listParticipants.mockReset().mockResolvedValue([]);
   api.getContextUsage.mockReset();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('HistorySection', () => {
@@ -107,6 +113,7 @@ describe('HistorySection', () => {
     await screen.findByText('15 messages · 15 KB');
     broadcast('socket:thread:cleared', 'thread-2');
     broadcast('socket:delta');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)));
     expect(api.getStats).toHaveBeenCalledTimes(1);
 
     api.getStats.mockResolvedValue(stats(16));
@@ -115,6 +122,9 @@ describe('HistorySection', () => {
     api.getStats.mockResolvedValue(stats(16, 20));
     broadcast('socket:chat:message_updated');
     await screen.findByText('16 messages · 20 KB');
+    api.getStats.mockResolvedValue(stats(17));
+    broadcast('thread:message');
+    await screen.findByText('17 messages · 17 KB');
     api.getStats.mockResolvedValue(stats(1));
     broadcast('socket:thread:trimmed');
     await screen.findByText('1 message · 1 KB');
@@ -149,9 +159,53 @@ describe('HistorySection', () => {
       })
     );
     broadcast('socket:chat:message_created');
+    await waitFor(() => expect(api.getStats).toHaveBeenCalledTimes(2));
     expect(screen.getByText('15 messages · 15 KB')).toBeInTheDocument();
     await act(async () => finish?.(stats(16)));
     expect(screen.getByText('16 messages · 16 KB')).toBeInTheDocument();
+  });
+
+  it('reads once for a burst of changes', async () => {
+    vi.useFakeTimers();
+    render(<HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />);
+    expect(api.getStats).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 5; i++) broadcast('socket:chat:message_created');
+    await advance(299);
+    expect(api.getStats).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(api.getStats).toHaveBeenCalledTimes(2);
+    await advance(1000);
+    expect(api.getStats).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps reading during a steady stream of changes', async () => {
+    vi.useFakeTimers();
+    render(<HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />);
+    await advance(0);
+    api.getStats.mockResolvedValue(stats(16));
+    for (let i = 0; i < 10; i++) {
+      broadcast('socket:chat:message_created');
+      await advance(100);
+    }
+    expect(api.getStats).toHaveBeenCalledTimes(4);
+    expect(screen.getByText('16 messages · 16 KB')).toBeInTheDocument();
+  });
+
+  it('drops a waiting read on a thread switch and on unmount', async () => {
+    vi.useFakeTimers();
+    const { rerender, unmount } = render(
+      <HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />
+    );
+    broadcast('socket:chat:message_created');
+    rerender(<HistorySection threadId="thread-2" onOpenTrim={vi.fn()} />);
+    expect(api.getStats.mock.calls.map(([threadId]) => threadId)).toEqual(['thread-1', 'thread-2']);
+    await advance(1000);
+    expect(api.getStats).toHaveBeenCalledTimes(2);
+
+    broadcast('socket:chat:message_created', 'thread-2');
+    unmount();
+    await advance(1000);
+    expect(api.getStats).toHaveBeenCalledTimes(2);
   });
 
   it('never shows one thread’s totals on another', async () => {

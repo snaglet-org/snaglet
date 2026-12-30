@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { formatBytes, getErrorMessage } from '@snaglet/shared/utils';
 import type { ThreadTrimStats } from '@snaglet/shared/types';
 import { useThreadHistoryRevision } from '@desktop/hooks/useThreadHistoryRevision';
 import { threadTrimApi } from '@desktop/utils/api/threadTrim';
 import { useWs } from '@desktop/ws/useWs';
+
+const REREAD_DELAY_MS = 300;
 
 interface TrimTotalsLabel {
   summary: string | null;
@@ -15,6 +17,9 @@ export function useTrimTotalsLabel(threadId: string): TrimTotalsLabel {
   const [revision, refresh] = useThreadHistoryRevision(threadId);
   const isOpen = useWs().connectionState === 'open';
   const wasOpen = useRef(isOpen);
+  const seenRevision = useRef(revision);
+  const rereadTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [readCount, reread] = useReducer((n: number) => n + 1, 0);
   const [stats, setStats] = useState<ThreadTrimStats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,9 +29,24 @@ export function useTrimTotalsLabel(threadId: string): TrimTotalsLabel {
     wasOpen.current = isOpen;
   }, [isOpen, refresh]);
 
+  // Each read scans the whole thread, so changes share one. Later changes leave
+  // the timer alone, or a steady stream would postpone the read forever.
+  useEffect(() => {
+    if (revision === seenRevision.current) return;
+    seenRevision.current = revision;
+    rereadTimer.current ??= setTimeout(() => {
+      rereadTimer.current = null;
+      reread();
+    }, REREAD_DELAY_MS);
+  }, [revision]);
+
   useEffect(() => {
     setStats(null);
     setError(null);
+    return () => {
+      if (rereadTimer.current) clearTimeout(rereadTimer.current);
+      rereadTimer.current = null;
+    };
   }, [threadId]);
 
   useEffect(() => {
@@ -45,7 +65,7 @@ export function useTrimTotalsLabel(threadId: string): TrimTotalsLabel {
         setError(getErrorMessage(err, 'totals unavailable'));
       });
     return () => controller.abort();
-  }, [threadId, revision]);
+  }, [threadId, readCount]);
 
   if (!stats || stats.threadId !== threadId) return { summary: null, detail: null, error };
 
