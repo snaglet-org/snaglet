@@ -23,7 +23,7 @@ const EMBEDDING_MODELS_NOT_SUPPORTED =
   'supported. Nothing was changed.';
 
 /** undefined when absent; an error string when present but invalid. */
-function posInt(v: unknown, name: string): number | undefined | string {
+export function posInt(v: unknown, name: string): number | undefined | string {
   if (v == null) return undefined;
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 1) {
     return `\`${name}\` must be a positive integer.`;

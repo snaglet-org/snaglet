@@ -214,22 +214,29 @@ class ModelModelClass extends Model<ModelRow> {
       displayName?: string;
       contextWindowTokens?: number | null;
       maxOutputTokens?: number | null;
+      metadata?: ModelMetadata;
     },
-    options: { byUser?: boolean } = {}
+    options: { byUser?: boolean; activeOnly?: boolean } = {}
   ): Promise<ModelRow | null> {
     const setsWindow = Object.prototype.hasOwnProperty.call(patch, 'contextWindowTokens');
     const setsOutput = Object.prototype.hasOwnProperty.call(patch, 'maxOutputTokens');
+    const metadataJson =
+      patch.metadata && Object.keys(patch.metadata).length > 0
+        ? JSON.stringify(patch.metadata)
+        : null;
     return this.queryOne<ModelRow>(
       `UPDATE models SET
          display_name = COALESCE(NULLIF($2, ''), display_name),
          context_window_tokens = CASE WHEN $3 THEN $4 ELSE context_window_tokens END,
          max_output_tokens = CASE WHEN $5 THEN $6 ELSE max_output_tokens END,
          metadata = CASE
-           WHEN $7 THEN jsonb_set(COALESCE(metadata, '{}'::jsonb), '{limitsEditedBy}', '"user"'::jsonb, true)
+           WHEN $7 THEN jsonb_set(COALESCE(metadata, '{}'::jsonb) || COALESCE($8::jsonb, '{}'::jsonb), '{limitsEditedBy}', '"user"'::jsonb, true)
+           WHEN $8::jsonb IS NOT NULL THEN COALESCE(metadata, '{}'::jsonb) || $8::jsonb
            ELSE metadata
          END,
          updated_at = NOW()
        WHERE id = $1
+         AND ($9::boolean = false OR is_active = true)
        RETURNING *`,
       [
         id,
@@ -239,6 +246,8 @@ class ModelModelClass extends Model<ModelRow> {
         setsOutput,
         patch.maxOutputTokens ?? null,
         options.byUser === true && (setsWindow || setsOutput),
+        metadataJson,
+        options.activeOnly === true,
       ]
     );
   }
