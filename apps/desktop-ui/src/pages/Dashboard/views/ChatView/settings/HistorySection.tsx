@@ -1,6 +1,7 @@
 import { useEffect, useState, type FC } from 'react';
 import { Button, Section } from '@desktop/components';
 import { threadsApi } from '@desktop/utils/api';
+import { useTrimTotalsLabel } from '../TrimPanel';
 import { InfoHint } from './InfoHint';
 import styles from './ChatSettings.module.scss';
 
@@ -9,12 +10,6 @@ const TRIM_EXPLANATION =
 
 export interface HistorySectionProps {
   threadId: string;
-  /** Current size, e.g. "1,820 messages · 12.6 MB"; null while it loads. */
-  trimSummary?: string | null;
-  /** Per-table storage breakdown appended to the help tooltip. */
-  trimDetail?: string | null;
-  /** Why the current size could not be read. */
-  trimError?: string | null;
   trimResult?: string | null;
   onOpenTrim: () => void;
   /** A subagent helper's hidden thread: Trim only. */
@@ -23,13 +18,11 @@ export interface HistorySectionProps {
 
 export const HistorySection: FC<HistorySectionProps> = ({
   threadId,
-  trimSummary,
-  trimDetail,
-  trimError,
   trimResult,
   onOpenTrim,
   helperThread = false,
 }) => {
+  const { summary, detail, error } = useTrimTotalsLabel(threadId);
   const [nearTrimThreshold, setNearTrimThreshold] = useState(false);
   useEffect(() => {
     setNearTrimThreshold(false);
@@ -72,7 +65,7 @@ export const HistorySection: FC<HistorySectionProps> = ({
           History
           <InfoHint
             topic="trimming message history"
-            text={trimDetail ? `${TRIM_EXPLANATION} ${trimDetail}` : TRIM_EXPLANATION}
+            text={detail ? `${TRIM_EXPLANATION} ${detail}` : TRIM_EXPLANATION}
           />
         </span>
       }
@@ -87,8 +80,7 @@ export const HistorySection: FC<HistorySectionProps> = ({
       )}
       <div className={styles.historyRow}>
         <span className={styles.historyText} aria-live="polite">
-          {trimSummary ??
-            (trimError ? 'Current size unavailable.' : 'Reading current thread size…')}
+          {summary ?? (error ? 'Current size unavailable.' : 'Reading current thread size…')}
         </span>
         <Button size="sm" onClick={onOpenTrim}>
           Trim…

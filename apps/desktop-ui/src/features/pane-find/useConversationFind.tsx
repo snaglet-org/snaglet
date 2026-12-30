@@ -1,23 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { threadsApi, type ThreadMessage } from '@desktop/utils/api';
 import { getErrorMessage } from '@snaglet/shared/utils';
-import { useWs } from '@desktop/ws/useWs';
+import { useThreadHistoryRevision } from '@desktop/hooks/useThreadHistoryRevision';
 import { FindBar } from './FindBar';
 import { scanConversation, type ConversationMatch } from './conversationSearch';
 import { usePaneFindSession } from './PaneFindContext';
 import { compareInstants } from '@desktop/utils/chronology';
 import styles from './FindBar.module.scss';
-
-/**
- * Frames that change this thread's persisted history: a new message, an edit
- * to one (its text is what find matches), a clear, or a trim.
- */
-const HISTORY_CHANGED_FRAMES = new Set([
-  'socket:chat:message_created',
-  'socket:chat:message_updated',
-  'socket:thread:cleared',
-  'socket:thread:trimmed',
-]);
 
 export interface ConversationFindTarget {
   messageId: string;
@@ -29,9 +18,14 @@ export interface ConversationFindTarget {
 
 export function useConversationFind(threadId: string, messages: ThreadMessage[]) {
   const session = usePaneFindSession(true, threadId);
-  const { addMessageListener } = useWs();
-  const [retry, setRetry] = useState(0);
-  const key = JSON.stringify([threadId, session.open, session.query, session.caseSensitive, retry]);
+  const [revision, retry] = useThreadHistoryRevision(session.open ? threadId : null);
+  const key = JSON.stringify([
+    threadId,
+    session.open,
+    session.query,
+    session.caseSensitive,
+    revision,
+  ]);
   const [search, setSearch] = useState<{
     key: string;
     matches: ConversationMatch[];
@@ -46,17 +40,6 @@ export function useConversationFind(threadId: string, messages: ThreadMessage[])
   }>({ key: '', messages: [], error: null });
   const latestMessages = useRef(messages);
   latestMessages.current = messages;
-  // Changes to persisted history invalidate results, including deletions and
-  // edits that cannot be inferred by comparing the currently loaded
-  // 50-message window.
-  useEffect(() => {
-    if (!session.open) return;
-    return addMessageListener((frame) => {
-      const payload = frame.payload as { threadId?: string } | undefined;
-      if (payload?.threadId !== threadId) return;
-      if (HISTORY_CHANGED_FRAMES.has(frame.type)) setRetry((n) => n + 1);
-    });
-  }, [addMessageListener, session.open, threadId]);
   useEffect(() => {
     if (!session.open || !session.query) return;
     const controller = new AbortController();
@@ -162,8 +145,7 @@ export function useConversationFind(threadId: string, messages: ThreadMessage[])
             {(error || windowError) && (
               <>
                 {' '}
-                · {error || windowError}{' '}
-                <button onClick={() => setRetry((n) => n + 1)}>Retry</button>
+                · {error || windowError} <button onClick={retry}>Retry</button>
               </>
             )}
           </>
