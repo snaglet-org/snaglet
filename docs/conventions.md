@@ -144,8 +144,8 @@ Run `pnpm exec knip --include exports,types` to list unused exports by name.
 In the shared, db and theme packages, Knip reports an export that no other
 module imports, even when an index file re-exports it. It does not check:
 
-- `packages/db/db.ts` and `packages/db/migrations.ts`, which package scripts run
-  directly.
+- Files that package scripts run directly, including `packages/db/db.ts` and
+  `packages/db/migrations.ts`.
 - The SDK, whose exports are public API, and the CLI package.
 
 The Snaglet website also uses `@snaglet/theme`, so a theme export listed as
