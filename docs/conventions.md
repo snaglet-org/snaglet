@@ -102,9 +102,16 @@ try {
 ## Unused code
 
 `pnpm lint:baseline` compares ESLint and Knip findings with
-`quality-baseline.json`. Fix new findings instead of raising the limits. Before
-you delete an export, check its callers, tests, package entry points and
-dynamically loaded modules.
+`quality-baseline.json`. Fix new findings and lower the corresponding limits
+when you clear existing findings.
+
+Run `pnpm exec knip --include exports,types` to see the names and locations.
+Knip follows re-exports through the `@snaglet/shared` and `@snaglet/db` index
+files to check whether another module imports each name. The SDK and theme
+have public APIs that callers outside this repo can use.
+
+An unused export can still be used inside its own file. Check callers, tests,
+package entry points and dynamically loaded modules before removing code.
 
 ## Comments
 

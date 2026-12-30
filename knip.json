@@ -47,17 +47,18 @@
       ]
     },
     "packages/db": {
-      "entry": ["src/index.ts", "index.ts", "db-dirname.ts", "scripts/**/*.ts"],
+      "includeEntryExports": true,
+      "entry": ["scripts/**/*.ts"],
       "project": ["**/*.ts"],
       "ignore": ["**/*.d.ts", "dist/**", "migrations/**"]
     },
     "packages/shared": {
-      "entry": ["src/index.ts", "index.ts"],
+      "includeEntryExports": true,
       "project": ["**/*.ts"],
       "ignore": ["**/*.d.ts", "dist/**"]
     },
     "packages/theme": {
-      "entry": ["index.js", "src/index.ts", "src/stylesheet.ts", "scripts/generate.ts"],
+      "entry": ["index.js", "src/index.ts", "scripts/generate.ts"],
       "project": ["src/**/*.ts", "scripts/**/*.ts"],
       "ignore": ["index.d.ts"]
     },
