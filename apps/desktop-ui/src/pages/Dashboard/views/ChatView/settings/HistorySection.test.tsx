@@ -11,6 +11,7 @@ vi.hoisted(() => {
 
 const api = vi.hoisted(() => ({
   getStats: vi.fn<(threadId: string, signal?: AbortSignal) => Promise<ThreadTrimStats>>(),
+  connectionState: 'open',
   listeners: new Set<(frame: WsMessage) => void>(),
   listParticipants: vi.fn(),
   getContextUsage: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock('@desktop/utils/api', () => ({ threadsApi: api }));
 vi.mock('@desktop/utils/api/threadTrim', () => ({ threadTrimApi: api }));
 vi.mock('@desktop/ws/useWs', () => ({
   useWs: () => ({
+    connectionState: api.connectionState,
     addMessageListener: (listener: (frame: WsMessage) => void) => {
       api.listeners.add(listener);
       return () => api.listeners.delete(listener);
@@ -30,12 +32,12 @@ vi.mock('@desktop/ws/useWs', () => ({
 
 import { HistorySection } from './HistorySection';
 
-function stats(messageCount: number, kb = messageCount): ThreadTrimStats {
+function stats(messageCount: number, kb = messageCount, threadId = 'thread-1'): ThreadTrimStats {
   const totals = emptyThreadTrimTotals();
   totals.messages = messageCount;
   totals.bytes.messages = kb * 1024;
   totals.bytes.total = kb * 1024;
-  return { threadId: 'thread-1', messageCount, totals, threadBusy: false };
+  return { threadId, messageCount, totals, threadBusy: false };
 }
 
 function broadcast(type: string, threadId = 'thread-1') {
@@ -51,6 +53,7 @@ const usage = (messageTokens: number) => ({
 });
 
 beforeEach(() => {
+  api.connectionState = 'open';
   api.getStats.mockReset().mockResolvedValue(stats(15));
   api.listParticipants.mockReset().mockResolvedValue([]);
   api.getContextUsage.mockReset();
@@ -134,6 +137,58 @@ describe('HistorySection', () => {
     expect(api.getStats.mock.calls[0]?.[1]?.aborted).toBe(true);
     await act(async () => finish?.(stats(15)));
     expect(screen.getByText('0 messages · 0 Bytes')).toBeInTheDocument();
+  });
+
+  it('keeps the last totals on screen while a refresh loads', async () => {
+    render(<HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />);
+    await screen.findByText('15 messages · 15 KB');
+    let finish: ((value: ThreadTrimStats) => void) | undefined;
+    api.getStats.mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      })
+    );
+    broadcast('socket:chat:message_created');
+    expect(screen.getByText('15 messages · 15 KB')).toBeInTheDocument();
+    await act(async () => finish?.(stats(16)));
+    expect(screen.getByText('16 messages · 16 KB')).toBeInTheDocument();
+  });
+
+  it('never shows one thread’s totals on another', async () => {
+    const { rerender } = render(<HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />);
+    await screen.findByText('15 messages · 15 KB');
+
+    const finish = new Map<string, (value: ThreadTrimStats) => void>();
+    api.getStats.mockImplementation(
+      (threadId) => new Promise((resolve) => finish.set(threadId, resolve))
+    );
+    rerender(<HistorySection threadId="thread-2" onOpenTrim={vi.fn()} />);
+    expect(screen.getByText('Reading current thread size…')).toBeInTheDocument();
+    rerender(<HistorySection threadId="thread-3" onOpenTrim={vi.fn()} />);
+    await act(async () => finish.get('thread-3')?.(stats(3, 3, 'thread-3')));
+    await act(async () => finish.get('thread-2')?.(stats(2, 2, 'thread-2')));
+    expect(screen.getByText('3 messages · 3 KB')).toBeInTheDocument();
+  });
+
+  it('reads the totals again after a reconnect', async () => {
+    const section = () => <HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />;
+    const { rerender } = render(section());
+    await screen.findByText('15 messages · 15 KB');
+    api.getStats.mockResolvedValue(stats(17));
+    api.connectionState = 'closed';
+    rerender(section());
+    expect(api.getStats).toHaveBeenCalledTimes(1);
+    api.connectionState = 'open';
+    rerender(section());
+    expect(await screen.findByText('17 messages · 17 KB')).toBeInTheDocument();
+  });
+
+  it('recovers from a failed read on the next change', async () => {
+    api.getStats.mockRejectedValueOnce(new Error('totals unavailable'));
+    render(<HistorySection threadId="thread-1" onOpenTrim={vi.fn()} />);
+    expect(await screen.findByText('Current size unavailable.')).toBeInTheDocument();
+    broadcast('socket:chat:message_created');
+    expect(await screen.findByText('15 messages · 15 KB')).toBeInTheDocument();
   });
 
   it('shows an unavailable size instead of stale totals when a refresh fails', async () => {

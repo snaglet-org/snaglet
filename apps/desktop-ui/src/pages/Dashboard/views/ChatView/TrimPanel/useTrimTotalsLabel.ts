@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatBytes, getErrorMessage } from '@snaglet/shared/utils';
 import type { ThreadTrimStats } from '@snaglet/shared/types';
 import { useThreadHistoryRevision } from '@desktop/hooks/useThreadHistoryRevision';
 import { threadTrimApi } from '@desktop/utils/api/threadTrim';
+import { useWs } from '@desktop/ws/useWs';
 
 interface TrimTotalsLabel {
   summary: string | null;
@@ -11,22 +12,37 @@ interface TrimTotalsLabel {
 }
 
 export function useTrimTotalsLabel(threadId: string): TrimTotalsLabel {
-  const [revision] = useThreadHistoryRevision(threadId);
+  const [revision, refresh] = useThreadHistoryRevision(threadId);
+  const isOpen = useWs().connectionState === 'open';
+  const wasOpen = useRef(isOpen);
   const [stats, setStats] = useState<ThreadTrimStats | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Frames missed while disconnected are not replayed.
+  useEffect(() => {
+    if (isOpen && !wasOpen.current) refresh();
+    wasOpen.current = isOpen;
+  }, [isOpen, refresh]);
 
   useEffect(() => {
     setStats(null);
     setError(null);
+  }, [threadId]);
+
+  useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
     threadTrimApi
       .getStats(threadId, signal)
       .then((next) => {
-        if (!signal.aborted) setStats(next);
+        if (signal.aborted) return;
+        setStats(next);
+        setError(null);
       })
       .catch((err: unknown) => {
-        if (!signal.aborted) setError(getErrorMessage(err, 'totals unavailable'));
+        if (signal.aborted) return;
+        setStats(null);
+        setError(getErrorMessage(err, 'totals unavailable'));
       });
     return () => controller.abort();
   }, [threadId, revision]);
