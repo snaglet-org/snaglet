@@ -268,6 +268,8 @@ export {
   type CalendarColorParts,
 } from './calendarColors';
 
+export { isSortableField } from './tableFields';
+
 export {
   resolveSelectOptions,
   selectOptionChanges,

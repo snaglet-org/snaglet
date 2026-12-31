@@ -1,5 +1,5 @@
 import type { TableEntrySort, TableEntryWhere, TableField } from '@snaglet/shared/types';
-import { safeJsonParse } from '@snaglet/shared/utils';
+import { isSortableField, safeJsonParse } from '@snaglet/shared/utils';
 import { isFilterableField, filterOperators } from './tableFilterRules';
 
 /**
@@ -85,12 +85,6 @@ export function resolveBoardField(
 }
 
 const SORT_KEY = 'snaglet.database.table.sort';
-
-/** Whether a field can be a sort level (mirrors the server's rule). */
-export function isSortableField(field: TableField): boolean {
-  if (field.state || field.multiple) return false;
-  return ['text', 'select', 'number', 'date', 'datetime', 'checkbox'].includes(field.type);
-}
 
 /** The remembered sort levels of one view of a table; Grid and Board each keep their own. */
 export function readTableSort(tableId: string, view: TableViewMode): TableEntrySort[] {

@@ -1,18 +1,13 @@
 import { quoteIdentifier } from '@snaglet/db/sql-utils';
 import { ENTRY_POSITION_COLUMN } from '@snaglet/db/tables/table_catalog';
 import { TABLE_ENTRY_SORT_MAX, type TableEntrySort, type TableField } from '@snaglet/shared/types';
+import { isSortableField } from '@snaglet/shared/utils';
 import { entryBadRequest } from './entrySchema';
 
 const POSITION = quoteIdentifier(ENTRY_POSITION_COLUMN);
 
 /** The table's own row order: every sort's final tie-break. */
 const ROW_ORDER = `${POSITION} ASC, created_at ASC, id ASC`;
-
-/** Whether a field can be a sort level: one value per entry, of an orderable type. */
-function isSortableField(field: TableField): boolean {
-  if (field.state || field.multiple) return false;
-  return ['text', 'select', 'number', 'date', 'datetime', 'checkbox'].includes(field.type);
-}
 
 /**
  * Validates a `sort` query: at most TABLE_ENTRY_SORT_MAX levels, each a

@@ -4,6 +4,7 @@ import {
   TABLE_FIELD_DESCRIPTION_MAX_LENGTH,
   TABLE_FIELD_WIDTH_MAX,
   TABLE_FIELD_WIDTH_MIN,
+  type TableField,
   type TableFieldDefinition,
   type TableFieldRecurrence,
 } from '../types/table-fields';
@@ -202,4 +203,12 @@ export function tableFieldRecurrenceProblem(value: unknown): string | null {
   if (reset !== null && done.includes(reset))
     return 'The status a row resets to cannot be one of its done options.';
   return null;
+}
+
+const SORTABLE_FIELD_TYPES = new Set(['text', 'select', 'number', 'date', 'datetime', 'checkbox']);
+
+/** Whether a field can be a sort level: single-value and of an orderable type. */
+export function isSortableField(field: TableField): boolean {
+  if (field.state || field.multiple) return false;
+  return SORTABLE_FIELD_TYPES.has(field.type);
 }
