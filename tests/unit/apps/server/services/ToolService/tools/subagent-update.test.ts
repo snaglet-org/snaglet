@@ -12,7 +12,7 @@ jest.mock('@server/services/subagents/SubagentService', () => ({
   subagentService: { start: mockStart, updateInstructions: mockUpdateInstructions },
 }));
 
-import subagentTool from '@server/services/ToolService/tools/agents/subagent/tool';
+import subagentTool from '@server/services/ToolService/tools/system/agents/subagent/tool';
 
 const THREAD = 'thread-1111111111111-aaaaaaaaa';
 const ctx = { agentId: 'test-agent-a', threadId: THREAD } as never;

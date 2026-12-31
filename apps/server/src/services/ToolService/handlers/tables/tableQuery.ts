@@ -1,15 +1,15 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { queryAgentTables } from '@server/domains/tables/tableAgent';
-import { runTableTool } from '@server/services/ToolService/tools/database/_shared/errors';
+import { runTableTool } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 import {
   badInput,
   optionalInteger,
-} from '@server/services/ToolService/tools/database/_shared/input';
-import { renderQuery } from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/input';
+import { renderQuery } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 import {
   SQL_LIMIT,
   SQL_MAX_CELL,
-} from '@server/services/ToolService/tools/database/_shared/schemas';
+} from '@server/services/ToolService/tools/workspace/database/_shared/schemas';
 
 const tool: ToolHandler = async (input) =>
   runTableTool(async () => {

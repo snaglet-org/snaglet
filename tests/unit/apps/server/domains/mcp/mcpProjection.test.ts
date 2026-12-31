@@ -25,17 +25,17 @@ import {
 import type { ToolDefinition } from '@server/services/ToolService/types';
 import { toolOpEnum } from '@server/services/ToolService/lib/toolVisibility';
 import { SCHEMA_OP_KEYS } from '@server/services/ToolService/handlers/tables/tableSchema';
-import agentDefinition from '@server/services/ToolService/tools/agents/agent/definition';
-import automationDefinition from '@server/services/ToolService/tools/automations/automation/definition';
-import calendarDefinition from '@server/services/ToolService/tools/calendar/calendar/definition';
-import tableDefinition from '@server/services/ToolService/tools/tables/table/definition';
-import docDefinition from '@server/services/ToolService/tools/docs/doc/definition';
-import threadDefinition from '@server/services/ToolService/tools/threads/thread/definition';
+import agentDefinition from '@server/services/ToolService/tools/system/agents/agent/definition';
+import automationDefinition from '@server/services/ToolService/tools/system/automations/automation/definition';
+import calendarDefinition from '@server/services/ToolService/tools/workspace/calendar/calendar/definition';
+import tableDefinition from '@server/services/ToolService/tools/workspace/tables/table/definition';
+import docDefinition from '@server/services/ToolService/tools/workspace/docs/doc/definition';
+import threadDefinition from '@server/services/ToolService/tools/workspace/threads/thread/definition';
 import nodeDefinition from '@server/services/ToolService/tools/workspace/node/definition';
 import searchDefinition from '@server/services/ToolService/tools/workspace/search/definition';
 import exportNodeDefinition from '@server/services/ToolService/tools/workspace/export-node/definition';
-import containerDefinition from '@server/services/ToolService/tools/containers/container/definition';
-import modelDefinition from '@server/services/ToolService/tools/agents/model/definition';
+import containerDefinition from '@server/services/ToolService/tools/workspace/containers/container/definition';
+import modelDefinition from '@server/services/ToolService/tools/system/agents/model/definition';
 
 function makeDef(id: string, overrides: Partial<ToolDefinition> = {}): ToolDefinition {
   return {

@@ -9,28 +9,28 @@ import {
   readAgentEntries,
   threadProject,
 } from '@server/domains/tables/tableAgent';
-import { runTableTool } from '@server/services/ToolService/tools/database/_shared/errors';
+import { runTableTool } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 import {
   badInput,
   optionalInteger,
-} from '@server/services/ToolService/tools/database/_shared/input';
+} from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import {
   renderEntries,
   renderEntryPage,
   renderQuery,
   renderTableDetail,
   renderTableList,
-} from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/render';
 import {
   AGENT_LIST_LIMIT,
   SQL_LIMIT,
   SQL_MAX_CELL,
-} from '@server/services/ToolService/tools/database/_shared/schemas';
+} from '@server/services/ToolService/tools/workspace/database/_shared/schemas';
 import {
   structuredEntries,
   structuredQuery,
   type TableReadData,
-} from '@server/services/ToolService/tools/database/_shared/structured';
+} from '@server/services/ToolService/tools/workspace/database/_shared/structured';
 
 /** Blank selectors count as absent, so `{table: ''}` still lists. */
 function selector(value: unknown, key: string): string | undefined {

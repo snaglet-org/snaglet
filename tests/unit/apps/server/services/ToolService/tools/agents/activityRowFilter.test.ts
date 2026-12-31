@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import {
   emptyFilterHint,
   resolveActivityRowFilter,
-} from '@server/services/ToolService/tools/agents/activityRowFilter';
+} from '@server/services/ToolService/tools/system/agents/activityRowFilter';
 
 describe('resolveActivityRowFilter', () => {
   it('is empty without filters', () => {

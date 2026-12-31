@@ -29,7 +29,7 @@ jest.mock('@server/realtime/actorContext', () => ({
 
 import { mcpGatewayService } from '@server/domains/mcp/McpGatewayService';
 import { projectTools } from '@server/domains/mcp/mcpProjection';
-import containerDefinition from '@server/services/ToolService/tools/containers/container/definition';
+import containerDefinition from '@server/services/ToolService/tools/workspace/containers/container/definition';
 
 const caller = { memberId: 'member-1', name: 'External test' };
 

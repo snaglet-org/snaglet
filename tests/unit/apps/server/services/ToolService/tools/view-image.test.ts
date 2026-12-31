@@ -27,8 +27,8 @@ jest.mock('@server/services/ToolService/handlers/files/fileReadImage', () => ({
 
 import { readFileSync } from 'fs';
 import path from 'path';
-import tool from '@server/services/ToolService/tools/files/fileRead';
-import definition from '@server/services/ToolService/tools/files/file/definition';
+import tool from '@server/services/ToolService/tools/workspace/files/fileRead';
+import definition from '@server/services/ToolService/tools/workspace/files/file/definition';
 import { normalizeToolParams } from '@server/services/ToolService/lib/normalizeToolParams';
 import type { ToolHandlerRichResult } from '@server/services/ToolService/types';
 

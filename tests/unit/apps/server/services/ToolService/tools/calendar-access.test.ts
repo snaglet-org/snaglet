@@ -93,8 +93,8 @@ jest.mock('@server/domains/reminders/upcomingReminders', () => ({
 }));
 jest.mock('@server/realtime/surfaces/reminders', () => ({ emitRemindersChanged: () => undefined }));
 
-import tableDefinition from '@server/services/ToolService/tools/tables/table/definition';
-import automationDefinition from '@server/services/ToolService/tools/automations/automation/definition';
+import tableDefinition from '@server/services/ToolService/tools/workspace/tables/table/definition';
+import automationDefinition from '@server/services/ToolService/tools/system/automations/automation/definition';
 import {
   CURATED_TOOL_IDS,
   CURATED_TOOL_OPS,

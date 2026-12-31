@@ -10,7 +10,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 import { extractedMemoryProject } from '@server/services/summary/memoryExtraction';
 import { memoryService } from '@server/services/MemoryService';
 

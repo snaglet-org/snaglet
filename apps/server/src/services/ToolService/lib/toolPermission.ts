@@ -14,8 +14,8 @@ import path from 'path';
 import os from 'os';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { expandHome } from '@server/utils/paths';
-import { getShellSessionPendingLine } from '../tools/shell/codex-shell-sessions';
-import { stdinCommandLines } from '../tools/shell/stdinLines';
+import { getShellSessionPendingLine } from '../tools/system/shell/codex-shell-sessions';
+import { stdinCommandLines } from '../tools/system/shell/stdinLines';
 import {
   guardKindFor,
   parseRule,

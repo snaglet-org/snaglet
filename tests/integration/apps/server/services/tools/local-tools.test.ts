@@ -4,7 +4,7 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { mkdtemp, mkdir, rm, stat, writeFile } from 'fs/promises';
-import diffFilesTool from '@server/services/ToolService/tools/files/fileDiff';
+import diffFilesTool from '@server/services/ToolService/tools/workspace/files/fileDiff';
 import pdfGenerateTool from '@server/services/ToolService/tools/media/pdf-generate/tool';
 import pdfExtractTool from '@server/services/ToolService/tools/media/pdf-extract/tool';
 import gitCommitTool from '@server/services/ToolService/handlers/integrations/git/commit';

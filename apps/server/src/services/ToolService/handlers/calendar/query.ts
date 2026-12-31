@@ -24,7 +24,7 @@ import { addDays, formatAutomationDuration, userTimeZone } from '@snaglet/shared
 import { listOccurrences } from '@server/domains/calendar/occurrences';
 import { getTableEntry } from '@server/domains/tables/tableEntries';
 import { listTableFields } from '@server/domains/tables/tableFields';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import type { CalendarCaller } from './access';
 import {
   AUTOMATIONS_HIDDEN,

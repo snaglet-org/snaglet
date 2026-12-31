@@ -197,7 +197,7 @@ Server paths are relative to `apps/server/src/services/`.
 ### Kinds of tool
 
 - **Builtin**: one folder in `ToolService/tools/<category>/<tool>/`. The folder path is the
-  category, for display only. `table` is `tools/tables/table/`.
+  category, for display only. `table` is `tools/workspace/tables/table/`.
 - **MCP**: discovered live by `McpService/`, never written to the `tools` table, named
   `mcp__<server-id>__<tool-name>`.
 - **Custom**: `~/.snaglet/tools/<name>/` with `definition.json` and `tool.ts`, made with
@@ -267,9 +267,9 @@ Server paths are relative to `apps/server/src/services/`.
 
 ### Shell, browser and computer internals
 
-- **Shell**: `ToolService/tools/shell/` (tool folder `shell/shell/`). Environment filter:
+- **Shell**: `ToolService/tools/system/shell/` (tool folder `shell/shell/`). Environment filter:
   `ToolService/lib/buildSafeEnv.ts`. Time limits: `shellGuardrails.ts`. Git rail: `gitSafety.ts`.
-- **Browser**: `ToolService/tools/system/browser/` and `BrowserController/`, on
+- **Browser**: `ToolService/tools/web/browser/` and `BrowserController/`, on
   `playwright-core`. Site lists: `SNAGLET_BROWSER_ALLOWED_SITES`, `SNAGLET_BROWSER_BLOCKED_SITES`.
 - **Computer**: `ToolService/tools/system/computer/`. Real input needs
   `SNAGLET_COMPUTER_ALLOW_INPUT=1`. `POST /api/computer/stop` revokes the claim.

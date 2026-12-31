@@ -2,13 +2,15 @@ import { ACCESS_GATED_CORE_TOOL_IDS, CORE_TOOL_IDS } from '@snaglet/shared/const
 import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
 import { listToolFolders } from '@server/services/ToolService/scripts/lib/tool-metadata';
 import { normalizeAnthropicInputSchema } from '@server/services/ToolService/ToolFormatService';
-import table, { SCHEMA_OPS_DOC } from '@server/services/ToolService/tools/tables/table/definition';
+import table, {
+  SCHEMA_OPS_DOC,
+} from '@server/services/ToolService/tools/workspace/tables/table/definition';
 import { SCHEMA_OP_KEYS } from '@server/services/ToolService/handlers/tables/tableSchema';
 import {
   SQL_LIMIT,
   SQL_MAX_CELL,
   AGENT_LIST_LIMIT,
-} from '@server/services/ToolService/tools/database/_shared/schemas';
+} from '@server/services/ToolService/tools/workspace/database/_shared/schemas';
 import {
   TABLE_QUERY_DEFAULT_LIMIT,
   TABLE_QUERY_DEFAULT_MAX_CELL,
@@ -61,14 +63,14 @@ const properties: Props = { ...listed, ...(table.unlisted_params as Props) };
 const UNLISTED = ['fields', 'ops', 'repeat', 'max_cell', 'clear_links'];
 
 describe('table(op) definition', () => {
-  it('registers exactly one table tool in its own tables category', () => {
+  it('registers exactly one table tool in the workspace/tables category', () => {
     const tableFolders = listToolFolders().filter(
       (entry) => entry.toolId === 'table' || entry.toolId.startsWith('table_')
     );
     expect(tableFolders.map((entry) => entry.toolId)).toEqual(['table']);
     expect(tableFolders[0]).toMatchObject({
-      categoryPath: 'tables',
-      relativePath: 'tables/table',
+      categoryPath: 'workspace/tables',
+      relativePath: 'workspace/tables/table',
     });
   });
 

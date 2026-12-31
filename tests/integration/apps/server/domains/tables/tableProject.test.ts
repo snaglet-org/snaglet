@@ -34,7 +34,7 @@ import {
   listAgentTables,
   threadProject,
 } from '@server/domains/tables/tableAgent';
-import { renderTableList } from '@server/services/ToolService/tools/database/_shared/render';
+import { renderTableList } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 import tablesRouter from '@server/routes/tables';
 import { errorHandler } from '@server/middleware/errorHandler';
 

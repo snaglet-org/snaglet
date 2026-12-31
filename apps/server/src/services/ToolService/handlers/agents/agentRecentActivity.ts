@@ -1,12 +1,12 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { AgentActivityLog, getDb } from '@snaglet/db';
 import { helperAgentExclusionSql } from '@snaglet/db/tables/agents/visibility';
-import { resolveActivityThreadId } from '@server/services/ToolService/tools/agents/activityThreadFilter';
+import { resolveActivityThreadId } from '@server/services/ToolService/tools/system/agents/activityThreadFilter';
 import { unique } from '@snaglet/shared/utils';
 import {
   emptyFilterHint,
   resolveActivityRowFilter,
-} from '@server/services/ToolService/tools/agents/activityRowFilter';
+} from '@server/services/ToolService/tools/system/agents/activityRowFilter';
 
 const tool: ToolHandler = async (params, _settings, context) => {
   const agentName = (params.agent_name as string | undefined)?.trim();

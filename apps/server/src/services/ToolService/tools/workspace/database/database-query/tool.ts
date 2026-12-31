@@ -10,7 +10,7 @@ import {
 } from '@snaglet/db/tables/table_query';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { sqlState } from '@server/services/ToolService/tools/database/_shared/errors';
+import { sqlState } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 
 /**
  * database_query runs agent SQL through the WorkspaceQuery sandbox: one

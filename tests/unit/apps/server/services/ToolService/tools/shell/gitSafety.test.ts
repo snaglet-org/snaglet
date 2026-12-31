@@ -1,4 +1,7 @@
-import { gitRefusal, gitRefusalForStdin } from '@server/services/ToolService/tools/shell/gitSafety';
+import {
+  gitRefusal,
+  gitRefusalForStdin,
+} from '@server/services/ToolService/tools/system/shell/gitSafety';
 
 describe('gitRefusal — destructive or interactive git is refused', () => {
   it.each([

@@ -38,8 +38,8 @@ jest.mock('@server/services/customHooks/hookRunAs', () => {
 });
 
 import { setHookRunAs } from '@server/services/ToolService/handlers/hooks/hook-manage';
-import hookTool from '@server/services/ToolService/tools/hooks/hook/tool';
-import definition from '@server/services/ToolService/tools/hooks/hook/definition';
+import hookTool from '@server/services/ToolService/tools/system/hooks/hook/tool';
+import definition from '@server/services/ToolService/tools/system/hooks/hook/definition';
 
 const parse = (out: unknown) => JSON.parse(out as string) as Record<string, unknown>;
 

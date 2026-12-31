@@ -8,7 +8,7 @@
  * is taught once in operatingContextBlock.
  */
 import { perceptionBlock } from '@server/services/SystemPromptComposer/blocks/perceptionBlock';
-import browserDefinition from '@server/services/ToolService/tools/system/browser/definition';
+import browserDefinition from '@server/services/ToolService/tools/web/browser/definition';
 import computerDefinition from '@server/services/ToolService/tools/system/computer/definition';
 
 function ctx(toolIds: string[], embeddingsEnabled = false): unknown {

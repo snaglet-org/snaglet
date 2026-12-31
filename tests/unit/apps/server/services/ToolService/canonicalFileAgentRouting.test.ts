@@ -85,8 +85,8 @@ jest.mock('@server/services/ToolService/handlers/agents/updateIdentity', () => (
   default: agentHandlers.updateSelf,
 }));
 
-import fileRead from '@server/services/ToolService/tools/files/fileRead';
-import fileList from '@server/services/ToolService/tools/files/fileList';
+import fileRead from '@server/services/ToolService/tools/workspace/files/fileRead';
+import fileList from '@server/services/ToolService/tools/workspace/files/fileList';
 import agentActivity from '@server/services/ToolService/handlers/agents/agentActivity';
 import listModels from '@server/services/ToolService/handlers/agents/listModels';
 import updateAgent from '@server/services/ToolService/handlers/agents/agentUpdate';

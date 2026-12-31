@@ -19,10 +19,10 @@ import {
   recordShellPoll,
   startShellSession,
   waitForShellSessionClose,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
-import { SHELL_MAX_IDLE_POLLS } from '@server/services/ToolService/tools/shell/shellGuardrails';
-import execCommandTool from '@server/services/ToolService/tools/shell/shellRun';
-import writeStdinTool from '@server/services/ToolService/tools/shell/shellWrite';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
+import { SHELL_MAX_IDLE_POLLS } from '@server/services/ToolService/tools/system/shell/shellGuardrails';
+import execCommandTool from '@server/services/ToolService/tools/system/shell/shellRun';
+import writeStdinTool from '@server/services/ToolService/tools/system/shell/shellWrite';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const execFileAsync = promisify(execFile);

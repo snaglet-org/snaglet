@@ -3,9 +3,9 @@ import os from 'os';
 import path from 'path';
 import { describe, expect, it } from '@jest/globals';
 
-import execCommand from '@server/services/ToolService/tools/shell/shellRun';
-import writeStdin from '@server/services/ToolService/tools/shell/shellWrite';
-import applyPatch from '@server/services/ToolService/tools/files/filePatch';
+import execCommand from '@server/services/ToolService/tools/system/shell/shellRun';
+import writeStdin from '@server/services/ToolService/tools/system/shell/shellWrite';
+import applyPatch from '@server/services/ToolService/tools/workspace/files/filePatch';
 import updatePlan from '@server/services/ToolService/tools/system/update-plan/tool';
 
 async function withTempDir<T>(fn: (dir: string) => Promise<T>): Promise<T> {

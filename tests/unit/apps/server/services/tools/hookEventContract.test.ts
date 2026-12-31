@@ -12,7 +12,7 @@ import {
   HOOK_EVENT_NAMES as SERVER_EVENTS,
   SDK_RUNTIME_SOURCE,
 } from '@server/services/ToolService/customTools/vendorSdk';
-import createHookDefinition from '@server/services/ToolService/tools/hooks/hook/definition';
+import createHookDefinition from '@server/services/ToolService/tools/system/hooks/hook/definition';
 import { HOOK_EVENT_NAMES as PUBLISHED_EVENTS } from '../../../../../../packages/snaglet-sdk/src';
 
 describe('hook event contract', () => {

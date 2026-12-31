@@ -22,7 +22,7 @@ import {
   setBackgroundJobReporter,
   type BackgroundJobReporter,
   type BackgroundJobStart,
-} from '@server/services/ToolService/tools/shell/backgroundJobs';
+} from '@server/services/ToolService/tools/system/shell/backgroundJobs';
 import {
   getShellSession,
   killAllShellSessions,
@@ -32,13 +32,13 @@ import {
   recordShellPoll,
   waitForShellSessionClose,
   type ShellSessionEnd,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 import {
   SHELL_MAX_BACKGROUND_JOBS_PER_AGENT,
   SHELL_MAX_IDLE_POLLS,
-} from '@server/services/ToolService/tools/shell/shellGuardrails';
-import shellRun from '@server/services/ToolService/tools/shell/shellRun';
-import shellWrite from '@server/services/ToolService/tools/shell/shellWrite';
+} from '@server/services/ToolService/tools/system/shell/shellGuardrails';
+import shellRun from '@server/services/ToolService/tools/system/shell/shellRun';
+import shellWrite from '@server/services/ToolService/tools/system/shell/shellWrite';
 
 const node = `"${process.execPath}"`;
 const THREAD = 'thread-1111111111111-shellbgaa';

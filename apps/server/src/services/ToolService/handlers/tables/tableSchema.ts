@@ -13,7 +13,7 @@ import {
   type AgentSchemaOp,
   type AgentTableSummary,
 } from '@server/domains/tables/tableAgent';
-import { runTableTool } from '@server/services/ToolService/tools/database/_shared/errors';
+import { runTableTool } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 import {
   badInput,
   numberAsDecimal,
@@ -24,8 +24,8 @@ import {
   optionalString,
   requiredString,
   stringArray,
-} from '@server/services/ToolService/tools/database/_shared/input';
-import { renderTableDetail } from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/input';
+import { renderTableDetail } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 const FIELD_KEYS = [
   'name',

@@ -1,7 +1,7 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { describeAgentTable } from '@server/domains/tables/tableAgent';
-import { runTableTool } from '@server/services/ToolService/tools/database/_shared/errors';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { runTableTool } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 
 function tableName(value: unknown): string {
   if (typeof value !== 'string' || !value.trim()) throw badInput('table is required');

@@ -650,15 +650,15 @@ describe('ToolExecutor', () => {
       dir = path.join(os.tmpdir(), `snaglet-test-shell-bg-${Date.now()}-${Math.random()}`);
       await mkdir(dir, { recursive: true });
       const { setBackgroundJobReporter } =
-        await import('@server/services/ToolService/tools/shell/backgroundJobs');
+        await import('@server/services/ToolService/tools/system/shell/backgroundJobs');
       setBackgroundJobReporter(reporter);
     });
     afterEach(async () => {
       const { setBackgroundJobReporter } =
-        await import('@server/services/ToolService/tools/shell/backgroundJobs');
+        await import('@server/services/ToolService/tools/system/shell/backgroundJobs');
       setBackgroundJobReporter(null);
       const { killAllShellSessions } =
-        await import('@server/services/ToolService/tools/shell/codex-shell-sessions');
+        await import('@server/services/ToolService/tools/system/shell/codex-shell-sessions');
       killAllShellSessions();
       await rm(dir, { recursive: true, force: true });
     });

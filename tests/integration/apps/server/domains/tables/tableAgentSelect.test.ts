@@ -28,7 +28,7 @@ import {
 import {
   renderTableDetail,
   renderTableList,
-} from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 const ROW_A = '11111111-1111-4111-8111-111111111111';
 const ROW_B = '22222222-2222-4222-8222-222222222222';

@@ -25,7 +25,7 @@ jest.mock('@server/services/ToolService/ToolValidation', () => ({
   resolveMemoryOwner: async () => ({ agentId: 'test-agent-a' }),
 }));
 
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 import { renderHit } from '@server/services/ToolService/handlers/search/workspaceSearch/formatters';
 import { agentFacingToolOutput } from '@server/services/ToolService/lib/untrustedContent';
 import {
