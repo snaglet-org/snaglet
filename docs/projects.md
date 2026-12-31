@@ -8,7 +8,7 @@ container is a plain folder in the Workspace tree.
 - Create either from the Workspace **+** menu.
 - To turn a container into a project, open its **Properties** and choose **Make this a project**.
   It can't be undone, and agents can't do it.
-- Threads and tables belong to a project or to none, never to a plain container.
+- Threads and tables can be in a project, or in none, never in a plain container.
 
 ## Linked folders
 
