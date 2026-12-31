@@ -16,6 +16,7 @@
 import { readFile, stat } from 'fs/promises';
 import path from 'path';
 import { logger } from '@server/config/logger';
+import { customToolCategoryPath } from '@snaglet/shared/constants';
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 import { Tools } from '@snaglet/db/tables/tools';
 import type { ToolRow, ToolTier } from '@snaglet/db/tables/tools';
@@ -88,7 +89,7 @@ async function upsertToolRow(
     name,
     description: (definition.description as string) ?? '',
     type: 'external',
-    categoryPath: (definition.categoryPath as string) ?? 'custom',
+    categoryPath: customToolCategoryPath(definition.categoryPath),
     providerId: (definition.providerId as string) ?? null,
     tier: (definition.tier as ToolTier) ?? 'standard',
     parametersSchema: (definition.parametersSchema as Record<string, unknown>) ?? {},

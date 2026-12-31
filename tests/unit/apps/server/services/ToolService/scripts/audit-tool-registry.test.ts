@@ -18,12 +18,12 @@ import {
   type ToolFolderEntry,
 } from '@server/services/ToolService/scripts/lib/tool-metadata';
 
-function makeEntry(absPath: string, folderName: string): ToolFolderEntry {
+function makeEntry(absPath: string, folderName: string, categoryPath = 'system'): ToolFolderEntry {
   return {
     folderName,
     toolId: folderName.replace(/-/g, '_'),
-    categoryPath: 'uncategorized',
-    relativePath: folderName,
+    categoryPath,
+    relativePath: `${categoryPath}/${folderName}`,
     absPath,
   };
 }
@@ -108,6 +108,36 @@ describe('audit-tool-registry — handler import validation', () => {
 
     expect(issues).toHaveLength(0);
   });
+
+  it.each(['workspace', 'system/agents', 'integrations/google', 'media', 'web'])(
+    'accepts a tool under %s',
+    async (categoryPath) => {
+      const dir = path.join(tmpDir, 'valid-tool');
+      mkdirSync(dir, { recursive: true });
+      writeValidDefinition(dir, 'valid_tool');
+      writeFileSync(dir + '/tool.ts', 'export default async function validTool() { return 1; }\n');
+
+      const issues = await auditEntries([makeEntry(dir, 'valid-tool', categoryPath)]);
+
+      expect(issues).toHaveLength(0);
+    }
+  );
+
+  it.each(['docs', 'docs/editing', 'custom', 'uncategorized'])(
+    'reports a tool under %s, which is not a built-in category root',
+    async (categoryPath) => {
+      const dir = path.join(tmpDir, 'stray-tool');
+      mkdirSync(dir, { recursive: true });
+      writeValidDefinition(dir, 'stray_tool');
+      writeFileSync(dir + '/tool.ts', 'export default async function strayTool() { return 1; }\n');
+
+      const issues = await auditEntries([makeEntry(dir, 'stray-tool', categoryPath)]);
+
+      expect(issues).toEqual([
+        expect.objectContaining({ kind: 'invalid_category_root', toolId: 'stray_tool' }),
+      ]);
+    }
+  );
 
   it('reports a folder id that differs from its definition id', async () => {
     const dir = path.join(tmpDir, 'folder-name');

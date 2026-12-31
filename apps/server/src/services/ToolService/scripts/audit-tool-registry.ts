@@ -20,6 +20,7 @@ import {
   folderNameToToolId,
   type ToolFolderEntry,
 } from './lib/tool-metadata';
+import { CUSTOM_TOOL_CATEGORY_ROOT, TOOL_CATEGORY_ROOTS } from '@snaglet/shared/constants';
 import { getErrorMessage, TOOL_OP_PARAM } from '@snaglet/shared/utils';
 
 interface AuditIssue {
@@ -29,6 +30,7 @@ interface AuditIssue {
     | 'duplicate_id'
     | 'definition_id_mismatch'
     | 'invalid_category'
+    | 'invalid_category_root'
     | 'invalid_provider'
     | 'invalid_execution_metadata';
   path: string;
@@ -39,6 +41,10 @@ interface AuditIssue {
 // Notion + Browser/Playwright moved to live MCP (their tool wrappers were
 // deleted); only native-builtin integration providers remain valid here.
 const BUILTIN_INTEGRATION_PROVIDER_IDS = new Set(['github', 'google-workspace']);
+
+const BUILTIN_CATEGORY_ROOTS = new Set<string>(
+  TOOL_CATEGORY_ROOTS.filter((root) => root !== CUSTOM_TOOL_CATEGORY_ROOT)
+);
 
 // Execution metadata (ToolExecutionMetadata in @snaglet/shared/types) is loaded via
 // tsx with types stripped, so a typo'd enum value in a definition.ts would
@@ -56,6 +62,15 @@ async function auditEntries(entries: ToolFolderEntry[]): Promise<AuditIssue[]> {
         path: entry.relativePath,
         toolId: entry.toolId,
         reason: `Invalid category path "${entry.categoryPath}"`,
+      });
+    }
+    const categoryRoot = entry.categoryPath.split('/')[0];
+    if (!BUILTIN_CATEGORY_ROOTS.has(categoryRoot)) {
+      issues.push({
+        kind: 'invalid_category_root',
+        path: entry.relativePath,
+        toolId: entry.toolId,
+        reason: `Category root "${categoryRoot}" is not one of ${[...BUILTIN_CATEGORY_ROOTS].join(', ')}`,
       });
     }
     // Real dynamic import of tool.ts/tool.js — independent of the definition
