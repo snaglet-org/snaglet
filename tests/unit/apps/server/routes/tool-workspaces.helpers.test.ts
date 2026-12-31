@@ -29,4 +29,20 @@ describe('syncDefinitionToDb', () => {
     expect(Tools.setEnabled).toHaveBeenCalledWith('demo_tool', true);
     expect(row).toEqual(expect.objectContaining({ id: 'demo_tool', enabled: true }));
   });
+
+  it.each([
+    ['finance', 'custom/finance'],
+    ['workspace', 'custom/workspace'],
+    [undefined, 'custom'],
+  ])('files a declared category of %s under %s', async (categoryPath, stored) => {
+    jest.mocked(Tools.upsertTool).mockResolvedValue({ id: 'demo_tool' } as never);
+
+    await syncDefinitionToDb('demo-tool', JSON.stringify({ name: 'demo-tool', categoryPath }), {
+      enabled: true,
+    });
+
+    expect(Tools.upsertTool).toHaveBeenCalledWith(
+      expect.objectContaining({ categoryPath: stored })
+    );
+  });
 });
