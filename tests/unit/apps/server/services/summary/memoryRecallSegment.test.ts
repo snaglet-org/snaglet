@@ -254,7 +254,11 @@ describe('age + owner attribution', () => {
       'venus',
       now
     );
-    expect(line).toBe('· psql -c does not interpolate variables (venus, 34d ago)');
+    expect(line).toBe('· psql -c does not interpolate variables (id: memory-1, venus, 34d ago)');
+  });
+
+  it('shows the id of a memory with no key', () => {
+    expect(renderMemoryLine(memory({ key: null }), 'venus')).toContain('(id: memory-1, venus, ');
   });
 
   it('names the project of each memory that has one', async () => {
@@ -272,9 +276,9 @@ describe('age + owner attribution', () => {
     ]);
     const lines = (await recallMemoriesForTurn(baseInput())).map((entry) => entry.line);
     expect(lines).toEqual([
-      '· Deploys happen on Fridays. (venus, project Site A, today)',
-      '· Deploys happen on Mondays. (venus, project Site B, today)',
-      '· Deploys need a review. (venus, today)',
+      '· Deploys happen on Fridays. (id: m-a, venus, project Site A, today)',
+      '· Deploys happen on Mondays. (id: m-b, venus, project Site B, today)',
+      '· Deploys need a review. (id: m-c, venus, today)',
     ]);
   });
 
@@ -295,7 +299,7 @@ describe('age + owner attribution', () => {
   it('omits the age (not NaN) when createdAt is unparseable, and falls back to agentId as owner', async () => {
     recall.mockResolvedValue([memory({ createdAt: 'garbage' })]);
     const out = await buildMemoryRecallSegment(baseInput({ agentName: '  ' }));
-    expect(out).toContain('(agent-1)');
+    expect(out).toContain('(id: memory-1, agent-1)');
     expect(out).not.toContain('NaN');
   });
 });
@@ -405,14 +409,16 @@ describe("the thread human's kept facts", () => {
     expect(arg).not.toHaveProperty('alsoMemberId');
   });
 
-  it("renders the person's facts as about them and the agent's own under its name", async () => {
+  it("renders the person's facts as about them, with no id, and the agent's own with its id", async () => {
     resolveMemberId.mockResolvedValue('member-1');
     resolveMemberName.mockResolvedValue('Test Person');
     recall.mockResolvedValue([memory(), fact()]);
     const out = await buildMemoryRecallSegment(baseInput());
     const lines = out!.split('\n').filter((l) => l.startsWith('· '));
     expect(lines).toHaveLength(2);
-    expect(lines[0]).toMatch(/^· psql -c does not interpolate variables \(venus, 34d ago\)$/);
+    expect(lines[0]).toMatch(
+      /^· psql -c does not interpolate variables \(id: memory-1, venus, 34d ago\)$/
+    );
     expect(lines[1]).toMatch(/^· Works from Pacific time \(about Test Person, 34d ago\)$/);
     expect(resolveMemberName).toHaveBeenCalledWith('member-1');
   });
@@ -438,7 +444,7 @@ describe("the thread human's kept facts", () => {
     expect(recall).toHaveBeenCalledTimes(1);
     const arg = recall.mock.calls[0][0] as Record<string, unknown>;
     expect(arg).not.toHaveProperty('alsoMemberId');
-    expect(out).toContain('psql -c does not interpolate variables (venus, 34d ago)');
+    expect(out).toContain('psql -c does not interpolate variables (id: memory-1, venus, 34d ago)');
   });
 });
 

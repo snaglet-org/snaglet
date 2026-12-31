@@ -13,15 +13,14 @@ function memoryLine(memory: KeyedMemory, sharedKey = false): string {
   const text = memory.content.replace(/\s+/g, ' ').trim();
   const preview =
     text.length > CONTENT_PREVIEW_CHARS ? `${text.slice(0, CONTENT_PREVIEW_CHARS)}…` : text;
-  const notes: string[] = [];
-  // Recall finds a browsed copy by the id right after its text (memoryRecallInContext).
-  if (sharedKey) notes.push(`id: ${memory.id}`);
+  // Recall finds a browsed memory by the id right after its text (memoryRecallInContext).
+  const notes = [`id: ${memory.id}`];
   if (memory.projectRemoved) {
     notes.push(memoryProjectLabel(memory.projectId, true, memory.projectName));
   } else if (sharedKey) {
     notes.push(keyConflictPlace(memory));
   }
-  return `[${memory.key}] ${preview}${notes.length ? ` (${notes.join(', ')})` : ''}`;
+  return `[${memory.key}] ${preview} (${notes.join(', ')})`;
 }
 
 /** memory(op: browse): walk the owner's key tree one level at a time. */

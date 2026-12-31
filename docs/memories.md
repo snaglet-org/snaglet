@@ -77,14 +77,16 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   `POST /api/memories` returns 200 with the existing memory for either kind of conflict and 201
   for a new save.
 - Recall: `summary/memoryRecallSegment.ts` queries with the thread title and latest inbound
-  message, and adds nothing when no match stands out. Each line names the memory's project unless
-  the memory is workspace-wide. Alongside vector matches, a memory without a vector score can
+  message, and adds nothing when no match stands out. Each line shows the memory's id and names
+  its project unless it is workspace-wide. A fact about the person shows no id, because an agent
+  can't change it. Alongside vector matches, a memory without a vector score can
   still be recalled on a strong keyword match. It runs only for agents holding `memory`.
   `summary/memoryRecallScope.ts` limits a project thread to its project family plus projects the
   query names.
   `summary/memoryRecallInContext.ts` leaves out a memory the turn's payload already shows in full:
-  in an earlier turn's recall block, in a `memory` tool call or result, or as a `search` hit. An
-  edited memory, or one whose earlier appearance was condensed or folded away, is sent again.
+  in an earlier turn's recall block, in a `memory` tool call or result, or as a `search` hit. It
+  matches by id and current text, or by text alone for a fact about the person in a recall block.
+  An edited memory, or one whose earlier appearance was condensed or folded away, is sent again.
 - The `search` tool returns the same memories: never another agent's, never a proposal
   (`ToolService/handlers/search/workspaceSearch/memoryScope.ts`).
 - Compaction: `compaction/compactionService.ts` is the only thing that writes a summary. It

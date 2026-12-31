@@ -60,15 +60,13 @@ const COORDINATES = '**Your current coordinates:**\n- Thread: `demo`';
 
 const handoff: RecalledMemory = {
   id: 'memory-1111111111111-aaaaaaaaa',
-  key: 'workflow.handoff',
   content: 'Hand finished pull requests to the reviewer.',
-  line: '· Hand finished pull requests to the reviewer. (Test Agent, 3d ago)',
+  line: '· Hand finished pull requests to the reviewer. (id: memory-1111111111111-aaaaaaaaa, Test Agent, 3d ago)',
 };
 const checks: RecalledMemory = {
   id: 'memory-2222222222222-bbbbbbbbb',
-  key: 'workflow.checks',
   content: 'Run the checks before pushing.',
-  line: '· Run the checks before pushing. (Test Agent, today)',
+  line: '· Run the checks before pushing. (id: memory-2222222222222-bbbbbbbbb, Test Agent, today)',
 };
 
 /** An earlier finished run as replay sends it: its tail with the ephemeral flag cleared. */
