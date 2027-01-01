@@ -77,7 +77,7 @@ A transclusion shows another doc's content inside this one, kept in sync.
   which is not a node id and makes no `links` row.
 - Every doc write runs `packages/db/tables/docs/transclusionLoop.ts`.
   `apps/server/src/services/transclusions/` expands transclusions for readers and routes edits.
-- Agents use the `doc` tool (`apps/server/src/services/ToolService/tools/docs/doc/`).
+- Agents use the `doc` tool (`apps/server/src/services/ToolService/tools/workspace/docs/doc/`).
 - More: [Architecture](./architecture.md#data-model).
 
 ## Related

@@ -11,7 +11,7 @@ jest.mock('@server/services/subagents/SubagentService', () => ({
   subagentService: { pause: mockPause, remove: mockRemove },
 }));
 
-import subagentTool from '@server/services/ToolService/tools/agents/subagent/tool';
+import subagentTool from '@server/services/ToolService/tools/system/agents/subagent/tool';
 import { describeResumeTime } from '@server/services/subagents/subagentText';
 
 const ctx = { agentId: 'test-agent-a', threadId: 'thread-1111111111111-aaaaaaaaa' } as never;

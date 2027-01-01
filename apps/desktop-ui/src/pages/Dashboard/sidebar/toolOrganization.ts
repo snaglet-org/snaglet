@@ -1,4 +1,5 @@
 import type { ToolRow } from '@desktop/utils/api';
+import { TOOL_CATEGORY_ROOTS } from '@snaglet/shared/constants';
 import { capitalize } from '@snaglet/shared/utils';
 
 export interface ToolGroup {
@@ -11,20 +12,20 @@ export interface ToolGroup {
 export interface ToolSection {
   key: string;
   label: string;
+  /** Tools filed directly under the section, not in one of its groups. */
   tools: ToolRow[];
   groups: ToolGroup[];
 }
 
-// Tools are grouped strictly by their folder-derived `category_path` (e.g.
-// 'docs', 'code', 'integrations/google'). The first path segment is a top-level
-// section; deeper segments nest as groups. Labels title-case the segment, with a
-// few overrides for names that shouldn't just be capitalized.
+// Tools are grouped strictly by their `category_path` (e.g. 'web',
+// 'workspace/docs', 'integrations/google'). The first path segment is a
+// top-level section; deeper segments nest as groups. Labels title-case the
+// segment, with a few overrides for names that shouldn't just be capitalized.
 const LABEL_OVERRIDES: Record<string, string> = {
   integrations: 'Integrations',
   github: 'GitHub',
   google: 'Google',
   apple: 'Apple',
-  custom: 'Custom Tools',
   uncategorized: 'Other',
   // notion/postgres are MCP servers, not builtin tools, and browsing is the
   // native `browser` tool, so none of them need a label here.
@@ -36,9 +37,14 @@ function labelFor(segment: string): string {
   );
 }
 
+const OTHER_ROOT = 'uncategorized';
+const SECTION_ORDER: readonly string[] = [...TOOL_CATEGORY_ROOTS, OTHER_ROOT];
+
+// The tools API accepts any category path; one with an unknown root nests under
+// Other instead of adding a top-level section.
 function segmentsFor(tool: ToolRow): string[] {
-  const segs = (tool.categoryPath || 'uncategorized').split('/').filter(Boolean);
-  return segs.length > 0 ? segs : ['uncategorized'];
+  const segs = tool.categoryPath.split('/').filter(Boolean);
+  return SECTION_ORDER.includes(segs[0]) ? segs : [OTHER_ROOT, ...segs];
 }
 
 function sortTools(a: ToolRow, b: ToolRow): number {
@@ -53,6 +59,7 @@ interface MutableGroup {
 }
 
 interface MutableSection {
+  root: string;
   key: string;
   label: string;
   tools: ToolRow[];
@@ -62,8 +69,9 @@ interface MutableSection {
 /**
  * Group tools into the category tree their `category_path` describes. First
  * segment → section; remaining segments → nested groups. A single-segment
- * category (e.g. 'docs') becomes a section whose tools render directly; a
+ * category (e.g. 'web') files its tools directly under the section; a
  * multi-segment one (e.g. 'integrations/google') nests under its parent.
+ * Sections follow TOOL_CATEGORY_ROOTS, then Other; groups sort by label.
  */
 export function organizeTools(tools: ToolRow[]): ToolSection[] {
   const sections = new Map<string, MutableSection>();
@@ -74,6 +82,7 @@ export function organizeTools(tools: ToolRow[]): ToolSection[] {
     let section = sections.get(sectionSeg);
     if (!section) {
       section = {
+        root: sectionSeg,
         key: `section:${sectionSeg}`,
         label: labelFor(sectionSeg),
         tools: [],
@@ -81,9 +90,6 @@ export function organizeTools(tools: ToolRow[]): ToolSection[] {
       };
       sections.set(sectionSeg, section);
     }
-    // Section count covers every descendant (see `toolCount`).
-    section.tools.push(tool);
-
     let map = section.groupMap;
     let prefix = section.key;
     let leaf: MutableGroup | null = null;
@@ -97,7 +103,7 @@ export function organizeTools(tools: ToolRow[]): ToolSection[] {
       leaf = group;
       map = group.childMap;
     }
-    if (leaf) leaf.tools.push(tool);
+    (leaf ?? section).tools.push(tool);
   }
 
   const freezeGroups = (groups: Map<string, MutableGroup>): ToolGroup[] =>
@@ -111,7 +117,7 @@ export function organizeTools(tools: ToolRow[]): ToolSection[] {
       }));
 
   return [...sections.values()]
-    .sort((a, b) => a.label.localeCompare(b.label))
+    .sort((a, b) => SECTION_ORDER.indexOf(a.root) - SECTION_ORDER.indexOf(b.root))
     .map((section) => ({
       key: section.key,
       label: section.label,

@@ -98,7 +98,7 @@ const REVIEWED: Reviewed[] = [
   },
   ...[
     'apps/server/src/routes/automations.ts',
-    'apps/server/src/services/ToolService/tools/automations/automation/tool.ts',
+    'apps/server/src/services/ToolService/tools/system/automations/automation/tool.ts',
   ].map(
     (file): Reviewed => ({
       file,

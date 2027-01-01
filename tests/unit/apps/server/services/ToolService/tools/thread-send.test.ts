@@ -219,7 +219,7 @@ describe('thread_send target thread', () => {
 describe('thread(op:"send") routing', () => {
   it('routes op send through the thread tool with the id mapped to thread_id', async () => {
     const { default: threadTool } =
-      await import('@server/services/ToolService/tools/threads/thread/tool');
+      await import('@server/services/ToolService/tools/workspace/threads/thread/tool');
     mockGetCurrentActor.mockReturnValue(null);
     mockThreadFindById.mockResolvedValue({ title: 'Ops Room' });
     mockAgentFindById.mockResolvedValue({ name: 'Venus' });

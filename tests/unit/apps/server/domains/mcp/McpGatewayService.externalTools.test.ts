@@ -31,12 +31,12 @@ jest.mock('@server/realtime/actorContext', () => ({
 }));
 
 import { mcpGatewayService } from '@server/domains/mcp/McpGatewayService';
-import agentDefinition from '@server/services/ToolService/tools/agents/agent/definition';
-import automationDefinition from '@server/services/ToolService/tools/automations/automation/definition';
-import calendarDefinition from '@server/services/ToolService/tools/calendar/calendar/definition';
-import tableDefinition from '@server/services/ToolService/tools/tables/table/definition';
-import docDefinition from '@server/services/ToolService/tools/docs/doc/definition';
-import threadDefinition from '@server/services/ToolService/tools/threads/thread/definition';
+import agentDefinition from '@server/services/ToolService/tools/system/agents/agent/definition';
+import automationDefinition from '@server/services/ToolService/tools/system/automations/automation/definition';
+import calendarDefinition from '@server/services/ToolService/tools/workspace/calendar/calendar/definition';
+import tableDefinition from '@server/services/ToolService/tools/workspace/tables/table/definition';
+import docDefinition from '@server/services/ToolService/tools/workspace/docs/doc/definition';
+import threadDefinition from '@server/services/ToolService/tools/workspace/threads/thread/definition';
 import exportNodeDefinition from '@server/services/ToolService/tools/workspace/export-node/definition';
 import createImageDefinition from '@server/services/ToolService/tools/media/create-image/definition';
 import { HELPER_ROW_EDIT_REFUSAL } from '@server/services/subagents/subagentText';

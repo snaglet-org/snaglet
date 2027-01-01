@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
-import { Tools } from '@snaglet/db/tables/tools';
+import { Tools, type UpdateToolInput } from '@snaglet/db/tables/tools';
+import { customToolCategoryPath } from '@snaglet/shared/constants';
 import { AppError } from '@snaglet/shared/utils';
 import { decorateToolRow } from './helpers';
 
@@ -61,7 +62,13 @@ router.put(
         HTTP_STATUS.BAD_REQUEST
       );
     }
-    const updated = await Tools.update(req.params.id, req.body);
+    const input = req.body as UpdateToolInput;
+    const updated = await Tools.update(
+      req.params.id,
+      existing.type === 'external' && input.categoryPath !== undefined
+        ? { ...input, categoryPath: customToolCategoryPath(input.categoryPath) }
+        : input
+    );
     sendOk(res, updated);
   })
 );

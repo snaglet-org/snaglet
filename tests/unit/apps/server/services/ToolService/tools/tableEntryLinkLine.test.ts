@@ -3,7 +3,7 @@ import {
   renderEntries,
   renderEntryPage,
   renderWrite,
-} from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 const TABLE_ID = 'table-1111111111111-aaaaaaaaa';
 const ENTRY_ID = '11111111-1111-4111-8111-111111111111';

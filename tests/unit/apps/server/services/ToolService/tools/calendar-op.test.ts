@@ -53,8 +53,8 @@ jest.mock('@server/services/ToolService/handlers/calendar/reminders', () => ({
 
 import calendarTool, {
   CALENDAR_OP_FIELDS,
-} from '@server/services/ToolService/tools/calendar/calendar/tool';
-import definition from '@server/services/ToolService/tools/calendar/calendar/definition';
+} from '@server/services/ToolService/tools/workspace/calendar/calendar/tool';
+import definition from '@server/services/ToolService/tools/workspace/calendar/calendar/definition';
 import { CALENDAR_READ_OPS, CALENDAR_WRITE_OPS } from '@snaglet/shared/utils';
 
 const run = (input: Record<string, unknown>) => calendarTool(input, {}, undefined);

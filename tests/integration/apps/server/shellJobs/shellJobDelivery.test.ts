@@ -42,8 +42,8 @@ import { shellJobService } from '@server/services/shellJobs/ShellJobService';
 import {
   getShellSession,
   killAllShellSessions,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
-import shellRun from '@server/services/ToolService/tools/shell/shellRun';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
+import shellRun from '@server/services/ToolService/tools/system/shell/shellRun';
 
 const AGENT = 'test-agent-a';
 const PEER = 'test-agent-b';

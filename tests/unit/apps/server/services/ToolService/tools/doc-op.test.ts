@@ -98,8 +98,8 @@ jest.mock('@server/services/ToolService/handlers/docs/history/delete', () => ({
     )
   ),
 }));
-import docTool from '@server/services/ToolService/tools/docs/doc/tool';
-import definition from '@server/services/ToolService/tools/docs/doc/definition';
+import docTool from '@server/services/ToolService/tools/workspace/docs/doc/tool';
+import definition from '@server/services/ToolService/tools/workspace/docs/doc/definition';
 
 const run = (input: Record<string, unknown>) => docTool(input, {}, undefined);
 

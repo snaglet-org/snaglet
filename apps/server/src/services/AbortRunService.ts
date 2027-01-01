@@ -16,7 +16,7 @@ import {
   abortThread,
   listActiveAgentRuns,
 } from '@server/services/SocketService/abortStore';
-import { killShellSessionsForAgent } from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+import { killShellSessionsForAgent } from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 
 const AGENT_RUN_ABORTED_EVENT_KIND = 'agent_run_aborted';
 

@@ -49,8 +49,8 @@ jest.mock('@server/services/automations/AutomationService', () => ({
 }));
 jest.mock('@server/realtime/runContext', () => ({ getRunContext: () => undefined }));
 
-import definition from '@server/services/ToolService/tools/automations/automation/definition';
-import tool from '@server/services/ToolService/tools/automations/automation/tool';
+import definition from '@server/services/ToolService/tools/system/automations/automation/definition';
+import tool from '@server/services/ToolService/tools/system/automations/automation/tool';
 
 const AGENT = { agentId: 'test-agent-a', threadId: 'thread-1111111111111-aaaaaaaaa' };
 const ID = 'automation-1111111111111-aaaaaaaaa';

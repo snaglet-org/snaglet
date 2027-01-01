@@ -62,7 +62,7 @@ Paths are relative to `apps/server/src/services/` unless they start with `apps/`
   workspace-wide. Vectors live in `embeddings`. Summaries and compactions are `thread_summaries`
   rows.
 - `MemoryService.ts`, `apps/server/src/domains/memories/memories.routes.ts`, and the `memory` tool
-  (`ToolService/tools/memory/memory/`). Creating with a key this owner already uses returns
+  (`ToolService/tools/workspace/memory/memory/`). Creating with a key this owner already uses returns
   the existing memory, its ID and location (`status: 'key_conflict'`), even across projects or after
   project removal. Only `update` changes the original. Use its ID to edit it or move it, or pass
   `force: true` on create to keep both under the same key. An edit or a delete requires the ID when

@@ -24,8 +24,8 @@ jest.mock('@server/services/ToolService/handlers/containers/updateContainer', ()
   default: jest.fn(async (input: unknown) => (record('update', input), 'updated')),
 }));
 
-import containerTool from '@server/services/ToolService/tools/containers/container/tool';
-import definition from '@server/services/ToolService/tools/containers/container/definition';
+import containerTool from '@server/services/ToolService/tools/workspace/containers/container/tool';
+import definition from '@server/services/ToolService/tools/workspace/containers/container/definition';
 import {
   listToolFolders,
   loadToolDefinition,

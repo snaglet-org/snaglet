@@ -46,7 +46,7 @@ PROGRAM`.
 
 Under `SNAGLET_DATABASE_URL` the tool needs `SNAGLET_WORKSPACE_READER_URL`; without it the
 tool is refused rather than run as the app user. See
-[Architecture](../../../../../../../../docs/architecture.md#agent-sql-roles).
+[Architecture](../../../../../../../../../docs/architecture.md#agent-sql-roles).
 
 ## Notes
 

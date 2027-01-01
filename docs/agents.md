@@ -93,15 +93,15 @@ limits in that thread, plus extra instructions added to its own (never replacing
 Paths are relative to `apps/server/src/services/` unless they start with `apps/`, `packages/` or
 `tests/`.
 
-| Part                     | Code                                                   |
-| ------------------------ | ------------------------------------------------------ |
-| Routes                   | `apps/server/src/domains/agents/agents.routes.ts`      |
-| Rows, config resolution  | `AgentService.ts`, `ConfigResolverService.ts`          |
-| System prompt            | `SystemPromptComposer/`                                |
-| Skills                   | `skills/`, built-ins in `apps/server/builtin-skills/`  |
-| Helpers, `subagent` tool | `subagents/`, `ToolService/tools/agents/subagent/`     |
-| Starter agents           | `onboarding/`                                          |
-| Agent page               | `apps/desktop-ui/src/pages/Dashboard/views/AgentView/` |
+| Part                     | Code                                                      |
+| ------------------------ | --------------------------------------------------------- |
+| Routes                   | `apps/server/src/domains/agents/agents.routes.ts`         |
+| Rows, config resolution  | `AgentService.ts`, `ConfigResolverService.ts`             |
+| System prompt            | `SystemPromptComposer/`                                   |
+| Skills                   | `skills/`, built-ins in `apps/server/builtin-skills/`     |
+| Helpers, `subagent` tool | `subagents/`, `ToolService/tools/system/agents/subagent/` |
+| Starter agents           | `onboarding/`                                             |
+| Agent page               | `apps/desktop-ui/src/pages/Dashboard/views/AgentView/`    |
 
 Tables: `agents` (name, role, identity, system prompt, model and fallbacks, tool access, MCP
 servers; `parent_agent_id` marks a helper; agents are not tree nodes), `thread_participants`

@@ -8,7 +8,7 @@ import os from 'os';
 import path from 'path';
 import { describe, expect, it } from '@jest/globals';
 
-import shellRun from '@server/services/ToolService/tools/shell/shellRun';
+import shellRun from '@server/services/ToolService/tools/system/shell/shellRun';
 
 const UNTIL_EXIT_MS = 30_000;
 const COMMIT =

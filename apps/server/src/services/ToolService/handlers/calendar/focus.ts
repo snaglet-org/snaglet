@@ -15,7 +15,7 @@
 import type { CalendarOccurrence, CalendarRowOccurrence } from '@snaglet/shared/types';
 import { addDays, userTimeZone } from '@snaglet/shared/utils';
 import { listOccurrences } from '@server/domains/calendar/occurrences';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import type { CalendarCaller } from './access';
 import { TABLE_ROWS_HIDDEN, activeCalendars, resolveCalendar, tooFrequentNote } from './calendars';
 import { ROW_REV_LENGTH } from './errors';

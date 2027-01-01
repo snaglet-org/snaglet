@@ -10,7 +10,7 @@ jest.mock('@server/domains/tables/tableAgent', () => ({
   readAgentEntries,
 }));
 
-import tableTool from '@server/services/ToolService/tools/tables/table/tool';
+import tableTool from '@server/services/ToolService/tools/workspace/tables/table/tool';
 
 const run = (input: Record<string, unknown>) => tableTool(input, {}, undefined);
 const table = {

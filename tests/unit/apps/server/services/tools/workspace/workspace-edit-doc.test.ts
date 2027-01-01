@@ -42,7 +42,7 @@ jest.mock('@server/services/SocketService/outboundMessageLinter', () => ({
 
 import editDocHandler from '../../../../../../../apps/server/src/services/ToolService/handlers/docs/editDoc';
 import { runTool } from '../../../../../../support/toolHarness';
-import docDefinition from '@server/services/ToolService/tools/docs/doc/definition';
+import docDefinition from '@server/services/ToolService/tools/workspace/docs/doc/definition';
 import { WorkspaceEditDocInput } from '@server/services/ToolService/handlers/docs/docInputs';
 
 const pgRows = (rows: unknown[]) => ({ rows });
@@ -124,7 +124,7 @@ describe('workspace_edit_doc', () => {
 
     it('documents empty old_text as an empty-doc-only initial write', () => {
       const toolDoc = readFileSync(
-        'apps/server/src/services/ToolService/tools/docs/doc/TOOL.md',
+        'apps/server/src/services/ToolService/tools/workspace/docs/doc/TOOL.md',
         'utf8'
       );
 

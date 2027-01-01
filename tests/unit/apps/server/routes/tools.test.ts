@@ -109,6 +109,7 @@ jest.mock('@snaglet/shared/utils/errors', () => {
   };
 });
 
+import { Tools } from '@snaglet/db/tables/tools';
 import toolsRouter from '@server/domains/tools/tools.routes';
 
 const sampleTool = {
@@ -313,6 +314,56 @@ describe('Tools Routes', () => {
       const res = await request(app).put('/api/tools/agent/a1').send({ toolIds: 'not-array' });
 
       expect(res.status).toBe(400);
+    });
+  });
+
+  describe('POST /api/tools', () => {
+    it.each([
+      ['finance', 'custom/finance'],
+      [undefined, 'custom'],
+    ])('files a custom tool sent with category %s under %s', async (categoryPath, stored) => {
+      const body = { id: 'my_tool', name: 'my-tool', type: 'external', categoryPath };
+      jest.mocked(Tools.create).mockResolvedValue(body as never);
+
+      const res = await request(app).post('/api/tools').send(body);
+
+      expect(res.status).toBe(201);
+      expect(Tools.create).toHaveBeenCalledWith({
+        id: 'my_tool',
+        name: 'my-tool',
+        type: 'external',
+        categoryPath: stored,
+      });
+    });
+  });
+
+  describe('PUT /api/tools/:id', () => {
+    const customTool = { ...sampleTool, id: 'my_tool', type: 'external' };
+
+    it('files the category sent for a custom tool under Custom', async () => {
+      mockFindToolById.mockResolvedValue(customTool);
+
+      const res = await request(app).put('/api/tools/my_tool').send({ categoryPath: 'workspace' });
+
+      expect(res.status).toBe(200);
+      expect(Tools.update).toHaveBeenCalledWith('my_tool', { categoryPath: 'custom/workspace' });
+    });
+
+    it('leaves the category alone when none is sent', async () => {
+      mockFindToolById.mockResolvedValue(customTool);
+
+      await request(app).put('/api/tools/my_tool').send({ description: 'New' });
+
+      expect(Tools.update).toHaveBeenCalledWith('my_tool', { description: 'New' });
+    });
+
+    it('refuses to change a built-in tool', async () => {
+      mockFindToolById.mockResolvedValue(sampleTool);
+
+      const res = await request(app).put('/api/tools/file').send({ categoryPath: 'finance' });
+
+      expect(res.status).toBe(400);
+      expect(Tools.update).not.toHaveBeenCalled();
     });
   });
 

@@ -6,7 +6,7 @@ jest.mock('@snaglet/db/tables/messages', () => ({
   Messages: { create: mockMessageCreate },
 }));
 
-import getClarification from '@server/services/ToolService/tools/threads/ask/tool';
+import getClarification from '@server/services/ToolService/tools/workspace/threads/ask/tool';
 
 describe('get_clarification tool', () => {
   it('returns the answers only as the tool result without creating thread messages', async () => {

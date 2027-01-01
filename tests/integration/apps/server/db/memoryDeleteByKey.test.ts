@@ -2,7 +2,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { getDb, Agents, Memories } from '@snaglet/db';
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 
 const AGENT_ID = 'agent-mem-delete-key';
 const OTHER_AGENT_ID = 'agent-mem-delete-other';

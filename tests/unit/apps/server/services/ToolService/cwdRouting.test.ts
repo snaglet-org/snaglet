@@ -12,16 +12,16 @@ jest.mock('@server/services/subagents/helperVisibility', () => ({
   isHelperAgent: async () => false,
 }));
 
-import fileRead from '@server/services/ToolService/tools/files/fileRead';
-import shellRun from '@server/services/ToolService/tools/shell/shellRun';
+import fileRead from '@server/services/ToolService/tools/workspace/files/fileRead';
+import shellRun from '@server/services/ToolService/tools/system/shell/shellRun';
 import {
   killAllShellSessions,
   waitForShellSessionClose,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 import {
   setBackgroundJobReporter,
   type BackgroundJobReporter,
-} from '@server/services/ToolService/tools/shell/backgroundJobs';
+} from '@server/services/ToolService/tools/system/shell/backgroundJobs';
 
 const node = JSON.stringify(process.execPath);
 let cwd: string;

@@ -19,7 +19,7 @@ import {
   getTableEntryRepeats,
   tableEntryRepeatAction,
 } from '@server/domains/tables/tableEntries';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import { assertTableAccess, type CalendarCaller } from './access';
 import { ROW_REV_LENGTH } from './errors';
 import { resolveRowTarget } from './rows';

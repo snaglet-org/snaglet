@@ -119,7 +119,7 @@ import { isConversationCompactionEnabled } from '@server/config/conversationComp
 import { startEmbeddingWorker, stopEmbeddingWorker } from './workers/EmbeddingWorker';
 import { registerNotificationHooks } from './services/notificationHooks';
 import { dismissStaleAskNotifications } from './services/askNotifications';
-import { killAllShellSessions } from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+import { killAllShellSessions } from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 import { startRunReaper, stopRunReaper } from '@server/services/RunReaperService';
 import { subagentService } from '@server/services/subagents/SubagentService';
 import { shellJobService } from '@server/services/shellJobs/ShellJobService';
