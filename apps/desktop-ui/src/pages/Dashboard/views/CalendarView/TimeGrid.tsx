@@ -68,7 +68,11 @@ import {
 } from './PointMarks';
 import { ariaLabelFor, hoverText } from './occurrenceText';
 import type { GridProps } from './gridTypes';
-import { useRenderWindow, useTimeScaleContext, type ViewportStore } from './timeScaleContext';
+import {
+  useRenderWindow,
+  useTimeScaleContext,
+  type ViewportStore,
+} from './timeScale/timeScaleContext';
 import styles from './CalendarView.module.scss';
 
 const SLOT_MIN = 30;

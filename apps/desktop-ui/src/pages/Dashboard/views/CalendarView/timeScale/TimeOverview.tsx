@@ -27,9 +27,9 @@ import {
   type ScaleView,
 } from '@desktop/features/calendar/timeScale';
 import { wheelDeltaPx, wheelZoomFactor } from '@desktop/components/ImageViewer/imageViewerMath';
-import { useNowMinutes } from './TimeGrid';
+import { useNowMinutes } from '../TimeGrid';
 import { useTimeScaleContext, useViewport, type TimeScale } from './timeScaleContext';
-import styles from './CalendarView.module.scss';
+import styles from '../CalendarView.module.scss';
 
 /** Shift + ↑ / ↓ zoom by this much. */
 const KEY_ZOOM = 1.25;
