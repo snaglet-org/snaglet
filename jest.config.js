@@ -30,7 +30,7 @@ const agentWorktrees = ['<rootDir>/.snaglet/'];
 // @snaglet/theme maps to its TypeScript source because Jest resolves workspace
 // packages through ts-jest's CommonJS transform.
 const serverMapper = {
-  'db-dirname': '<rootDir>/packages/db/db-dirname.cjs',
+  'db-dirname': '<rootDir>/packages/db/db-dirname.jest.cjs',
   // Native module that intermittently SIGABRTs jest workers at teardown —
   // stubbed everywhere; real inference runs in tsx child processes only.
   '^onnxruntime-node$': '<rootDir>/tests/support/onnxruntime-stub.cjs',
@@ -64,7 +64,7 @@ const serverTransform = {
 };
 
 const sharedMapper = {
-  'db-dirname': '<rootDir>/packages/db/db-dirname.cjs',
+  'db-dirname': '<rootDir>/packages/db/db-dirname.jest.cjs',
   '^onnxruntime-node$': '<rootDir>/tests/support/onnxruntime-stub.cjs',
   '^(\\.{1,2}/.*)\\.js$': '$1',
   '^@snaglet/shared/types$': '<rootDir>/packages/shared/types/index.ts',
