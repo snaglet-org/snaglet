@@ -12,7 +12,7 @@
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
-import { readProjectMarker } from '../projectFolderIdentity';
+import { readProjectMarker } from '@server/services/linkedFolders/projectFolderIdentity';
 import type { ProjectIndexConfigStatus } from '@snaglet/shared/types';
 import { logger } from '@server/config/logger';
 

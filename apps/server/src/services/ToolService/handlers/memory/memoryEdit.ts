@@ -1,7 +1,18 @@
 import { resolveMemoryOwner } from '@server/services/ToolService/ToolValidation';
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { memoryService, type MemoryEdit } from '@server/services/MemoryService';
+import {
+  memoryService,
+  type EditMemoryResult,
+  type MemoryEdit,
+} from '@server/services/MemoryService';
 import { asTrimmedString } from '@snaglet/shared/utils';
+import { MEMORY_KEY_GUIDANCE, normalizeMemoryKey } from '@server/services/memoryKey';
+import {
+  keyConflictPlace,
+  keyMatchLines,
+  memoryProjectLabel,
+  readMemoryProjectId,
+} from './memoryProject';
 
 const MODES = ['overwrite', 'append', 'replace'] as const;
 type Mode = (typeof MODES)[number];
@@ -46,6 +57,26 @@ function buildEdit(mode: Mode, input: Record<string, unknown>): MemoryEdit {
   return { mode, content };
 }
 
+function readNewKey(value: unknown): string | undefined {
+  if (value === undefined || value === '') return undefined;
+  const key = normalizeMemoryKey(value);
+  if (!key) throw new Error(`new_key is not usable. A key is ${MEMORY_KEY_GUIDANCE}.`);
+  return key;
+}
+
+function keyTakenReply({
+  id,
+  existing,
+}: Extract<EditMemoryResult, { status: 'key_conflict' }>): string {
+  return (
+    `Nothing was changed: a memory with the key '${existing.key}' already exists ${keyConflictPlace(existing)} (id ${existing.id}):\n\n${existing.content}\n\n` +
+    `If it is the same fact, delete the one you were changing (memory_id ${id}). ` +
+    `To add to the existing one or correct it, update memory_id ${existing.id} with mode "append" or "overwrite", then delete ${id}. ` +
+    `If it is a different fact, repeat this update with a new_key that is free. ` +
+    `To keep both under the same key, repeat it with force: true.`
+  );
+}
+
 const tool: ToolHandler = async (input, _settings, context) => {
   // Exactly one target, mirroring the owner resolution's discipline: guessing
   // between two selectors is how you edit the wrong memory.
@@ -58,18 +89,45 @@ const tool: ToolHandler = async (input, _settings, context) => {
     throw new Error('memory update requires one of memory_id or key.');
   }
 
-  const mode = input.mode;
-  if (!isMode(mode)) {
-    throw new Error(`mode is required and must be one of ${MODES.join(' | ')}.`);
+  const projectId = readMemoryProjectId(input);
+  const newKey = readNewKey(input.new_key);
+  if (input.force !== undefined && typeof input.force !== 'boolean') {
+    throw new Error('force must be true or false.');
   }
-  const edit = buildEdit(mode, input);
+  const mode = input.mode;
+  // Only a move or a rename may leave mode out.
+  const changesText = Boolean(input.content || input.find || input.replace_with);
+  if (mode !== undefined || changesText || (projectId === undefined && !newKey)) {
+    if (!isMode(mode)) {
+      throw new Error(
+        `mode is required and must be one of ${MODES.join(' | ')} (leave it out only to move the memory with project_id or rename it with new_key).`
+      );
+    }
+  }
+  const edit = isMode(mode) ? buildEdit(mode, input) : undefined;
 
   const owner = await resolveMemoryOwner(context, 'memory (update)');
-  const result = await memoryService.edit({ ...owner, memoryId, key, edit });
+  const result = await memoryService.edit({
+    ...owner,
+    memoryId,
+    key,
+    ...(edit ? { edit } : {}),
+    ...(projectId !== undefined ? { projectId } : {}),
+    ...(newKey ? { newKey } : {}),
+    ...(input.force === true ? { force: true } : {}),
+  });
 
   switch (result.status) {
     case 'updated':
-      return `Memory updated: '${result.key ?? result.id}' (id: ${result.id})\n\n${result.content}`;
+      // `(id: …)` then a blank line then the content: recall matches an updated
+      // memory by exactly that (memoryRecallInContext), so the project goes first.
+      return `Memory updated: '${result.key ?? result.id}', ${memoryProjectLabel(result.projectId, result.projectRemoved, result.projectName)} (id: ${result.id})\n\n${result.content}`;
+    case 'key_conflict':
+      return keyTakenReply(result);
+    case 'ambiguous_key':
+      throw new Error(
+        `More than one memory has that key. Pass memory_id to choose which one to update:\n${keyMatchLines(result.matches)}`
+      );
     case 'not_found':
       // Also the answer when the memory belongs to someone else — update
       // never reaches outside its own owner.
@@ -78,7 +136,7 @@ const tool: ToolHandler = async (input, _settings, context) => {
       } did not resolve to one of your memories. Nothing was changed — update only changes memories you already have; use memory op "create" to make one.`;
     case 'find_absent':
       throw new Error(
-        `replace failed: '${edit.mode === 'replace' ? edit.find : ''}' does not appear in that memory's content. Nothing was changed — read the memory first (memory op "search") and match its text exactly.`
+        `replace failed: '${edit?.mode === 'replace' ? edit.find : ''}' does not appear in that memory's content. Nothing was changed — read the memory first (memory op "search") and match its text exactly.`
       );
     case 'would_blank':
       throw new Error(

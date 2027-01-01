@@ -20,7 +20,7 @@ import type { SkillRegistryRow } from '@snaglet/db';
 import { toolSettings } from '@server/services/settings/categories/tool';
 import { hashSkillContent } from '@server/services/skills/skillFile';
 import { loadSkill, pickSkill, readSkillFile } from '@server/services/skills/skillTool';
-import tool from '@server/services/ToolService/tools/skills/skill/tool';
+import tool from '@server/services/ToolService/tools/system/skills/skill/tool';
 
 let root: string;
 const ctx = { agentId: 'agent-1', threadId: 'thread-1' };

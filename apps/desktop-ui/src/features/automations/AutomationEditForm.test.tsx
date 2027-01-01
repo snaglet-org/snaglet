@@ -26,8 +26,15 @@ const DOC_ID = 'doc-1111111111111-aaaaaaaaa';
 
 beforeAll(stubEditorLayout);
 
+// Date fields leave out the year only when it is the current one.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-13T12:00:00Z'));
+});
+
 afterEach(async () => {
   await act(async () => cleanup());
+  vi.useRealTimers();
   setActiveDragChip(null);
   vi.restoreAllMocks();
 });

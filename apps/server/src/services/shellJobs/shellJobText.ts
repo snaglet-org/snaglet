@@ -6,12 +6,12 @@
 
 import { SHELL_JOB_LINE_PREFIX } from '@snaglet/shared/types';
 import { neutralizeSystemFraming } from '@server/services/ToolService/lib/untrustedContent';
-import type { BackgroundJobStart } from '@server/services/ToolService/tools/shell/backgroundJobs';
+import type { BackgroundJobStart } from '@server/services/ToolService/tools/system/shell/backgroundJobs';
 import {
   CLOSED_SESSION_TTL_MS,
   type ShellSessionEnd,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
-import { formatShellDuration } from '@server/services/ToolService/tools/shell/shellGuardrails';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
+import { formatShellDuration } from '@server/services/ToolService/tools/system/shell/shellGuardrails';
 
 /** How much of the end of a job's output its end row carries. */
 export const SHELL_JOB_REPORT_TAIL_CHARS = 3_000;

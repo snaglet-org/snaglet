@@ -124,12 +124,12 @@ describe('DatabaseBackupService clean-slate reset — catalog reseeding (real DB
         );
         expect(cloudCatalog).toEqual([
           { provider_id: 'anthropic', n: '16' },
-          { provider_id: 'codex', n: '11' },
+          { provider_id: 'codex', n: '12' },
           { provider_id: 'copilot', n: '30' },
           { provider_id: 'deepseek', n: '2' },
           { provider_id: 'google', n: '14' },
           { provider_id: 'mistral', n: '37' },
-          { provider_id: 'openai', n: '65' },
+          { provider_id: 'openai', n: '66' },
           { provider_id: 'together', n: '171' },
           { provider_id: 'xai', n: '8' },
         ]);
@@ -163,5 +163,30 @@ describe('DatabaseBackupService clean-slate reset — catalog reseeding (real DB
       mcp_servers: await tableCount(getDb(), 'mcp_servers'),
     };
     expect(after).toEqual(before);
+  });
+
+  it('puts the feature flags back after a full wipe, and keeps a flag someone changed', async () => {
+    const flags = async (client: Pick<DbClient, 'query'>) =>
+      (await client.query('SELECT id, name, enabled FROM public.feature_flags ORDER BY id')).rows;
+
+    await expect(
+      transaction(async (client) => {
+        const fresh = await flags(client);
+        expect(fresh).toContainEqual(expect.objectContaining({ name: 'hub_home', enabled: true }));
+
+        await client.query('DELETE FROM public.feature_flags');
+        await replayAll(client);
+        expect(await flags(client)).toEqual(fresh);
+
+        await client.query(
+          "UPDATE public.feature_flags SET enabled = false WHERE name = 'hub_home'"
+        );
+        await replayAll(client);
+        expect(await flags(client)).toContainEqual(
+          expect.objectContaining({ name: 'hub_home', enabled: false })
+        );
+        throw new RollbackSentinel();
+      })
+    ).rejects.toBeInstanceOf(RollbackSentinel);
   });
 });

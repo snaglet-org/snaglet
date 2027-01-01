@@ -76,7 +76,7 @@ INSERT INTO public.models (
   ('anthropic:claude-sonnet-5-5', 'anthropic', 'claude-sonnet-5-5', 'Claude Sonnet 5.5', '', 'claude-sonnet', 1000000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb)
 ON CONFLICT DO NOTHING;
 
--- OpenAI — GPT / o-series. (65 models)
+-- OpenAI — GPT / o-series. (66 models)
 INSERT INTO public.models (
   id, provider_id, model_id, display_name, description, family,
   context_window_tokens, max_output_tokens, supports_tools, supports_vision,
@@ -135,6 +135,7 @@ INSERT INTO public.models (
   ('openai:gpt-6.1-terra', 'openai', 'gpt-6.1-terra', 'GPT-6.1 Terra', '', 'gpt-6', 1050000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('openai:gpt-6.2-astra', 'openai', 'gpt-6.2-astra', 'GPT-6.2 Astra', '', 'gpt-6', 1050000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('openai:gpt-6.2-sol', 'openai', 'gpt-6.2-sol', 'GPT-6.2 Sol', '', 'gpt-6', 1050000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
+  ('openai:gpt-6.3-astra', 'openai', 'gpt-6.3-astra', 'GPT-6.3 Astra', '', 'gpt-6', 1050000, 128000, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('openai:gpt-audio', 'openai', 'gpt-audio', 'GPT Audio', '', 'openai', 128000, 4096, true, false, false, 'llm', NULL, 999, '{}'::jsonb),
   ('openai:gpt-audio-1.5', 'openai', 'gpt-audio-1.5', 'GPT Audio 1.5', '', 'openai', 128000, 4096, true, false, false, 'llm', NULL, 999, '{}'::jsonb),
   ('openai:gpt-audio-2025-08-28', 'openai', 'gpt-audio-2025-08-28', 'GPT Audio', '', 'openai', 128000, 4096, true, false, false, 'llm', NULL, 999, '{}'::jsonb),
@@ -165,6 +166,7 @@ INSERT INTO public.models (
   ('codex:gpt-6-luna', 'codex', 'gpt-6-luna', 'GPT-6 Luna', '', 'gpt-6', NULL, NULL, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-6.1-terra', 'codex', 'gpt-6.1-terra', 'GPT-6.1 Terra', '', 'gpt-6', NULL, NULL, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-6.2-astra', 'codex', 'gpt-6.2-astra', 'GPT-6.2 Astra', '', 'gpt-6', 272000, NULL, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
+  ('codex:gpt-6.3-astra', 'codex', 'gpt-6.3-astra', 'GPT-6.3 Astra', '', 'gpt-6', 272000, NULL, true, true, true, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-6.2-sol', 'codex', 'gpt-6.2-sol', 'GPT-6.2 Sol', '', 'gpt-6', 500000, NULL, true, true, true, 'llm', NULL, 999, '{}'::jsonb)
 ON CONFLICT DO NOTHING;
 

@@ -45,11 +45,11 @@ import {
   setBackgroundJobReporter,
   type BackgroundJobReporter,
   type BackgroundJobStart,
-} from '@server/services/ToolService/tools/shell/backgroundJobs';
+} from '@server/services/ToolService/tools/system/shell/backgroundJobs';
 import {
   killBackgroundShellJobs,
   type ShellSessionEnd,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 import { reapOrphanGroup, type ReapOutcome } from './orphanReaper';
 import { endedText, lostText, startedText, wakeSeed } from './shellJobText';
 

@@ -13,8 +13,8 @@ import {
   recordShellPoll,
   startShellSession,
   waitForShellSessionClose,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
-import { SHELL_OUTPUT_BUFFER_CHARS } from '@server/services/ToolService/tools/shell/shellGuardrails';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
+import { SHELL_OUTPUT_BUFFER_CHARS } from '@server/services/ToolService/tools/system/shell/shellGuardrails';
 
 const FLOOD_CHARS = SHELL_OUTPUT_BUFFER_CHARS * 3;
 

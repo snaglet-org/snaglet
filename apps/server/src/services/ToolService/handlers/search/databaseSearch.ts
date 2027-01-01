@@ -11,7 +11,7 @@ import {
   type TableQueryRows,
 } from '@snaglet/db/tables/table_query';
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { sqlState } from '@server/services/ToolService/tools/database/_shared/errors';
+import { sqlState } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 import { clampInt, getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 
 /**

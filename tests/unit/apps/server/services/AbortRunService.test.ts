@@ -8,7 +8,7 @@ jest.mock('@server/services/SocketService/abortStore', () => ({
 }));
 
 const killShellSessionsForAgent = jest.fn();
-jest.mock('@server/services/ToolService/tools/shell/codex-shell-sessions', () => ({
+jest.mock('@server/services/ToolService/tools/system/shell/codex-shell-sessions', () => ({
   killShellSessionsForAgent: (...args: unknown[]) => killShellSessionsForAgent(...args),
 }));
 

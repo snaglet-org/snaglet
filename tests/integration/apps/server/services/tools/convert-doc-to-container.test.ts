@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 import { getDb } from '@snaglet/db';
 import { Containers, Docs, PlacementEvents } from '@snaglet/db';
 import { normalizeToolParams } from '@server/services/ToolService/lib/normalizeToolParams';
-import definition from '@server/services/ToolService/tools/docs/doc/definition';
+import definition from '@server/services/ToolService/tools/workspace/docs/doc/definition';
 import handler from '@server/services/ToolService/handlers/docs/convertDocToContainer';
 
 const PREFIX = 'convert-test';

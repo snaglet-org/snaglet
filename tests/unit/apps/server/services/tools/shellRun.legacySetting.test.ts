@@ -7,7 +7,7 @@ jest.mock('@server/services/settings', () => ({
   settingsService: { readOptional: (...args: unknown[]) => readOptional(...args) },
 }));
 
-import shellRun from '@server/services/ToolService/tools/shell/shellRun';
+import shellRun from '@server/services/ToolService/tools/system/shell/shellRun';
 
 const node = `"${process.execPath}"`;
 

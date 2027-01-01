@@ -15,7 +15,7 @@ import createContainer from '@server/services/ToolService/handlers/containers/cr
 import createDoc from '@server/services/ToolService/handlers/docs/createDoc';
 import getDoc from '@server/services/ToolService/handlers/docs/getDoc';
 import editDoc from '@server/services/ToolService/handlers/docs/editDoc';
-import docHistory from '@server/services/ToolService/tools/docs/doc/tool';
+import docHistory from '@server/services/ToolService/tools/workspace/docs/doc/tool';
 import diffDoc from '@server/services/ToolService/handlers/docs/diffDoc';
 import listRecent from '@server/services/ToolService/handlers/search/listRecent';
 import duplicateDoc from '@server/services/ToolService/handlers/docs/duplicateDoc';

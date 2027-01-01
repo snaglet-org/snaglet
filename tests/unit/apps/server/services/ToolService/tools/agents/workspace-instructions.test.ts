@@ -26,8 +26,8 @@ jest.mock('@server/services/WebSocketService', () => ({
   wsService: { broadcastToChannel: (...args: unknown[]) => mockBroadcast(...args) },
 }));
 
-import tool from '@server/services/ToolService/tools/agents/workspace-instructions/tool';
-import definition from '@server/services/ToolService/tools/agents/workspace-instructions/definition';
+import tool from '@server/services/ToolService/tools/system/agents/workspace-instructions/tool';
+import definition from '@server/services/ToolService/tools/system/agents/workspace-instructions/definition';
 import { settingsService } from '@server/services/settings';
 import { initSettingsSurface } from '@server/realtime/surfaces/settings';
 import { runWithActor } from '@server/realtime/actorContext';

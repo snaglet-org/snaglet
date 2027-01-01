@@ -15,8 +15,8 @@ jest.mock('@snaglet/db/tables/agents', () => ({
   Agents: { findById: jest.fn().mockResolvedValue({ name: 'Test Agent A' }) },
 }));
 
-import tool from '@server/services/ToolService/tools/system/browser/tool';
-import definition from '@server/services/ToolService/tools/system/browser/definition';
+import tool from '@server/services/ToolService/tools/web/browser/tool';
+import definition from '@server/services/ToolService/tools/web/browser/definition';
 import {
   MAX_BATCH_HOLD_MS,
   MAX_HOLD_KEYS,
@@ -64,7 +64,7 @@ describe('browser tool — held keys are discoverable', () => {
     const md = readFileSync(
       path.join(
         __dirname,
-        '../../../../../../../../apps/server/src/services/ToolService/tools/system/browser/TOOL.md'
+        '../../../../../../../../apps/server/src/services/ToolService/tools/web/browser/TOOL.md'
       ),
       'utf8'
     );

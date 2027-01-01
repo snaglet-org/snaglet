@@ -5,7 +5,7 @@
 import { ErrorCode, HTTP_STATUS, type Calendar } from '@snaglet/shared/types';
 import { AppError } from '@snaglet/shared/utils';
 import { createCalendar, listCalendars } from '@server/domains/calendar/calendarService';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import type { CalendarCaller } from './access';
 import { zoneInput } from './time';
 

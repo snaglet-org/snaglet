@@ -1,14 +1,14 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { TABLE_ENTRY_DELETE_MAX } from '@snaglet/shared/types';
 import { deleteAgentEntries } from '@server/domains/tables/tableAgent';
-import { runTableTool } from '@server/services/ToolService/tools/database/_shared/errors';
+import { runTableTool } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 import {
   badInput,
   optionalBoolean,
   requiredString,
   stringArray,
-} from '@server/services/ToolService/tools/database/_shared/input';
-import { renderDelete } from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/input';
+import { renderDelete } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 const tool: ToolHandler = async (input) =>
   runTableTool(async () => {

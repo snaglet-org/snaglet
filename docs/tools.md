@@ -6,6 +6,18 @@ tools it may call and which ones ask you first.
 ## Using it
 
 - The **Tools** view lists every built-in tool. **New tool** there makes a custom tool.
+- Tools are grouped under six categories, always in this order. Subcategories are listed
+  alphabetically. A category with no tools to show is left out.
+
+  | Category     | What it holds                                                                                     |
+  | ------------ | ------------------------------------------------------------------------------------------------- |
+  | Workspace    | Docs, threads, tables, the database, containers, memory, calendar, files and workspace navigation |
+  | System       | Agents and models, skills, automations, hooks, shell, computer control and runtime settings       |
+  | Custom       | Custom tools you or an agent made                                                                 |
+  | Integrations | Google, GitHub, Apple and other connected services                                                |
+  | Media        | Images, speech, PDFs, OCR, and screen and camera capture                                          |
+  | Web          | Browser, fetch and web screenshots                                                                |
+
 - An agent is sent a core set of tools every turn, has the other built-in tools named in its
   prompt, and searches for the rest, so it reaches any tool its access allows. When nothing fits,
   it can write a custom tool. A guarded agent asks first, because the code runs as you.
@@ -197,11 +209,17 @@ Server paths are relative to `apps/server/src/services/`.
 ### Kinds of tool
 
 - **Builtin**: one folder in `ToolService/tools/<category>/<tool>/`. The folder path is the
-  category, for display only. `table` is `tools/tables/table/`.
+  category, for display only. `table` is `tools/workspace/tables/table/`. The first folder is
+  one of `workspace`, `system`, `integrations`, `media` or `web`; `pnpm test:tool-registry`
+  fails on any other. The categories and their order are `TOOL_CATEGORY_ROOTS` in
+  `packages/shared/constants/toolCategories.ts`. The Tools view nests a tool from any other
+  root under **Other**, last.
 - **MCP**: discovered live by `McpService/`, never written to the `tools` table, named
   `mcp__<server-id>__<tool-name>`.
 - **Custom**: `~/.snaglet/tools/<name>/` with `definition.json` and `tool.ts`, made with
-  `custom_tool` and registered by `ToolService/customTools/CustomToolScanner.ts`.
+  `custom_tool` and registered by `ToolService/customTools/CustomToolScanner.ts`. Its category
+  is `custom`; a `categoryPath` in `definition.json` is nested beneath it, so `finance` is
+  listed as `custom/finance`.
 
 ### The builtin registry
 
@@ -267,9 +285,9 @@ Server paths are relative to `apps/server/src/services/`.
 
 ### Shell, browser and computer internals
 
-- **Shell**: `ToolService/tools/shell/` (tool folder `shell/shell/`). Environment filter:
+- **Shell**: `ToolService/tools/system/shell/` (tool folder `shell/shell/`). Environment filter:
   `ToolService/lib/buildSafeEnv.ts`. Time limits: `shellGuardrails.ts`. Git rail: `gitSafety.ts`.
-- **Browser**: `ToolService/tools/system/browser/` and `BrowserController/`, on
+- **Browser**: `ToolService/tools/web/browser/` and `BrowserController/`, on
   `playwright-core`. Site lists: `SNAGLET_BROWSER_ALLOWED_SITES`, `SNAGLET_BROWSER_BLOCKED_SITES`.
 - **Computer**: `ToolService/tools/system/computer/`. Real input needs
   `SNAGLET_COMPUTER_ALLOW_INPUT=1`. `POST /api/computer/stop` revokes the claim.
@@ -284,7 +302,8 @@ Server paths are relative to `apps/server/src/services/`.
 
 ### Adding a builtin tool
 
-1. Create a kebab-case folder: `ToolService/tools/<category>/<tool-name>/`.
+1. Create a kebab-case folder: `ToolService/tools/<category>/<tool-name>/`, under one of the
+   built-in category roots.
 2. `definition.ts`: snake_case id. Set `providerId` if it needs an integration, and
    `destructive: true` (or `destructiveOps` for an `op` tool) for hard-to-undo changes. Don't
    set `categoryPath`.

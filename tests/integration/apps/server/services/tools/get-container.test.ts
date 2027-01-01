@@ -6,7 +6,7 @@
 
 import { afterAll, describe, expect, it } from '@jest/globals';
 import { Containers } from '@snaglet/db/tables/containers';
-import containerTool from '@server/services/ToolService/tools/containers/container/tool';
+import containerTool from '@server/services/ToolService/tools/workspace/containers/container/tool';
 
 interface Result {
   rawContent: {

@@ -150,4 +150,26 @@ describe('conversation find orchestration', () => {
     await waitFor(() => expect(screen.getByTestId('find-result')).toHaveTextContent('recent'));
     expect(getMessages).toHaveBeenCalledTimes(scansBefore + 1);
   });
+  it('searches again after a tool posts an image message', async () => {
+    const saved: ThreadMessage[] = [];
+    getMessages.mockImplementation(async () => ({ messages: [...saved], hasMoreOlder: false }));
+    render(
+      <PaneFindProvider isActive>
+        <Harness />
+      </PaneFindProvider>
+    );
+    startSearch('captured');
+    await waitFor(() =>
+      expect(screen.getByText('All 0 saved messages searched')).toBeInTheDocument()
+    );
+    saved.push(message('image-message', 'Captured 1 image(s) from screenshot'));
+    pushFrame({
+      type: 'thread:message',
+      channel: 'thread-test',
+      payload: { threadId: 'thread-test', id: 'image-message' },
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('find-result')).toHaveTextContent('image-message')
+    );
+  });
 });

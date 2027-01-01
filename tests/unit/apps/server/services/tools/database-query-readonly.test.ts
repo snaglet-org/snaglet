@@ -24,7 +24,7 @@ jest.mock('@snaglet/db/db', () => ({
   getWorkspaceReaderClient: async () => ({ withConnection: mockWithConnection }),
 }));
 
-import databaseQueryTool from '@server/services/ToolService/tools/database/database-query/tool';
+import databaseQueryTool from '@server/services/ToolService/tools/workspace/database/database-query/tool';
 
 describe('database_query — agent SQL only reaches the read-only sandbox', () => {
   beforeEach(() => {

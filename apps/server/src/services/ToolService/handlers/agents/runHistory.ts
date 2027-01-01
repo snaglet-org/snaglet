@@ -1,12 +1,12 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { AgentActivityLog, getDb } from '@snaglet/db';
 import { clamp } from '@snaglet/shared/utils';
-import { resolveActivityThreadId } from '@server/services/ToolService/tools/agents/activityThreadFilter';
+import { resolveActivityThreadId } from '@server/services/ToolService/tools/system/agents/activityThreadFilter';
 import { unique } from '@snaglet/shared/utils';
 import {
   emptyFilterHint,
   resolveActivityRowFilter,
-} from '@server/services/ToolService/tools/agents/activityRowFilter';
+} from '@server/services/ToolService/tools/system/agents/activityRowFilter';
 
 interface RunInfo {
   id: string;

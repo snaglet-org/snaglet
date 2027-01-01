@@ -3,7 +3,7 @@ import path from 'path';
 import { describe, expect, it } from '@jest/globals';
 import { runModeBlock } from '@server/services/SystemPromptComposer/blocks/runModeBlock';
 import type { SystemPromptContext } from '@server/services/SystemPromptComposer/types';
-import threadDefinition from '@server/services/ToolService/tools/threads/thread/definition';
+import threadDefinition from '@server/services/ToolService/tools/workspace/threads/thread/definition';
 
 const BUILTIN = path.resolve(__dirname, '../../../../../../apps/server/builtin-skills');
 /** A built-in skill's catalog line: what the agent reads to decide when to load it. */
@@ -181,7 +181,7 @@ describe('runModeBlock — the same text with or without the thread tool', () =>
 
   it('names only thread ops and fields that exist', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/threads/thread/definition');
+      await import('@server/services/ToolService/tools/workspace/threads/thread/definition');
     const props = definition.parameters_schema.properties as Record<string, { enum?: string[] }>;
     expect(props.op?.enum).toEqual(expect.arrayContaining(['send']));
   });

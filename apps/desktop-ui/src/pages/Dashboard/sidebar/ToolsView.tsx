@@ -91,6 +91,10 @@ function groupTools(group: ToolGroup): ToolRow[] {
   return [...group.tools, ...group.children.flatMap(groupTools)];
 }
 
+function sectionTools(section: ToolSection): ToolRow[] {
+  return [...section.tools, ...section.groups.flatMap(groupTools)];
+}
+
 export const ToolsView: FC<ToolsViewProps> = ({
   onToolCreate,
   onToolClick,
@@ -433,14 +437,12 @@ export const ToolsView: FC<ToolsViewProps> = ({
           }}
           onClick={() => toggleExpanded(section.key)}
           label={section.label}
-          trailing={renderCount(section.tools)}
+          trailing={renderCount(sectionTools(section))}
         />
         {open && (
           <TreeChildren>
             {section.groups.map((group) => renderGroup(group, 1))}
-            {section.tools.length > 0 &&
-              section.groups.length === 0 &&
-              section.tools.map((tool) => renderTool(tool, 1))}
+            {section.tools.map((tool) => renderTool(tool, 1))}
           </TreeChildren>
         )}
       </div>

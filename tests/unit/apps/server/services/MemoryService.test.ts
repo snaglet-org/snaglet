@@ -1,6 +1,6 @@
 import { afterAll, beforeEach, describe, expect, it } from '@jest/globals';
 
-const findByKey = jest.fn();
+const findKeyConflict = jest.fn();
 const findNearDuplicate = jest.fn();
 const createMemory = jest.fn();
 const updateMemory = jest.fn();
@@ -13,9 +13,9 @@ const hybridSearch = jest.fn();
 
 jest.mock('@snaglet/db/tables/memories', () => ({
   Memories: {
-    findByKey: (...args: unknown[]) => findByKey(...args),
+    findKeyConflict: (...args: unknown[]) => findKeyConflict(...args),
     findNearDuplicate: (...args: unknown[]) => findNearDuplicate(...args),
-    create: (...args: unknown[]) => createMemory(...args),
+    createKeyed: (...args: unknown[]) => createMemory(...args),
     update: (...args: unknown[]) => updateMemory(...args),
     hybridSearch: (...args: unknown[]) => hybridSearch(...args),
     deleteOne: jest.fn(),
@@ -69,9 +69,13 @@ describe('MemoryService.store', () => {
       provider: 'openai',
       modelRowId: 'model-row-1',
     });
-    findByKey.mockResolvedValue(null);
+    findKeyConflict.mockResolvedValue(null);
     findNearDuplicate.mockResolvedValue(null);
-    createMemory.mockResolvedValue(undefined);
+    // The model returns the stored row; the service reads its project flag.
+    createMemory.mockResolvedValue({
+      status: 'saved',
+      memory: { projectRemovedAt: null, projectName: null },
+    });
     createEmbedding.mockResolvedValue(undefined);
     upsertLink.mockResolvedValue(undefined);
     getByThreadAndAgent.mockResolvedValue(null);
@@ -191,14 +195,11 @@ describe('MemoryService.store', () => {
     expect(createMemory).toHaveBeenCalledWith(
       expect.objectContaining({ memberId: 'member-1', verified: false, status: 'proposed' })
     );
-    // Embeddings are on in this suite; the near-dup branch must still not run
-    // for a proposal — it could rewrite an existing active memory with
-    // unapproved content.
     expect(findNearDuplicate).not.toHaveBeenCalled();
   });
 
   it('a proposal never overwrites an existing active memory under the same key', async () => {
-    findByKey.mockResolvedValue({
+    findKeyConflict.mockResolvedValue({
       id: 'memory-active',
       key: 'user-pref',
       content: 'The approved version.',
@@ -214,57 +215,126 @@ describe('MemoryService.store', () => {
       status: 'proposed',
     });
 
-    expect(result).toEqual({ id: 'memory-active', key: 'user-pref', isDuplicate: true });
+    expect(result).toMatchObject({
+      status: 'key_conflict',
+      existing: { id: 'memory-active', key: 'user-pref', content: 'The approved version.' },
+    });
     expect(updateMemory).not.toHaveBeenCalled();
     expect(createMemory).not.toHaveBeenCalled();
   });
 
-  it('a proposal refreshes an existing pending proposal in place (stays proposed)', async () => {
-    findByKey.mockResolvedValue({
-      id: 'memory-proposed',
-      key: 'user-pref',
-      content: 'Older proposal text.',
-      status: 'proposed',
-      verified: false,
+  describe('a near-duplicate is returned, never overwritten', () => {
+    const match = {
+      id: 'memory-flight',
+      key: 'trip.flight',
+      content: 'Flight is May 3.',
+      projectId: null,
+      status: 'active',
+      verified: true,
+    };
+
+    it('writes nothing and returns the existing memory', async () => {
+      findNearDuplicate.mockResolvedValue(match);
+
+      const result = await memoryService.store({
+        agentId: 'agent-1',
+        key: 'trip.flight-new',
+        content: 'Flight is May 10.',
+      });
+
+      expect(result).toEqual({
+        status: 'similar',
+        existing: {
+          id: 'memory-flight',
+          key: 'trip.flight',
+          content: 'Flight is May 3.',
+          projectId: null,
+        },
+      });
+      expect(updateMemory).not.toHaveBeenCalled();
+      expect(createMemory).not.toHaveBeenCalled();
+      expect(createEmbedding).not.toHaveBeenCalled();
     });
 
-    await memoryService.store({
-      memberId: 'member-1',
-      key: 'user-pref',
-      content: 'Fresher proposal text.',
-      verified: false,
-      status: 'proposed',
+    it("passes the new memory's project to the check (workspace-wide here)", async () => {
+      await memoryService.store({
+        agentId: 'agent-1',
+        key: 'b.note',
+        content: 'Something.',
+        projectId: null,
+      });
+      expect(findNearDuplicate).toHaveBeenCalledWith(
+        { agentId: 'agent-1' },
+        expect.any(Array),
+        0.95,
+        { projectId: null }
+      );
     });
 
-    expect(updateMemory).toHaveBeenCalledWith(
-      'memory-proposed',
-      expect.objectContaining({
-        content: 'Fresher proposal text.',
-        verified: false,
+    it('force saves a separate memory without checking', async () => {
+      findNearDuplicate.mockResolvedValue(match);
+
+      const result = await memoryService.store({
+        agentId: 'agent-1',
+        key: 'trip.flight-new',
+        content: 'Flight is May 10.',
+        force: true,
+      });
+
+      expect(findNearDuplicate).not.toHaveBeenCalled();
+      expect(updateMemory).not.toHaveBeenCalled();
+      expect(createMemory).toHaveBeenCalledWith(
+        expect.objectContaining({ key: 'trip.flight-new', content: 'Flight is May 10.' })
+      );
+      expect(result).toMatchObject({ status: 'saved' });
+    });
+
+    it('returns a key conflict before embedding, searching or writing', async () => {
+      findKeyConflict.mockResolvedValue(match);
+      const result = await memoryService.store({
+        agentId: 'agent-1',
+        key: match.key,
+        content: 'Flight is May 10.',
+      });
+      expect(result).toMatchObject({
+        status: 'key_conflict',
+        existing: {
+          id: match.id,
+          key: match.key,
+          content: match.content,
+          projectId: null,
+          projectRemoved: false,
+        },
+      });
+      expect(generateDocumentEmbedding).not.toHaveBeenCalled();
+      expect(findNearDuplicate).not.toHaveBeenCalled();
+      expect(createMemory).not.toHaveBeenCalled();
+      expect(updateMemory).not.toHaveBeenCalled();
+      expect(createEmbedding).not.toHaveBeenCalled();
+      expect(upsertLink).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each(['active', 'proposed'] as const)(
+    'a %s create leaves a pending proposal alone',
+    async (status) => {
+      findKeyConflict.mockResolvedValue({
+        id: 'memory-proposed',
+        key: 'user-pref',
+        content: 'Older proposal text.',
         status: 'proposed',
-      })
-    );
-    expect(createMemory).not.toHaveBeenCalled();
-  });
-
-  it('an explicit active store onto a proposed row promotes it (re-saving is approval)', async () => {
-    findByKey.mockResolvedValue({
-      id: 'memory-proposed',
-      key: 'user-pref',
-      content: 'Pending proposal.',
-      status: 'proposed',
-      verified: false,
-    });
-
-    await memoryService.store({
-      memberId: 'member-1',
-      key: 'user-pref',
-      content: 'The member saved this themselves.',
-    });
-
-    expect(updateMemory).toHaveBeenCalledWith(
-      'memory-proposed',
-      expect.objectContaining({ verified: true, status: 'active' })
-    );
-  });
+        verified: false,
+        projectId: null,
+      });
+      const result = await memoryService.store({
+        memberId: 'member-1',
+        key: 'user-pref',
+        content: 'Newer text.',
+        status,
+      });
+      expect(result).toMatchObject({ status: 'key_conflict', existing: { id: 'memory-proposed' } });
+      expect(updateMemory).not.toHaveBeenCalled();
+      expect(createMemory).not.toHaveBeenCalled();
+    }
+  );
 });

@@ -32,7 +32,7 @@ jest.mock('@server/services/ProviderCredentialService', () => ({
 import { Agents, McpServers, getDb } from '@snaglet/db';
 import { errorHandler } from '@server/middleware';
 import mcpRouter from '@server/routes/mcp';
-import mcpTool from '@server/services/ToolService/tools/agents/mcp/tool';
+import mcpTool from '@server/services/ToolService/tools/system/agents/mcp/tool';
 
 const PREFIX = 'mcp-tool-restore';
 const SERVER_ID = `mcp-${PREFIX}-target`;

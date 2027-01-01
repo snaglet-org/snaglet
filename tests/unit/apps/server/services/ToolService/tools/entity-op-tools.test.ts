@@ -40,12 +40,12 @@ jest.mock('@server/services/ToolService/handlers/agents/mcp', () => ({
   setServerCredential: (input: unknown) => record('mcp.set_credential', input),
 }));
 
-import agentTool from '@server/services/ToolService/tools/agents/agent/tool';
-import agentDefinition from '@server/services/ToolService/tools/agents/agent/definition';
-import modelTool from '@server/services/ToolService/tools/agents/model/tool';
-import modelDefinition from '@server/services/ToolService/tools/agents/model/definition';
-import mcpTool from '@server/services/ToolService/tools/agents/mcp/tool';
-import mcpDefinition from '@server/services/ToolService/tools/agents/mcp/definition';
+import agentTool from '@server/services/ToolService/tools/system/agents/agent/tool';
+import agentDefinition from '@server/services/ToolService/tools/system/agents/agent/definition';
+import modelTool from '@server/services/ToolService/tools/system/agents/model/tool';
+import modelDefinition from '@server/services/ToolService/tools/system/agents/model/definition';
+import mcpTool from '@server/services/ToolService/tools/system/agents/mcp/tool';
+import mcpDefinition from '@server/services/ToolService/tools/system/agents/mcp/definition';
 
 beforeEach(() => {
   for (const k of Object.keys(calls)) delete calls[k];

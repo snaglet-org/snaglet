@@ -29,7 +29,7 @@ import type { ToolRow } from '@snaglet/db/tables/tools';
 const TOOL_DEFINITION = {
   name: 'echo-shout',
   description: 'Uppercases the given text (folder-drop smoke tool).',
-  categoryPath: 'custom',
+  categoryPath: 'text',
   parametersSchema: {
     type: 'object',
     properties: { text: { type: 'string' } },
@@ -91,6 +91,7 @@ describe('custom tool folder-drop registration (E2E)', () => {
     expect(tool.id).toBe('echo_shout');
     expect(tool.enabled).toBe(true);
     expect(tool.type).toBe('external');
+    expect(tool.categoryPath).toBe('custom/text');
 
     const config = tool.configJson as Record<string, unknown>;
     expect(config.workspace_tool).toBe(true);

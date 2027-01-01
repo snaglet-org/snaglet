@@ -34,21 +34,25 @@ import docStyles from './DocView.module.scss';
 import { getErrorMessage } from '@snaglet/shared/utils';
 
 const SOURCE_MODE_KEY = 'snaglet:workspace-editor:source-mode';
+const LINE_NUMBERS_KEY = 'snaglet:workspace-editor:line-numbers';
 
-function readSourceMode(): boolean {
-  try {
-    return sessionStorage.getItem(SOURCE_MODE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function persistSourceMode(sourceMode: boolean): void {
-  try {
-    sessionStorage.setItem(SOURCE_MODE_KEY, sourceMode ? '1' : '0');
-  } catch {
-    // Session persistence is best-effort; React state remains authoritative.
-  }
+function useEditorToggle(key: string) {
+  const [enabled, setEnabled] = useState(() => {
+    try {
+      return sessionStorage.getItem(key) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggle = useCallback(() => {
+    setEnabled(!enabled);
+    try {
+      sessionStorage.setItem(key, enabled ? '0' : '1');
+    } catch {
+      // The editor stays usable when session storage is blocked.
+    }
+  }, [enabled, key]);
+  return [enabled, toggle] as const;
 }
 
 /**
@@ -96,17 +100,8 @@ export const DocView: FC<{
     [loopNotice, node.id]
   );
 
-  // DocView owns source mode because its control lives in the pane topbar.
-  // WorkspaceEditor consumes this value directly; there is no mirrored
-  // imperative state that can drift from the visible toggle.
-  const [sourceMode, setSourceMode] = useState(readSourceMode);
-  const handleSourceToggle = useCallback(() => {
-    setSourceMode((current) => {
-      const next = !current;
-      persistSourceMode(next);
-      return next;
-    });
-  }, []);
+  const [sourceMode, toggleSource] = useEditorToggle(SOURCE_MODE_KEY);
+  const [showLineNumbers, toggleLineNumbers] = useEditorToggle(LINE_NUMBERS_KEY);
 
   const [snapshotsOpen, setSnapshotsOpen] = useState(false);
   const [snapshots, setSnapshots] = useState<DocSnapshotMeta[] | null>(null);
@@ -429,12 +424,24 @@ export const DocView: FC<{
         activeSide={sourceMode ? 'right' : 'left'}
         leftLabel="md"
         rightLabel="txt"
-        onToggle={handleSourceToggle}
+        onToggle={toggleSource}
         title={sourceMode ? 'Switch to rendered editor' : 'View raw markdown source'}
         size="xs"
         chrome="pill"
         testId="doc-source-toggle"
       />
+      <Button
+        variant="ghost"
+        size="sm"
+        iconOnly
+        aria-label="Always show line numbers"
+        aria-pressed={showLineNumbers}
+        disabled={!!previewSnapshot}
+        title={showLineNumbers ? 'Show line numbers on hover' : 'Always show line numbers'}
+        onClick={toggleLineNumbers}
+      >
+        123
+      </Button>
       <ExportButton
         variant="topbar"
         kind="doc"
@@ -461,13 +468,14 @@ export const DocView: FC<{
     () => ({
       docId: node.id,
       docTitle: node.title,
+      showLineNumbers,
       focus: directFocus ?? pendingFocus,
       onFocusApplied: (nonce: number) => {
         if (nonce >= 0) consumeDocLineFocus(node.id, nonce);
         else setDirectFocus((current) => (current?.nonce === nonce ? null : current));
       },
     }),
-    [node.id, node.title, directFocus, pendingFocus]
+    [node.id, node.title, showLineNumbers, directFocus, pendingFocus]
   );
 
   // The Outline: the editor publishes the doc's headings and the one in view

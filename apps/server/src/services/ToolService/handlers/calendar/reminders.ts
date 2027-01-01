@@ -24,7 +24,7 @@ import {
 } from '@server/domains/reminders/reminderInput';
 import { refreshReminderTables } from '@server/domains/reminders/upcomingReminders';
 import { emitRemindersChanged } from '@server/realtime/surfaces/reminders';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import {
   assertAutomationAccess,
   assertAutomationWriteAccess,

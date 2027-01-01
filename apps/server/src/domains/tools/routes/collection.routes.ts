@@ -2,7 +2,8 @@ import { Router } from 'express';
 import { asyncHandler } from '@server/middleware';
 import { sendOk, sendCreated } from '@server/utils/http';
 import { liveToolRows } from '@server/services/ToolService/lib/liveToolRows';
-import { Tools } from '@snaglet/db/tables/tools';
+import { Tools, type CreateToolInput } from '@snaglet/db/tables/tools';
+import { customToolCategoryPath } from '@snaglet/shared/constants';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
 import { logger } from '@server/config/logger';
 import { mcpService } from '@server/services/McpService';
@@ -53,7 +54,12 @@ router.get(
 router.post(
   '/',
   asyncHandler(async (req, res) => {
-    const tool = await Tools.create(req.body);
+    const input = req.body as CreateToolInput;
+    const tool = await Tools.create(
+      input.type === 'external'
+        ? { ...input, categoryPath: customToolCategoryPath(input.categoryPath) }
+        : input
+    );
     sendCreated(res, tool);
   })
 );

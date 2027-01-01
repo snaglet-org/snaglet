@@ -492,11 +492,11 @@ request and unloads after inactivity, once all in-flight requests finish.
 
 A feature flag shows or hides a UI surface. It is not an access check: routes enforce their own
 rules. Flags are rows in `feature_flags`, seeded by a migration: `false`, except `hub_home`, which
-ships on. The UI reads them from `GET /api/feature-flags`
-(`apps/server/src/services/FeatureFlagService.ts`) through
-`useFeatureFlag` (`apps/desktop-ui/src/features/featureFlags/FeatureFlagsContext.tsx`), sees only
-the names in `FRONTEND_FEATURE_FLAG_NAMES` (`packages/shared/types/feature-flags.ts`), and fails
-closed: an error or a missing row means off.
+ships on. `seeds/feature-flags.sql` puts back missing rows on every boot and after a full reset. The
+UI reads them from `GET /api/feature-flags` (`apps/server/src/services/FeatureFlagService.ts`)
+through `useFeatureFlag` (`apps/desktop-ui/src/features/featureFlags/FeatureFlagsContext.tsx`), sees
+only the names in `FRONTEND_FEATURE_FLAG_NAMES` (`packages/shared/types/feature-flags.ts`), and
+fails closed: an error or a missing row means off.
 
 | Flag                     | Shows                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------- |
@@ -505,9 +505,9 @@ closed: an error or a missing row means off.
 | `fallback_credentials`   | Primary, fallback and rotation controls on provider keys                                    |
 | `hub_home`               | The Home pane, opened when no other pane is open, with Get started beside it on a first run |
 
-To add one, seed it in a new migration with `ON CONFLICT (name) DO NOTHING`, add the name to
-`FRONTEND_FEATURE_FLAG_NAMES`, and list it here. To turn one on locally, set `enabled = true` on
-its row in your dev database.
+To add one, seed it in a new migration with `ON CONFLICT (name) DO NOTHING`, add the same row to
+`seeds/feature-flags.sql` and the name to `FRONTEND_FEATURE_FLAG_NAMES`, and list it here. To turn
+one on locally, set `enabled = true` on its row in your dev database.
 
 A server-only flag gates server behavior instead and never reaches the UI.
 `featureFlagService.isServerFlagEnabled` reads it, caches the value for 30 seconds, and treats a

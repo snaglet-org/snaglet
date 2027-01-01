@@ -17,7 +17,7 @@ import { Messages } from '@snaglet/db/tables/messages';
 import { Threads } from '@snaglet/db/tables/threads';
 import { agentService } from '@server/services/AgentService';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
-import threadTool from '@server/services/ToolService/tools/threads/thread/tool';
+import threadTool from '@server/services/ToolService/tools/workspace/threads/thread/tool';
 
 const A = 'test-agent-a';
 const B = 'test-agent-b';

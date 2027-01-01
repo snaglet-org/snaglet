@@ -18,7 +18,7 @@ import {
   getShellSession,
   recordShellPoll,
   writeShellSession,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 
 const started: number[] = [];
 

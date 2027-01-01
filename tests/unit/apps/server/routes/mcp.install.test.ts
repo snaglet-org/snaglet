@@ -53,7 +53,7 @@ jest.mock('@server/services/AgentService', () => ({ agentService: { list: async 
 
 import mcpRouter from '@server/routes/mcp';
 import { errorHandler } from '@server/middleware';
-import mcpToolDefinition from '@server/services/ToolService/tools/agents/mcp/definition';
+import mcpToolDefinition from '@server/services/ToolService/tools/system/agents/mcp/definition';
 
 function app(): express.Application {
   const a = express();

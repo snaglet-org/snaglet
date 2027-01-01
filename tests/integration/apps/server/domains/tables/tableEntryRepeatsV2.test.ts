@@ -35,7 +35,7 @@ import {
 } from '@server/domains/tables/tableEntries';
 import { tableDateTimeToUtc } from '@snaglet/shared/utils';
 import { describeAgentTable, writeAgentEntries } from '@server/domains/tables/tableAgent';
-import { renderTableDetail } from '@server/services/ToolService/tools/database/_shared/render';
+import { renderTableDetail } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 const USER: Actor = { actorKind: 'user', actorId: 'test-user-repeat-v2', actorName: 'Test User' };
 const TABLE = 'table-1111111111111-repeatv2a';

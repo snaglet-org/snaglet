@@ -106,6 +106,29 @@ describe('memory-recall floor on measured embeddings', () => {
     for (const row of admitted) expect(relevant).toContain(row.key);
   });
 
+  it('preserves the absent vector score and recalls a strong keyword match, not a weak one', async () => {
+    const key = 'test.plain.quokka';
+    await Memories.create({
+      id: memId(key),
+      agentId: AGENT_ID,
+      key,
+      content: 'The quokka staging database listens on port 6543.',
+    });
+    for (const [query, expected] of [
+      ['quokka staging database port', true],
+      ['what changed in staging today', false],
+    ] as const) {
+      const rows = await Memories.hybridSearch(
+        fixture.queries[0].vector,
+        query,
+        { agentId: AGENT_ID },
+        { limit: 50 }
+      );
+      expect(rows.find((r) => r.key === key)?.vectorScore).toBeNull();
+      expect(keys(selectRecalledMemories(rows)).includes(key)).toBe(expected);
+    }
+  });
+
   it('generic turn (agent-own reply): a flat 0.60 floor would admit every candidate', async () => {
     const rows = await candidates('generic');
     const oldRule = rows.filter((r) => (r.keywordScore ?? 0) > 0 || (r.vectorScore ?? 0) >= 0.6);

@@ -6,13 +6,13 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { howToActBlock } from '@server/services/SystemPromptComposer/blocks/howToActBlock';
 import type { SystemPromptContext } from '@server/services/SystemPromptComposer/types';
-import browserDefinition from '@server/services/ToolService/tools/system/browser/definition';
+import browserDefinition from '@server/services/ToolService/tools/web/browser/definition';
 import computerDefinition from '@server/services/ToolService/tools/system/computer/definition';
 
 const ctx = {} as SystemPromptContext;
 const TOOLS_DIR = path.resolve(
   __dirname,
-  '../../../../../../../apps/server/src/services/ToolService/tools/system'
+  '../../../../../../../apps/server/src/services/ToolService/tools'
 );
 
 async function text(): Promise<string> {
@@ -60,7 +60,7 @@ describe('howToActBlock browser and desktop rules', () => {
       );
       expect(def.description).not.toContain('use the `ask` tool');
     }
-    for (const tool of ['browser', 'computer']) {
+    for (const tool of ['web/browser', 'system/computer']) {
       const doc = readFileSync(path.join(TOOLS_DIR, tool, 'TOOL.md'), 'utf8');
       expect(doc).toContain(`B${GATE.slice(1)}, ask in chat (the \`ask\` tool)`);
     }

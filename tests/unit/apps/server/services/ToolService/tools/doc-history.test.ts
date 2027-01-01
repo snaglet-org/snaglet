@@ -59,7 +59,7 @@ jest.mock('@server/services/WorkspaceService/pathResolver', () => ({
   resolveDocByPath: jest.fn(),
 }));
 
-import docHistory from '@server/services/ToolService/tools/docs/doc/tool';
+import docHistory from '@server/services/ToolService/tools/workspace/docs/doc/tool';
 
 describe('doc snapshot operations', () => {
   beforeEach(() => {

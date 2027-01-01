@@ -133,14 +133,14 @@ describe('ToolsView group toggle', () => {
 
   it('opens with every category and sub-category collapsed', async () => {
     listMock.mockResolvedValue([
-      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'docs' }),
+      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'workspace' }),
       makeTool({ id: 'g', name: 'gmail-tool', categoryPath: 'integrations/google' }),
     ]);
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
 
-    expect(await screen.findByText('Docs')).toBeInTheDocument();
-    expect(treeItemOf('Docs')).toHaveAttribute('aria-expanded', 'false');
+    expect(await screen.findByText('Workspace')).toBeInTheDocument();
+    expect(treeItemOf('Workspace')).toHaveAttribute('aria-expanded', 'false');
     expect(treeItemOf('Integrations')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('Google')).not.toBeInTheDocument();
     expect(screen.queryByText('alpha-tool')).not.toBeInTheDocument();
@@ -148,26 +148,28 @@ describe('ToolsView group toggle', () => {
   });
 
   it('opens collapsed again after a category was expanded and the view closed', async () => {
-    listMock.mockResolvedValue([makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'docs' })]);
+    listMock.mockResolvedValue([
+      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'workspace' }),
+    ]);
 
     const first = render(
       <ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />
     );
-    await userEvent.click(await screen.findByText('Docs'));
+    await userEvent.click(await screen.findByText('Workspace'));
     expect(screen.getByText('alpha-tool')).toBeInTheDocument();
     first.unmount();
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
 
-    expect(await screen.findByText('Docs')).toBeInTheDocument();
-    expect(treeItemOf('Docs')).toHaveAttribute('aria-expanded', 'false');
+    expect(await screen.findByText('Workspace')).toBeInTheDocument();
+    expect(treeItemOf('Workspace')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByText('alpha-tool')).not.toBeInTheDocument();
   });
 
   it('expands a collapsed section on a single click and collapses it on the next', async () => {
     listMock.mockResolvedValue([
-      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'docs' }),
-      makeTool({ id: 'b', name: 'beta-tool', categoryPath: 'docs' }),
+      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'workspace' }),
+      makeTool({ id: 'b', name: 'beta-tool', categoryPath: 'workspace' }),
     ]);
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
@@ -180,6 +182,22 @@ describe('ToolsView group toggle', () => {
     await userEvent.click(screen.getByLabelText('Collapse'));
     expect(screen.queryByText('alpha-tool')).not.toBeInTheDocument();
     expect(screen.queryByText('beta-tool')).not.toBeInTheDocument();
+  });
+
+  it('shows the tools filed directly under a section next to its sub-categories and counts both', async () => {
+    listMock.mockResolvedValue([
+      makeTool({ id: 'n', name: 'node-tool', categoryPath: 'workspace' }),
+      makeTool({ id: 'd', name: 'doc-tool', categoryPath: 'workspace/docs' }),
+    ]);
+
+    render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
+
+    await userEvent.click(await screen.findByText('Workspace'));
+
+    expect(within(treeItemOf('Workspace')!).getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('Docs')).toBeInTheDocument();
+    expect(screen.getByText('node-tool')).toBeInTheDocument();
+    expect(screen.queryByText('doc-tool')).not.toBeInTheDocument();
   });
 
   it('expands a collapsed group on a single click', async () => {
@@ -208,16 +226,16 @@ describe('ToolsView counts', () => {
 
   it('shows the plain total under All when every tool in a category is on, else enabled/total', async () => {
     listMock.mockResolvedValue([
-      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'docs' }),
-      makeTool({ id: 'b', name: 'beta-tool', categoryPath: 'docs' }),
+      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'workspace' }),
+      makeTool({ id: 'b', name: 'beta-tool', categoryPath: 'workspace' }),
       makeTool({ id: 'w1', name: 'web-on', categoryPath: 'web' }),
       makeTool({ id: 'w2', name: 'web-off', categoryPath: 'web', enabled: false }),
     ]);
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
 
-    await screen.findByText('Docs');
-    expect(within(treeItemOf('Docs')!).getByTitle('2 of 2 enabled')).toHaveTextContent(/^2$/);
+    await screen.findByText('Workspace');
+    expect(within(treeItemOf('Workspace')!).getByTitle('2 of 2 enabled')).toHaveTextContent(/^2$/);
     expect(within(treeItemOf('Web')!).getByTitle('1 of 2 enabled')).toHaveTextContent(/^1\/2$/);
     // The header total sits next to the filter and reads the same way.
     expect(within(headerOf()).getByTitle('3 of 4 enabled')).toHaveTextContent(/^3\/4$/);
@@ -243,8 +261,8 @@ describe('ToolsView counts', () => {
 
 describe('ToolsView filter', () => {
   const tools = [
-    makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'docs' }),
-    makeTool({ id: 'b', name: 'beta-tool', categoryPath: 'docs', enabled: false }),
+    makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'workspace' }),
+    makeTool({ id: 'b', name: 'beta-tool', categoryPath: 'workspace', enabled: false }),
     makeTool({ id: 'w', name: 'web-off', categoryPath: 'web', enabled: false }),
     makeTool({ id: 'g', name: 'gmail-tool', categoryPath: 'integrations/google' }),
   ];
@@ -291,7 +309,7 @@ describe('ToolsView filter', () => {
 
   it('Enabled hides disabled tools and categories left empty, and counts what it shows', async () => {
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
 
     await userEvent.selectOptions(filterSelect(), 'enabled');
     await expandAllCategories();
@@ -301,14 +319,14 @@ describe('ToolsView filter', () => {
     expect(screen.queryByText('beta-tool')).not.toBeInTheDocument();
     expect(screen.queryByText('web-off')).not.toBeInTheDocument();
     expect(screen.queryByText('Web')).not.toBeInTheDocument();
-    expect(within(treeItemOf('Docs')!).getByTitle('1 enabled')).toHaveTextContent(/^1$/);
+    expect(within(treeItemOf('Workspace')!).getByTitle('1 enabled')).toHaveTextContent(/^1$/);
     expect(within(treeItemOf('Google')!).getByTitle('1 enabled')).toHaveTextContent(/^1$/);
     expect(within(headerOf()).getByTitle('2 enabled')).toHaveTextContent(/^2$/);
   });
 
   it('Disabled shows only disabled tools and counts them', async () => {
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
 
     await userEvent.selectOptions(filterSelect(), 'disabled');
     await expandAllCategories();
@@ -317,32 +335,34 @@ describe('ToolsView filter', () => {
     expect(screen.getByText('web-off')).toBeInTheDocument();
     expect(screen.queryByText('alpha-tool')).not.toBeInTheDocument();
     expect(screen.queryByText('Integrations')).not.toBeInTheDocument();
-    expect(within(treeItemOf('Docs')!).getByTitle('1 disabled')).toHaveTextContent(/^1$/);
+    expect(within(treeItemOf('Workspace')!).getByTitle('1 disabled')).toHaveTextContent(/^1$/);
     expect(within(treeItemOf('Web')!).getByTitle('1 disabled')).toHaveTextContent(/^1$/);
     expect(within(headerOf()).getByTitle('2 disabled')).toHaveTextContent(/^2$/);
   });
 
   it('says so when no tool matches the filter', async () => {
-    listMock.mockResolvedValue([makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'docs' })]);
+    listMock.mockResolvedValue([
+      makeTool({ id: 'a', name: 'alpha-tool', categoryPath: 'workspace' }),
+    ]);
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
 
     await userEvent.selectOptions(filterSelect(), 'disabled');
 
     expect(screen.getByText('No disabled tools')).toBeInTheDocument();
-    expect(screen.queryByText('Docs')).not.toBeInTheDocument();
+    expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
   });
 
   it('remembers the choice the next time the view opens', async () => {
     const first = render(
       <ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />
     );
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
     await userEvent.selectOptions(filterSelect(), 'disabled');
     first.unmount();
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
 
     expect(filterSelect()).toHaveValue('disabled');
     expect(screen.queryByText('Integrations')).not.toBeInTheDocument();
@@ -357,7 +377,7 @@ describe('ToolsView filter', () => {
     });
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
     expect(filterSelect()).toHaveValue('all');
 
     await userEvent.selectOptions(filterSelect(), 'enabled');
@@ -369,7 +389,7 @@ describe('ToolsView filter', () => {
     window.localStorage.setItem('snaglet.dashboard.toolsView.filter', 'everything');
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
 
     expect(filterSelect()).toHaveValue('all');
   });
@@ -445,7 +465,7 @@ describe('ToolsView filter', () => {
       triggerLibraryEvent({ type: 'tool-saved', tool: { ...tools[0], description: 'Saved' } })
     );
 
-    for (const label of ['Docs', 'Web', 'Integrations', 'Google']) {
+    for (const label of ['Workspace', 'Web', 'Integrations', 'Google']) {
       expect(treeItemOf(label)).toHaveAttribute('aria-expanded', 'true');
     }
     expect(screen.getByText('gmail-tool')).toBeInTheDocument();
@@ -454,22 +474,22 @@ describe('ToolsView filter', () => {
 
   it('drops a tool switched off elsewhere from the Enabled list and its counts', async () => {
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
     await userEvent.selectOptions(filterSelect(), 'enabled');
     await expandAllCategories();
 
     act(() => triggerLibraryEvent(toggled('a', false)));
 
     expect(screen.queryByText('alpha-tool')).not.toBeInTheDocument();
-    // Docs held only that enabled tool, so the category goes too.
-    expect(screen.queryByText('Docs')).not.toBeInTheDocument();
+    // Workspace held only that enabled tool, so the category goes too.
+    expect(screen.queryByText('Workspace')).not.toBeInTheDocument();
     expect(screen.getByText('gmail-tool')).toBeInTheDocument();
     expect(within(headerOf()).getByTitle('1 enabled')).toHaveTextContent(/^1$/);
   });
 
   it('adds a tool switched off elsewhere to the Disabled list and its counts', async () => {
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
     await userEvent.selectOptions(filterSelect(), 'disabled');
     await expandAllCategories();
     expect(screen.queryByText('alpha-tool')).not.toBeInTheDocument();
@@ -477,20 +497,20 @@ describe('ToolsView filter', () => {
     act(() => triggerLibraryEvent(toggled('a', false)));
 
     expect(screen.getByText('alpha-tool')).toBeInTheDocument();
-    expect(within(treeItemOf('Docs')!).getByTitle('2 disabled')).toHaveTextContent(/^2$/);
+    expect(within(treeItemOf('Workspace')!).getByTitle('2 disabled')).toHaveTextContent(/^2$/);
     expect(within(headerOf()).getByTitle('3 disabled')).toHaveTextContent(/^3$/);
   });
 
   it('forgets the expansion state older versions saved', async () => {
     window.localStorage.setItem(
       'snaglet.dashboard.toolOrganization.expanded.v1',
-      JSON.stringify({ 'section:docs': true })
+      JSON.stringify({ 'section:workspace': true })
     );
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
-    await screen.findByText('Docs');
+    await screen.findByText('Workspace');
 
-    expect(treeItemOf('Docs')).toHaveAttribute('aria-expanded', 'false');
+    expect(treeItemOf('Workspace')).toHaveAttribute('aria-expanded', 'false');
     expect(
       window.localStorage.getItem('snaglet.dashboard.toolOrganization.expanded.v1')
     ).toBeNull();
@@ -505,11 +525,11 @@ describe('ToolsView catalog exposure', () => {
 
   it('marks canonical core tools separately from discoverable on-demand tools', async () => {
     listMock.mockResolvedValue([
-      makeTool({ id: 'doc', name: 'Get Doc', categoryPath: 'docs', tier: 'standard' }),
+      makeTool({ id: 'doc', name: 'Get Doc', categoryPath: 'workspace', tier: 'standard' }),
       makeTool({
         id: 'google_gmail',
         name: 'Gmail',
-        categoryPath: 'docs',
+        categoryPath: 'workspace',
         tier: 'core',
       }),
     ]);
@@ -538,9 +558,9 @@ describe('ToolsView narrow rows', () => {
         id: 'described',
         name: 'Test Tool With A Long Name',
         description: 'Does one thing.',
-        categoryPath: 'docs',
+        categoryPath: 'workspace',
       }),
-      makeTool({ id: 'bare', name: 'Bare Tool', categoryPath: 'docs' }),
+      makeTool({ id: 'bare', name: 'Bare Tool', categoryPath: 'workspace' }),
     ]);
 
     render(<ToolsView onToolCreate={vi.fn()} onToolClick={vi.fn()} onToolEdit={vi.fn()} />);
@@ -556,23 +576,23 @@ describe('ToolsView narrow rows', () => {
 
   it('marks set-up and workspace rows so their extra chrome can step down', async () => {
     listMock.mockResolvedValue([
-      makeTool({ id: 'plain', name: 'Plain Tool', categoryPath: 'docs' }),
+      makeTool({ id: 'plain', name: 'Plain Tool', categoryPath: 'workspace' }),
       makeTool({
         id: 'needs_key',
         name: 'Keyed Tool',
-        categoryPath: 'docs',
+        categoryPath: 'workspace',
         availability: 'missing_credential',
       }),
       makeTool({
         id: 'switched_off',
         name: 'Switched Off Tool',
-        categoryPath: 'docs',
+        categoryPath: 'workspace',
         availability: 'integration_disabled',
       }),
       makeTool({
         id: 'custom',
         name: 'custom-tool',
-        categoryPath: 'docs',
+        categoryPath: 'workspace',
         source: 'workspace:custom-tool',
       }),
     ]);

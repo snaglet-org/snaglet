@@ -1,6 +1,6 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { writeAgentEntries, type AgentWriteInput } from '@server/domains/tables/tableAgent';
-import { runTableTool } from '@server/services/ToolService/tools/database/_shared/errors';
+import { runTableTool } from '@server/services/ToolService/tools/workspace/database/_shared/errors';
 import {
   badInput,
   entryValues,
@@ -9,8 +9,8 @@ import {
   optionalArray,
   optionalString,
   requiredString,
-} from '@server/services/ToolService/tools/database/_shared/input';
-import { renderWrite } from '@server/services/ToolService/tools/database/_shared/render';
+} from '@server/services/ToolService/tools/workspace/database/_shared/input';
+import { renderWrite } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 type Insert = NonNullable<AgentWriteInput['insert']>[number];
 type Update = NonNullable<AgentWriteInput['update']>[number];
