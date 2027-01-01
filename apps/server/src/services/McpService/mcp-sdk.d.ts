@@ -33,6 +33,7 @@ declare module '@modelcontextprotocol/sdk/client/stdio.js' {
       command: string;
       args?: string[];
       env?: Record<string, string | undefined>;
+      maxBufferSize?: number;
     });
     onclose?: () => void;
     onerror?: (err: Error) => void;

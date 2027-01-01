@@ -29,7 +29,7 @@
   "dependencies": {
     "@snaglet/db": "workspace:*",
     "@snaglet/shared": "workspace:*",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "chokidar": "^3.6.0",
     "chrono-node": "^2.9.1",
     "cors": "^2.8.5",

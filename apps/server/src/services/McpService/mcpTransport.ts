@@ -10,11 +10,17 @@
  */
 
 import { delimiter } from 'node:path';
-import { getErrorMessage } from '@snaglet/shared/utils';
+import { getErrorMessage, MAX_IMAGE_BYTES } from '@snaglet/shared/utils';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { resolveLoginShellPath, shellPath } from '@server/services/ToolService/lib/loginShellPath';
 import type { McpServerConfig } from './mcpTypes';
+
+/**
+ * Largest message accepted from a stdio server: room for a MAX_IMAGE_BYTES image
+ * as base64. The SDK closes the connection above its limit, which is 10 MB by default.
+ */
+const STDIO_MAX_BUFFER_BYTES = Math.ceil(MAX_IMAGE_BYTES / 3) * 4 + 1024 * 1024;
 
 /**
  * Start a stdio server from Snaglet's installed copy instead of its configured
@@ -50,9 +56,15 @@ export function buildTransport(
         command: direct.command,
         args: direct.args,
         env: { ...env, PATH: env.PATH ? `${direct.binDir}${delimiter}${env.PATH}` : direct.binDir },
+        maxBufferSize: STDIO_MAX_BUFFER_BYTES,
       });
     }
-    return new StdioClientTransport({ command: config.command, args: config.args, env });
+    return new StdioClientTransport({
+      command: config.command,
+      args: config.args,
+      env,
+      maxBufferSize: STDIO_MAX_BUFFER_BYTES,
+    });
   }
   if (config.transport === 'http') {
     if (!config.url) {

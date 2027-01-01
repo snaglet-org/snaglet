@@ -12,6 +12,8 @@ The **MCP** view lists the MCP servers you add. Snaglet ships none.
 3. Turn it on for the agents that should use it.
 
 - A server starts only when an agent needs it and stops after 10 idle minutes.
+- A remote server's URL can redirect only within the same host and port. If it redirects elsewhere,
+  the connection fails and the error names the address to use instead.
 - Its tools appear to agents as `mcp__<server-id>__<tool-name>` and follow the agent's tool access.
   See [Tools](./tools.md#mcp-servers).
 
