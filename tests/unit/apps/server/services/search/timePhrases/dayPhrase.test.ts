@@ -1,7 +1,7 @@
 /** Day phrases in an entry search, with today fixed at Wednesday 2026-10-21. */
 import { describe, expect, it } from '@jest/globals';
-import { parseDayPhrase } from '@server/services/search/dayPhrase';
-import { parseTimePhrase } from '@server/services/search/timePhrase';
+import { parseDayPhrase } from '@server/services/search/timePhrases/dayPhrase';
+import { parseTimePhrase } from '@server/services/search/timePhrases/timePhrase';
 
 const TODAY = '2026-10-21';
 const parse = (query: string, today = TODAY) => parseDayPhrase(query, today);

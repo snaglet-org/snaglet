@@ -13,8 +13,8 @@ import {
   type EntrySearchResult,
 } from '@snaglet/db/tables/table_entries';
 import { userTimeZone } from '@snaglet/shared/utils';
-import type { MonthPhrase } from './monthPhrase';
-import { parseTimePhrase } from './timePhrase';
+import type { MonthPhrase } from './timePhrases/monthPhrase';
+import { parseTimePhrase } from './timePhrases/timePhrase';
 
 /** Words that name which date to use, not what to find ("due" in "tasks due in June"). */
 const DATE_HINT_WORDS = new Set([
