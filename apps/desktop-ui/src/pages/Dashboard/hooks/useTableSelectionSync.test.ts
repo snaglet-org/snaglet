@@ -3,13 +3,10 @@ import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import type { TableCatalogEntry } from '@snaglet/shared/types';
 import { emitTableEvent } from '@desktop/features/database';
-import {
-  createLeaf,
-  findLeaf,
-  replaceLeafSelection,
-  splitLeaf,
-  type LayoutNode,
-} from '../layout/paneTree';
+import { createLeaf, splitLeaf } from '../layout/paneTreeMutation';
+import { findLeaf } from '../layout/paneTreeQueries';
+import { replaceLeafSelection } from '../layout/paneHistory';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 import {
   discardTableDraft,
   promoteTableDraft,

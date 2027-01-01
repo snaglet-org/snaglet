@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import type { Editor } from '@tiptap/react';
 
-import { filePathToChipHref } from '@desktop/features/rich-markdown/renderer/nodeRef';
+import { filePathToChipHref } from '@desktop/utils/nodeChip/filePath';
 import { paletteSearchApi, type PaletteFileNodeItem } from '@desktop/utils/api/palette-search';
 
 import { agentChipTitle } from './NodeMentionSearch';

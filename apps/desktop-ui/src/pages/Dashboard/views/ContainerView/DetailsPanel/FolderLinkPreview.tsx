@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ConfirmModal } from '@desktop/components/Modal/ConfirmModal';
 import { projectsApi, type ProjectFolderImpact } from '@desktop/utils/api/projects';
-import type { ProjectRecord } from '@desktop/utils/api/types';
+import type { ProjectRecord } from '@desktop/utils/api/types/workspace';
 import { getErrorMessage } from '@snaglet/shared/utils';
 
 export function FolderLinkPreview({

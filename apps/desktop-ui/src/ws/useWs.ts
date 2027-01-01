@@ -9,8 +9,6 @@ import type { WsMessage } from '@snaglet/shared/types';
 import { WebSocketContext } from './WebSocketContext';
 import type { WsContextValue } from './WebSocketContext';
 
-export type { WsContextValue };
-
 /**
  * Access the raw WebSocket context. Incoming frames are delivered through
  * `addMessageListener`; the context itself only changes with the connection.

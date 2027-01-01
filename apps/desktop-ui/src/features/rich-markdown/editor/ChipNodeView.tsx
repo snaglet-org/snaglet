@@ -13,10 +13,9 @@ import { TransclusionBlock } from '@desktop/features/rich-markdown/renderer';
 import {
   INCLUDABLE_KINDS,
   chipTitleWithoutRange,
-  parseFilePathChipHref,
-  parseFolderPathChipHref,
   parseNodeRef,
 } from '@desktop/features/rich-markdown/renderer/nodeRef';
+import { parseFilePathChipHref, parseFolderPathChipHref } from '@desktop/utils/nodeChip/filePath';
 import { docAnchorLabel, lineRefLabel } from '@snaglet/shared/utils';
 import { useChipCopy } from '@desktop/features/rich-markdown/renderer/useChipCopy';
 import {

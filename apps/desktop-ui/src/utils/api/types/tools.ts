@@ -3,14 +3,10 @@
  */
 
 import type {
-  CreateToolInput,
   ToolAvailability,
   ToolExecutionMetadata,
   ToolRow as SharedToolRow,
-  UpdateToolInput,
 } from '@snaglet/shared/types';
-
-export type { CreateToolInput, ToolAvailability, UpdateToolInput };
 
 /**
  * Tool row as the list/describe and tool-workspace save/deploy payloads

@@ -17,12 +17,8 @@ import { HookSchedulesPanel } from './HookSchedulesPanel';
 import { HookRunsPanel } from './HookRunsPanel';
 import { HookRunAsControl } from './HookRunAsControl';
 import { HookTestConsole } from './HookTestConsole';
-import {
-  HOOK_EVENT_NAMES,
-  HOOK_TRIGGER_LABELS,
-  scaffoldHookTs,
-  validateHookName,
-} from './scaffold';
+import { HOOK_EVENT_NAMES } from '@snaglet/sdk';
+import { HOOK_TRIGGER_LABELS, scaffoldHookTs, validateHookName } from './scaffold';
 import styles from './HookBuilderPanel.module.scss';
 
 const HandlerEditor = lazy(() =>

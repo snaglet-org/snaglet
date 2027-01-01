@@ -2,7 +2,8 @@ import { act, renderHook } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { emitMcpConnectionEvent } from '@desktop/utils/mcpConnectionEvents';
-import { createLeaf, type LayoutNode } from '../layout/paneTree';
+import { createLeaf } from '../layout/paneTreeMutation';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 import { useMcpSelectionSync } from './useMcpSelectionSync';
 
 describe('useMcpSelectionSync', () => {

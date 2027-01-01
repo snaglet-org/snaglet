@@ -24,7 +24,7 @@ vi.mock('../chrome/PathHeader/useNodeAncestors.js', () => ({ useNodeAncestors: (
 import { useDashboardLayout } from '../hooks/useDashboardLayout';
 import { LAYOUT_STORAGE_KEY, LAYOUT_STORAGE_VERSION } from '../persistence';
 import { PaneLayout } from './PaneLayout';
-import { findLeaf } from './paneTree';
+import { findLeaf } from './paneTreeQueries';
 
 // Pane A shows Storage (after Providers); pane B shows Browser (after Theme).
 const PANE_A = 'leaf-a';

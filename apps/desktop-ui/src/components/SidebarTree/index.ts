@@ -1,1 +1,2 @@
-export { Tree, TreeGroup, TreeChildren, TreeRow } from './SidebarTree';
+export { Tree, TreeGroup, TreeChildren } from './SidebarTreeBase';
+export { TreeRow } from './SidebarTree';

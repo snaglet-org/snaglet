@@ -11,8 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableCatalogEntry } from '@snaglet/shared/types';
 import { emitTableEvent } from '@desktop/features/database/tableEvents';
 import { __resetTableNameCacheForTests } from '@desktop/features/database/tableNameCache';
-import type { LayoutLeaf } from '../../layout/paneTree';
-import type { NonNullableSelection } from '../../layout/paneTreeTypes';
+import type { NonNullableSelection, LayoutLeaf } from '../../layout/paneTreeTypes';
 
 vi.hoisted(() => {
   vi.stubEnv('VITE_API_BASE_URL', '/api');

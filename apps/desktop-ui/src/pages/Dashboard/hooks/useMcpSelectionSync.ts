@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { onMcpConnectionEvent } from '@desktop/utils/mcpConnectionEvents';
-import { mapSelections, type LayoutNode } from '../layout/paneTree';
+import { mapSelections } from '../layout/paneTreeQueries';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 
 /** Keep pane chrome and history titles aligned with connection renames. */
 export function useMcpSelectionSync(

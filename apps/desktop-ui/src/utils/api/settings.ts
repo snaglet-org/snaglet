@@ -9,9 +9,6 @@ import type {
   SettingsValueRecord,
 } from '@snaglet/shared/types';
 
-/** Re-export the wire shapes so callers don't dig through @snaglet/shared/types. */
-export type { SettingsRegistryRecord };
-
 /**
  * A provider+model pair naming the model that writes an agent's summaries —
  * the value shape of each entry in the `agent.summary_model_overrides` map.

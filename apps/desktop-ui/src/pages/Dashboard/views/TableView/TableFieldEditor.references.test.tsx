@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableCatalogEntry, TableField } from '@snaglet/shared/types';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { FetchError } from '@desktop/utils/api';
 import { TableFieldEditor } from './TableFieldEditor';
 

@@ -1,5 +1,5 @@
 import { fetchData, getApiUrl } from './core';
-import type { UserProfile } from './types';
+import type { UserProfile } from './types/misc';
 
 /** A selectable identity in the user picker (settings → profile). */
 export interface UserOption {

@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { agentsApi } from '@desktop/utils/api';
 import { subscribeAgentEvents } from '@desktop/utils/agentEvents';
-import { mapSelections, type LayoutNode } from '../layout/paneTree';
+import { mapSelections } from '../layout/paneTreeQueries';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 
 /** Ids of the agents shown by any pane or history entry. */
 function shownAgentIds(layout: LayoutNode): Set<string> {

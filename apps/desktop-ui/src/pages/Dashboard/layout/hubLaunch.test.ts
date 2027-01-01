@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { hubLaunchLeafId, openLaunchPanes } from './hubLaunch';
-import { createLeaf, findLeaf, leafIds, splitLeaf } from './paneTree';
+import { createLeaf, splitLeaf } from './paneTreeMutation';
+import { findLeaf, leafIds } from './paneTreeQueries';
 import type { LayoutNode } from './paneTreeTypes';
 
 const docSelection = { kind: 'doc', doc_id: 'doc-1' } as const;

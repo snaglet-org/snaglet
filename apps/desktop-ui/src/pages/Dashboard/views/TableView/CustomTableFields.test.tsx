@@ -6,7 +6,7 @@ import type { TableDetailResponse, TableField, TableFieldsResponse } from '@snag
 import { emitTableEvent, subscribeTableEvents, type TableEvent } from '@desktop/features/database';
 import { CustomTableFields } from './CustomTableFields';
 import { TableView } from './TableView';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 
 vi.mock('@desktop/features/rich-markdown/editor', () => ({
   ChipEditableInput: ({

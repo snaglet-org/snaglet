@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetPaneFocus, rememberPaneFocus } from './paneFocus';
-import type { LayoutLeaf, LayoutNode } from './paneTree';
+import type { LayoutLeaf, LayoutNode } from './paneTreeTypes';
 import { usePaneFocusShortcuts } from './usePaneFocusShortcuts';
 
 function leaf(id: string): LayoutLeaf {

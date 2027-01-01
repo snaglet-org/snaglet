@@ -11,7 +11,7 @@ import type {
   UpdateTableEntryRequest,
 } from '@snaglet/shared/types';
 import { emitTableEvent } from '@desktop/features/database';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { PaneFindProvider } from '@desktop/features/pane-find/PaneFindContext';
 import { __resetEntryNameCacheForTests } from '@desktop/features/table-entries/entryNameCache';
 import { TableEntriesGrid } from './TableEntriesGrid';

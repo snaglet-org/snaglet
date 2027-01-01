@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { activePaneSelectionIds, openNodeIds } from './paneTreeQueries';
 import {
-  activePaneSelectionIds,
   closeLeaf,
   createLeaf,
-  openNodeIds,
-  repairPaneLayout,
   splitLeaf,
   splitLeafWithResult,
   updateSplitRatios,
-  type LayoutNode,
-  type LayoutSplit,
-} from './paneTree';
+} from './paneTreeMutation';
+import { repairPaneLayout } from './paneLayoutRepair';
+import type { LayoutNode, LayoutSplit } from './paneTreeTypes';
 import type { DetailSelection } from '../selection/types';
 
 describe('paneTree', () => {

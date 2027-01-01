@@ -4,7 +4,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { LayoutLeaf } from '../../layout/paneTree';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
 import type { DetailSelection } from '../../selection/types';
 
 vi.hoisted(() => {

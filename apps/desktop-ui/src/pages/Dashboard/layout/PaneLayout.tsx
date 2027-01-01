@@ -2,16 +2,14 @@ import { useEffect, useMemo, type FC } from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 
 import { PaneChrome } from '../chrome/PaneChrome/PaneChrome';
+import type { LayoutNode, LayoutSplit, SplitDirection } from './paneTreeTypes';
+import type { DropZone } from './paneTreeMutation';
 import {
-  type LayoutNode,
-  type LayoutSplit,
-  type SplitDirection,
-  type DropZone,
   PANE_MIN_RATIO,
   PANE_RATIO_PRECISION,
   repairPaneLayout,
   reportPaneLayoutRepairs,
-} from './paneTree';
+} from './paneLayoutRepair';
 import { type DetailSelection } from '../selection/types';
 import { usePaneFocusShortcuts } from './usePaneFocusShortcuts';
 import styles from './PaneLayout.module.scss';

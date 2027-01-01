@@ -3,7 +3,7 @@ import type {
   EmbeddingMaintenanceModel,
   EmbeddingMaintenanceOperation,
   EmbeddingMaintenanceStatus,
-} from './types';
+} from './types/embeddings';
 
 export const embeddingsApi = {
   listMaintenanceModels: () =>

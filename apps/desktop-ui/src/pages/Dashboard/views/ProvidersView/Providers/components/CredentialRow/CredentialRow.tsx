@@ -3,7 +3,7 @@ import { FALLBACK_CREDENTIALS_FLAG } from '@snaglet/shared/types';
 import { useFeatureFlag } from '@desktop/features/featureFlags/FeatureFlagsContext';
 import { providersApi, type ProviderCredential, type ProviderAuthType } from '@desktop/utils/api';
 import type { RetestState } from '../../types';
-import { formatDate } from '../../utils';
+import { formatShortDate } from '@snaglet/shared/utils/dateTime';
 import { Button, TextInput, Stack, Cluster } from '@desktop/components';
 import styles from './CredentialRow.module.scss';
 
@@ -240,7 +240,7 @@ export const CredentialRow: React.FC<CredentialRowProps> = ({
           {credential.label || <span className={styles.labelFallback}>(unlabeled)</span>}
         </div>
         <div className={styles.meta}>
-          {authTypeLabel} &middot; {formatDate(credential.updatedAt)} &middot;{' '}
+          {authTypeLabel} &middot; {formatShortDate(credential.updatedAt)} &middot;{' '}
           <span
             className={styles.status}
             data-status={credential.verificationStatus}

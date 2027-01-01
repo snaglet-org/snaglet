@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  HOOK_EVENT_NAMES,
-  HOOK_TRIGGER_LABELS,
-  scaffoldHookTs,
-  validateHookName,
-} from './scaffold';
+import { HOOK_EVENT_NAMES } from '@snaglet/sdk';
+import { HOOK_TRIGGER_LABELS, scaffoldHookTs, validateHookName } from './scaffold';
 
 describe('hook code scaffold', () => {
   it('uses the SDK event registry', () => {

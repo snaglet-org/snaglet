@@ -11,9 +11,6 @@ import {
   type TableOrigin,
 } from '@snaglet/shared/types/tables';
 
-export { PALETTE_NODE_KINDS };
-export type { PaletteEntryHit, PaletteNodeKind };
-
 export type PaletteSearchChannel = 'fts' | 'vector';
 export type PaletteSemanticStatus = 'ready' | 'disabled' | 'unavailable';
 export type PaletteCoverageMode = 'hybrid' | 'semantic' | 'lexical' | 'disabled';

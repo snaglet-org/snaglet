@@ -13,9 +13,6 @@ import type {
   ResolvedWorkerPolicy,
 } from '@snaglet/shared/types';
 
-/** Re-export the wire shapes so views don't dig through @snaglet/shared/types. */
-export type { WorkerStatusResponse } from '@snaglet/shared/types';
-
 export const workersApi = {
   /** Resolved policy + per-worker runtime state + pending queue depth. */
   status: () => fetchData<WorkerStatusResponse>(getApiUrl('/workers/status')),

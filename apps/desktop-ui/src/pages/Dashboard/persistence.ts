@@ -1,15 +1,9 @@
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
-import {
-  findLeaf,
-  leafIds,
-  mapSelections,
-  repairPaneLayout,
-  reportPaneLayoutRepairs,
-  type LayoutNode,
-} from './layout/paneTree';
+import { findLeaf, leafIds, mapSelections } from './layout/paneTreeQueries';
+import { repairPaneLayout, reportPaneLayoutRepairs } from './layout/paneLayoutRepair';
+import type { LayoutNode } from './layout/paneTreeTypes';
 import type { DetailSelection } from './selection/types';
 
-// Local mirror of paneTree.ts's NonNullableSelection.
 type NonNullableSelection = Exclude<DetailSelection, null>;
 
 /**

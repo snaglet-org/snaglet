@@ -6,7 +6,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LayoutLeaf } from '../../layout/paneTree';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
 import type { FileTreeNode, ImageTreeNode } from '@desktop/utils/api';
 import type { DetailSelection } from '../../selection/types';
 

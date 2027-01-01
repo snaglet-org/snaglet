@@ -11,7 +11,7 @@ import type {
   TableEntryResponse,
 } from '@snaglet/shared/types';
 import { emitTableEvent } from '@desktop/features/database';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { FetchError } from '@desktop/utils/api';
 import { NODE_CHIP_MIME } from '@desktop/utils/nodeChip';
 import { DashboardNavigationProvider } from '@desktop/pages/Dashboard/selection/DashboardNavigationContext';

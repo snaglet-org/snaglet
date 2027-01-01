@@ -7,8 +7,8 @@ import {
   type FC,
   type Ref,
 } from 'react';
-import { historyMenuRows, type HistoryMenuRow, type PaneHistory } from '../../layout/paneTree';
-import type { NonNullableSelection } from '../../layout/paneTreeTypes';
+import { historyMenuRows, type HistoryMenuRow } from '../../layout/paneHistory';
+import type { NonNullableSelection, PaneHistory } from '../../layout/paneTreeTypes';
 import { useSelectionDescriptor } from '../../selection/selectionDescriptor';
 import { paneShortcutAria, paneShortcutHint } from '../PaneChrome/paneShortcuts';
 import { LeafToggle } from '@desktop/components/Icons';

@@ -1,5 +1,5 @@
 import type { DbStatsResponse } from '@snaglet/shared/types';
-import type { DbSnapshot, DbBackupJobStatus, DbPreUpdateCheckpoints } from './types';
+import type { DbSnapshot, DbBackupJobStatus, DbPreUpdateCheckpoints } from './types/database';
 import { getApiUrl, fetchJson, fetchData } from './core';
 
 /** Backups (Settings → Data → Backups): database size plus snapshot jobs. */

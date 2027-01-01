@@ -9,7 +9,11 @@ import {
 import styles from './ThemeView.module.scss';
 import { setShowAgentPopups, useShowAgentPopups } from '@desktop/utils/displayPrefs';
 import { ColorPicker } from './ColorPicker';
-import { baseColorTokens, containerColorTokens, nodeColorTokens } from './colorTokens';
+import {
+  baseColorTokens,
+  containerColorTokens,
+  nodeColorTokens,
+} from '@snaglet/shared/constants/workspaceTheme';
 
 export const ThemeView: React.FC = () => {
   const showAgentPopups = useShowAgentPopups();

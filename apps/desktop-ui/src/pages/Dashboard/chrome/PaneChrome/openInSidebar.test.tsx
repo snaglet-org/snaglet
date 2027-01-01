@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LayoutLeaf } from '../../layout/paneTree';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
 
 vi.hoisted(() => {
   vi.stubEnv('VITE_API_BASE_URL', '/api');

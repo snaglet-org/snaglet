@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { DetailSelection } from '../selection/types';
+import { createLeaf } from './paneTreeMutation';
 import {
-  createLeaf,
   goBackInLeaf,
   historyMenuRows,
   jumpToHistoryEntry,
   replaceLeafSelection,
-  type LayoutLeaf,
-  type LayoutNode,
-} from './paneTree';
+} from './paneHistory';
+import type { LayoutLeaf, LayoutNode } from './paneTreeTypes';
 
 function asLeaf(node: LayoutNode): LayoutLeaf {
   if (node.kind !== 'leaf') throw new Error('expected a single leaf');

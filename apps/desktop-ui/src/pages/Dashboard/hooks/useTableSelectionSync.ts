@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import type { TableCatalogEntry } from '@snaglet/shared/types';
 import { subscribeTableEvents } from '@desktop/features/database/tableEvents';
-import { mapSelections, type LayoutNode } from '../layout/paneTree';
+import { mapSelections } from '../layout/paneTreeQueries';
 import { mapLeaves } from '../layout/paneTreeMutation';
-import type { NonNullableSelection } from '../layout/paneTreeTypes';
+import type { NonNullableSelection, LayoutNode } from '../layout/paneTreeTypes';
 import type { DetailSelection } from '../selection/types';
 
 function isDraft(selection: DetailSelection, draftId: string): boolean {

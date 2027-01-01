@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 import { PaneLayout, type PaneCallbacks } from './PaneLayout';
-import type { LayoutNode } from './paneTree';
+import type { LayoutNode } from './paneTreeTypes';
 
 interface PaneLayoutRecoveryBoundaryProps {
   layout: LayoutNode;

@@ -118,7 +118,9 @@ import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
 import { onArchivedDrawerRequest } from './archivedDrawerRequest';
 import { FetchError } from '@desktop/utils/api';
 import { useRemovedNodeSync } from '../hooks/useWorkspaceEventSync';
-import { createLeaf, findLeaf, leafIds, splitLeaf, type LayoutNode } from '../layout/paneTree';
+import { createLeaf, splitLeaf } from '../layout/paneTreeMutation';
+import { findLeaf, leafIds } from '../layout/paneTreeQueries';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 
 const timestamp = '2026-01-01T00:00:00.000Z';
 const docNode = (id: string): Extract<LibraryTreeChild, { kind: 'doc' }> => ({

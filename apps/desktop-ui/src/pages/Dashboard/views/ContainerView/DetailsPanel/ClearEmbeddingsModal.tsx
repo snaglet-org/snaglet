@@ -2,7 +2,7 @@ import type { FC } from 'react';
 import { Button, Modal } from '@desktop/components';
 import modalStyles from '@desktop/components/Modal/Modal.module.scss';
 import { formatBytes } from '@snaglet/shared/utils';
-import type { ProjectEmbeddingsClearPreview } from '@desktop/utils/api/projects';
+import type { ProjectEmbeddingsClearPreview } from '@snaglet/shared/types';
 
 export interface ClearEmbeddingsModalProps {
   preview: ProjectEmbeddingsClearPreview;

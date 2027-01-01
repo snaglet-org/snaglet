@@ -10,7 +10,7 @@
  */
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LayoutLeaf } from '../../layout/paneTree';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
 import type { LibraryTreeChild, ThreadTreeNode } from '@desktop/utils/api';
 import type { DetailSelection } from '../../selection/types';
 

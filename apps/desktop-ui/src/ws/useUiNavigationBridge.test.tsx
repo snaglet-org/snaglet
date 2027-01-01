@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useUiNavigationBridge } from './useUiNavigationBridge';
-import type { LayoutNode } from '@desktop/pages/Dashboard/layout/paneTree';
+import type { LayoutNode } from '@desktop/pages/Dashboard/layout/paneTreeTypes';
 const ws = vi.hoisted(() => ({
   connectionState: 'open',
   userId: null as string | null,

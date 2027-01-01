@@ -1,4 +1,4 @@
-import type { PaletteNodeKind } from './palette-search';
+import type { PaletteNodeKind } from '@snaglet/shared';
 import { entrySectionWanted } from './palette-search';
 
 /**

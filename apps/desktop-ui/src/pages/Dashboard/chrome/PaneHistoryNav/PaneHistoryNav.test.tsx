@@ -1,7 +1,7 @@
 import { createRef } from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PaneHistory } from '../../layout/paneTree';
+import type { PaneHistory } from '../../layout/paneTreeTypes';
 import { PaneHistoryNav, type PaneHistoryNavHandle } from './PaneHistoryNav';
 
 afterEach(() => vi.restoreAllMocks());

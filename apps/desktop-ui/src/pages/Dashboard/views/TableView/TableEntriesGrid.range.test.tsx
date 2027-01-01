@@ -11,7 +11,7 @@ import type {
   TableEntryWhere,
   TableField,
 } from '@snaglet/shared/types';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { __resetEntryNameCacheForTests } from '@desktop/features/table-entries/entryNameCache';
 import { TableEntriesGrid } from './TableEntriesGrid';
 

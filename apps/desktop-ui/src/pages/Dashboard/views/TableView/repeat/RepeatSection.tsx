@@ -7,7 +7,7 @@ import {
 } from '@snaglet/shared/utils';
 import { Button, DateInput } from '@desktop/components';
 import type { OccurrenceLogRow } from '@desktop/utils/api/tableRepeats';
-import { RepeatPanel } from './RepeatPanel';
+import { RepeatPicker } from '@desktop/components/RepeatPicker/RepeatPicker';
 import { RepeatSurface } from './RepeatSurface';
 import { canShiftAllUpcoming, formatWallDate, wallParts } from './repeatWallDates';
 import { cellWall, cellWallEnd, useEntryRepeats } from './useEntryRepeats';
@@ -278,7 +278,7 @@ export function RepeatSection({ tableId, entryId, field }: RepeatSectionProps) {
             repeats.clearActionError();
           }}
         >
-          <RepeatPanel
+          <RepeatPicker
             key={`${repeat ? JSON.stringify(repeat) : ''}|${anchor}`}
             anchor={anchor}
             repeat={repeat}

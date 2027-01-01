@@ -32,7 +32,7 @@ import { useTableSelectionSync } from './hooks/useTableSelectionSync';
 import { DashboardNavigationProvider } from './selection/DashboardNavigationContext';
 import type { PaneCallbacks } from './layout/PaneLayout';
 import { PaneLayoutRecoveryBoundary } from './layout/PaneLayoutRecoveryBoundary';
-import { activePaneSelectionIds, findLeaf, leafIds, openNodeIds } from './layout/paneTree';
+import { activePaneSelectionIds, findLeaf, leafIds, openNodeIds } from './layout/paneTreeQueries';
 import { sidebarRevealTarget, type AgentPageTab, type DetailSelection } from './selection/types';
 import { useWorkspaceEventBridge } from '@desktop/ws/useWorkspaceEventBridge';
 import { getCachedTableEntry } from '@desktop/features/database/tableNameCache';

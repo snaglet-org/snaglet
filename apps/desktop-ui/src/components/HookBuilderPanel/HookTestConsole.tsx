@@ -20,7 +20,8 @@ import {
 import { getErrorMessage, safeJsonParse } from '@snaglet/shared/utils';
 import { hasChipDragData, readChipDragData } from '@desktop/utils/nodeChip/payload';
 import { isHookSchedule } from './HookSchedulesPanel';
-import { HOOK_EVENT_NAMES, HOOK_TRIGGER_LABELS, type HookEventName } from './scaffold';
+import { HOOK_EVENT_NAMES, type HookEventName } from '@snaglet/sdk';
+import { HOOK_TRIGGER_LABELS } from './scaffold';
 import {
   buildScheduleFireEvent,
   extractNodeRefs,

@@ -3,7 +3,7 @@ import { getActiveDragChip } from '@desktop/utils/nodeChip/payload';
 import { canOpenChipInPane, selectionFromChip } from '../../selection/selectionFromChip';
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { PANE_ITEM_MIME } from '@desktop/utils/paneDrag';
-import { type DropZone } from '../../layout/paneTree';
+import type { DropZone } from '../../layout/paneTreeMutation';
 import { type DetailSelection } from '../../selection/types';
 import { safeJsonParse } from '@snaglet/shared/utils';
 

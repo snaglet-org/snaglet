@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { embeddingsApi, projectsApi } from './api';
-import type { EmbeddingMaintenanceStatus } from './api/types';
+import type { EmbeddingMaintenanceStatus } from './api/types/embeddings';
 
 export interface EmbedWorkItem {
   nodeId: string;

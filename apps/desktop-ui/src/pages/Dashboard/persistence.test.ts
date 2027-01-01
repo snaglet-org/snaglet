@@ -8,7 +8,7 @@ import {
   loadPersistedDashboard,
   savePersistedDashboard,
 } from './persistence';
-import type { LayoutNode } from './layout/paneTree';
+import type { LayoutNode } from './layout/paneTreeTypes';
 import type { DetailSelection } from './selection/types';
 
 beforeEach(() => window.localStorage.clear());

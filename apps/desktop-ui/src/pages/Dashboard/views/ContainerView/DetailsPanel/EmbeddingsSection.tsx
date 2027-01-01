@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FC } from 'react';
 import { projectsApi } from '@desktop/utils/api';
-import type {
-  ProjectEmbeddingsClearPreview,
-  ProjectIndexingStatus,
-} from '@desktop/utils/api/projects';
+import type { ProjectEmbeddingsClearPreview, ProjectIndexingStatus } from '@snaglet/shared/types';
 import { onLibraryEvent } from '@desktop/utils/workspaceEvents';
 import { Button, Light } from '@desktop/components';
 import { formatBytes, getErrorMessage } from '@snaglet/shared/utils';

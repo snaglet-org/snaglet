@@ -35,19 +35,18 @@ import { type PaneCallbacks } from '../layout/PaneLayout';
 import {
   closeLeaf,
   createLeaf,
-  findLeaf,
+  splitLeafWithResult,
+  updateSplitRatios,
+} from '../layout/paneTreeMutation';
+import { findLeaf, leafIds, mapSelections } from '../layout/paneTreeQueries';
+import {
   goBackInLeaf,
   goForwardInLeaf,
   jumpToHistoryEntry,
-  leafIds,
-  mapSelections,
-  repairPaneLayout,
   replaceLeafSelection,
-  reportPaneLayoutRepairs,
-  splitLeafWithResult,
-  updateSplitRatios,
-  type LayoutNode,
-} from '../layout/paneTree';
+} from '../layout/paneHistory';
+import { repairPaneLayout, reportPaneLayoutRepairs } from '../layout/paneLayoutRepair';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 import {
   itemsMissingFromTree,
   layoutFitsWorkspace,

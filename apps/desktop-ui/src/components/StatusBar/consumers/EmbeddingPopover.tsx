@@ -1,5 +1,5 @@
 import { useEffect, useState, type FC } from 'react';
-import type { EmbeddingMaintenanceStatus } from '@desktop/utils/api/types';
+import type { EmbeddingMaintenanceStatus } from '@desktop/utils/api/types/embeddings';
 import { embeddingWorkState, type EmbedWorkItem } from '@desktop/utils/embeddingWorkState';
 import { EmbeddingMaintenanceRow } from './EmbeddingMaintenanceRow';
 import { EmbeddingWorkRow } from './EmbeddingWorkRow';
