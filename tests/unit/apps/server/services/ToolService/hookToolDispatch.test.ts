@@ -19,7 +19,7 @@ jest.mock('@server/services/ToolService/handlers/hooks/hook-manage', () => ({
   disableHook,
 }));
 
-import hook from '@server/services/ToolService/tools/hooks/hook/tool';
+import hook from '@server/services/ToolService/tools/system/hooks/hook/tool';
 
 beforeEach(() => jest.clearAllMocks());
 

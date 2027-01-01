@@ -4,7 +4,7 @@
  * neutralized tail of the output, and how to read the rest.
  */
 import { describe, expect, it } from '@jest/globals';
-import type { ShellSessionEnd } from '@server/services/ToolService/tools/shell/codex-shell-sessions';
+import type { ShellSessionEnd } from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
 import {
   SHELL_JOB_REPORT_TAIL_CHARS,
   commandPreview,

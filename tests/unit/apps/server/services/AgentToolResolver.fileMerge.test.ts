@@ -24,7 +24,7 @@ jest.mock('@server/services/McpService', () => ({
 
 import { resolveAgentTools } from '@server/services/AgentToolResolver';
 import { evaluateToolPermission } from '@server/services/ToolService/lib/toolPermission';
-import fileDefinition from '@server/services/ToolService/tools/files/file/definition';
+import fileDefinition from '@server/services/ToolService/tools/workspace/files/file/definition';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 

@@ -14,7 +14,7 @@ import {
   tableDateTimeLocalDate,
   tableDateTimeToUtc,
 } from '@snaglet/shared/utils';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 
 export const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 

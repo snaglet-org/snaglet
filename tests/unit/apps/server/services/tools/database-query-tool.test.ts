@@ -17,8 +17,8 @@ jest.mock('@snaglet/db/tables/table_query', () => {
 });
 
 import { TableQueryError } from '@snaglet/db/tables/table_query';
-import databaseQueryTool from '@server/services/ToolService/tools/database/database-query/tool';
-import definition from '@server/services/ToolService/tools/database/database-query/definition';
+import databaseQueryTool from '@server/services/ToolService/tools/workspace/database/database-query/tool';
+import definition from '@server/services/ToolService/tools/workspace/database/database-query/definition';
 import { hiddenWorkspaceObjects } from '@snaglet/db/runtime/postgres/workspaceReader';
 
 function pgError(code: string, message: string): Error {

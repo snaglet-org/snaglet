@@ -39,7 +39,7 @@ import {
   type AgentSchemaInput,
   type AgentTableSummary,
 } from '@server/domains/tables/tableAgent';
-import { renderTableDetail } from '@server/services/ToolService/tools/database/_shared/render';
+import { renderTableDetail } from '@server/services/ToolService/tools/workspace/database/_shared/render';
 
 const USER: Actor = {
   actorKind: 'user',

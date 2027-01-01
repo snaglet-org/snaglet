@@ -11,7 +11,7 @@ import {
   RECURSIVE_GREP_HINT,
   isRecursiveGrepOverNodeModules,
   recursiveGrepHint,
-} from '@server/services/ToolService/tools/shell/grepHint';
+} from '@server/services/ToolService/tools/system/shell/grepHint';
 
 let repo: string;
 let clean: string;
@@ -97,7 +97,8 @@ describe('shell(op:run) wiring', () => {
   const slowGrep = (args: string) => `grep() { sleep 2; }; grep ${args}`;
 
   it('appends the hint when a recursive grep over node_modules yields', async () => {
-    const { default: shellRun } = await import('@server/services/ToolService/tools/shell/shellRun');
+    const { default: shellRun } =
+      await import('@server/services/ToolService/tools/system/shell/shellRun');
     const out = String(
       await shellRun(
         { cmd: slowGrep('-rn foo apps'), workdir: repo, yield_time_ms: 250, timeout_ms: 10_000 },
@@ -109,7 +110,8 @@ describe('shell(op:run) wiring', () => {
   });
 
   it('stays silent when the same grep finishes inside the yield window', async () => {
-    const { default: shellRun } = await import('@server/services/ToolService/tools/shell/shellRun');
+    const { default: shellRun } =
+      await import('@server/services/ToolService/tools/system/shell/shellRun');
     const out = String(
       await shellRun({ cmd: 'grep -rn zzz-no-match-zzz docs; true', workdir: repo }, {})
     );

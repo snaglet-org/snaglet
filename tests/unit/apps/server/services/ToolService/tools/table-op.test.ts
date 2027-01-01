@@ -29,8 +29,8 @@ jest.mock('@server/services/ToolService/handlers/tables/tableDelete', () => ({
   default: jest.fn(async (input: unknown) => (record('delete', input), 'deleted')),
 }));
 
-import tableTool from '@server/services/ToolService/tools/tables/table/tool';
-import definition from '@server/services/ToolService/tools/tables/table/definition';
+import tableTool from '@server/services/ToolService/tools/workspace/tables/table/tool';
+import definition from '@server/services/ToolService/tools/workspace/tables/table/definition';
 
 const run = (input: Record<string, unknown>) => tableTool(input, {}, undefined);
 

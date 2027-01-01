@@ -7,7 +7,7 @@ import { getDb, Agents, Containers, Members, Memories, Threads } from '@snaglet/
 import { Users } from '@snaglet/db/tables/users';
 import { errorHandler } from '@server/middleware';
 import memoriesRouter from '@server/domains/memories/memories.routes';
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 import { memoryService } from '@server/services/MemoryService';
 import { overlapProjectWrites } from './memoryProjectBarrier';
 

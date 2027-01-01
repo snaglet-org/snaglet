@@ -18,7 +18,7 @@ import {
   restoreEvent,
   updateEvent,
 } from '@server/domains/calendar/calendarService';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 import { activeCalendars, resolveCalendar } from './calendars';
 import { DATE_ONLY, dateInput, dayDiff, instantInput, isoInZone, zoneInput } from './time';
 

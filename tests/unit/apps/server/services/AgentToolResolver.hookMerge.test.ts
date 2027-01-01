@@ -1,6 +1,6 @@
 /** The real hook merge, using the shipped definition. */
 import { evaluateToolPermission } from '@server/services/ToolService/lib/toolPermission';
-import hookDefinition from '@server/services/ToolService/tools/hooks/hook/definition';
+import hookDefinition from '@server/services/ToolService/tools/system/hooks/hook/definition';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 
 const OPS = (hookDefinition.parameters_schema.properties as Record<string, { enum?: string[] }>).op
@@ -29,7 +29,7 @@ describe('hook merge', () => {
 describe('hook op confirmation gate', () => {
   it('declares create, run, update, enable and run_as (and only those) as confirm-gated ops', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/hooks/hook/definition');
+      await import('@server/services/ToolService/tools/system/hooks/hook/definition');
     // create writes agent code, run executes a saved hook's code, and
     // update/enable/run_as stage or hand code an actor's access — all run as
     // the user. disable only turns a hook off, so it stays ungated.

@@ -30,8 +30,8 @@ jest.mock('@server/services/ToolService/handlers/threads/threadDelete', () =>
   stub('delete', { success: true, thread_id: 't-1', title: 'T', message: 'deleted' })
 );
 
-import threadTool from '@server/services/ToolService/tools/threads/thread/tool';
-import definition from '@server/services/ToolService/tools/threads/thread/definition';
+import threadTool from '@server/services/ToolService/tools/workspace/threads/thread/tool';
+import definition from '@server/services/ToolService/tools/workspace/threads/thread/definition';
 import { normalizeToolParams } from '@server/services/ToolService/lib/normalizeToolParams';
 
 /** The executor's arg pipeline for a direct `thread` call: param_aliases, then handler. */

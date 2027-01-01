@@ -24,13 +24,13 @@ const tool: ToolHandler = async (input, _settings, context) => {
   if (results.length === 0) return 'No memories found matching your query.';
 
   const formatted = results
-    // The label goes after the score: recall matches a shown memory by the
-    // `[key] (score: ` lead and the `)\n   ` before its text (memoryRecallInContext).
+    // Recall finds a shown memory by this exact heading (memoryRecallInContext).
     .map((m, i) => {
       const note = m.projectRemovedAt
         ? `, ${memoryProjectLabel(m.projectId, true, m.projectName)}`
         : '';
-      return `${i + 1}. [${m.key}] (score: ${m.combinedScore.toFixed(3)}${note})\n   ${m.content}`;
+      const key = m.key ? `[${m.key}] ` : '';
+      return `${i + 1}. ${key}(id: ${m.id}, score: ${m.combinedScore.toFixed(3)}${note})\n   ${m.content}`;
     })
     .join('\n\n');
   return `Found ${results.length} memory(ies):\n\n${formatted}`;

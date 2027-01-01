@@ -46,7 +46,7 @@ jest.mock('@server/services/EmbeddingService', () => ({
 import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
 import { errorHandler } from '@server/middleware';
 import memoryRoutes from '@server/domains/memories/memories.routes';
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 import { memoryService } from '@server/services/MemoryService';
 
 const PREFIX = 'mem-near-dup';

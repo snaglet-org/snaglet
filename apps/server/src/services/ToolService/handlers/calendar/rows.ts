@@ -7,7 +7,7 @@
  */
 import { TABLE_ENTRY_ID_PATTERN, type TableField } from '@snaglet/shared/types';
 import { describeAgentTable } from '@server/domains/tables/tableAgent';
-import { badInput } from '@server/services/ToolService/tools/database/_shared/input';
+import { badInput } from '@server/services/ToolService/tools/workspace/database/_shared/input';
 
 type Input = Record<string, unknown>;
 

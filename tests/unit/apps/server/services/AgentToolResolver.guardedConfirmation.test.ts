@@ -260,7 +260,7 @@ describe('real merged `thread` definition', () => {
   // destructiveOps or adds a whole-tool flag fails here.
   it('a guarded agent confirms thread{delete} only; every other op runs without asking', async () => {
     const { default: threadDefinition } =
-      await import('@server/services/ToolService/tools/threads/thread/definition');
+      await import('@server/services/ToolService/tools/workspace/threads/thread/definition');
     const ops = (
       threadDefinition.parameters_schema as unknown as { properties: { op: { enum: string[] } } }
     ).properties.op.enum;
@@ -322,7 +322,7 @@ const NON_DELETE_DOC_OPS = [
 describe('real merged `doc` definition', () => {
   const withDoc = async (overrides: Record<string, unknown>) => {
     const { default: docDefinition } =
-      await import('@server/services/ToolService/tools/docs/doc/definition');
+      await import('@server/services/ToolService/tools/workspace/docs/doc/definition');
     const ops = (
       docDefinition.parameters_schema as unknown as { properties: { op: { enum: string[] } } }
     ).properties.op.enum;
@@ -352,7 +352,7 @@ describe('real merged `doc` definition', () => {
 
   it('a guarded agent (canonical doc flag) confirms doc{delete} only', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/docs/doc/definition');
+      await import('@server/services/ToolService/tools/workspace/docs/doc/definition');
     DEFINITIONS.doc = definition as unknown as Record<string, unknown>;
     const guarded = await withGuardedConfirmationDefaults(null);
     expect(guarded.doc?.requiresConfirmation).toBe(true);
@@ -367,7 +367,7 @@ describe('real merged `doc` definition', () => {
 describe('real merged `table` definition', () => {
   const withTable = async (overrides: Record<string, unknown>) => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/tables/table/definition');
+      await import('@server/services/ToolService/tools/workspace/tables/table/definition');
     DEFINITIONS.table = definition as unknown as Record<string, unknown>;
     const ops = (
       definition.parameters_schema as unknown as { properties: { op: { enum: string[] } } }
@@ -383,7 +383,7 @@ describe('real merged `table` definition', () => {
 
   it('a guarded agent (canonical table flag) confirms table{delete} only', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/tables/table/definition');
+      await import('@server/services/ToolService/tools/workspace/tables/table/definition');
     DEFINITIONS.table = definition as unknown as Record<string, unknown>;
     const guarded = await withGuardedConfirmationDefaults(null);
     expect(guarded.table?.requiresConfirmation).toBe(true);
@@ -401,7 +401,7 @@ describe('real merged `calendar` definition', () => {
   // else, and an agent with no overrides confirms nothing, as for table.
   const withCalendar = async (overrides: Record<string, unknown> | null) => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/calendar/calendar/definition');
+      await import('@server/services/ToolService/tools/workspace/calendar/calendar/definition');
     DEFINITIONS.calendar = definition as unknown as Record<string, unknown>;
     const ops = (
       definition.parameters_schema as unknown as { properties: { op: { enum: string[] } } }
@@ -417,7 +417,7 @@ describe('real merged `calendar` definition', () => {
 
   it('a guarded agent (canonical calendar flag) confirms delete_event only', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/calendar/calendar/definition');
+      await import('@server/services/ToolService/tools/workspace/calendar/calendar/definition');
     DEFINITIONS.calendar = definition as unknown as Record<string, unknown>;
     const guarded = await withGuardedConfirmationDefaults(null);
     expect(guarded.calendar?.requiresConfirmation).toBe(true);
@@ -504,7 +504,7 @@ describe('real merged `hook` definition (code-authoring gate)', () => {
 
   const withHook = async (overrides: Record<string, unknown> | null, trusted = false) => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/hooks/hook/definition');
+      await import('@server/services/ToolService/tools/system/hooks/hook/definition');
     DEFINITIONS.hook = definition as unknown as Record<string, unknown>;
     const ops = (
       definition.parameters_schema as unknown as { properties: { op: { enum: string[] } } }
@@ -522,13 +522,13 @@ describe('real merged `hook` definition (code-authoring gate)', () => {
 
   it('declares create, run, update, enable and run_as destructive', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/hooks/hook/definition');
+      await import('@server/services/ToolService/tools/system/hooks/hook/definition');
     expect((definition as { destructiveOps?: string[] }).destructiveOps).toEqual(GATED_HOOK_OPS);
   });
 
   it('a guarded agent confirms every gated op and not disable', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/hooks/hook/definition');
+      await import('@server/services/ToolService/tools/system/hooks/hook/definition');
     DEFINITIONS.hook = definition as unknown as Record<string, unknown>;
     const guarded = await withGuardedConfirmationDefaults(null);
     expect(guarded.hook?.requiresConfirmation).toBe(true);
@@ -548,7 +548,7 @@ describe('real merged `hook` definition (code-authoring gate)', () => {
 
   it('a trusted agent skips confirmation on create and run', async () => {
     const { default: definition } =
-      await import('@server/services/ToolService/tools/hooks/hook/definition');
+      await import('@server/services/ToolService/tools/system/hooks/hook/definition');
     DEFINITIONS.hook = definition as unknown as Record<string, unknown>;
     const guarded = await withGuardedConfirmationDefaults(null);
     const { hook } = await withHook(guarded, true);

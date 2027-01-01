@@ -46,3 +46,8 @@ export {
   ACCESS_GATED_CORE_TOOL_IDS,
   SUBAGENT_DENIED_TOOL_IDS,
 } from './toolCatalog';
+export {
+  CUSTOM_TOOL_CATEGORY_ROOT,
+  TOOL_CATEGORY_ROOTS,
+  customToolCategoryPath,
+} from './toolCategories';

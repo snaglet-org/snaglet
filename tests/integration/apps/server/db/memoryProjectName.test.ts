@@ -10,7 +10,7 @@
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals';
 import { getDb, Agents, Containers, Memories, Threads } from '@snaglet/db';
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 import searchTool from '@server/services/ToolService/handlers/search/workspaceSearch/workspaceSearch';
 
 const PREFIX = 'mem-project-name';
@@ -154,7 +154,7 @@ describe('the name of a removed project, kept on its memories', () => {
 
     const found = await run({ op: 'search', query: WORD, limit: 10 });
     // Inside the score parentheses, ahead of the text (memoryRecallInContext).
-    const lead = `[${M_TRAVEL}] (score: `;
+    const lead = `[${M_TRAVEL}] (id: ${M_TRAVEL}, score: `;
     const at = found.indexOf(lead);
     expect(at).toBeGreaterThanOrEqual(0);
     expect(found.slice(at + lead.length)).toMatch(/^[0-9.]+, /);

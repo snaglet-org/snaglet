@@ -31,7 +31,7 @@ import {
   normalizeRepeatRule,
   skipTableRepeatToUpcoming,
   type TableRepeat,
-} from './tableRecurrence';
+} from './tableRecurrence/tableRecurrence';
 
 // rrule ships CommonJS beside ESM; take whichever namespace has the exports
 // (same interop as tableRecurrence.ts).

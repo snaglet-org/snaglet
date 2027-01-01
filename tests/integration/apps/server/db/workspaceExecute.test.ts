@@ -15,8 +15,8 @@ import {
   provisionWorkspaceWriterRole,
   WORKSPACE_WRITER_ROLE,
 } from '@snaglet/db/runtime/postgres/workspaceWriter';
-import createView from '@server/services/ToolService/tools/database/create-view/tool';
-import databaseExecute from '@server/services/ToolService/tools/database/database-execute/tool';
+import createView from '@server/services/ToolService/tools/workspace/database/create-view/tool';
+import databaseExecute from '@server/services/ToolService/tools/workspace/database/database-execute/tool';
 import { loadTestClusterHandoff } from '../../../../support/pgTestCluster';
 
 const handoff = loadTestClusterHandoff();

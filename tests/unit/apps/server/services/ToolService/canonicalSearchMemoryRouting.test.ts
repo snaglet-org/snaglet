@@ -72,7 +72,7 @@ jest.mock('@server/services/ToolService/handlers/memory/memoryEdit', () => ({
 }));
 
 import search from '@server/services/ToolService/tools/workspace/search/tool';
-import memory from '@server/services/ToolService/tools/memory/memory/tool';
+import memory from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 
 describe('canonical search routing', () => {
   const settings = { root_dir: '/repo' };

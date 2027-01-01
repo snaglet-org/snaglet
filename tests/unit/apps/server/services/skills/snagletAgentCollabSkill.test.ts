@@ -12,7 +12,7 @@ import path from 'path';
 import { describe, expect, it } from '@jest/globals';
 import { SKILL_DESCRIPTION_MAX_CHARS, readSkillFolder } from '@server/services/skills/skillFile';
 import searchDefinition from '@server/services/ToolService/tools/workspace/search/definition';
-import threadDefinition from '@server/services/ToolService/tools/threads/thread/definition';
+import threadDefinition from '@server/services/ToolService/tools/workspace/threads/thread/definition';
 
 const DIR = path.resolve(__dirname, '../../../../../../apps/server/builtin-skills');
 const HUB = 'snaglet-agent-collab';

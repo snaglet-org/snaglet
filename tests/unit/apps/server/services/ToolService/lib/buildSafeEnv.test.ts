@@ -91,7 +91,8 @@ describe('NODE_ENV: the server mode does not leak into agent shells', () => {
   });
 
   it('a real shell(op:run) started from a production env sees no NODE_ENV', async () => {
-    const { default: shellRun } = await import('@server/services/ToolService/tools/shell/shellRun');
+    const { default: shellRun } =
+      await import('@server/services/ToolService/tools/system/shell/shellRun');
     const out = String(await shellRun({ cmd: 'echo "node_env=${NODE_ENV-unset}"' }, {}));
     expect(out).toContain('node_env=unset');
     expect(out).not.toContain('node_env=production');

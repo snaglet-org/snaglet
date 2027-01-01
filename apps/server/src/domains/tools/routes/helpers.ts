@@ -1,4 +1,5 @@
 import { Tools, type ToolRow } from '@snaglet/db/tables/tools';
+import { customToolCategoryPath } from '@snaglet/shared/constants';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { AppError, safeJsonParse } from '@snaglet/shared/utils';
 import { decorateToolAvailability } from '@server/services/ToolAvailabilityService';
@@ -33,7 +34,7 @@ export async function syncDefinitionToDb(
     name: (definition.name as string) ?? toolId,
     description: (definition.description as string) ?? '',
     type: 'external',
-    categoryPath: (definition.categoryPath as string) ?? 'custom',
+    categoryPath: customToolCategoryPath(definition.categoryPath),
     providerId: (definition.providerId as string) ?? null,
     tier: (definition.tier as 'core' | 'standard') ?? 'standard',
     parametersSchema: (definition.parametersSchema as Record<string, unknown>) ?? {},

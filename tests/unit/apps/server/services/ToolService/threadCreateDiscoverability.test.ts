@@ -5,7 +5,7 @@
  * fallback).
  */
 
-import definition from '@server/services/ToolService/tools/threads/thread/definition';
+import definition from '@server/services/ToolService/tools/workspace/threads/thread/definition';
 
 describe('thread create discoverability contract (thread(op))', () => {
   test('create lives on the merged thread tool', () => {

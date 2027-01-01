@@ -16,7 +16,7 @@ import {
   WORKSPACE_READER_ROLE,
 } from '@snaglet/db/runtime/postgres/workspaceReader';
 import { WorkspaceQuery } from '@snaglet/db/tables/table_query';
-import databaseQuery from '@server/services/ToolService/tools/database/database-query/tool';
+import databaseQuery from '@server/services/ToolService/tools/workspace/database/database-query/tool';
 import { loadTestClusterHandoff } from '../../../../support/pgTestCluster';
 
 const handoff = loadTestClusterHandoff();

@@ -37,7 +37,7 @@ import {
   entryCellValue,
   sqlCellValue,
   type TableReadData,
-} from '@server/services/ToolService/tools/database/_shared/structured';
+} from '@server/services/ToolService/tools/workspace/database/_shared/structured';
 
 const TABLE_ID = 'table-1111111111111-aaaaaaaaa';
 const ENTRY_1 = '11111111-1111-4111-8111-111111111111';

@@ -12,9 +12,9 @@ import {
   getShellSessionPendingLine,
   killShellSessionsForThread,
   waitForShellSessionClose,
-} from '@server/services/ToolService/tools/shell/codex-shell-sessions';
-import { stdinCommandLines } from '@server/services/ToolService/tools/shell/stdinLines';
-import { gitRefusalForStdin } from '@server/services/ToolService/tools/shell/gitSafety';
+} from '@server/services/ToolService/tools/system/shell/codex-shell-sessions';
+import { stdinCommandLines } from '@server/services/ToolService/tools/system/shell/stdinLines';
+import { gitRefusalForStdin } from '@server/services/ToolService/tools/system/shell/gitSafety';
 
 const THREAD = `unit-shellwrite-${process.pid}`;
 const access = (p: Partial<ToolAccessConfig>): ToolAccessConfig => ({

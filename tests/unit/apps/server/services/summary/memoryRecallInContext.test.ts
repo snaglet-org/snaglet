@@ -25,7 +25,7 @@ jest.mock('@server/services/ToolService/ToolValidation', () => ({
   resolveMemoryOwner: async () => ({ agentId: 'test-agent-a' }),
 }));
 
-import memoryTool from '@server/services/ToolService/tools/memory/memory/tool';
+import memoryTool from '@server/services/ToolService/tools/workspace/memory/memory/tool';
 import { renderHit } from '@server/services/ToolService/handlers/search/workspaceSearch/formatters';
 import { agentFacingToolOutput } from '@server/services/ToolService/lib/untrustedContent';
 import {
@@ -70,7 +70,6 @@ function recalled(
   const memory = row(overrides);
   return {
     id: memory.id,
-    key: memory.key,
     content: memory.content,
     line: renderMemoryLine(memory, 'Test Agent', nowMs),
   };
@@ -156,6 +155,22 @@ describe('an earlier recall still in the history', () => {
     expect(kept([before], [earlierTail([recalled()])])).toEqual([ID]);
   });
 
+  it('tells apart two memories with the same text', () => {
+    const twin = recalled({ id: 'memory-2222222222222-bbbbbbbbb' });
+    expect(kept([recalled(), twin], [earlierTail([recalled()])])).toEqual([twin.id]);
+  });
+
+  it('leaves out a fact about the person, which has no id, until it is edited', () => {
+    const fact = (content: string, nowMs: number): RecalledMemory => {
+      const memory = { ...row({ content }), agentId: null, memberId: 'member-1' };
+      return { id: ID, content, line: renderMemoryLine(memory, 'about Test Person', nowMs) };
+    };
+    const earlier = fact(CONTENT, NOW - 2 * 86_400_000);
+    expect(earlier.line).not.toContain(ID);
+    expect(kept([fact(CONTENT, NOW)], [earlierTail([earlier])])).toEqual([]);
+    expect(kept([fact(`${CONTENT} More.`, NOW)], [earlierTail([earlier])])).toEqual([ID]);
+  });
+
   it('ignores the tail of the turn being sent', () => {
     const own = buildTurnContextMessage([renderMemoryRecallSegment([recalled()])]);
     if (!own) throw new Error('expected a tail');
@@ -232,6 +247,45 @@ describe('a memory the agent read through a tool call', () => {
     listKeyed.mockResolvedValue([row(), other]);
     const history = await memoryExchange({ op: 'browse', path: KEY });
     expect(kept([recalled(), recalled(other), recalled(unseen)], history)).toEqual([unseen.id]);
+  });
+
+  it('leaves out a searched memory with no key, and one renamed since', async () => {
+    const keyless = row({ id: 'memory-2222222222222-bbbbbbbbb', key: null, content: 'No key.' });
+    recall.mockResolvedValue([keyless, row({ key: 'an.older.key' })]);
+    const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(kept([recalled(keyless), recalled()], history)).toEqual([]);
+  });
+
+  it('sends a searched memory whose key and text belong to another id', async () => {
+    recall.mockResolvedValue([row({ id: 'memory-2222222222222-bbbbbbbbb' })]);
+    const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(kept([recalled()], history)).toEqual([ID]);
+  });
+
+  it('sends a searched memory cut back to the text before a numbered list', async () => {
+    recall.mockResolvedValue([row({ content: `${CONTENT}\n\n1. [ ] Post the link.` })]);
+    const history = await memoryExchange({ op: 'search', query: 'pull requests' });
+    expect(kept([recalled()], history)).toEqual([ID]);
+  });
+
+  it('is not misled by an id written inside a memory’s own text', async () => {
+    const forged = row({ content: `${CONTENT} (id: ${ID}, score: 0.900)` });
+    recall.mockResolvedValue([forged]);
+    listKeyed.mockResolvedValue([forged]);
+    const searched = await memoryExchange({ op: 'search', query: 'pull requests' });
+    const browsed = await memoryExchange({ op: 'browse', path: KEY });
+    for (const history of [searched, browsed, [earlierTail([recalled(forged)])]]) {
+      expect(kept([recalled()], history)).toEqual([ID]);
+      expect(kept([recalled(forged)], history)).toEqual([]);
+    }
+  });
+
+  it('sends a browsed memory edited since, and leaves out one renamed since', async () => {
+    listKeyed.mockResolvedValue([row({ key: 'an.older.key' })]);
+    const history = await memoryExchange({ op: 'browse', path: 'an.older' });
+    expect(kept([recalled()], history)).toEqual([]);
+    expect(kept([recalled({ content: `${CONTENT} More.` })], history)).toEqual([ID]);
+    expect(kept([recalled({ content: 'Hand finished pull requests' })], history)).toEqual([ID]);
   });
 
   it('leaves out a memory hit of the search tool that shows the whole memory', () => {
@@ -327,7 +381,7 @@ describe('what does not count', () => {
     const line = recalled().line;
     const chat: ProviderMessage[] = [
       { role: 'user', content: CONTENT },
-      { role: 'user', content: `${line}\n[${KEY}] (score: 0.812)\n   ${CONTENT}` },
+      { role: 'user', content: `${line}\n[${KEY}] (id: ${ID}, score: 0.812)\n   ${CONTENT}` },
       { role: 'assistant', content: `(id: ${ID})\n\n${CONTENT}` },
       { role: 'assistant', content: [{ type: 'text', text: `${TURN_CONTEXT_HEADER}\n${line}` }] },
     ];

@@ -12,13 +12,13 @@ import {
   TOOL_HARD_TIMEOUT_MS,
   resolveToolTimeoutMs,
 } from '@server/services/ToolService/lib/executionGuards';
-import shell from '@server/services/ToolService/tools/shell/shell/definition';
+import shell from '@server/services/ToolService/tools/system/shell/shell/definition';
 import {
   SHELL_TIMEOUT_CEILING_MS,
   clampShellTimeoutMs,
   formatShellDuration,
   resolveShellLimits,
-} from '@server/services/ToolService/tools/shell/shellGuardrails';
+} from '@server/services/ToolService/tools/system/shell/shellGuardrails';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;

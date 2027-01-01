@@ -41,7 +41,7 @@ const ALLOWLIST = new Set<string>([
   'packages/db/tables/containers/ContainerModel.ts',
   'packages/db/tables/projects/ProjectModel.ts',
   'apps/server/src/services/ToolService/handlers/docs/editDoc.ts',
-  'apps/server/src/services/ToolService/tools/database/database-execute/definition.ts',
+  'apps/server/src/services/ToolService/tools/workspace/database/database-execute/definition.ts',
 ]);
 
 function walk(dir: string, out: string[]): void {

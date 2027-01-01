@@ -9,14 +9,14 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import type { BuiltinToolDefinition } from '@server/services/ToolService/types';
-import agent from '@server/services/ToolService/tools/agents/agent/definition';
-import mcp from '@server/services/ToolService/tools/agents/mcp/definition';
-import subagent from '@server/services/ToolService/tools/agents/subagent/definition';
-import automation from '@server/services/ToolService/tools/automations/automation/definition';
-import calendar from '@server/services/ToolService/tools/calendar/calendar/definition';
-import table from '@server/services/ToolService/tools/tables/table/definition';
-import doc from '@server/services/ToolService/tools/docs/doc/definition';
-import hook from '@server/services/ToolService/tools/hooks/hook/definition';
+import agent from '@server/services/ToolService/tools/system/agents/agent/definition';
+import mcp from '@server/services/ToolService/tools/system/agents/mcp/definition';
+import subagent from '@server/services/ToolService/tools/system/agents/subagent/definition';
+import automation from '@server/services/ToolService/tools/system/automations/automation/definition';
+import calendar from '@server/services/ToolService/tools/workspace/calendar/calendar/definition';
+import table from '@server/services/ToolService/tools/workspace/tables/table/definition';
+import doc from '@server/services/ToolService/tools/workspace/docs/doc/definition';
+import hook from '@server/services/ToolService/tools/system/hooks/hook/definition';
 import node from '@server/services/ToolService/tools/workspace/node/definition';
 
 const TOOLS_DIR = path.resolve(
@@ -25,14 +25,14 @@ const TOOLS_DIR = path.resolve(
 );
 
 const TRIMMED: Array<[string, BuiltinToolDefinition, string]> = [
-  ['agent', agent, 'agents/agent'],
-  ['mcp', mcp, 'agents/mcp'],
-  ['subagent', subagent, 'agents/subagent'],
-  ['automation', automation, 'automations/automation'],
-  ['calendar', calendar, 'calendar/calendar'],
-  ['table', table, 'tables/table'],
-  ['doc', doc, 'docs/doc'],
-  ['hook', hook, 'hooks/hook'],
+  ['agent', agent, 'system/agents/agent'],
+  ['mcp', mcp, 'system/agents/mcp'],
+  ['subagent', subagent, 'system/agents/subagent'],
+  ['automation', automation, 'system/automations/automation'],
+  ['calendar', calendar, 'workspace/calendar/calendar'],
+  ['table', table, 'workspace/tables/table'],
+  ['doc', doc, 'workspace/docs/doc'],
+  ['hook', hook, 'system/hooks/hook'],
   ['node', node, 'workspace/node'],
 ];
 

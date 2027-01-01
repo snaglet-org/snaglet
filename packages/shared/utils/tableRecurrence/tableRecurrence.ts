@@ -33,8 +33,8 @@
  * interval never changes how much work a call does.
  */
 import * as rruleModule from 'rrule';
-import { DAY_MS } from './dateTime';
-import { tableDateTimeLocalDate, tableWallMsToInstant, tableZoneWallMs } from './tableDateTime';
+import { DAY_MS } from '../dateTime';
+import { tableDateTimeLocalDate, tableWallMsToInstant, tableZoneWallMs } from '../tableDateTime';
 import { REPEAT_WEEKDAYS, type TableRepeatWeekday } from './tableRepeatPeriods';
 import type { Options as RRuleOptions, RRule as RRuleType } from 'rrule';
 

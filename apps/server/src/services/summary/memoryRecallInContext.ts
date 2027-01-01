@@ -31,7 +31,7 @@ interface ToolExchange {
   result: string;
 }
 
-/** A recall line without its age, which changes. Its owner and project still have to match. */
+/** A recall line without its age, which changes. Its id, owner and project still have to match. */
 function recallLineBody(line: string): string {
   return line.replace(/, (?:today|\d+(?:d|mo|y) ago)\)$/, ')');
 }
@@ -75,31 +75,25 @@ function memoryToolExchanges(messages: readonly ProviderMessage[]): ToolExchange
   return exchanges;
 }
 
-/** The numbered heading that starts the next hit of a memory search. */
-const NEXT_SEARCH_HIT = /^\n\n\d+\. \[/;
+/** The heading of one hit in a memory search, up to the memory's text. */
+const SEARCH_HIT = /\n\n\d+\. (?:\[[^\]\n]*\] )?\(id: ([^\s,)]+), score: [^\n]*\)\n {3}/g;
 
-/** What follows `content` at `from`, or null when `content` is not there. */
-function textAfter(text: string, from: number, content: string): string | null {
-  return text.startsWith(content, from) ? text.slice(from + content.length) : null;
-}
+/** A browse line: its text, then the id. Greedy, so an id written in the text is not the match. */
+const BROWSE_LINE = /^\[[^\]]*\] (.*) \(id: ([^\s,)]+)[,)]/;
 
 function shownBySearchOp(result: string, memory: RecalledMemory, content: string): boolean {
-  const lead = `[${memory.key}] (score: `;
-  const bodyLead = ')\n   ';
-  for (let at = result.indexOf(lead); at >= 0; at = result.indexOf(lead, at + 1)) {
-    const bodyAt = result.indexOf(bodyLead, at + lead.length);
-    if (bodyAt < 0) return false;
-    // A blank line alone is not the end of the hit: a memory can hold paragraphs.
-    const rest = textAfter(result, bodyAt + bodyLead.length, content);
-    if (rest === '' || (rest !== null && NEXT_SEARCH_HIT.test(rest))) return true;
-  }
-  return false;
+  const hits = [...result.matchAll(SEARCH_HIT)];
+  return hits.some(
+    (hit, i) =>
+      hit[1] === memory.id &&
+      result.slice(hit.index + hit[0].length, hits[i + 1]?.index) === content
+  );
 }
 
 function shownByUpdateOp(result: string, memory: RecalledMemory, content: string): boolean {
   const lead = `(id: ${memory.id})\n\n`;
   const at = result.indexOf(lead);
-  return at >= 0 && textAfter(result, at + lead.length, content) === '';
+  return at >= 0 && result.slice(at + lead.length) === content;
 }
 
 function shownByCreateOp(exchange: ToolExchange, memory: RecalledMemory): boolean {
@@ -110,11 +104,11 @@ function shownByCreateOp(exchange: ToolExchange, memory: RecalledMemory): boolea
 
 /** A browse line shows a preview; it counts only when the preview is the whole memory. */
 function shownByBrowseOp(result: string, memory: RecalledMemory, content: string): boolean {
-  if (memory.key === null) return false;
-  const preview = `[${memory.key}] ${normalizeWhitespace(content)}`;
-  return result
-    .split('\n')
-    .some((line) => line === preview || line.startsWith(`${preview} (id: ${memory.id}, `));
+  const preview = normalizeWhitespace(content);
+  return result.split('\n').some((line) => {
+    const shown = BROWSE_LINE.exec(line);
+    return shown?.[1] === preview && shown[2] === memory.id;
+  });
 }
 
 /** A `search` hit names the memory by id and ends with a one-line preview of it. */

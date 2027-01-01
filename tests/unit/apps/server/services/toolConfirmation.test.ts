@@ -37,7 +37,7 @@ jest.mock('@server/services/askNotifications', () => ({
 // Only the instructions tool's definition is known: it marks `text` for the prompt in full.
 jest.mock('@server/services/ToolService/ToolRegistry', () => {
   const definition = jest.requireActual<{ default: { id: string } }>(
-    '@server/services/ToolService/tools/agents/workspace-instructions/definition'
+    '@server/services/ToolService/tools/system/agents/workspace-instructions/definition'
   ).default;
   return {
     toolRegistry: {

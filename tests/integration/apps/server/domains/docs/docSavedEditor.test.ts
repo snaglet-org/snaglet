@@ -28,7 +28,7 @@ import { errorHandler } from '@server/middleware';
 import { runWithActor } from '@server/realtime/actorContext';
 import { registerActorMemberResolver } from '@server/realtime/actorMember';
 import docsRouter from '@server/domains/docs/docs.routes';
-import docTool from '@server/services/ToolService/tools/docs/doc/tool';
+import docTool from '@server/services/ToolService/tools/workspace/docs/doc/tool';
 
 const DOC = 'doc-1111111111111-aaaaaaaaa';
 const AGENT = 'test-agent-a';

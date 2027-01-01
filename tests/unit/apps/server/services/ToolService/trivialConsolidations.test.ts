@@ -52,7 +52,7 @@ jest.mock('@server/services/ToolService/handlers/trivial/selfInspect', () => ({
   default: mockHandlers.selfInspect,
 }));
 
-import resolvePath from '@server/services/ToolService/tools/shell/resolve-path/tool';
+import resolvePath from '@server/services/ToolService/tools/system/shell/resolve-path/tool';
 import orient from '@server/services/ToolService/tools/workspace/orient/tool';
 import workspaceTree from '@server/services/ToolService/handlers/workspace/workspaceTreeOp';
 import threadRead from '@server/services/ToolService/handlers/threads/threadReadOp';

@@ -20,7 +20,7 @@ import { emitEmotionCursor } from '@server/services/ToolService/tools/system/com
 type EmotionReason = 'thinking' | 'curious';
 export type DerivedEmotion = EmotionReason | 'neutral';
 
-/** The ask tool's id (apps/server/src/services/ToolService/tools/threads/ask/definition.ts). */
+/** The ask tool's id (apps/server/src/services/ToolService/tools/workspace/threads/ask/definition.ts). */
 const ASK_TOOL_ID = 'ask';
 const THINKING_HOLD_MS = 3000;
 export const RENEW_MS = 2500;
