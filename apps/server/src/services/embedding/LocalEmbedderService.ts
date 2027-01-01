@@ -24,6 +24,7 @@ import { access, stat } from 'node:fs/promises';
 import * as ort from 'onnxruntime-node';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
+import { toBigIntTensor } from '@server/utils/onnxTensor';
 import { WordPieceTokenizer, type PairEncoding } from '../reranking/WordPieceTokenizer';
 import { IdleUnloader } from '../localModels/idleUnload';
 import {
@@ -315,14 +316,6 @@ async function loadSession(files: EmbedderFiles): Promise<ort.InferenceSession> 
 }
 
 // Tensor plumbing
-
-function toBigIntTensor(values: number[], dims: readonly number[]): ort.Tensor {
-  const data = new BigInt64Array(values.length);
-  for (let i = 0; i < values.length; i += 1) {
-    data[i] = BigInt(values[i] ?? 0);
-  }
-  return new ort.Tensor('int64', data, [...dims]);
-}
 
 function makeBatchTensors(
   padTokenId: number,
