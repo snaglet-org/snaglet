@@ -90,7 +90,7 @@ Any date field can repeat, with its own pattern per row.
   targets, `calendar_id` and `recurrence`; APIs key values by field id.
 - `table_history` keeps a 100-step undo stack per actor, written in the same transaction.
 - Repeats: `table_entry_repeats` and `table_entry_occurrences`, with the engine in
-  `packages/shared/utils/tableRecurrence.ts`.
+  `packages/shared/utils/tableRecurrence/tableRecurrence.ts`.
 - Search by meaning: `apps/server/src/services/tableSemantic/`, vectors in
   `table_entry_embeddings`.
 - Code path: `apps/server/src/routes/tables.ts` → `apps/server/src/domains/tables/` →
