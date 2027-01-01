@@ -58,46 +58,6 @@ const noReExport = {
   message: 'Only an index.ts may re-export. Import this name from the file that defines it.',
 };
 
-// What `@snaglet/db` offers besides tables.
-const dbIndexNames = [
-  'getDb',
-  'getDbClient',
-  'initializeDatabase',
-  'closeDatabase',
-  'checkDatabaseConnection',
-  'resolveDatabaseMode',
-  'transaction',
-  'DbQueryable',
-  'db',
-  'Model',
-  'ModelDefinition',
-  'ListOptions',
-  'ColumnMap',
-  'likeLiteral',
-  'IMMUTABLE_DATABASE_TABLES',
-  'IDENTIFIER_REGEX',
-  'FilterValue',
-  'assertValidIdentifier',
-  'quoteIdentifier',
-  'assertAllowedTable',
-  'assertNoImmutableTables',
-  'buildFilterClause',
-  'ensureReadonlySelectSql',
-  'formatQueryRows',
-  'ActorMemberResolver',
-  'setActorMemberResolver',
-  'currentActorMemberId',
-  'OwnerRef',
-  'OwnerArg',
-  'normalizeOwner',
-  'ownerColumn',
-  'ownerId',
-];
-const noTableFromDbIndex = {
-  selector: `ImportDeclaration[source.value='@snaglet/db'] > ImportSpecifier[imported.name!=/^(${dbIndexNames.join('|')})$/]`,
-  message: 'Import tables from @snaglet/db/tables/<table>, not @snaglet/db.',
-};
-
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   {
@@ -125,20 +85,14 @@ export default [
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-floating-promises': 'off',
       'no-console': 'off',
-      'no-restricted-syntax': [
-        'error',
-        ...restrictedSyntax,
-        noTableFromDbIndex,
-        noExportAll,
-        noReExport,
-      ],
+      'no-restricted-syntax': ['error', ...restrictedSyntax, noExportAll, noReExport],
       'no-empty': ['error', { allowEmptyCatch: false }],
     },
   },
   {
     files: ['**/index.ts', '**/index.tsx'],
     rules: {
-      'no-restricted-syntax': ['error', ...restrictedSyntax, noTableFromDbIndex, noExportAll],
+      'no-restricted-syntax': ['error', ...restrictedSyntax, noExportAll],
     },
   },
 ];

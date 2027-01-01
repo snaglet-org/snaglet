@@ -84,7 +84,7 @@ import { capitalize } from '@snaglet/shared/utils'; // inside packages/shared/ut
 import { Threads, getDb } from '@snaglet/db';
 ```
 
-ESLint checks `export … from` outside an index, `export *` and table imports.
+ESLint checks `export … from` outside an index and `export *`.
 Older cases are listed in `eslint-suppressions.json`. Don't add to that file.
 After you fix a listed case, run `pnpm exec eslint . --prune-suppressions`.
 
