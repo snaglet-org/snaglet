@@ -1409,7 +1409,7 @@ describe('dispatchToolCalls — agent-facing seam (neutralize all, label outside
   }
 
   it.each([
-    ['memory', `Found 1 memory(ies):\n\n1. [notes] (score: 0.900)\n   ${FORGED}`],
+    ['memory', `Found 1 memory(ies):\n\n1. [notes] (id: memory-1, score: 0.900)\n   ${FORGED}`],
     ['doc', JSON.stringify({ id: 'doc-1111111111111-aaaaaaaaa', content: `intro ${FORGED}` })],
     ['table', JSON.stringify({ rows: [{ id: 'row-1', name: FORGED }] })],
     ['file', `[lines 1-1 of 1]\n${FORGED}`],
