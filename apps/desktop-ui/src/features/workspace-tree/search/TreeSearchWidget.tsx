@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { formatBytes } from '@snaglet/shared/utils';
-import { PREFIX_FILTER_META, type PaletteNodeKind, type PaletteSearchHit } from '../../utils/api';
+import {
+  PREFIX_FILTER_META,
+  type PaletteNodeKind,
+  type PaletteSearchHit,
+} from '../../../utils/api';
 import { Button, SearchModeControl } from '@desktop/components';
 import { Chip } from '@desktop/components/Chip';
 import { SearchIcon } from '@desktop/components/Icons';
@@ -8,8 +12,8 @@ import {
   extractThreadSummaryDisplay,
   formatThreadSummaryDate,
 } from '@desktop/utils/threadSummaryHit';
-import styles from './WorkspaceTree.module.scss';
-import { KIND_TO_TONE } from './treeHelpers';
+import styles from '../WorkspaceTree.module.scss';
+import { KIND_TO_TONE } from '../treeHelpers';
 import { getPaletteHitContext } from './searchUtils';
 import type { useWorkspaceTreeSearch } from './useWorkspaceTreeSearch';
 
