@@ -349,7 +349,7 @@ describe('memories of a removed project', () => {
 
     const out = await run({ op: 'search', query: WORD, limit: 10 }, T_FLAT);
 
-    expect(out).toContain(`[${M_DOOMED}] (score: `);
+    expect(out).toContain(`[${M_DOOMED}] (id: ${M_DOOMED}, score: `);
     const labeled = out
       .split('\n')
       .filter((line) => line.includes(`from removed project ${PREFIX} A (archived)`));
@@ -383,7 +383,9 @@ describe('memories of a removed project', () => {
   it('browse labels a single memory from an archived project', async () => {
     await archive(DOOMED);
     const out = await run({ op: 'browse', path: M_DOOMED }, T_FLAT);
-    expect(out).toContain(`${WORD} note ${M_DOOMED} (from removed project ${PREFIX} A (archived))`);
+    expect(out).toContain(
+      `${WORD} note ${M_DOOMED} (id: ${M_DOOMED}, from removed project ${PREFIX} A (archived))`
+    );
   });
 
   it('moving a memory to a live project or to workspace-wide clears the flag', async () => {

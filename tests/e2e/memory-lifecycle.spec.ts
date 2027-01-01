@@ -627,7 +627,7 @@ test.describe('memory lifecycle: compaction extraction → recall tail (isolated
       const tail = turnContextTail(turn4Requests[0]);
       expect(tail).toContain('**Recalled memories**');
       expect(tail).toContain(AGENT_MEMORY_CONTENT);
-      expect(tail).toContain(`(${AGENT_NAME}, today)`);
+      expect(tail).toMatch(new RegExp(`\\(id: memory-[^,]+, ${AGENT_NAME}, today\\)`));
       expect(tail).toContain(`Chat with ${AGENT_NAME}`); // title reached the turn coords
 
       // memory search #1 (matches the active memory) → found it.

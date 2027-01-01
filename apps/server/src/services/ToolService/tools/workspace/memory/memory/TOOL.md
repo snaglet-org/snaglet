@@ -4,15 +4,16 @@ Your long-term memory, owner-scoped (you only ever see and change your own).
 Pick the operation with `op`:
 
 - `search` — recall by relevance (vector + keyword). `query`, optional `limit`.
-  Check here before asking the user for something you may already know. A hit
-  marked `from removed project <name> (archived)` or `(deleted)`, or
+  Check here before asking the user for something you may already know. Each hit
+  shows its id, to pass as `memory_id` to `update` or `delete`. A hit marked
+  `from removed project <name> (archived)` or `(deleted)`, or
   `from a removed project` when no name was kept, belongs to a project that was
   archived or deleted: it is kept but no longer comes back on its own. If it
   still matters, move it with `update` and `project_id`.
 - `browse` — list your key tree one level at a time. No `path` gives the top
-  level (`user (12)`, `tools (4)`); `path: "user"` gives what is under it, and a
-  shared key shows each memory with its id and project. A removed project's
-  memory is marked as in `search`. Use it to see what you hold on a
+  level (`user (12)`, `tools (4)`); `path: "user"` gives what is under
+  it. Each memory shows its id, and memories that share a key also show their
+  project. A removed project's memory is marked as in `search`. Use it to see what you hold on a
   subject and to find the branch a new fact belongs on.
 - `create` — save a verified, durable, reusable fact. `content`, optional `key`;
   an existing key returns the memory, its id and its location without changing it.

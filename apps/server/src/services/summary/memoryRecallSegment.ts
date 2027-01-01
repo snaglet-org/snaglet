@@ -76,7 +76,6 @@ export interface MemoryRecallSegmentInput {
 /** One memory admitted for this turn, with the line it renders as. */
 export interface RecalledMemory {
   id: string;
-  key: string | null;
   content: string;
   line: string;
 }
@@ -116,8 +115,9 @@ export function formatMemoryAge(createdAt: string, nowMs: number = Date.now()): 
 export const MEMORY_RECALL_LINE_PREFIX = '· ';
 
 /**
- * One line per memory: `· <content> (<owner>, project <name>, <age>)`, without the project when
- * the memory is workspace-wide. Exported for tests.
+ * One line per memory: `· <content> (id: <id>, <owner>, project <name>, <age>)`, without the
+ * project when the memory is workspace-wide. A fact about the human has no id: it is theirs, and
+ * the agent's `memory` tool can't change it. Exported for tests.
  */
 export function renderMemoryLine(
   row: MemorySearchResult,
@@ -135,7 +135,8 @@ export function renderMemoryLine(
   const project = projectName
     ? `project ${trimUntrustedToOneLine(projectName, PROJECT_NAME_MAX)}`
     : null;
-  const meta = [ownerName, project, age].filter(Boolean).join(', ');
+  const id = row.memberId ? null : `id: ${row.id}`;
+  const meta = [id, ownerName, project, age].filter(Boolean).join(', ');
   return `${MEMORY_RECALL_LINE_PREFIX}${content} (${meta})`;
 }
 
@@ -213,7 +214,6 @@ export async function recallMemoriesForTurn(
     const now = Date.now();
     return admitted.map((row) => ({
       id: row.id,
-      key: row.key,
       content: row.content,
       line: renderMemoryLine(
         row,

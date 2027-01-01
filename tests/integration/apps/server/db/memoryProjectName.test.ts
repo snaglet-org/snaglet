@@ -154,7 +154,7 @@ describe('the name of a removed project, kept on its memories', () => {
 
     const found = await run({ op: 'search', query: WORD, limit: 10 });
     // Inside the score parentheses, ahead of the text (memoryRecallInContext).
-    const lead = `[${M_TRAVEL}] (score: `;
+    const lead = `[${M_TRAVEL}] (id: ${M_TRAVEL}, score: `;
     const at = found.indexOf(lead);
     expect(at).toBeGreaterThanOrEqual(0);
     expect(found.slice(at + lead.length)).toMatch(/^[0-9.]+, /);
