@@ -105,7 +105,8 @@
       "@tiptap/extension-text": "3.26.1",
       "@tiptap/extension-underline": "3.26.1",
       "@tiptap/extensions": "3.26.1",
-      "prosemirror-model": "1.25.11"
+      "prosemirror-model": "1.25.11",
+      "prosemirror-view": "1.42.3"
     }
   },
   "devDependencies": {
