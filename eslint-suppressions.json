@@ -1,0 +1,1267 @@
+{
+  "apps/desktop-ui/src/features/rich-markdown/editor/ChipEditableInput.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/layout/paneTree.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/views/ProvidersView/Providers/utils.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/views/TableView/repeat/RepeatPanel.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/views/ThemeView/colorTokens.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/projects.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/types.ts": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "apps/desktop-ui/src/utils/api/types/providers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/types/threads.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/workers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/domains/clone/NodeCloneService.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "apps/server/src/domains/containers/ContainerTreeService.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "apps/server/src/domains/containers/containers.routes.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/domains/docs/docs.routes.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "apps/server/src/domains/files/files.routes.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/domains/files/renameProjectFile.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/domains/mcp/McpGatewayService.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/domains/mcp/mcpApiKeys.routes.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/server/src/domains/mcp/mcpAuth.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/domains/projects/handlers/embeddingsHandlers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/domains/projects/projects.routes.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/domains/threads/trim/threadTrimQueries.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/domains/threads/trim/threadTrimService.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/integrations/google/getGoogleClient.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/realtime/actorMember.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/routes/db.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/routes/mcp.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/routes/runs.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/BrowserController/index.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/server/src/services/ContextWindowService.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "apps/server/src/services/McpService/mcpServerConfig.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/SocketService/confirmation.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/SocketService/handlers/chatHandlers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/SocketService/handlers/chatHelpers.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "apps/server/src/services/SystemPromptComposer/expandPromptIncludes.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "apps/server/src/services/ThreadExecutionPurgeService.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/agents/agentRecentActivity.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/agents/agentSkills.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/agents/mcp.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/agents/myActivity.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/agents/runHistory.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/agents/updateIdentity.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/docs/convertDocToContainer.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/docs/diffDoc.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/docs/duplicateDoc.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/docs/editDoc.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/docs/history/restore.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/databaseSearch.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/semanticFileSearch.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/workspaceSearch/formatters.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/workspaceSearch/rerankHits.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/workspaceSearch/workspaceSearch.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/tools/tool-schema.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/tools/tool-search.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/trivial/listTools.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/workspace/archiveNode.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/workspace/moveNode.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/workspace/renameNode.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "apps/server/src/services/ToolService/lib/syncToolCatalog.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/server/src/services/ToolService/lib/toolPermission.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/scripts/sync-internal-tool.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/tools/agents/activityRowFilter.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/agentToolAllowList.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/archive/ArchiveService.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/server/src/services/archive/ArchiveTtlSweeper.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/customHooks/HookLifecycleService.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/customHooks/HookRegistryService.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/customHooks/HookRunLedger.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/linkedFolders/projectFolderImpact.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/skills/SkillAssignmentService.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "apps/server/src/services/skills/SkillRegistryService.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "apps/server/src/services/skills/resolveEffectiveSkills.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/server/src/services/skills/skillCatalog.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "apps/server/src/services/skills/skillTool.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/subagents/SubagentService.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/voice/fetchVoiceModels.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/db.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/index.ts": {
+    "no-restricted-syntax": {
+      "count": 46
+    }
+  },
+  "packages/db/runtime/postgres/index.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "packages/db/tables/agent_activity_log/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/calendar_events/index.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "packages/db/tables/calendars/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/images/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/table_query/WorkspaceQuery.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/table_query/index.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "packages/db/tables/tools/ToolView.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/shared/cursor/index.ts": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "packages/shared/index.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "packages/shared/types/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/shared/utils.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/shared/utils/tableRecurrence.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/agentArchive.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/agentDenode.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/db/agentSweep.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/db/attribution.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/containerThreadPurge.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/credentialDeleteClearsPins.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/docModel.positionalInsert.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/ghostAgent.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/hookRunAsBuild.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/hookRunModel.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/memoryAutomaticSave.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryDeleteByKey.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/db/memoryMemberOwnership.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/memoryNearDuplicate.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryProjectDefault.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryProjectName.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryProjectRemoved.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryProjectRename.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryProposedExclusion.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/memoryRenameAndMove.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/db/messageModel.findPagination.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/messageModel.getLastByThread.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/messageModel.metadataNotNull.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/messageModel.searchEntityTerms.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/placementEvents.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/db/projectNesting.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/db/runProviderReplay.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/tableCatalogModel.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/tableEntriesModel.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/tableFieldsModel.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/tableSelectFields.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/tableStructuredRead.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/db/threadClear.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/db/threadSummaryMessagesInWindow.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/db/threadSummaryOverrideDeletePrune.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/db/threadTrim.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/domains/docs/docSavedEditor.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/domains/docs/docSnapshotRestore.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/docs/docVersions.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableArchive.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableCreateInProject.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableEntriesRanges.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableEntriesService.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tablePlacement.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableProject.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableProjectLifecycle.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/domains/tables/tableRename.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/domains/threads/forkHomeThread.test.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "tests/integration/apps/server/domains/threads/messagePatch.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/domains/threads/summaryHandlers.compact.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/domains/threads/threadCreateAtomic.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/domains/threads/threadCreatePathsAtomic.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/domains/threads/threadNotificationSettings.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/hooks/chainStampTrustBoundary.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/hooks/hookChainLimits.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/hooks/hookLifecycle.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/mcp/mcpExternalTools.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/mcp/mcpServer.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/notifications/askNotifications.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/routes/agentWebSearch.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/routes/archiveDeleteCohort.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/routes/archiveLocation.routes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/containersDemote.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/routes/containersUpdateHook.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/routes/db.routes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/routes/homeThread.routes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/routes/linksEdgeDelete.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/linksInput.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/mcp.removeServer.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/mcp.restoreServer.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/mcp.serverAgents.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/members.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/memoriesDetail.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/routes/memoriesProposed.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/routes/projectFolderImpact.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/projectsFileIndexingSwitch.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/projectsTreeEvents.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/routes/settingsEntries.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/routes/workspacePlacementIntegrity.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/search/namedProjectScope.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/search/paletteClosestMeaning.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/search/searchWikipediaEval.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/chatHandlers.fromSender.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/chatHandlers.lockRelease.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/chatHandlers.summaryHalt.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/crashRecovery.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/persistFirstMidRun.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/providerWebSearch.test.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/unattendedWakes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/SocketService/waveScenarios/scenarioHarness.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/automationTool.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/automationToolRun.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/calendarTool.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/findConversationProjectScope.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/tableToolProject.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/tools/agentActivityFilter.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/tools/docs/outline.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/tools/docs/restore-snapshot.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/tools/docs/snapshot-doc.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/tools/docs/transclusions.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/services/ToolService/workspaceOrientRecentInScope.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/activitySummary.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/agentRename.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/archive/archivePurge.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/compactionRecordReplay.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/containerExport.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/credentialPins.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/embedding/EmbeddingNodeClassifier.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/embedding/fileContentEmbeddings.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/embedding/fileEmbedSettle.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/embedding/fileEmbeddingConcurrency.integration.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/fileIndexing/indexDataLoss.integration.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/fileIndexing/massRemovalConfirm.integration.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/fileIndexing/ownership.integration.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/fileIndexing/pauseBackfillClear.integration.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/nodeClone.test.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "tests/integration/apps/server/services/onboarding/starterTables.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/search/paletteEntrySearch.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/skills/skillAssignments.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/services/skills/skillRegistry.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/summary/memoryHybridKeyword.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/summary/memoryRecallFloor.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/services/summary/threadHumanFromMessages.test.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "tests/integration/apps/server/services/tableSemantic/tableSemantic.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/tools/convert-doc-to-container.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/services/tools/createImage.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/services/tools/mcp-restore.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/shellJobs/shellJobDelivery.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/subagents/helperFixture.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/subagents/helperInheritance.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/subagents/helperInstructions.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/subagents/helperModelSettings.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/subagents/helperParticipants.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/apps/server/subagents/helperVisibility.embeddings.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/subagents/helperVisibility.listings.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/subagents/subagentFailures.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/subagents/subagentLifecycle.test.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "tests/integration/apps/server/subagents/subagentPause.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/apps/server/threadSpecialistsInOut.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/tools/ghostToolAccess.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/tools/searchToolsRanking.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/apps/server/tools/shellDenyChained.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/tools/toolCatalogSyncRepair.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/apps/server/tools/toolsExecuteVisibility.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/integration/packages/db/docLinksSkipDisallowedTargets.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/packages/db/getEffectiveModel.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/packages/db/homeThreads.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/integration/packages/db/manualOrder.test.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "tests/integration/packages/db/mcpServerRemoveAndPrune.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/integration/packages/db/memoryProjectScope.test.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "tests/integration/packages/db/projectScopes.test.ts": {
+    "no-restricted-syntax": {
+      "count": 7
+    }
+  },
+  "tests/support/searchEval/runner.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/support/searchEval/wikipedia/runner.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/unit/apps/server/routes/health.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/unit/apps/server/services/ToolService/syncToolCatalog.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/unit/apps/server/services/ToolService/tools/agents/search-tools/fusion.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/unit/apps/server/services/ToolService/tools/agents/search-tools/ranking.eval.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/unit/apps/server/services/ToolService/tools/agents/search-tools/tool.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/unit/apps/server/services/skills/SkillAssignmentService.test.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "tests/unit/apps/server/services/skills/builtinSkillFiles.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "tests/unit/apps/server/services/skills/resolveEffectiveSkills.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "tests/unit/apps/server/services/skills/skillTool.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  }
+}

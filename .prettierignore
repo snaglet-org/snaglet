@@ -34,3 +34,6 @@ Thumbs.db
 
 # Exact HTTP response bytes: provenance SHA-256 must survive formatting hooks
 /tests/support/searchEval/wikipedia/source-response.json
+
+# Written by ESLint
+eslint-suppressions.json
