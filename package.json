@@ -113,7 +113,7 @@
     "@snaglet/db": "workspace:*",
     "@snaglet/shared": "workspace:*",
     "@jest/globals": "^30.2.0",
-    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@playwright/test": "^1.58.2",
     "@types/cross-spawn": "6.0.6",
     "@types/jest": "^30.0.0",
