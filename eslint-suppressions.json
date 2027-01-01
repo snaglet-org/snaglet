@@ -304,7 +304,7 @@
       "count": 1
     }
   },
-  "apps/server/src/services/ToolService/tools/agents/activityRowFilter.ts": {
+  "apps/server/src/services/ToolService/tools/system/agents/activityRowFilter.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
@@ -449,7 +449,7 @@
       "count": 1
     }
   },
-  "packages/shared/utils/tableRecurrence.ts": {
+  "packages/shared/utils/tableRecurrence/tableRecurrence.ts": {
     "no-restricted-syntax": {
       "count": 1
     }
