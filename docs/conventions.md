@@ -41,6 +41,8 @@ Path aliases live in `tsconfig.base.json`:
 - Inside a folder, import from the file that defines the name, not from the
   folder's own index. Going through the index can create a circular import.
 - Import tables from `@snaglet/db/tables/<table>`, not `@snaglet/db`.
+- Don't create circular imports, where two files import each other directly or
+  through other files. Move what both need to a third file.
 - A package's `exports` point at its source, and its build writes to
   `dist/<package>`, which is never committed. Do not commit generated files
   into a package folder.
