@@ -14,20 +14,12 @@ jest.mock('@snaglet/db', () => ({
   getDb: jest.fn(() => ({ query: mockPoolQuery })),
   // Writes run in one transaction; its queries land on the same mock.
   transaction: jest.fn((fn: (tx: unknown) => Promise<unknown>) => fn({ query: mockPoolQuery })),
+}));
+jest.mock('@snaglet/db/tables/docs', () => ({
   // The real loop guard: it reads docs only when a batch adds a transclusion.
   assertNoTransclusionLoop: jest.requireActual<
     typeof import('../../../../../../../packages/db/tables/docs/transclusionLoop')
   >('../../../../../../../packages/db/tables/docs/transclusionLoop').assertNoTransclusionLoop,
-}));
-
-jest.mock('@snaglet/db/tables/docs', () => {
-  return {
-    Docs: { findById: mockFindById },
-  };
-});
-
-// Also mock the resolved file path in case the alias is bypassed.
-jest.mock('../../../../../../../packages/db/tables/docs/index.js', () => ({
   Docs: { findById: mockFindById },
 }));
 

@@ -12,18 +12,13 @@
 
 import { generateId, AppError } from '@snaglet/shared/utils';
 import { HTTP_STATUS, ErrorCode } from '@snaglet/shared/types';
-import {
-  assertNoTransclusionLoop,
-  Nodes,
-  Docs,
-  Containers,
-  Projects,
-  Threads,
-  ThreadParticipants,
-  transaction,
-  currentActorMemberId,
-  getDb,
-} from '@snaglet/db';
+import { assertNoTransclusionLoop, Docs } from '@snaglet/db/tables/docs';
+import { Nodes } from '@snaglet/db/tables/nodes';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Projects } from '@snaglet/db/tables/projects';
+import { Threads } from '@snaglet/db/tables/threads';
+import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
+import { transaction, currentActorMemberId, getDb } from '@snaglet/db';
 import type { DocRow } from '@snaglet/db/tables/docs';
 import type { ContainerRow } from '@snaglet/db/tables/containers';
 import type { ThreadRow } from '@snaglet/db/tables/threads';

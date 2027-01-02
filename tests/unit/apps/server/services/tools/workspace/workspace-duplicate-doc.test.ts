@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 const mockDocsFindById = jest.fn();
 const mockDocsListByContainer = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: {
     findById: mockDocsFindById,
     listByContainer: mockDocsListByContainer,

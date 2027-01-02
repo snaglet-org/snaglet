@@ -11,10 +11,11 @@
  */
 
 import searchTools from '@server/services/ToolService/handlers/tools/tool-search';
-import { toolView } from '@snaglet/db';
+import { toolView } from '@snaglet/db/tables/tools';
 import { generateQueryEmbedding } from '@server/services/EmbeddingService';
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/tools', () => ({
+  ...jest.requireActual<typeof import('@snaglet/db/tables/tools')>('@snaglet/db/tables/tools'),
   Tools: { listAvailableForAgent: jest.fn() },
   toolView: { searchByKeyword: jest.fn(), semanticSearch: jest.fn() },
 }));

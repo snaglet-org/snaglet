@@ -16,12 +16,14 @@ jest.mock('@server/realtime/surfaces/threads', () => ({
 }));
 
 jest.mock('@snaglet/db', () => ({
-  Containers: { findById: mockContainerFindById },
   getDb: jest.fn(() => ({ query: mockPoolQuery })),
   // A container archive runs in a transaction (it takes its projects' tables).
   transaction: jest.fn((fn: (tx: { query: typeof mockPoolQuery }) => unknown) =>
     fn({ query: mockPoolQuery })
   ),
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
+  Containers: { findById: mockContainerFindById },
 }));
 
 import archiveNode from '@server/services/ToolService/handlers/workspace/archiveNode';

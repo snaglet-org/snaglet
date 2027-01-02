@@ -27,7 +27,8 @@
  * only leaves some expired rows around longer.
  */
 
-import { getDb, HookRuns, transaction } from '@snaglet/db';
+import { getDb, transaction } from '@snaglet/db';
+import { HookRuns } from '@snaglet/db/tables/hook_runs';
 import { sweepAllOrphanRepeats } from '@snaglet/db/tables/table_entries/repeats';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';

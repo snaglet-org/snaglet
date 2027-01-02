@@ -14,7 +14,7 @@
 
 import path from 'node:path';
 import { link, lstat, rename, rm, stat } from 'node:fs/promises';
-import { Projects } from '@snaglet/db';
+import { Projects } from '@snaglet/db/tables/projects';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { AppError, badRequest, isRenamableProjectFile } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';

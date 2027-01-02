@@ -13,9 +13,12 @@
  * `skills`, whichever path wrote it (the agent pane, the update_agent tool,
  * create_agent), so an open agent pane shows it without a reload.
  */
-import { SkillAssignments, SkillRegistry, Threads } from '@snaglet/db';
+import { SkillAssignments } from '@snaglet/db/tables/skill_assignments';
+import { SkillRegistry } from '@snaglet/db/tables/skill_registry';
+import { Threads } from '@snaglet/db/tables/threads';
 import { emitAgentUpdated } from '@server/realtime/surfaces/agents';
-import type { SkillAssignmentRow, SkillMode, SkillRegistryRow } from '@snaglet/db';
+import type { SkillAssignmentRow, SkillMode } from '@snaglet/db/tables/skill_assignments';
+import type { SkillRegistryRow } from '@snaglet/db/tables/skill_registry';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { AppError } from '@snaglet/shared/utils';
 import { resolveEffectiveSkills, type ResolvedSkills } from './resolveEffectiveSkills';

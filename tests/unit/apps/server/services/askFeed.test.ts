@@ -14,8 +14,10 @@ jest.mock('@server/services/ActiveRunTracker', () => ({
 jest.mock('@server/config/logger', () => ({
   logger: { warn: jest.fn(), error: jest.fn() },
 }));
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/agents', () => ({
   Agents: { appendToolAccessAllowList: jest.fn() },
+}));
+jest.mock('@snaglet/db/tables/thread_participants', () => ({
   ThreadParticipants: { grantToolAccess: jest.fn() },
 }));
 jest.mock('@server/services/askNotifications', () => ({

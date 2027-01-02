@@ -13,13 +13,7 @@ const mockLink = jest.fn();
 const mockChanged = jest.fn();
 const mockRelocated = jest.fn();
 const mockStop = jest.fn();
-jest.mock('@snaglet/db', () => ({
-  Projects: {
-    findById: mockFind,
-    listAll: mockList,
-    update: mockUpdate,
-    withFolderWriteLock: async (fn: (tx: undefined) => Promise<unknown>) => fn(undefined),
-  },
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: {},
 }));
 jest.mock('@snaglet/db/tables/projects', () => ({

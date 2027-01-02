@@ -1,5 +1,6 @@
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { AgentActivityLog, getDb } from '@snaglet/db';
+import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
+import { getDb } from '@snaglet/db';
 import { helperAgentExclusionSql } from '@snaglet/db/tables/agents/visibility';
 import { resolveActivityThreadId } from '@server/services/ToolService/tools/system/agents/activityThreadFilter';
 import { unique } from '@snaglet/shared/utils';

@@ -22,7 +22,8 @@ import { asyncHandler } from '@server/middleware';
 import { sendCreated, sendOk } from '@server/utils/http';
 import { asNonEmptyString, AppError, getErrorMessage } from '@snaglet/shared/utils';
 import { HTTP_STATUS, ErrorCode } from '@snaglet/shared/types';
-import { Containers, Projects } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Projects } from '@snaglet/db/tables/projects';
 import { logger } from '@server/config/logger';
 import {
   emitTreeNodeCreated,

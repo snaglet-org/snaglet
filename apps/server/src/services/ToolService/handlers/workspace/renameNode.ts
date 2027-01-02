@@ -12,7 +12,10 @@
  * so its stored file takes the new name too. Images may share a name.
  */
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { Containers, Docs, Links, Nodes } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Docs } from '@snaglet/db/tables/docs';
+import { Links } from '@snaglet/db/tables/links';
+import { Nodes } from '@snaglet/db/tables/nodes';
 import { Images } from '@snaglet/db/tables/images';
 import { resolveNodeByPath } from '@server/services/WorkspaceService/pathResolver';
 import { assertNotArchived } from '@server/services/ToolService/tools/_shared/archiveGuard';

@@ -33,7 +33,7 @@ jest.mock('@server/services/embedding/EmbeddingProvider', () => ({
   MockEmbeddingProvider,
 }));
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/projects', () => ({
   Projects: {
     findById: (...args: unknown[]) => projectsFindById(...args),
   },

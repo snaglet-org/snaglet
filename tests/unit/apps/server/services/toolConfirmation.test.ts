@@ -27,8 +27,10 @@ const findAgentById = jest.fn(async () => {
     updatedAt: appended ? 'rev-2' : 'rev-1',
   };
 });
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/agents', () => ({
   Agents: { appendToolAccessAllowList: appendAgentAllowList, findById: findAgentById },
+}));
+jest.mock('@snaglet/db/tables/thread_participants', () => ({
   ThreadParticipants: { grantToolAccess: grantThreadToolAccess },
 }));
 jest.mock('@server/services/askNotifications', () => ({

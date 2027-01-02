@@ -6,9 +6,13 @@ const mockThreadsFindById = jest.fn();
 const mockResolveContainerByPath = jest.fn();
 const mockResolveNodeByPath = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: { findById: mockDocsFindById },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: { findById: mockContainersFindById, moveTo: mockContainersMoveTo },
+}));
+jest.mock('@snaglet/db/tables/threads', () => ({
   Threads: { findById: mockThreadsFindById },
 }));
 

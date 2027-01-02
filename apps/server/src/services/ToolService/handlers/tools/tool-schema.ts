@@ -1,4 +1,4 @@
-import { Tools } from '@snaglet/db';
+import { Tools } from '@snaglet/db/tables/tools';
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { mcpService } from '@server/services/McpService';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';

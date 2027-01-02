@@ -1,4 +1,4 @@
-import { Tools } from '@snaglet/db';
+import { Tools } from '@snaglet/db/tables/tools';
 import type { ToolHandler } from '@server/services/ToolService/types';
 
 /** One-liner cap so a single verbose description can't bloat the catalog. */

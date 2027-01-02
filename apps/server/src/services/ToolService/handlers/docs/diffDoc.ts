@@ -10,7 +10,8 @@
  * pathological inputs.
  */
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { Docs, getDb } from '@snaglet/db';
+import { Docs } from '@snaglet/db/tables/docs';
+import { getDb } from '@snaglet/db';
 
 interface Input {
   doc_id?: string;

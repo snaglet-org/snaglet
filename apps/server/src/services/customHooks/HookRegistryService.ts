@@ -26,7 +26,7 @@ import { getErrorMessage } from '@snaglet/shared/utils';
 import type { UnattendedPolicy } from '@snaglet/shared/types';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
 import { serverConfig } from '@server/config';
-import { HookRegistrations, type HookRegistrationRow } from '@snaglet/db';
+import { HookRegistrations, type HookRegistrationRow } from '@snaglet/db/tables/hook_registrations';
 import {
   SNAGLET_HOOKS_DIR,
   SNAGLET_HOOK_BUILDS_DIR,

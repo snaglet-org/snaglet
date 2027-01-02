@@ -19,8 +19,9 @@
  */
 
 import { Router } from 'express';
-import { McpApiKeys, Members } from '@snaglet/db';
-import type { McpApiKeyRow } from '@snaglet/db';
+import { McpApiKeys } from '@snaglet/db/tables/mcp_api_keys';
+import { Members } from '@snaglet/db/tables/members';
+import type { McpApiKeyRow } from '@snaglet/db/tables/mcp_api_keys';
 import { asyncHandler } from '@server/middleware';
 import { sendCreated, sendOk } from '@server/utils/http';
 import { AppError } from '@snaglet/shared/utils';

@@ -31,7 +31,12 @@ jest.mock('@server/services/ToolService/ToolExecutor', () => ({
   toolExecutor: { execute: (...args: unknown[]) => executeMock(...args) },
 }));
 
-jest.mock('@snaglet/db', () => ({ Containers: {}, Projects: {} }));
+jest.mock('@snaglet/db/tables/containers', () => ({
+  Containers: {},
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
+  Projects: {},
+}));
 
 jest.mock('@server/realtime/actorContext', () => ({
   runWithActor: (_actor: unknown, operation: () => unknown) => operation(),

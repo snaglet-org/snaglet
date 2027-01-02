@@ -12,18 +12,24 @@ const mockContainersListByParent = jest.fn();
 const mockLinksFilter = jest.fn();
 const mockNodesGetType = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: {
     findById: mockDocsFindById,
     update: mockDocsUpdate,
     listByContainer: mockDocsListByContainer,
   },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: {
     findById: mockContainersFindById,
     update: mockContainersUpdate,
     listByParent: mockContainersListByParent,
   },
+}));
+jest.mock('@snaglet/db/tables/links', () => ({
   Links: { filter: mockLinksFilter },
+}));
+jest.mock('@snaglet/db/tables/nodes', () => ({
   Nodes: { getType: mockNodesGetType },
 }));
 

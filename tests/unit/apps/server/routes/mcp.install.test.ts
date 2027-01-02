@@ -10,7 +10,7 @@ import express from 'express';
 import request from 'supertest';
 
 const findServer = jest.fn<(id: string) => Promise<Record<string, unknown> | null>>();
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/mcp_servers', () => ({
   McpServers: { findServer: (id: string) => findServer(id), listAll: async () => [] },
 }));
 jest.mock('@snaglet/db/tables/user_provider_credentials', () => ({

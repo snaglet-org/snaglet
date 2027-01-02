@@ -18,8 +18,8 @@
  */
 import { existsSync } from 'fs';
 import path from 'path';
-import { SkillRegistry } from '@snaglet/db';
-import type { SkillScope } from '@snaglet/db';
+import { SkillRegistry } from '@snaglet/db/tables/skill_registry';
+import type { SkillScope } from '@snaglet/db/tables/skill_registry';
 import { generateId, getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { FolderScanner, type ScannedFolder } from '@server/services/FolderScanner';

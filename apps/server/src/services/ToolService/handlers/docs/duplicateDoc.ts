@@ -13,7 +13,7 @@
  * *original* targets — a single doc has nothing else in the copy to re-point to.
  */
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { Docs } from '@snaglet/db';
+import { Docs } from '@snaglet/db/tables/docs';
 import {
   resolveContainerByPath,
   resolveDocByPath,

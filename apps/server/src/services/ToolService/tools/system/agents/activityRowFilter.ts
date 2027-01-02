@@ -1,4 +1,4 @@
-import type { ActivityRowFilter } from '@snaglet/db';
+import type { ActivityRowFilter } from '@snaglet/db/tables/agent_activity_log';
 
 const ACTIVITY_ACTION_TYPES = ['tool_call', 'thinking'] as const;
 

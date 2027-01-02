@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readdir, realpath, stat } from 'node:fs/promises';
-import { Projects } from '@snaglet/db';
+import { Projects } from '@snaglet/db/tables/projects';
 import { AppError } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { assertFolderExists } from './projectFolder';

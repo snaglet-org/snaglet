@@ -20,13 +20,15 @@ const emitTreeNodeUpdated = jest.fn();
 const emitTreeNodeCreated = jest.fn();
 const emitWorkspaceEvent = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: {
     update: (...a: unknown[]) => docsUpdate(...a),
     moveTo: (...a: unknown[]) => docsMoveTo(...a),
     findById: (...a: unknown[]) => docsFindById(...a),
     create: (...a: unknown[]) => docsCreate(...a),
   },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: { findById: jest.fn() },
 }));
 jest.mock('@server/realtime/surfaces/tree', () => ({

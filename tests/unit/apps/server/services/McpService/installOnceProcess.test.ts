@@ -74,8 +74,10 @@ interface ServerRowFixture {
 }
 
 let mockRows: ServerRowFixture[] = [];
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/mcp_servers', () => ({
   McpServers: { listAll: async () => mockRows },
+}));
+jest.mock('@snaglet/db/tables/providers', () => ({
   Providers: { findById: async () => null },
 }));
 

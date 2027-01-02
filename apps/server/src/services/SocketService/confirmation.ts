@@ -6,7 +6,7 @@ import {
   grantHelperTool,
   resolveHelperToolPolicy,
 } from '@server/services/subagents/helperInheritance';
-import { ThreadParticipants } from '@snaglet/db';
+import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { appendAgentToolAllowList } from '@server/services/agentToolAllowList';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';

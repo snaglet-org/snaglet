@@ -13,12 +13,20 @@
 const findDocById = jest.fn();
 const docQuery = jest.fn();
 jest.mock('@snaglet/db', () => ({
-  Docs: { findById: (...args: unknown[]) => findDocById(...args) },
-  Threads: { findById: jest.fn() },
-  Messages: { listRecentByThreadId: jest.fn() },
-  Containers: { findById: jest.fn() },
   // ConfigResolverService loads embedded docs (with their paths) in one query.
   getDb: () => ({ query: (...args: unknown[]) => docQuery(...args) }),
+}));
+jest.mock('@snaglet/db/tables/docs', () => ({
+  Docs: { findById: (...args: unknown[]) => findDocById(...args) },
+}));
+jest.mock('@snaglet/db/tables/threads', () => ({
+  Threads: { findById: jest.fn() },
+}));
+jest.mock('@snaglet/db/tables/messages', () => ({
+  Messages: { listRecentByThreadId: jest.fn() },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
+  Containers: { findById: jest.fn() },
 }));
 
 const getActiveUser = jest.fn();

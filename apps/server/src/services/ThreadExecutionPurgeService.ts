@@ -10,7 +10,8 @@
  * deleted (homeThreadGuard), unless the caller allows it.
  */
 
-import { getDb, transaction, type DbQueryable, type NodeRunner } from '@snaglet/db';
+import { getDb, transaction, type DbQueryable } from '@snaglet/db';
+import type { NodeRunner } from '@snaglet/db/tables/nodes';
 import { ConflictError, getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';

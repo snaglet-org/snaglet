@@ -8,7 +8,7 @@ const findById = jest.fn();
 const findByAlias = jest.fn();
 const getDefinition = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/tools', () => ({
   Tools: {
     findById: (...a: unknown[]) => findById(...a),
     findByAlias: (...a: unknown[]) => findByAlias(...a),

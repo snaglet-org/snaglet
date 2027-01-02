@@ -287,7 +287,7 @@ class McpService {
    */
   async loadConfig(): Promise<void> {
     try {
-      const { McpServers } = await import('@snaglet/db');
+      const { McpServers } = await import('@snaglet/db/tables/mcp_servers');
       const rows = await McpServers.listAll();
       const next = new Map<string, McpServerConfig>();
       for (const row of rows) next.set(row.id, rowToConfig(row));
@@ -390,7 +390,7 @@ class McpService {
     try {
       // Provider gate: skip if the anchoring integration provider is disabled.
       if (config.providerId) {
-        const { Providers } = await import('@snaglet/db');
+        const { Providers } = await import('@snaglet/db/tables/providers');
         const provider = await Providers.findById(config.providerId);
         if (provider?.type === 'integration' && !provider.enabled) {
           this.recordSkip(serverId, conn, 'integration provider disabled');
@@ -794,7 +794,7 @@ class McpService {
   async testConnection(
     serverId: string
   ): Promise<{ ok: boolean; status: string; toolCount: number; error?: string }> {
-    const { McpServers } = await import('@snaglet/db');
+    const { McpServers } = await import('@snaglet/db/tables/mcp_servers');
     const row = await McpServers.findServer(serverId);
     if (!row) {
       return { ok: false, status: 'unknown', toolCount: 0, error: `Unknown server '${serverId}'.` };

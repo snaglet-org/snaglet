@@ -2,7 +2,7 @@ import path from 'path';
 import { minimatch } from 'minimatch';
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { clamp } from '@snaglet/shared/utils';
-import { Projects } from '@snaglet/db';
+import { Projects } from '@snaglet/db/tables/projects';
 import { resolveToolCwd } from '@server/services/ToolService/lib/resolveToolCwd';
 import { findProjectAncestor } from '@server/services/ToolService/lib/findProjectAncestor';
 import { grepFileFallback } from '@server/services/ToolService/lib/grepFileFallback';

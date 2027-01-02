@@ -1,5 +1,7 @@
 import path from 'node:path';
-import { HookRegistrations, HookRuns, transaction } from '@snaglet/db';
+import { HookRegistrations } from '@snaglet/db/tables/hook_registrations';
+import { HookRuns } from '@snaglet/db/tables/hook_runs';
+import { transaction } from '@snaglet/db';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import { AppError, getErrorMessage } from '@snaglet/shared/utils';
 import { emitHookRunsChanged } from '@server/realtime/surfaces/hookRuns';

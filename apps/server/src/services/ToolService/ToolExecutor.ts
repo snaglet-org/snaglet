@@ -10,6 +10,7 @@
 
 import crossSpawn from 'cross-spawn';
 import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
+import type { ToolRow } from '@snaglet/shared/types';
 import type { ToolHandlerContext } from './types';
 import { toolRegistry } from './ToolRegistry';
 import { isRecord, asNonEmptyString, asStringArray } from '@snaglet/shared/utils/type-guards';
@@ -67,7 +68,7 @@ interface ExternalToolConfig {
   timeoutMs: number;
 }
 
-function getToolConfig(tool: import('@snaglet/db').ToolRow): Record<string, unknown> {
+function getToolConfig(tool: ToolRow): Record<string, unknown> {
   const row = tool as unknown as {
     configJson?: Record<string, unknown>;
     config_json?: Record<string, unknown>;

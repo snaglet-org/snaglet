@@ -18,10 +18,16 @@ const findThreadById = jest.fn();
 const listRecentByThreadId = jest.fn();
 const findContainerById = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: { findById: (...args: unknown[]) => findDocById(...args) },
+}));
+jest.mock('@snaglet/db/tables/threads', () => ({
   Threads: { findById: (...args: unknown[]) => findThreadById(...args) },
+}));
+jest.mock('@snaglet/db/tables/messages', () => ({
   Messages: { listRecentByThreadId: (...args: unknown[]) => listRecentByThreadId(...args) },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: { findById: (...args: unknown[]) => findContainerById(...args) },
 }));
 

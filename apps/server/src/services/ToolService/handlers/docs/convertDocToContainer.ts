@@ -17,7 +17,8 @@
  *     `category`.
  */
 
-import { Containers, Docs } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Docs } from '@snaglet/db/tables/docs';
 import { isContainerCategory } from '@snaglet/shared/constants';
 import type { ContainerCategory } from '@snaglet/shared/constants';
 import type { ToolHandler } from '@server/services/ToolService/types';

@@ -19,7 +19,12 @@ jest.mock('@server/services/ToolService/ToolRegistry', () => ({
 jest.mock('@server/services/ToolService/ToolExecutor', () => ({
   toolExecutor: { execute: (...args: unknown[]) => executeMock(...args) },
 }));
-jest.mock('@snaglet/db', () => ({ Containers: {}, Projects: {} }));
+jest.mock('@snaglet/db/tables/containers', () => ({
+  Containers: {},
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
+  Projects: {},
+}));
 jest.mock('@snaglet/db/tables/automations', () => ({
   Automations: { findById: (...args: unknown[]) => findAutomation(...args) },
 }));

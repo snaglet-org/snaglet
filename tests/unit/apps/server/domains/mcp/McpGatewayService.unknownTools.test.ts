@@ -16,8 +16,10 @@ jest.mock('@server/services/ToolService/ToolExecutor', () => ({
   },
 }));
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: {},
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
   Projects: {},
 }));
 

@@ -18,13 +18,9 @@ import {
 } from '@snaglet/shared/utils';
 import { convertFileToDoc } from './docImport';
 import { HTTP_STATUS, ErrorCode } from '@snaglet/shared/types';
-import {
-  Docs,
-  Containers,
-  assertNoTransclusionLoop,
-  findTransclusionLoop,
-  getDb,
-} from '@snaglet/db';
+import { Docs, assertNoTransclusionLoop, findTransclusionLoop } from '@snaglet/db/tables/docs';
+import { Containers } from '@snaglet/db/tables/containers';
+import { getDb } from '@snaglet/db';
 import { syncContentRefLinks } from '@server/services/contentRefs';
 import { getCurrentActor } from '@server/realtime/actorContext';
 import { stampDocEdit } from '@server/services/embedding/docSettleReembed';

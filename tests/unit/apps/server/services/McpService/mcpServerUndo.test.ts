@@ -14,7 +14,7 @@ import type { McpServerRow } from '@snaglet/db/tables/mcp_servers';
 const mockRemove = jest.fn<(id: string) => Promise<unknown>>();
 const mockRestore =
   jest.fn<(server: McpServerRow, agentIds: readonly string[]) => Promise<unknown>>();
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/mcp_servers', () => ({
   McpServers: {
     removeAndPruneAgents: mockRemove,
     restoreAndRegrantAgents: mockRestore,
