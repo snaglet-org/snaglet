@@ -1,0 +1,182 @@
+{
+  "apps/desktop-ui/src/features/rich-markdown/editor/ChipEditableInput.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/layout/paneTree.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/views/ProvidersView/Providers/utils.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/views/TableView/repeat/RepeatPanel.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/pages/Dashboard/views/ThemeView/colorTokens.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/projects.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/types.ts": {
+    "no-restricted-syntax": {
+      "count": 9
+    }
+  },
+  "apps/desktop-ui/src/utils/api/types/providers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/types/threads.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/desktop-ui/src/utils/api/workers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/integrations/google/getGoogleClient.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/BrowserController/index.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "apps/server/src/services/ContextWindowService.ts": {
+    "no-restricted-syntax": {
+      "count": 5
+    }
+  },
+  "apps/server/src/services/SocketService/handlers/chatHandlers.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/SocketService/handlers/chatHelpers.ts": {
+    "no-restricted-syntax": {
+      "count": 6
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/workspaceSearch/formatters.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/workspaceSearch/rerankHits.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/handlers/search/workspaceSearch/workspaceSearch.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/ToolService/lib/toolPermission.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/subagents/SubagentService.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "apps/server/src/services/voice/fetchVoiceModels.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/db.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/index.ts": {
+    "no-restricted-syntax": {
+      "count": 46
+    }
+  },
+  "packages/db/runtime/postgres/index.ts": {
+    "no-restricted-syntax": {
+      "count": 4
+    }
+  },
+  "packages/db/tables/agent_activity_log/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/calendar_events/index.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "packages/db/tables/calendars/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/images/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/table_query/WorkspaceQuery.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/db/tables/table_query/index.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "packages/db/tables/tools/ToolView.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/shared/cursor/index.ts": {
+    "no-restricted-syntax": {
+      "count": 8
+    }
+  },
+  "packages/shared/index.ts": {
+    "no-restricted-syntax": {
+      "count": 3
+    }
+  },
+  "packages/shared/types/index.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/shared/utils.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "packages/shared/utils/tableRecurrence/tableRecurrence.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  }
+}

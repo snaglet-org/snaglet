@@ -34,6 +34,15 @@ Path aliases live in `tsconfig.base.json`:
 - Shared components use named exports and are imported from their group
   barrel. Use a default export only when a framework requires one.
 - Add a folder `index.ts` only when the folder has several public exports.
+- Only an `index.ts` may re-export. Every other file exports only what it
+  defines.
+- In an `index.ts`, list names one by one, and only those used outside the
+  folder. Don't use `export *`.
+- Inside a folder, import from the file that defines the name, not from the
+  folder's own index. Going through the index can create a circular import.
+- Import tables from `@snaglet/db/tables/<table>`, not `@snaglet/db`.
+- Don't create circular imports, where two files import each other directly or
+  through other files. Move what both need to a third file.
 - A package's `exports` point at its source, and its build writes to
   `dist/<package>`, which is never committed. Do not commit generated files
   into a package folder.
@@ -60,6 +69,26 @@ import { TextInput } from '@desktop/components/controls/TextInput/TextInput';
 import { Chip } from './Chip/index.ts';
 export default Chip;
 ```
+
+What to re-export, and where to import it from:
+
+```ts
+// good
+export { capitalize } from './strings'; // packages/shared/utils/index.ts
+import { capitalize } from '../strings'; // inside packages/shared/utils/
+import { getDb } from '@snaglet/db';
+import { Threads } from '@snaglet/db/tables/threads';
+
+// bad
+export { capitalize } from '../strings'; // in a file that isn't an index
+export * from './strings';
+import { capitalize } from '@snaglet/shared/utils'; // inside packages/shared/utils/
+import { Threads, getDb } from '@snaglet/db';
+```
+
+ESLint checks `export … from` outside an index and `export *`.
+Older cases are listed in `eslint-suppressions.json`. Don't add to that file.
+After you fix a listed case, run `pnpm exec eslint . --prune-suppressions`.
 
 ## Errors and logging
 
