@@ -553,4 +553,23 @@ export type {
   UpdateSemanticSearchRequest,
 } from './table-semantic';
 
-export * from './sidebar';
+export {
+  SIDEBAR_TAB_IDS,
+  type SidebarTabId,
+  isSidebarTabId,
+  SIDEBAR_TAB_ALIASES,
+  resolveSidebarTabId,
+  SIDEBAR_MIN_WIDTH,
+  SIDEBAR_MAX_WIDTH,
+  clampSidebarWidth,
+  type SidebarSnapshot,
+  type SidebarCommand,
+  clampSidebarScrollDuration,
+  type SidebarTreeItem,
+  type SidebarInspection,
+  isSidebarInspection,
+  type SidebarError,
+  isSidebarError,
+  sidebarContainerTarget,
+  parseSidebarTarget,
+} from './sidebar';

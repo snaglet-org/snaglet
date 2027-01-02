@@ -1,5 +1,5 @@
 import { fetchData, getApiUrl } from './core';
-import type { ContainerCategory } from '@snaglet/shared';
+import type { ContainerCategory } from '@snaglet/shared/constants';
 import type { TreeChild } from '@snaglet/shared/types';
 
 export interface ContainerRecord {

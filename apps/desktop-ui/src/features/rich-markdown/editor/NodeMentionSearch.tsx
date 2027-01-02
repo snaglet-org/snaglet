@@ -10,7 +10,11 @@ import {
   type PaletteWorkspaceItem,
 } from '@desktop/utils/api/palette-search';
 import { entryFilterFromText, planPaletteSearch } from '@desktop/utils/api/searchPlan';
-import { PALETTE_NODE_KINDS, type PaletteNodeKind, type PaletteEntryHit } from '@snaglet/shared';
+import {
+  PALETTE_NODE_KINDS,
+  type PaletteNodeKind,
+  type PaletteEntryHit,
+} from '@snaglet/shared/constants';
 import { formatBytes } from '@snaglet/shared/utils';
 import { stableMergeById, useTieredSearch } from '@desktop/hooks/useTieredSearch';
 import { usePointerMoveGate } from '@desktop/hooks/usePointerMoveGate';

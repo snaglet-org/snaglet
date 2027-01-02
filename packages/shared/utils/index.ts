@@ -180,9 +180,8 @@ export type {
   TableRepeatKind,
   TableRepeatLogEntry,
   TableRepeatResult,
-  TableRepeatUnit,
-  TableRepeatWeekday,
 } from './tableRecurrence/tableRecurrence';
+export type { TableRepeatUnit, TableRepeatWeekday } from './tableRecurrence/tableRepeatPeriods';
 export {
   MONTHS_SHORT,
   fmtClock,

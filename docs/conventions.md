@@ -18,13 +18,13 @@ the rest.
 
 Path aliases live in `tsconfig.base.json`:
 
-| Alias                                  | Points at               |
-| -------------------------------------- | ----------------------- |
-| `@snaglet/shared`, `@snaglet/shared/*` | `packages/shared/`      |
-| `@snaglet/db`, `@snaglet/db/*`         | `packages/db/`          |
-| `@snaglet/sdk`                         | `packages/snaglet-sdk/` |
-| `@server/*`                            | `apps/server/src/`      |
-| `@desktop/*`                           | `apps/desktop-ui/src/`  |
+| Alias                          | Points at               |
+| ------------------------------ | ----------------------- |
+| `@snaglet/shared/*`            | `packages/shared/`      |
+| `@snaglet/db`, `@snaglet/db/*` | `packages/db/`          |
+| `@snaglet/sdk`                 | `packages/snaglet-sdk/` |
+| `@server/*`                    | `apps/server/src/`      |
+| `@desktop/*`                   | `apps/desktop-ui/src/`  |
 
 - Use an alias when an import leaves the current feature folder. Relative
   imports are for nearby files only.

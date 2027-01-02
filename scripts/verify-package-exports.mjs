@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -23,7 +23,6 @@ try {
     );
     const compiledDirectory = join(repoRoot, 'dist', packageInfo.directory);
     const stagedDirectory = join(tempModules, packageInfo.name.split('/')[1]);
-    await access(join(compiledDirectory, 'index.js'));
     await cp(compiledDirectory, stagedDirectory, { recursive: true });
     const compiledTarget = (target) =>
       (typeof target === 'string' ? target : target.default)
@@ -44,8 +43,10 @@ try {
   await writeFile(
     entry,
     [
-      "await import('@snaglet/shared');",
       "await import('@snaglet/shared/constants');",
+      "await import('@snaglet/shared/cursor');",
+      "await import('@snaglet/shared/types');",
+      "await import('@snaglet/shared/utils');",
       "await import('@snaglet/db');",
       "await import('@snaglet/db/db');",
       "await import('@snaglet/db/actorMember');",
