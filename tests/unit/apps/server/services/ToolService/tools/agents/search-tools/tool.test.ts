@@ -1,7 +1,7 @@
 /**
  * Unit tests for the search_tools handler.
  *
- * Mocks: `@snaglet/db` (toolView), `@server/services/EmbeddingService` (generateQueryEmbedding),
+ * Mocks: `@snaglet/db/tables/tools` (toolView), `@server/services/EmbeddingService` (generateQueryEmbedding),
  * `@server/services/AgentToolResolver` (resolveAgentTools), `@server/config/logger`.
  * fuseRRF runs for real — it's pure.
  */
@@ -18,6 +18,7 @@ import customToolDefinition from '@server/services/ToolService/tools/system/cust
 import { readFileSync } from 'fs';
 import path from 'path';
 
+jest.mock('@snaglet/db', () => ({ getDb: () => ({ query: async () => ({ rows: [] }) }) }));
 jest.mock('@snaglet/db/tables/tools', () => ({
   ...jest.requireActual<typeof import('@snaglet/db/tables/tools')>('@snaglet/db/tables/tools'),
   Tools: {
