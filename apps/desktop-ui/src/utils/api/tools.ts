@@ -1,6 +1,7 @@
 import { fetchData, fetchJson, getApiUrl } from './core';
 import { getPanelJsonHeaders } from '../panelToken';
-import type { ToolRow, CreateToolInput, UpdateToolInput } from './types';
+import type { ToolRow } from './types/tools';
+import type { CreateToolInput, UpdateToolInput } from '@snaglet/shared/types';
 
 export interface AgentToolOverridePayload {
   toolId: string;

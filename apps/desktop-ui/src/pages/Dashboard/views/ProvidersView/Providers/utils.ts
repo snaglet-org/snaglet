@@ -150,8 +150,6 @@ export function getKeyAuthTypes(provider: Provider): ProviderAuthType[] {
     : provider.authTypes;
 }
 
-export { formatShortDate as formatDate } from '@snaglet/shared/utils/dateTime';
-
 /**
  * A provider whose every auth type is 'none' (Apple On-Device, Ollama, LM
  * Studio): there is no key to enter, so its panel shows no Keys section.

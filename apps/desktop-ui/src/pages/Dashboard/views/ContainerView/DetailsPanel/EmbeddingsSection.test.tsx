@@ -2,10 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ButtonHTMLAttributes, PropsWithChildren } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { projectsApi } from '@desktop/utils/api';
-import type {
-  ProjectEmbeddingsClearPreview,
-  ProjectIndexingStatus,
-} from '@desktop/utils/api/projects';
+import type { ProjectEmbeddingsClearPreview, ProjectIndexingStatus } from '@snaglet/shared/types';
 import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
 import { EmbeddingsSection } from './EmbeddingsSection';
 

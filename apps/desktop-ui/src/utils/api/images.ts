@@ -1,5 +1,5 @@
 import { fetchData, getApiUrl } from './core';
-import type { StoredImage } from './types';
+import type { StoredImage } from './types/workspace';
 
 export const imagesApi = {
   /**

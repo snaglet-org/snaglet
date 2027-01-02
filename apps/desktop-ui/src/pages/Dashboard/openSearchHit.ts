@@ -13,7 +13,7 @@
 
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { ThreadTreeNode, LibraryTreeChild } from '@desktop/utils/api';
-import type { ToolRow } from '@desktop/utils/api/types';
+import type { ToolRow } from '@desktop/utils/api/types/tools';
 import type { PaletteSearchHit } from '@desktop/utils/api/palette-search';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { openPaletteResult } from './components/CommandPalette/paletteActions';

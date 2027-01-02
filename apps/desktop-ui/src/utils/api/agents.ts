@@ -1,7 +1,6 @@
-import type { SnagletAgent } from '@snaglet/shared/types';
+import type { SnagletAgent, HomeThreadSummary } from '@snaglet/shared/types';
 import type { ActiveWorkItem } from '@snaglet/shared/types/workspace-events';
 import { fetchData, getApiUrl } from './core';
-import type { HomeThreadSummary } from './types';
 
 /**
  * PATCH body for an agent. `role` may be `null` to clear it: the read shape

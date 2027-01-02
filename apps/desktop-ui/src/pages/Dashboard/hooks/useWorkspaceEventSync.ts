@@ -9,7 +9,8 @@ import {
   onLibraryEvent,
   type LibraryEvent,
 } from '@desktop/utils/workspaceEvents';
-import { mapSelections, type LayoutNode } from '../layout/paneTree';
+import { mapSelections } from '../layout/paneTreeQueries';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 import type { DetailSelection } from '../selection/types';
 import { indexWorkspaceNodes } from '../selection/workspaceNodeIndex';
 

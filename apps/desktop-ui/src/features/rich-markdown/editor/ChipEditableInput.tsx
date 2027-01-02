@@ -3,10 +3,8 @@ import { toggleMarkdownCheckbox } from '@desktop/utils/toggleMarkdownCheckbox';
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
 import { MarkdownRenderer } from '@desktop/features/rich-markdown/renderer/MarkdownRenderer';
 import { useTransclusionGuard } from '@desktop/features/rich-markdown/renderer/transclusions';
-import {
-  filePathToChipHref,
-  hasTableRowLinkByName,
-} from '@desktop/features/rich-markdown/renderer/nodeRef';
+import { filePathToChipHref } from '@desktop/utils/nodeChip/filePath';
+import { hasTableRowLinkByName } from '@desktop/features/rich-markdown/renderer/nodeRef';
 import { ensureTableNames, tableNamesLoaded } from '@desktop/features/database/tableNameCache';
 import { type PaletteFileNodeItem } from '@desktop/utils/api/palette-search';
 import {
@@ -58,8 +56,6 @@ import { createChipEditorProps } from './chipEditableInput.editorProps';
 import { useTableDialog } from './useTableDialog';
 import type { ChipEditableInputProps, Mode } from './chipEditableInput.types';
 import styles from './ChipEditableInput.module.scss';
-
-export type { ChipEditableInputProps } from './chipEditableInput.types';
 
 /**
  * Controlled markdown input built on TipTap that renders chip refs

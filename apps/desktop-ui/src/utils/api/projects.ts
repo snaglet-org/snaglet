@@ -1,14 +1,6 @@
 import { fetchData, getApiUrl } from './core';
-import type { ProjectRecord } from './types';
+import type { ProjectRecord } from './types/workspace';
 import type {
-  ProjectApplyHeldRemovalsResult,
-  ProjectBackfillStartResult,
-  ProjectEmbeddingsClearPreview,
-  ProjectEmbeddingsClearResult,
-  ProjectIndexingStatus,
-} from '@snaglet/shared/types';
-
-export type {
   ProjectApplyHeldRemovalsResult,
   ProjectBackfillStartResult,
   ProjectEmbeddingsClearPreview,

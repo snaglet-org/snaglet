@@ -5,7 +5,7 @@
  */
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { LayoutLeaf } from '../../layout/paneTree';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
 import type { DetailSelection } from '../../selection/types';
 import type { AncestorContainer } from '../PathHeader/nodeAncestors';
 

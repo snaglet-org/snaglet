@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { containerColorTokens } from './colorTokens';
+import { containerColorTokens } from '@snaglet/shared/constants/workspaceTheme';
 
 describe('taxonomy color tokens', () => {
   it('keeps only project and plain-container colors', () => {
@@ -15,7 +15,7 @@ describe('taxonomy color tokens', () => {
 
 describe('base palette chrome tokens', () => {
   it('names the work surfaces Background / Foreground and gives each chrome region its own color', async () => {
-    const { baseColorTokens } = await import('./colorTokens');
+    const { baseColorTokens } = await import('@snaglet/shared/constants/workspaceTheme');
     const labels = Object.fromEntries(baseColorTokens.map((t) => [t.name, t.label]));
     expect(labels).toMatchObject({
       disabled: 'Disabled',

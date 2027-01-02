@@ -63,7 +63,7 @@ vi.mock('@desktop/features/onboarding', async (importOriginal) => {
 });
 
 import { useDashboardLayout } from './useDashboardLayout';
-import { findLeaf, leafIds } from '../layout/paneTree';
+import { findLeaf, leafIds } from '../layout/paneTreeQueries';
 import { LAYOUT_STORAGE_KEY, LAYOUT_STORAGE_VERSION } from '../persistence';
 
 const docSelection = { kind: 'doc', doc_id: 'doc-1111111111111-aaaaaaaaa' } as const;

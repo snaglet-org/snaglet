@@ -1,7 +1,7 @@
 import { useEffect, useRef, type FC, type KeyboardEvent, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useAnchoredPosition, useDismissable } from '@desktop/components/Popover';
-import type { HistoryMenuRow } from '../../layout/paneTree';
+import type { HistoryMenuRow } from '../../layout/paneHistory';
 import type { NonNullableSelection } from '../../layout/paneTreeTypes';
 import { useSelectionDescriptor, type SelectionKind } from '../../selection/selectionDescriptor';
 import styles from './PaneHistoryNav.module.scss';

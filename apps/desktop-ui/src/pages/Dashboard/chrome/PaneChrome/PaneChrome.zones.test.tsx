@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { LayoutLeaf } from '../../layout/paneTree';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
 
 vi.hoisted(() => {
   vi.stubEnv('VITE_API_BASE_URL', '/api');

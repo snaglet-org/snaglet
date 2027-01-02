@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EmbeddingMaintenanceStatus } from './api/types';
+import type { EmbeddingMaintenanceStatus } from './api/types/embeddings';
 
 const apiMocks = vi.hoisted(() => ({
   getMaintenanceStatus: vi.fn(),

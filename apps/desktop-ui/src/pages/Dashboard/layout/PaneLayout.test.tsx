@@ -8,7 +8,9 @@
  */
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { createLeaf, repairPaneLayout, splitLeaf, type LayoutNode } from './paneTree';
+import { createLeaf, splitLeaf } from './paneTreeMutation';
+import { repairPaneLayout } from './paneLayoutRepair';
+import type { LayoutNode } from './paneTreeTypes';
 import { PaneLayout, type PaneCallbacks } from './PaneLayout';
 
 // Shared mount/unmount ledger, keyed by leaf id. Hoisted so the vi.mock factory

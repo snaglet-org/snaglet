@@ -22,14 +22,10 @@ import type {
 import { applyWorkspaceEventToSelection } from './useWorkspaceEventSync';
 import { useRemovedNodeSync, useWorkspaceEventSync } from './useWorkspaceEventSync';
 import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
-import {
-  createLeaf,
-  findLeaf,
-  leafIds,
-  replaceLeafSelection,
-  splitLeaf,
-  type LayoutNode,
-} from '../layout/paneTree';
+import { createLeaf, splitLeaf } from '../layout/paneTreeMutation';
+import { findLeaf, leafIds } from '../layout/paneTreeQueries';
+import { replaceLeafSelection } from '../layout/paneHistory';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 
 const timestamp = '2026-07-29T12:00:00.000Z';
 

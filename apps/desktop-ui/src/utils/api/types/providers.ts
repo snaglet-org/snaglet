@@ -4,8 +4,6 @@
 
 import type { ModelMetadata, ProviderDefaultMetadata } from '@snaglet/shared/types';
 
-export type { ModelMetadata } from '@snaglet/shared/types';
-
 export interface MetadataField {
   key: string;
   label: string;

@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createLeaf, type LayoutNode } from './paneTree';
+import { createLeaf } from './paneTreeMutation';
+import type { LayoutNode } from './paneTreeTypes';
 import type { PaneCallbacks } from './PaneLayout';
 
 const renderPaneLayout = vi.hoisted(() => vi.fn());

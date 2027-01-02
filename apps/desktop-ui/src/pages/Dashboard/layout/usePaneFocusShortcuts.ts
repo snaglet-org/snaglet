@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { paneShortcutFor, type PaneShortcut } from '../chrome/PaneChrome/paneShortcuts';
 import { focusPane, paneBoxes } from './paneFocus';
 import { paneInDirection, paneInOrder, type PaneDirection } from './paneNeighbors';
-import { leafIds, type LayoutNode } from './paneTree';
+import { leafIds } from './paneTreeQueries';
+import type { LayoutNode } from './paneTreeTypes';
 
 const DIRECTIONS: Partial<Record<PaneShortcut, PaneDirection>> = {
   focusLeft: 'left',

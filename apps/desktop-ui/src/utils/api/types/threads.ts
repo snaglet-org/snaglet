@@ -4,8 +4,6 @@
 import type { RunErrorKind, SubagentNotice, SubagentStatus } from '@snaglet/shared/types';
 import type { WebSearchData } from '@snaglet/shared/types/webSearch';
 
-export type { HomeThreadSummary } from '@snaglet/shared/types';
-
 export interface ThreadSummary {
   id: string;
   /** First agent in the participant list (when present), used where a list

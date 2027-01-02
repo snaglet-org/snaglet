@@ -3,7 +3,7 @@ import { sortModels } from '@snaglet/shared/utils';
 import { providersApi } from '@desktop/utils/api/providers';
 import { modelsApi } from '@desktop/utils/api/models';
 import { subscribeModelsChanged } from '@desktop/utils/modelEvents';
-import type { Provider, ProviderCredential, ModelRow } from '@desktop/utils/api/types';
+import type { Provider, ProviderCredential, ModelRow } from '@desktop/utils/api/types/providers';
 
 interface ModelData {
   providers: Provider[];

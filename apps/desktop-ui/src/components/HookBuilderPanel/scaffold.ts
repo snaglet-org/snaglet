@@ -1,9 +1,6 @@
-import { HOOK_EVENT_NAMES, type HookEventName } from '@snaglet/sdk';
+import type { HookEventName } from '@snaglet/sdk';
 import { validateWorkspaceItemName } from '@desktop/utils/workspaceItemName';
 import { safeJsonParse } from '@snaglet/shared/utils';
-
-export { HOOK_EVENT_NAMES };
-export type { HookEventName };
 
 export const HOOK_TRIGGER_LABELS: Record<HookEventName, string> = {
   'schedule:fire': 'Schedule fired',

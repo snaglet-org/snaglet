@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableField, TableFieldRecurrence } from '@snaglet/shared/types';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { __resetCalendarStoreForTests } from '@desktop/features/calendar/calendarStore';
 import { __resetCalendarUndoForTests } from '@desktop/features/calendar/calendarUndo';
 import { emitTableEvent } from '@desktop/features/database';

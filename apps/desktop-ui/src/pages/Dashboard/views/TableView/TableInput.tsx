@@ -2,7 +2,7 @@ import { useEffect, useId, useState, type KeyboardEventHandler } from 'react';
 import type { Editor } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import { ChipEditableInput } from '@desktop/features/rich-markdown/editor';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { createFormatTextPlugin, type TextFormat } from '@desktop/utils/formatAsYouType';
 import { useTableInputEscape } from './useTableInputEscape';
 import styles from './TableFieldEditor.module.scss';

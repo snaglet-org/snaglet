@@ -24,7 +24,7 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
 
 import { useDashboardLayout } from './useDashboardLayout';
 import { useHomeHotkey } from './useHomeHotkey';
-import { findLeaf } from '../layout/paneTree';
+import { findLeaf } from '../layout/paneTreeQueries';
 import { LAYOUT_STORAGE_KEY, LAYOUT_STORAGE_VERSION } from '../persistence';
 
 const DOC = { kind: 'doc', doc_id: 'doc-1111111111111-aaaaaaaaa' } as const;

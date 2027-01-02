@@ -25,7 +25,7 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
 });
 
 import { useDashboardLayout } from './useDashboardLayout';
-import { findLeaf, leafIds } from '../layout/paneTree';
+import { findLeaf, leafIds } from '../layout/paneTreeQueries';
 import { LAYOUT_STORAGE_KEY, LAYOUT_STORAGE_VERSION } from '../persistence';
 
 const docSelection = { kind: 'doc', doc_id: 'doc-1' } as const;

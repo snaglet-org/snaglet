@@ -7,7 +7,7 @@ import type {
   ProviderVerifyResult,
   ProviderFallbackCredential,
   ProviderDefaultModel,
-} from './types';
+} from './types/providers';
 
 /**
  * DELETE /providers/credentials/:id. Pins on the deleted credential (the

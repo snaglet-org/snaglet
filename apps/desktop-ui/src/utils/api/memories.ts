@@ -1,5 +1,5 @@
 import { fetchData, getApiUrl } from './core';
-import type { MemoryDetailRecord, MemoryRecord, MemoryStats } from './types';
+import type { MemoryDetailRecord, MemoryRecord, MemoryStats } from './types/agents';
 
 export const memoriesApi = {
   list: (agentId: string, params: { limit?: number; offset?: number; threadId?: string } = {}) => {

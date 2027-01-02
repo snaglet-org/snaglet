@@ -17,38 +17,46 @@ export { archiveApi } from './archive';
 export type { ArchivedNode, ArchiveCascadeCounts, ArchiveTreeResponse } from './archive';
 
 // All types
+export type { StoredImage, ProjectRecord } from './types/workspace';
 export type {
-  StoredImage,
   ThreadSummary,
   ThreadMessage,
   ThreadMessageSubagentResult,
   ThreadActivityLogRecord,
   ThreadParticipant,
-  HomeThreadSummary,
-  MemoryRecord,
-  MemoryDetailRecord,
   ThreadSummaryRecord,
   ThreadWorkingDirectory,
+} from './types/threads';
+export type { MemoryRecord, MemoryDetailRecord } from './types/agents';
+export type {
   EmbeddingMaintenanceModel,
   EmbeddingMaintenanceNodeType,
   EmbeddingMaintenanceOperation,
   EmbeddingMaintenanceStatus,
-  DbSnapshot,
-  DbBackupJobStatus,
-  DbPreUpdateCheckpoints,
-  UserProfile,
+} from './types/embeddings';
+export type { DbSnapshot, DbBackupJobStatus, DbPreUpdateCheckpoints } from './types/database';
+export type { UserProfile } from './types/misc';
+export type {
   MetadataField,
   ProviderAuthType,
   Provider,
   ProviderType,
   ProviderCredential,
   ProviderDefaultModel,
-  ToolRow,
   ModelRow,
-  ModelMetadata,
-  ProjectRecord,
   ProviderFallbackCredential,
-} from './types';
+} from './types/providers';
+export type { ToolRow } from './types/tools';
+export type {
+  HomeThreadSummary,
+  ModelMetadata,
+  ToolAvailability,
+  ContainerTreeNode,
+  DocTreeNode,
+  ThreadTreeNode,
+  ImageTreeNode,
+  SettingsRegistryRecord,
+} from '@snaglet/shared/types';
 
 // Domain APIs
 export { agentsApi } from './agents';
@@ -61,7 +69,7 @@ export type { ContainerExportReport, DownloadableExportKind, ExportRequest } fro
 export { runsApi, type RunListItem } from './runs';
 export { embeddingsApi } from './embeddings';
 export { settingsApi, asAgentUtilityModels, asThreadAgentUtilityModels } from './settings';
-export type { SettingsRegistryRecord, UtilityModelRef } from './settings';
+export type { UtilityModelRef } from './settings';
 export { snagletHomeApi, LOCAL_MODELS_CHANGED_EVENT } from './snagletHome';
 export type {
   SnagletHomeState,
@@ -74,15 +82,7 @@ export { featureFlagsApi } from './featureFlags';
 export { filesApi } from './files';
 export type { FileRecord, FileContent } from './files';
 export { containersApi } from './containers';
-export type {
-  ContainerRecord,
-  ContainerTreeNode,
-  DocTreeNode,
-  ThreadTreeNode,
-  ImageTreeNode,
-  FileTreeNode,
-  LibraryTreeChild,
-} from './containers';
+export type { ContainerRecord, FileTreeNode, LibraryTreeChild } from './containers';
 
 export { membersApi } from './members';
 export type { MemberOption } from './members';
@@ -112,7 +112,6 @@ export type {
 export { databaseApi } from './database';
 export { toolsApi, toolWorkspacesApi } from './tools';
 export type { WorkspaceFiles, ToolExecuteResult } from './tools';
-export type { ToolAvailability } from './types';
 export { hooksWorkspacesApi, hookRunsApi } from './hooks';
 export type {
   HookWorkspaceInfo,
@@ -127,19 +126,18 @@ export { schedulesApi } from './schedules';
 
 export { modelsApi } from './models';
 export { workersApi } from './workers';
-export type { WorkerStatusResponse } from './workers';
+export type { WorkerStatusResponse } from '@snaglet/shared/types';
 export type { BulkModelInput, DiscoveredModel, DiscoveryResult } from './models';
 export {
   paletteSearchApi,
   paletteHitContext,
   parsePalettePrefix,
   PALETTE_KIND_FILTER_PREFIXES,
-  PALETTE_NODE_KINDS,
   PREFIX_FILTER_META,
 } from './palette-search';
+export { PALETTE_NODE_KINDS } from '@snaglet/shared';
+export type { PaletteEntryHit, PaletteNodeKind } from '@snaglet/shared';
 export type {
-  PaletteEntryHit,
-  PaletteNodeKind,
   PaletteSearchChannel,
   PaletteSemanticStatus,
   PaletteCoverageMode,

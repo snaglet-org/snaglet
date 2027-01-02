@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableCatalogEntry, TableField, TableFieldResponse } from '@snaglet/shared/types';
 import { tableDateTimeToUtc, userTimeZone } from '@snaglet/shared/utils';
 import { subscribeTableEvents, type TableEvent } from '@desktop/features/database';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { FetchError } from '@desktop/utils/api';
 import { NODE_CHIP_MIME } from '@desktop/utils/nodeChip';
 import { TableFieldEditor } from './TableFieldEditor';

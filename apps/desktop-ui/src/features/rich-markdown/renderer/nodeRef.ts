@@ -19,14 +19,7 @@ import { TABLE_CATALOG_ID_PATTERN, isTableCatalogId } from '@snaglet/shared/type
 import { getAgentsCached } from '../editor/agentMentionCache';
 import { getCachedTableByName } from '@desktop/features/database/tableNameCache';
 import { ENTRY_HREF_SOURCE, parseEntryChipId } from '@desktop/utils/nodeChip/entry';
-import {
-  filePathToChipHref,
-  parseFilePathChipHref,
-  parseFolderPathChipHref,
-} from '@desktop/utils/nodeChip/filePath';
-
-// Re-exported from utils/nodeChip for importers of this module.
-export { filePathToChipHref, parseFilePathChipHref, parseFolderPathChipHref };
+import { parseFilePathChipHref, parseFolderPathChipHref } from '@desktop/utils/nodeChip/filePath';
 
 /** Kinds that can appear as a transclusion (`![](href)`). */
 export const INCLUDABLE_KINDS = new Set(['doc']);

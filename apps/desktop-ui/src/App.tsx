@@ -7,7 +7,6 @@ import { AgentCursorApproval } from '@desktop/components/AgentCursorApproval';
 import { AgentCursorOverlay } from '@desktop/components/AgentCursorOverlay';
 import { setActiveUserId } from '@desktop/config';
 import { Dashboard } from '@desktop/pages/Dashboard';
-import type { BaseComponentProps } from '@desktop/types';
 import { userProfileApi } from '@desktop/utils/api';
 import { WebSocketProvider } from '@desktop/ws/WebSocketContext';
 import { WorkspaceThemeSync } from '@desktop/ws/WorkspaceThemeSync';
@@ -16,7 +15,7 @@ import { FeatureFlagsProvider } from '@desktop/features/featureFlags/FeatureFlag
 import { initializeWorkspaceTheme } from '@desktop/utils/workspaceTheme';
 import { installExternalLinkOpener } from '@desktop/utils/externalLinks';
 
-export const App: FC<BaseComponentProps> = () => {
+export const App: FC = () => {
   useEffect(() => {
     void initializeWorkspaceTheme();
   }, []);

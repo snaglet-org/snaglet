@@ -12,7 +12,7 @@ import {
   parseTriggersFromCode,
   TRIGGER_PARAM_SPECS,
 } from './hookTestConsoleSupport';
-import { HOOK_EVENT_NAMES } from './scaffold';
+import { HOOK_EVENT_NAMES } from '@snaglet/sdk';
 
 describe('extractNodeIds', () => {
   it('extracts ids from link and include chip markdown', () => {

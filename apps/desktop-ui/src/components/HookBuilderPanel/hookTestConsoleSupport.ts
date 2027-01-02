@@ -5,7 +5,7 @@
  */
 
 import { NODE_HREF_SOURCE, parseNodeRef } from '@desktop/features/rich-markdown/renderer/nodeRef';
-import { HOOK_EVENT_NAMES, type HookEventName } from './scaffold';
+import { HOOK_EVENT_NAMES, type HookEventName } from '@snaglet/sdk';
 
 // Chip markdown (`[Title](href)` / `![](href)`) or a bare typed/pasted id.
 // The chip-link branch accepts any paren-free href and lets parseNodeRef

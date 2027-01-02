@@ -9,7 +9,7 @@ import type {
   TableHistoryResponse,
   TableHistoryStep,
 } from '@snaglet/shared/types';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { PaneFindProvider } from '@desktop/features/pane-find/PaneFindContext';
 import { __resetTableHistoryForTests } from '@desktop/features/database/tableHistory';
 import { __resetEntryNameCacheForTests } from '@desktop/features/table-entries/entryNameCache';

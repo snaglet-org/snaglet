@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 import { Button } from '@desktop/components';
-import type { EmbeddingMaintenanceStatus } from '@desktop/utils/api/types';
+import type { EmbeddingMaintenanceStatus } from '@desktop/utils/api/types/embeddings';
 import { embeddingOperationLabel } from '@desktop/utils/embeddingOperations';
 import { useCancelMaintenance } from '@desktop/utils/embeddingWorkState';
 import { embeddingElapsedLabel } from './embeddingElapsedLabel';

@@ -28,7 +28,8 @@ vi.mock('@desktop/utils/api', async (importOriginal) => {
 import { emitLibraryEvent } from '@desktop/utils/workspaceEvents';
 import { useDashboardLayout } from './useDashboardLayout';
 import { useRemovedNodeSync } from './useWorkspaceEventSync';
-import { createLeaf, findLeaf, leafIds } from '../layout/paneTree';
+import { createLeaf } from '../layout/paneTreeMutation';
+import { findLeaf, leafIds } from '../layout/paneTreeQueries';
 
 const timestamp = '2026-07-29T12:00:00.000Z';
 

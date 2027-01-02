@@ -20,12 +20,9 @@ import {
   workspaceNodeId,
   type DetailSelection,
 } from '../../selection/types';
-import {
-  canGoBackInLeaf,
-  canGoForwardInLeaf,
-  type LayoutLeaf,
-  type DropZone,
-} from '../../layout/paneTree';
+import { canGoBackInLeaf, canGoForwardInLeaf } from '../../layout/paneHistory';
+import type { LayoutLeaf } from '../../layout/paneTreeTypes';
+import type { DropZone } from '../../layout/paneTreeMutation';
 import { Button } from '@desktop/components';
 import { OpenInSidebarContext, type OpenInSidebarContextValue } from './openInSidebar';
 import { CheckIcon, CopyIcon } from '@desktop/components/Icons';

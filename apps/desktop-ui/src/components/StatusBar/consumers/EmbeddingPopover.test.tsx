@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { embeddingWorkState, useEmbeddingWork } from '@desktop/utils/embeddingWorkState';
 import { DashboardNavigationProvider } from '@desktop/pages/Dashboard/selection/DashboardNavigationContext';
-import type { EmbeddingMaintenanceStatus } from '@desktop/utils/api/types';
+import type { EmbeddingMaintenanceStatus } from '@desktop/utils/api/types/embeddings';
 import { EmbeddingPopover } from './EmbeddingPopover';
 
 const apiMocks = vi.hoisted(() => ({

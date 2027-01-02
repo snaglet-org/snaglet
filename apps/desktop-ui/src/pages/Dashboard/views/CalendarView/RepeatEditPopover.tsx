@@ -1,6 +1,6 @@
 /**
  * "Repeat…" from the item context menu: the table's Repeat panel
- * (`RepeatPanel`, the same one the date popover and the row's Repeat
+ * (`RepeatPicker`, the same one the date popover and the row's Repeat
  * section show) in its floating card (`RepeatSurface`), anchored at the
  * item. It loads the row's repeat and the field (End date → set days only)
  * when it opens. Done sets the repeat when it changed
@@ -21,7 +21,7 @@ import {
 import { instantToZoned } from '@desktop/features/calendar/calendarDates';
 import popoverStyles from '@desktop/features/calendar/CalendarPopovers.module.scss';
 import { setOrClearRepeat } from '@desktop/features/calendar/occurrenceWrites';
-import { RepeatPanel } from '../TableView/repeat/RepeatPanel';
+import { RepeatPicker } from '@desktop/components/RepeatPicker/RepeatPicker';
 import { RepeatSurface } from '../TableView/repeat/RepeatSurface';
 import { STALE_REPEAT_MESSAGE } from '../TableView/repeat/useEntryRepeats';
 import { displayTitle } from './occurrenceText';
@@ -133,7 +133,7 @@ export function RepeatEditPopover({
       ) : !loaded ? (
         <p className={popoverStyles.muted}>Loading repeat…</p>
       ) : (
-        <RepeatPanel
+        <RepeatPicker
           key={`${repeat?.rrule ?? ''}|${repeat?.current ?? ''}`}
           anchor={repeat?.current ?? occurrenceWall(o, zone)}
           repeat={repeat}

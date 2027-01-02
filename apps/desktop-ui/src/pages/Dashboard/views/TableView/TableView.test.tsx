@@ -15,7 +15,7 @@ import { onArchivedDrawerRequest } from '../archivedDrawerRequest';
 import { TableDraftView } from './TableDraftView';
 import { TableView } from './TableView';
 
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 
 vi.mock('@desktop/features/rich-markdown/editor', () => ({
   ChipEditableInput: ({

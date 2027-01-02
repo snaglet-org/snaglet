@@ -19,7 +19,8 @@ import {
   type PaneSplitZone,
 } from '@snaglet/shared/types';
 import { ACTIVE_USER_CHANGED_EVENT, ACTIVE_USER_ID_KEY, getActiveUserId } from '@desktop/config';
-import { serializePaneLayout, type LayoutNode } from '@desktop/pages/Dashboard/layout/paneTree';
+import { serializePaneLayout } from '@desktop/pages/Dashboard/layout/paneTreeQueries';
+import type { LayoutNode } from '@desktop/pages/Dashboard/layout/paneTreeTypes';
 import { resolveNavigationTarget } from '@desktop/pages/Dashboard/selection/resolveNavigationTarget';
 import type { DetailSelection } from '@desktop/pages/Dashboard/selection/types';
 import { useWs } from './useWs';

@@ -1,6 +1,6 @@
 import { fetchData, getApiUrl } from './core';
-import type { ModelRow, ModelMetadata } from './types';
-import type { ModelEntitlementMeta } from '@snaglet/shared/types';
+import type { ModelRow } from './types/providers';
+import type { ModelEntitlementMeta, ModelMetadata } from '@snaglet/shared/types';
 
 interface CreateModelInput {
   providerId: string;

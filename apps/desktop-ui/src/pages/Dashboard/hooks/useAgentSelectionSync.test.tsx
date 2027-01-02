@@ -9,7 +9,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SnagletAgent } from '@snaglet/shared/types';
 import { agentsApi } from '@desktop/utils/api';
 import { emitAgentEvent } from '@desktop/utils/agentEvents';
-import { createLeaf, type LayoutNode } from '../layout/paneTree';
+import { createLeaf } from '../layout/paneTreeMutation';
+import type { LayoutNode } from '../layout/paneTreeTypes';
 import { useAgentSelectionSync } from './useAgentSelectionSync';
 
 vi.mock('@desktop/utils/api', () => ({ agentsApi: { get: vi.fn() } }));

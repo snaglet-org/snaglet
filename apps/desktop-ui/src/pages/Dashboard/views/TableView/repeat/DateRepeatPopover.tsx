@@ -9,7 +9,7 @@ import type {
 } from '@desktop/components/controls/DateInput/DatePicker';
 import { cn } from '@desktop/utils/classNames';
 import { RepeatRow } from '@desktop/components/RepeatPicker/RepeatRow';
-import { RepeatPanel } from './RepeatPanel';
+import { RepeatPicker } from '@desktop/components/RepeatPicker/RepeatPicker';
 import {
   canShiftAllUpcoming,
   formatWallDate,
@@ -51,7 +51,7 @@ function wallOf(value: string, datetime: boolean): string | null {
 /**
  * A repeating date field's DateInput: a date + repeat popover, one card with
  * two views. The date view shows the days (and times), a Repeat row naming
- * the rule that opens the Repeat view (`RepeatPanel`), and, while the row
+ * the rule that opens the Repeat view (`RepeatPicker`), and, while the row
  * repeats, This one with Done and Skip. Picking another day on a repeating
  * row asks "Move to …?" (Just this one / All upcoming) instead of writing the
  * date. A repeating row with an empty date keeps its Repeat row, so the
@@ -270,7 +270,7 @@ export function DateRepeatInput({
       // An empty date whose repeat stopped elsewhere: nothing to start from.
       <p className={styles.status}>Pick a date first: a repeat starts from it.</p>
     ) : (
-      <RepeatPanel
+      <RepeatPicker
         key={`${repeat ? JSON.stringify(repeat) : ''}|${anchor}`}
         nested
         anchor={anchor}

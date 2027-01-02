@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TableField, UpdateTableFieldRequest } from '@snaglet/shared/types';
-import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/ChipEditableInput';
+import type { ChipEditableInputProps } from '@desktop/features/rich-markdown/editor/chipEditableInput.types';
 import { __resetCalendarStoreForTests } from '@desktop/features/calendar/calendarStore';
 import { __resetCalendarUndoForTests } from '@desktop/features/calendar/calendarUndo';
 import { TableFieldEditor } from '../TableFieldEditor';

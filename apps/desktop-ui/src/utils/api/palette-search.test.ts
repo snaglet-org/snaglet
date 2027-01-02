@@ -13,13 +13,13 @@ vi.mock('./core', async () => {
 
 import {
   PALETTE_KIND_FILTER_OPTIONS,
-  PALETTE_NODE_KINDS,
   PREFIX_FILTER_META,
   paletteHitContext,
   paletteSearchApi,
   paletteTableEntry,
   parsePalettePrefix,
 } from './palette-search';
+import { PALETTE_NODE_KINDS } from '@snaglet/shared';
 
 describe('palette search human filter registry', () => {
   it('covers every searchable palette kind exactly once', () => {
