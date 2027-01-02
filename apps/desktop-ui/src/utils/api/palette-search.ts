@@ -4,7 +4,7 @@ import {
   type PaletteEntryHit,
   type PaletteNodeKind,
   type PaletteSearchMode,
-} from '@snaglet/shared';
+} from '@snaglet/shared/constants';
 import {
   TABLE_ORIGINS,
   type TableCatalogEntry,

@@ -38,8 +38,6 @@ import { tableDateTimeLocalDate, tableWallMsToInstant, tableZoneWallMs } from '.
 import { REPEAT_WEEKDAYS, type TableRepeatWeekday } from './tableRepeatPeriods';
 import type { Options as RRuleOptions, RRule as RRuleType } from 'rrule';
 
-export type { TableRepeatUnit, TableRepeatWeekday } from './tableRepeatPeriods';
-
 // rrule ships CommonJS (main) beside ESM (module). Depending on the loader
 // (Vite, esbuild, tsx, jest) the namespace has the named exports directly or
 // only under `default`; take whichever is there. Reflect.get keeps Rollup

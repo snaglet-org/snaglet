@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import type { ReactNode } from 'react';
-import type { PaletteNodeKind } from '@snaglet/shared';
+import type { PaletteNodeKind } from '@snaglet/shared/constants';
 
 export interface ChipEditableInputProps {
   /** Exposes the editor for pane-local find decorations; cleared on unmount. */

@@ -17,7 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { Editor } from '@tiptap/core';
-import type { PaletteNodeKind } from '@snaglet/shared';
+import type { PaletteNodeKind } from '@snaglet/shared/constants';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { ChipEditableInput } from '@desktop/features/rich-markdown/editor';
 import { docToMarkdown, markdownToDoc } from '@desktop/features/rich-markdown/editor/markdown';

@@ -9,7 +9,6 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "paths": {
-      "@snaglet/shared": ["./packages/shared/index.ts"],
       "@snaglet/shared/*": ["./packages/shared/*"],
       "@snaglet/db": ["./packages/db/index.ts"],
       "@snaglet/db/*": ["./packages/db/*"],

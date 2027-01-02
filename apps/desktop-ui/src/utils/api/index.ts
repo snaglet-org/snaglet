@@ -135,8 +135,8 @@ export {
   PALETTE_KIND_FILTER_PREFIXES,
   PREFIX_FILTER_META,
 } from './palette-search';
-export { PALETTE_NODE_KINDS } from '@snaglet/shared';
-export type { PaletteEntryHit, PaletteNodeKind } from '@snaglet/shared';
+export { PALETTE_NODE_KINDS } from '@snaglet/shared/constants';
+export type { PaletteEntryHit, PaletteNodeKind } from '@snaglet/shared/constants';
 export type {
   PaletteSearchChannel,
   PaletteSemanticStatus,

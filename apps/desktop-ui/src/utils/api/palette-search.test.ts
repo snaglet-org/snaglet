@@ -19,7 +19,7 @@ import {
   paletteTableEntry,
   parsePalettePrefix,
 } from './palette-search';
-import { PALETTE_NODE_KINDS } from '@snaglet/shared';
+import { PALETTE_NODE_KINDS } from '@snaglet/shared/constants';
 
 describe('palette search human filter registry', () => {
   it('covers every searchable palette kind exactly once', () => {
