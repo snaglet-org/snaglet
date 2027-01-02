@@ -10,7 +10,7 @@
  * knobs in the system: how many tail messages to keep verbatim, and what
  * fraction of the context window triggers compression. Everything else
  * (compression-trigger floor, summary char cap, DB read ceiling) lives as an
- * internal constant in ContextWindowService.
+ * internal constant in the server's contextWindow folder.
  */
 
 export interface ContextCompressionMeta {
@@ -102,7 +102,7 @@ export interface ModelMetadata {
    * — declared windows are often theoretical
    * (Gemini's 1M) or config-dependent (Ollama's load-time num_ctx). 0–90.
    * Resolution: model row → provider default_metadata → per-provider code
-   * default in ContextWindowService.
+   * default in the server's contextWindow folder.
    */
   safetyMarginPct?: number;
   /**
