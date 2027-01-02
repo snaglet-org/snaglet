@@ -1,5 +1,5 @@
 import { getErrorMessage } from '@snaglet/shared/utils';
-import type { SnagletAgent } from '../AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { PROVIDER_REGISTRY } from './providers/registry';
 import { enrichVerifyFailureMessage } from './keyPrefixHint';
 import { normalizeProviderId } from './shared';

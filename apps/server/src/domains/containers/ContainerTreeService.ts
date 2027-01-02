@@ -15,11 +15,6 @@ import type {
   TreeChild,
 } from '@snaglet/shared/types';
 
-// The node shapes are the shared wire schema — see
-// packages/shared/types/container-tree.ts. Re-exported so existing consumers
-// of this module keep their import site.
-export type { TreeChild };
-
 /**
  * Build the workspace container tree, optionally scoped to a project subtree.
  *

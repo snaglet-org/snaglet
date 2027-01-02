@@ -23,7 +23,7 @@ jest.mock('@server/services/SystemPromptComposer/blocks/toolCatalogBlock', () =>
 
 import { composeSystemPrompt } from '@server/services/SystemPromptComposer/composeSystemPrompt';
 import { composeTurnContextData } from '@server/services/SystemPromptComposer/composeTurnContextTail';
-import type { SystemContentBlock } from '@server/services/SystemPromptComposer/types';
+import type { SystemContentBlock } from '@server/services/ProviderChatService';
 import { makeCtx, FULL_TOOLS, GROUP_PARTICIPANTS } from './composeFixtures';
 
 beforeEach(() => {

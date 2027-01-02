@@ -50,7 +50,7 @@ export const THREAD_EVENT_KIND = {
 /**
  * Stable line prefixes for each narration format. Single source of truth used
  * both to build each event line (below) and to detect replayed thread_event
- * lines downstream (ContextWindowService.isConversationalUserMessage), so the
+ * lines downstream (contextWindow/compression), so the
  * detector matches documented markers instead of duplicating strings. Each
  * prefix must remain an exact prefix of the content the matching emitter
  * produces.
@@ -62,7 +62,7 @@ export const THREAD_EVENT_LINE_PREFIX = {
   modelChanged: '[participant model changed',
   dispatchModeChanged: '[dispatch mode changed',
   // One prefix covers both the enabled + disabled voice lines. Registered so
-  // ContextWindowService.isConversationalUserMessage classifies voice toggles as
+  // contextWindow/compression classifies voice toggles as
   // narration (folded/ignored), exactly like the roster/mode events.
   voiceMode: '[voice mode',
   // One prefix covers enabled / source-changed / disabled, mirroring voice.

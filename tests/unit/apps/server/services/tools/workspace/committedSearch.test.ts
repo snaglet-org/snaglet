@@ -31,8 +31,8 @@ import {
   finishCommittedSearch,
   renderHonestEmpty,
   weakMatchesFooter,
-  COMMITTED_RERANK_FLOOR,
 } from '@server/services/ToolService/handlers/search/workspaceSearch/committedSearch';
+import { RERANK_RELEVANCE_FLOOR } from '@server/services/reranking/rerankQuality';
 import type { SearchHit } from '@server/services/ToolService/handlers/search/workspaceSearch/types';
 
 function doc(id: string): SearchHit {
@@ -49,8 +49,8 @@ describe('committedSearch — quality floor + honest empty', () => {
   it('withholds hits below the cross-encoder floor and reports the cut', async () => {
     scoreById = new Map([
       ['a', 5], // strong
-      ['b', COMMITTED_RERANK_FLOOR - 1], // below floor
-      ['c', COMMITTED_RERANK_FLOOR - 0.5], // below floor
+      ['b', RERANK_RELEVANCE_FLOOR - 1], // below floor
+      ['c', RERANK_RELEVANCE_FLOOR - 0.5], // below floor
     ]);
     const res = await finishCommittedSearch({
       query: 'q',
@@ -67,9 +67,9 @@ describe('committedSearch — quality floor + honest empty', () => {
 
   it('empties the result when nothing clears the floor (honest empty state)', async () => {
     scoreById = new Map([
-      ['a', COMMITTED_RERANK_FLOOR - 2],
-      ['b', COMMITTED_RERANK_FLOOR - 3],
-      ['c', COMMITTED_RERANK_FLOOR - 1],
+      ['a', RERANK_RELEVANCE_FLOOR - 2],
+      ['b', RERANK_RELEVANCE_FLOOR - 3],
+      ['c', RERANK_RELEVANCE_FLOOR - 1],
     ]);
     const res = await finishCommittedSearch({
       query: 'purple monkey dishwasher',
@@ -92,7 +92,7 @@ describe('committedSearch — quality floor + honest empty', () => {
 
   it('keeps unscored (unreranked-tail) hits — the floor never hides what the judge did not see', async () => {
     // Only 'a' scored (below floor); 'b'/'c' have no score → kept.
-    scoreById = new Map([['a', COMMITTED_RERANK_FLOOR - 5]]);
+    scoreById = new Map([['a', RERANK_RELEVANCE_FLOOR - 5]]);
     const res = await finishCommittedSearch({
       query: 'q',
       hits,
@@ -112,7 +112,7 @@ describe('committedSearch — quality floor + honest empty', () => {
     };
     scoreById = new Map([
       ['ordinary-doc', 5],
-      ['structured-doc', COMMITTED_RERANK_FLOOR - 5],
+      ['structured-doc', RERANK_RELEVANCE_FLOOR - 5],
     ]);
 
     const res = await finishCommittedSearch({
@@ -145,9 +145,9 @@ describe('committedSearch — quality floor + honest empty', () => {
 
   it('include_archived skips the floor (the dig is about archived items)', async () => {
     scoreById = new Map([
-      ['a', COMMITTED_RERANK_FLOOR - 2],
-      ['b', COMMITTED_RERANK_FLOOR - 2],
-      ['c', COMMITTED_RERANK_FLOOR - 2],
+      ['a', RERANK_RELEVANCE_FLOOR - 2],
+      ['b', RERANK_RELEVANCE_FLOOR - 2],
+      ['c', RERANK_RELEVANCE_FLOOR - 2],
     ]);
     const res = await finishCommittedSearch({
       query: 'q',

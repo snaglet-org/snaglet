@@ -25,7 +25,7 @@ jest.mock('@server/services/LogsService', () => ({
   LogsService: { warn: (...a: unknown[]) => logsWarn(...a), socket: { event: jest.fn() } },
 }));
 
-import type { ContextBudget } from '@server/services/ContextWindowService';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import {
   RELAYED_CLOSE,

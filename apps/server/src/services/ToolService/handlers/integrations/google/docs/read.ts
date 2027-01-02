@@ -1,7 +1,7 @@
 import { google } from 'googleapis';
 import type { docs_v1 } from 'googleapis';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
-import { getGoogleClient } from '@server/integrations/google/getGoogleClient';
+import { getGoogleClient } from '@server/integrations/google/googleWorkspace';
 
 interface ReadDocArgs {
   documentId: string;

@@ -12,8 +12,8 @@ import { createSearchActivity, resolveWebSearchMode, visibleWebSearch } from './
 import { Runs } from '@snaglet/db/tables/runs';
 import { Messages, type MessageRow } from '@snaglet/db/tables/messages';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
-import type { Message } from '@server/services/SocketService/types';
-import { emitAgentStatus, emitAgentTyping, stripThinkingTags } from '../chatHelpers';
+import { stripThinkingTags } from '../chatHelpers/thinkingInterceptor';
+import { emitAgentStatus, emitAgentTyping } from '../chatHelpers/agentStatusEvents';
 import { LogsService } from '@server/services/LogsService';
 import { logger } from '@server/config/logger';
 import { elapsedMs, getErrorMessage } from '@snaglet/shared/utils';
@@ -50,7 +50,7 @@ import {
 import { estimateSessionTokens } from '@server/services/TokenEstimator';
 import { drainToolLoopMidRunMessages } from './midRunMessages';
 import { isOutputLimitStop, OUTPUT_LIMIT_CONTINUE_PROMPT } from './outputLimit';
-import { requestMaxOutputTokens } from '@server/services/ContextWindowService';
+import { requestMaxOutputTokens } from '@server/services/contextWindow/budget';
 import { buildProviderReplaySnapshot } from './providerReplaySnapshot';
 import {
   buildAssistantContentBlocks,
@@ -574,7 +574,10 @@ export async function runAgentTurnLoop(
               });
             }
             if (allBlocks.length === 0) return;
-            agentMessages.push({ role: 'user', content: allBlocks.join('\n\n') } as Message);
+            agentMessages.push({
+              role: 'user',
+              content: allBlocks.join('\n\n'),
+            } as ProviderMessage);
             LogsService.socket.event('voice catch-up injected', {
               agentName: agent.name,
               threadName,
@@ -992,12 +995,12 @@ export async function runAgentTurnLoop(
                   ...(!result.toolCalls?.length && result.responses
                     ? { responses: result.responses }
                     : {}),
-                } as Message);
+                } as ProviderMessage);
               }
               agentMessages.push({
                 role: 'user',
                 content: OUTPUT_LIMIT_CONTINUE_PROMPT,
-              } as Message);
+              } as ProviderMessage);
               // The next call acquires the speaking floor again (voice threads),
               // and acquiring is not re-entrant.
               if (holdsFloor) {

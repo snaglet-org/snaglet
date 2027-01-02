@@ -22,14 +22,18 @@ import path from 'path';
 import { logger } from '@server/config/logger';
 import { AppError, ConflictError, getErrorMessage } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
-import { CUSTOM_HOOKS_DIR, HOOK_REQUIRED_FILES } from './HookRegistryService';
-import { SNAGLET_HOME, SNAGLET_HOOK_BUILDS_DIR } from '@server/services/snagletHome';
+import { HOOK_REQUIRED_FILES } from './HookRegistryService';
+import {
+  SNAGLET_HOME,
+  SNAGLET_HOOK_BUILDS_DIR,
+  SNAGLET_HOOKS_DIR,
+} from '@server/services/snagletHome';
 import { moveToSystemTrash, type HookTrashOutcome, type SystemTrashFn } from './systemTrash';
 
 // Overridable for tests (mirrors ToolWorkspaceService's TOOL_WORKSPACES_DIR).
 // Defaults to the same directory HookRegistryService's FolderScanner watches,
 // so a REST-created hook folder lands exactly where the watcher will find it.
-const HOOKS_DIR = process.env.HOOK_WORKSPACES_DIR ?? CUSTOM_HOOKS_DIR;
+const HOOKS_DIR = process.env.HOOK_WORKSPACES_DIR ?? SNAGLET_HOOKS_DIR;
 
 const LOG_PREFIX = '\x1b[34m[hook-workspace]\x1b[0m';
 

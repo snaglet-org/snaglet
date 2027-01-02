@@ -10,7 +10,7 @@
 
 import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
 import type { ToolRow } from '@snaglet/db/tables/tools';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type { SystemPromptContext } from '@server/services/SystemPromptComposer/types';
 
 type ToolOverrides = Partial<ToolRow> & { id: string };

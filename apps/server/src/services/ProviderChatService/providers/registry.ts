@@ -19,7 +19,7 @@
  */
 import { verifyGoogleWorkspace } from '@server/integrations/google/googleWorkspace';
 import { verifyGitHub } from '@server/integrations/github/verifyGitHub';
-import type { SnagletAgent } from '../../AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type {
   OnChunkCallback,
   ProviderChatOptions,

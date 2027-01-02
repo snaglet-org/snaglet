@@ -36,7 +36,7 @@ import { parseMentions, type MentionResult } from '@server/services/MentionParse
 import { buildDispatchSet } from '../handlers/chatHandlers/buildDispatchSet';
 import { validateMentionFanOut } from '@server/services/groupChat/safety';
 import { LogsService } from '@server/services/LogsService';
-import type { InternalDispatchDeps } from './dispatchToThread';
+import type { InternalDispatchDeps } from './dispatchTypes';
 import type { SocketSession } from '../types';
 import { getErrorMessage } from '@snaglet/shared/utils';
 

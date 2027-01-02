@@ -31,12 +31,7 @@ import {
   type LocalModelManifest,
 } from '../localModels/localModelManifest';
 
-export type RerankerModelFile = LocalModelFile;
-export type RerankerModelManifest = LocalModelManifest;
-
-export { expandHome };
-
-export const RERANKER_MODEL_MANIFEST: RerankerModelManifest = {
+export const RERANKER_MODEL_MANIFEST: LocalModelManifest = {
   providerId: 'snaglet-local',
   modelId: 'ms-marco-MiniLM-L6-v2-qint8-arm64',
   hf: {
@@ -81,16 +76,16 @@ export const RETIRED_RERANKER_DIRS: readonly string[] = [
 
 /** Absolute on-disk path of a manifest file. */
 export function modelFileAbsPath(
-  file: RerankerModelFile,
-  manifest: RerankerModelManifest = RERANKER_MODEL_MANIFEST
+  file: LocalModelFile,
+  manifest: LocalModelManifest = RERANKER_MODEL_MANIFEST
 ): string {
   return genericModelFileAbsPath(file, manifest);
 }
 
 /** Hugging Face download URL for a manifest file, pinned to the revision. */
 export function hfDownloadUrl(
-  file: RerankerModelFile,
-  manifest: RerankerModelManifest = RERANKER_MODEL_MANIFEST
+  file: LocalModelFile,
+  manifest: LocalModelManifest = RERANKER_MODEL_MANIFEST
 ): string {
   return genericHfDownloadUrl(file, manifest);
 }

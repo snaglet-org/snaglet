@@ -1,6 +1,6 @@
 /**
  * messageClassification.ts — Message-type detection and stagnation heuristics
- * used by chat handlers. Extracted from chatHelpers.ts (behavior-preserving).
+ * used by chat handlers.
  */
 
 /**

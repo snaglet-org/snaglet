@@ -18,7 +18,7 @@
  * for missing credentials.
  */
 import { verifyLocalServer } from './shared/verifyLocalServer';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { chatOpenAI, normalizeOpenAIBaseUrl } from './openai';
 import type {
   OnChunkCallback,

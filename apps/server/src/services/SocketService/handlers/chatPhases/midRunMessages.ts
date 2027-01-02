@@ -1,9 +1,9 @@
 import { Messages } from '@snaglet/db/tables/messages';
 import { Users } from '@snaglet/db/tables/users';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
 import { syncMessageEmbedding } from '@server/services/EmbeddingService';
-import type { Message } from '@server/services/SocketService/types';
+import type { ProviderMessage } from '@server/services/ProviderChatService';
 import { wsService } from '@server/services/WebSocketService';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { LogsService } from '@server/services/LogsService';
@@ -180,7 +180,7 @@ export async function drainToolLoopMidRunMessages({
   replyAgentId: string;
   agent: SnagletAgent;
   runtimeAgent: SnagletAgent;
-  agentMessages: Message[];
+  agentMessages: ProviderMessage[];
   fanOutAllModeMidRunMessage: (
     midRunContent: string,
     targetAgentIds?: readonly string[],

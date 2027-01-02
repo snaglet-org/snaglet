@@ -11,7 +11,7 @@ import {
   ThreadParticipants,
   Threads,
 } from '@snaglet/db';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type { WebSearchAction } from '@snaglet/shared/types/webSearch';
 import {
   createSearchActivity,

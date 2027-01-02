@@ -11,7 +11,7 @@ jest.mock('@server/services/ProviderChatService/appleChat/appleChatResolver', ()
 }));
 
 import { describe, expect, it, jest, beforeEach } from '@jest/globals';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import {
   chatAppleOnDevice,

@@ -21,10 +21,8 @@ jest.mock('@server/config/logger.js', () => ({
   logger: { warn: jest.fn() },
 }));
 
-import {
-  RERANK_MAX_CANDIDATES,
-  rerankSearchHits,
-} from '@server/services/ToolService/handlers/search/workspaceSearch/rerankHits';
+import { rerankSearchHits } from '@server/services/ToolService/handlers/search/workspaceSearch/rerankHits';
+import { RERANK_MAX_CANDIDATES } from '@server/services/reranking/reorderByRerank';
 import type { SearchHit } from '@server/services/ToolService/handlers/search/workspaceSearch/types';
 
 const hit = (id: string, title: string): SearchHit =>

@@ -29,9 +29,10 @@ import {
   ruleNamesTool,
   TOOL_OP_PARAM,
   type ToolRuleSide,
+  parseRule,
 } from '@snaglet/shared/utils';
 import { isAllowListExemptTool, isAlwaysAvailableTool } from './alwaysAvailableTools';
-import { evaluateToolPermission, parseRule, type PermissionVerdict } from './toolPermission';
+import { evaluateToolPermission, type PermissionVerdict } from './toolPermission';
 
 /** The tool fields visibility reads. */
 export type VisibilityToolRow = Pick<

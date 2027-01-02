@@ -32,7 +32,7 @@ jest.mock('@snaglet/db/tables/providers', () => ({
   },
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { callOpenAICompatibleChatCompletions } from '@server/services/ProviderChatService/providers/shared/chat-completions';
 import { callResponsesEndpoint } from '@server/services/ProviderChatService/providers/shared/responses-api';
 import { chatMistral } from '@server/services/ProviderChatService/providers/mistral';

@@ -14,7 +14,7 @@ import { visibleWebSearch } from './webSearch';
 import { Messages } from '@snaglet/db/tables/messages';
 import { stripFabricatedSubagentReports } from '@server/services/subagents/subagentText';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { syncMessageEmbedding } from '@server/services/EmbeddingService';
 import { hooks } from '@server/services/HookService';
 import { wsService } from '@server/services/WebSocketService';

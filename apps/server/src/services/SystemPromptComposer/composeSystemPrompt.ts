@@ -33,7 +33,8 @@ import { workspaceInstructionsBlock } from './blocks/workspaceInstructionsBlock'
 import { skillCatalogBlock } from './blocks/skillCatalogBlock';
 import { threadSystemPromptBlock } from './blocks/threadSystemPromptBlock';
 import { applyPromptVariant, getPromptVariant } from './promptVariant';
-import type { BlockBuilder, SystemContentBlock, SystemPromptContext } from './types';
+import type { BlockBuilder, SystemPromptContext } from './types';
+import type { SystemContentBlock } from '../ProviderChatService';
 
 /** Extended (1h) TTL — chat turns; humans take breaks between messages. */
 const CACHE_CONTROL = { type: 'ephemeral', ttl: '1h' } as const;

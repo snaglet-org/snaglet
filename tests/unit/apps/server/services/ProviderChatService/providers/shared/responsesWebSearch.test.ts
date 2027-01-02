@@ -8,7 +8,7 @@ jest.mock('@server/services/ProviderChatService/shared', () => ({
 }));
 import { Models } from '@snaglet/db/tables/models';
 import type { ToolRow } from '@snaglet/db/tables/tools';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type { WebSearchMode } from '@snaglet/shared/types/webSearch';
 import {
   callResponsesEndpoint,

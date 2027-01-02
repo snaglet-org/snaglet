@@ -24,7 +24,7 @@ import {
 } from '../abortStore';
 import { pendingAgentMessages } from '@server/services/PendingAgentMessageService';
 import { enqueueSeedForRunningTargets, type SeedSender } from './seedInjection';
-import type { WaveTurnResult } from '../handlers/chatHelpers';
+import type { WaveTurnResult } from '../handlers/chatHelpers/messageClassification';
 import type { MentionContext } from '@server/services/SystemPromptComposer/types';
 import { LogsService } from '@server/services/LogsService';
 import { handleAgentDispatchError } from './handleAgentDispatchError';
@@ -72,11 +72,6 @@ import { createLiveRoster } from './liveRoster';
 import { registerLiveAgentWake } from './liveAgentWake';
 import { wakeIdleAgent } from './wakeIdleAgent';
 import type { DispatchResult, InternalDispatchDeps } from './dispatchTypes';
-
-// `createPausableAgentTimeout`, `DispatchResult` and `InternalDispatchDeps` live
-// in focused modules and are re-exported here for importers of this file.
-export { createPausableAgentTimeout };
-export type { DispatchResult, InternalDispatchDeps };
 
 export async function dispatchToThreadInternal(
   deps: InternalDispatchDeps

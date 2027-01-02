@@ -1,5 +1,5 @@
 /**
- * ContextWindowService: resolveContextBudget (defaults, metadata, thread and
+ * contextWindow: resolveContextBudget (defaults, metadata, thread and
  * agent overrides) and compressMessages (no-op below threshold, sliding
  * window above it, tool_use/tool_result pairing, group mode).
  *
@@ -28,11 +28,10 @@ jest.mock('@snaglet/db/tables/threads', () => ({
 }));
 
 import {
-  resolveContextBudget,
   compressMessages,
   findCurrentRunBoundary,
-  type ContextBudget,
-} from '@server/services/ContextWindowService';
+} from '@server/services/contextWindow/compression';
+import { resolveContextBudget, type ContextBudget } from '@server/services/contextWindow/budget';
 import { TURN_CONTEXT_HEADER } from '@server/services/SystemPromptComposer/composeTurnContextTail';
 import {
   RELAYED_CLOSE,

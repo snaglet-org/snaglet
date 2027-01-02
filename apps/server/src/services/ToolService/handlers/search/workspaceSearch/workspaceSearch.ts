@@ -7,7 +7,7 @@ import {
   weakMatchesFooter,
   COMMITTED_RERANK_POOL,
 } from './committedSearch';
-import { RERANK_MAX_CANDIDATES } from './rerankHits';
+import { RERANK_MAX_CANDIDATES } from '@server/services/reranking/reorderByRerank';
 import { resolveAgentTools } from '@server/services/AgentToolResolver';
 import { Containers } from '@snaglet/db/tables/containers';
 import { resolveContainerScope } from '@server/services/ToolService/lib/workspaceScope';
@@ -20,12 +20,8 @@ import {
 } from '@server/services/search/timeRange';
 import { clampLimit } from '@server/utils/pagination';
 import { getErrorMessage } from '@snaglet/shared/utils';
-import {
-  buildThreadEnrichment,
-  looksLikeSearchId,
-  renderResolvedIds,
-  renderResults,
-} from './formatters';
+import { buildThreadEnrichment, renderResults } from './formatters';
+import { looksLikeSearchId, renderResolvedIds } from './resolvers';
 import { isCodeishQuery } from './codeishQuery';
 import { collectDescendants } from './graph';
 import { hydrateHybridDocHits, hydrateHybridMessageHits } from './hydration';
@@ -59,8 +55,6 @@ import {
   runFileLane,
 } from './fileLane';
 import { FUZZY_SEARCH_KINDS, SEARCH_MODES, type FileHit, type SearchableKind } from './types';
-
-export { composeWithFileLane } from './fileLane';
 
 /**
  * Bounded rerank/reorder pool for committed semantic searches. A small buffer

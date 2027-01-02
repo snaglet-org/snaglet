@@ -248,4 +248,4 @@ if (isDirectEntry) {
   });
 }
 
-export { auditDestructiveOps, auditEntries, formatHuman, folderNameToToolId };
+export { auditDestructiveOps, auditEntries, formatHuman };

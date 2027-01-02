@@ -1,10 +1,7 @@
 import { getErrorMessage, readTrimmedString } from '@snaglet/shared/utils';
 import type { SubagentRow } from '@snaglet/db/tables/subagents';
-import {
-  SUBAGENT_WAIT_MAX_MS,
-  SubagentError,
-  subagentService,
-} from '@server/services/subagents/SubagentService';
+import { SUBAGENT_WAIT_MAX_MS, subagentService } from '@server/services/subagents/SubagentService';
+import { SubagentError } from '@server/services/subagents/errors';
 import { describeHelperModels } from '@server/services/subagents/helperModels';
 import { resolveResumeAt } from '@server/services/subagents/pauseTime';
 import { describeResumeTime } from '@server/services/subagents/subagentText';

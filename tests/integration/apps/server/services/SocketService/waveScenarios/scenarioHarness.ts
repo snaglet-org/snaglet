@@ -35,10 +35,8 @@ import {
   type ScriptedCallRecord,
   type ScriptedTurn,
 } from '@server/services/ProviderChatService/providers/scripted';
-import {
-  dispatchToThread,
-  type DispatchResult,
-} from '@server/services/SocketService/dispatch/dispatchToThread';
+import { dispatchToThread } from '@server/services/SocketService/dispatch/dispatchToThread';
+import type { DispatchResult } from '@server/services/SocketService/dispatch/dispatchTypes';
 import { generateId } from '@snaglet/shared/utils';
 import { settingsService } from '@server/services/settings';
 import { agentSettings } from '@server/services/settings/categories/agent';

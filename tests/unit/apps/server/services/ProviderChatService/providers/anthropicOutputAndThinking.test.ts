@@ -29,7 +29,7 @@ jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { chatAnthropic } from '@server/services/ProviderChatService/providers/anthropic';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 

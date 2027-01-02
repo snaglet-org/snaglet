@@ -121,10 +121,8 @@ jest.mock('@server/services/SocketService/abortStore', () => ({
 }));
 
 // Module under test
-import {
-  dispatchToThreadInternal,
-  type InternalDispatchDeps,
-} from '@server/services/SocketService/dispatch/dispatchToThread';
+import { dispatchToThreadInternal } from '@server/services/SocketService/dispatch/dispatchToThread';
+import type { InternalDispatchDeps } from '@server/services/SocketService/dispatch/dispatchTypes';
 import { createRunAgentTurn } from '@server/services/SocketService/handlers/chatPhases/runAgentTurn';
 
 function makeDeps(): InternalDispatchDeps {

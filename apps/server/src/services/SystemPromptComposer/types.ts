@@ -13,7 +13,7 @@
  * No other files need to change.
  */
 
-import type { SnagletAgent } from '../AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type { SkillCatalogEntry } from '../skills/skillCatalog';
 import type { ResolvedAgentTool } from '../AgentToolResolver';
 import type { ThreadRuntimeConfig, ThreadAgentRuntimeConfig } from '../ConfigResolverService';
@@ -28,8 +28,6 @@ export interface MentionContext {
   /** True when no @mentions were found (open floor) */
   isOpenFloor: boolean;
 }
-
-export type { SystemContentBlock };
 
 /**
  * Discriminator for which "wake mode" the agent is running in. Drives the

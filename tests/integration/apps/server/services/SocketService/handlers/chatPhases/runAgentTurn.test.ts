@@ -58,11 +58,17 @@ jest.mock('@server/services/ProviderCredentialService/index', () => ({
   },
 }));
 
-jest.mock('@server/services/ContextWindowService', () => ({
+jest.mock('@server/services/contextWindow/budget', () => ({
   resolveContextBudget: jest.fn().mockReturnValue({
     maxTokens: 4096,
     reservedForResponse: 1024,
   }),
+  // The real rule (pure): the request asks for the model's own limit, or none when unknown.
+  requestMaxOutputTokens: jest.requireActual<
+    typeof import('@server/services/contextWindow/budget')
+  >('@server/services/contextWindow/budget').requestMaxOutputTokens,
+}));
+jest.mock('@server/services/contextWindow/compression', () => ({
   compressMessages: jest.fn((msgs: unknown[]) => ({
     messages: msgs,
     compressed: false,
@@ -73,10 +79,6 @@ jest.mock('@server/services/ContextWindowService', () => ({
   // Stub: these suites assert turn mechanics, never the boundary. The real
   // walk is covered by ContextWindowService.test.ts (findCurrentRunBoundary).
   findCurrentRunBoundary: jest.fn((messages: unknown[]) => messages.length),
-  // The real rule (pure): the request asks for the model's own limit, or none when unknown.
-  requestMaxOutputTokens: jest.requireActual<
-    typeof import('@server/services/contextWindow/budget')
-  >('@server/services/contextWindow/budget').requestMaxOutputTokens,
 }));
 
 jest.mock('@server/services/EmbeddingService', () => ({
@@ -111,13 +113,20 @@ jest.mock('@server/services/SocketService/abortStore', () => ({
   readAgentAbortReason: jest.fn().mockReturnValue(null),
 }));
 
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentTyping: jest.fn(),
   emitAgentStatus: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/toolResultCondense', () => ({
   condenseProcessedToolResults: jest.fn((r: unknown) => r),
-  detectMessageType: jest.fn().mockReturnValue('text'),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/messageClassification', () => ({
   resolveMessageType: jest.fn().mockReturnValue('text'),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/llmPayloadLog', () => ({
   logLlmPayload: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   // Route push() → the onText callback so a streamed chunk reaches the turn
   // loop's onVisibleDelta accumulator (test input carries no <thinking> tags).
   createThinkingInterceptor: jest.fn((onText: (t: string) => void) => ({
@@ -302,12 +311,12 @@ import { parseMentions } from '@server/services/MentionParser';
 import { dispatchToolCalls } from '@server/services/SocketService/handlers/chatPhases/toolDispatch';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
 import { readAgentAbortReason } from '@server/services/SocketService/abortStore';
-import { resolveContextBudget } from '@server/services/ContextWindowService';
+import { resolveContextBudget } from '@server/services/contextWindow/budget';
 import type { ConversationBudget } from '@server/services/ConversationBudget';
-// Identity-mocked (see the chatHelpers mock above): receives `agentMessages`
+// Identity-mocked (see the toolResultCondense mock above): receives `agentMessages`
 // verbatim, so its first arg is the reliable window into what the turn folded
 // into context before the (mocked) compression layer.
-import { condenseProcessedToolResults } from '@server/services/SocketService/handlers/chatHelpers';
+import { condenseProcessedToolResults } from '@server/services/SocketService/handlers/chatHelpers/toolResultCondense';
 
 // Helpers
 

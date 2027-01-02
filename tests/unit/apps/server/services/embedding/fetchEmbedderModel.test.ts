@@ -11,11 +11,8 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import {
-  fetchEmbedderModel,
-  type FetchImpl,
-  type FetchResponse,
-} from '@server/services/embedding/fetchEmbedderModel';
+import { fetchEmbedderModel } from '@server/services/embedding/fetchEmbedderModel';
+import type { FetchImpl, FetchResponse } from '@server/services/localModels/fetchModelFiles';
 import { EMBEDDER_MODEL_MANIFEST } from '@server/services/embedding/embedderModelManifest';
 import type { LocalModelManifest } from '@server/services/localModels/localModelManifest';
 

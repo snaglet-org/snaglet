@@ -11,7 +11,7 @@
  * The base URL is resolved per call on purpose — a base_url edit in Settings
  * takes effect without a restart, and the providers row is a trivial lookup.
  */
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { Providers } from '@snaglet/db/tables/providers';
 import { chatOpenAI, verifyOpenAI, normalizeOpenAIBaseUrl } from './openai';
 import type {

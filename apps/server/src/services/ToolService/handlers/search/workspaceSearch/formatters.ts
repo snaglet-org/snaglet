@@ -92,10 +92,6 @@ function evidenceLine(card: CandidateCard | null | undefined): string {
   return parts.length ? `  ↳ ${parts.join(' · ')}` : '';
 }
 
-// Re-exported so sibling modules (e.g. hydration.ts) can import this helper
-// from the formatter barrel rather than reaching into ./helpers directly.
-export { trimUntrustedToOneLine };
-
 /**
  * Per-thread enrichment used by both text-search results and id-resolved
  * thread hits. Returns a map keyed by thread id; threads not in the input
@@ -363,8 +359,3 @@ export function formatSnippet(raw: string | null | undefined): string {
   if (/[.!?…)"']/.test(lastChar)) return snippet;
   return `${snippet}…`;
 }
-
-// Re-exported from ./resolvers.js so existing consumers keep importing from
-// formatters. The ID-resolution cluster was extracted to keep this file focused
-// on search-hit rendering.
-export { looksLikeSearchId, renderResolvedIds } from './resolvers';

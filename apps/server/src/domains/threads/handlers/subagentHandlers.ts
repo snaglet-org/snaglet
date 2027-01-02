@@ -9,11 +9,8 @@ import { asyncHandler } from '@server/middleware';
 import { getCurrentActor } from '@server/realtime/actorContext';
 import { toSubagentSummary } from '@server/realtime/surfaces/subagents';
 import { resolveResumeAt } from '@server/services/subagents/pauseTime';
-import {
-  SubagentError,
-  subagentService,
-  type SubagentActor,
-} from '@server/services/subagents/SubagentService';
+import { subagentService, type SubagentActor } from '@server/services/subagents/SubagentService';
+import { SubagentError } from '@server/services/subagents/errors';
 import { sendOk } from '@server/utils/http';
 
 async function summaryOf(row: SubagentRow | null): Promise<SubagentSummary | null> {

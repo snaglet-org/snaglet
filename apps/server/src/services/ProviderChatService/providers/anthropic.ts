@@ -1,4 +1,4 @@
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { toAnthropicTools } from '@server/services/ToolService';
 import {
   assertSecret,

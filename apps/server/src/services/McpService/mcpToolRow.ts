@@ -17,7 +17,7 @@
  */
 
 import type { ToolRow } from '@snaglet/db/tables/tools';
-import type { McpToolDef } from './McpService';
+import type { McpToolDef } from './mcpTypes';
 
 export function mcpToolDefToToolRow(def: McpToolDef): ToolRow {
   return {

@@ -16,12 +16,10 @@ import {
   type SearchPreferences,
 } from '@server/services/settings/categories/search';
 import { clampLimit } from '@server/utils/pagination';
-import type { NodeSearchHit, SearchScope } from './nodeSearch';
+import type { NodeSearchHit } from './nodeSearch';
 import { supportsVectorSearch } from './nodeSearch';
-import type { SearchExecutionMetadata, StructuredSearchOrder } from './searchPolicy';
+import type { SearchExecutionMetadata, StructuredSearchOrder, SearchScope } from './searchPolicy';
 import type { NormalizedSearchTimeRange } from './timeRange';
-
-export type { PaletteSearchMode };
 
 export type NodeSearchPaletteKind = Extract<
   PaletteNodeKind,

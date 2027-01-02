@@ -13,7 +13,7 @@
  * write).
  */
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { providerChatService } from '@server/services/ProviderChatService';
 import type { ResolvedUtilityModel } from './UtilityModelResolver';
 import { withLocalProviderSlot } from './utilityConcurrency';

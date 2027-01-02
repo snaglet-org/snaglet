@@ -128,7 +128,7 @@ const CHARS_PER_TOKEN: Record<string, number> = {
   gemini: 4.0,
   // FoundationModels' tokenizer is undocumented; use the same conservative
   // ratio as anthropic (fewer chars/token → higher estimate) so a 4096-token
-  // hard ceiling (see ContextWindowService's PROVIDER_SAFETY_MARGIN_PCT
+  // hard ceiling (see contextWindow/constants' PROVIDER_SAFETY_MARGIN_PCT
   // comment) is never underestimated into an over-budget prompt.
   'apple-on-device': 3.5,
 };

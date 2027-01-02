@@ -1,11 +1,8 @@
 import { AppError, getErrorMessage } from '@snaglet/shared/utils';
 import { ErrorCode } from '@snaglet/shared/types';
 import type { AgentTableField, AgentTableSummary } from '@server/domains/tables/tableAgent';
-import {
-  invokeTool,
-  toolOutputText,
-  type ToolHandler,
-} from '../../../../../../support/toolHarness';
+import { invokeTool, toolOutputText } from '../../../../../../support/toolHarness';
+import type { ToolHandler } from '@server/services/ToolService/types';
 
 const listAgentTables = jest.fn();
 const listArchivedAgentTables = jest.fn(async (): Promise<string[]> => []);

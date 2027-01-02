@@ -50,10 +50,14 @@ jest.mock('@server/services/SocketService/outboundMessageLinter', () => ({
 jest.mock('@server/services/WebSocketService', () => ({
   wsService: { broadcastToChannel: jest.fn(), sendToClient: jest.fn() },
 }));
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentStatus: jest.fn(),
   emitAgentTyping: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/messageClassification', () => ({
   resolveMessageType: () => 'message',
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
 }));
 jest.mock('@server/services/LogsService', () => ({

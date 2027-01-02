@@ -58,10 +58,8 @@ import {
   updateTableEntry,
 } from '@server/domains/tables/tableEntries';
 import { hooks } from '@server/services/HookService';
-import {
-  CUSTOM_HOOKS_DIR,
-  HookRegistryService,
-} from '@server/services/customHooks/HookRegistryService';
+import { HookRegistryService } from '@server/services/customHooks/HookRegistryService';
+import { SNAGLET_HOOKS_DIR } from '@server/services/snagletHome';
 import executionRoutes from '@server/domains/tools/routes/execution.routes';
 import hooksRoutes from '@server/routes/hooks';
 import { toolDispatchAuthMiddleware } from '@server/middleware/panelAuth';
@@ -242,7 +240,7 @@ describe('hook chain limits (real DB, real hook builds)', () => {
 
   function newRegistry(concurrency = 4): HookRegistryService {
     const created = new HookRegistryService({
-      dir: CUSTOM_HOOKS_DIR,
+      dir: SNAGLET_HOOKS_DIR,
       serverUrl,
       hookTimeoutMs: 20_000,
       describeTimeoutMs: 20_000,
@@ -253,7 +251,7 @@ describe('hook chain limits (real DB, real hook builds)', () => {
   }
 
   async function writeHook(name: string, source: string, enable = true): Promise<void> {
-    const dir = path.join(CUSTOM_HOOKS_DIR, name);
+    const dir = path.join(SNAGLET_HOOKS_DIR, name);
     await mkdir(dir, { recursive: true });
     await writeFile(path.join(dir, 'hook.ts'), source, 'utf-8');
     await registry.registerHookFolder(name);

@@ -1,16 +1,17 @@
 import type { ToolRow } from '@snaglet/db/tables/tools';
-import type { SnagletAgent } from '@server/services/AgentService';
-import { compressMessages, type ContextBudget } from '@server/services/ContextWindowService';
+import type { SnagletAgent } from '@snaglet/shared/types';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
+import { compressMessages } from '@server/services/contextWindow/compression';
 import type {
   AssistantTurnBlock,
   ProviderChatResult,
   ProviderMessage,
   SystemContentBlock,
 } from '@server/services/ProviderChatService/types';
-import type { Message } from '@server/services/SocketService/types';
 import { settingsService } from '@server/services/settings';
 import { toolSettings } from '@server/services/settings/categories/tool';
-import { condenseProcessedToolResults, logLlmPayload } from '../chatHelpers';
+import { logLlmPayload } from '../chatHelpers/llmPayloadLog';
+import { condenseProcessedToolResults } from '../chatHelpers/toolResultCondense';
 import type { RunCompactor } from './runCompactor';
 import type { HistoryCompactor } from './historyCompactor';
 import type { HistoryFoldState } from '@server/services/contextWindow/historyFold';
@@ -71,7 +72,7 @@ export function withoutThinkingBlocks(blocks: AssistantTurnBlock[]): AssistantTu
  * the provider has refused replayed thinking, so later requests do not send
  * blocks it will refuse again.
  */
-export function stripThinkingFromMessages(messages: Message[]): void {
+export function stripThinkingFromMessages(messages: ProviderMessage[]): void {
   for (const message of messages) {
     if (message.role !== 'assistant' || !Array.isArray(message.content)) continue;
     const blocks = message.content as Array<{ type: string }>;
@@ -101,7 +102,7 @@ export async function buildPromptMessagesForIteration({
 }: {
   agent: SnagletAgent;
   runtimeAgent: SnagletAgent;
-  agentMessages: Message[];
+  agentMessages: ProviderMessage[];
   budget: ContextBudget;
   isGroup: boolean;
   threadName: string;

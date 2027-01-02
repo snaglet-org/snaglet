@@ -214,8 +214,6 @@ async function pointerTakenOver(agentId: string): Promise<boolean> {
 
 export const MAX_WAIT_MS = 10_000;
 export const MAX_LOOK_ELEMENTS = 150;
-// One danger list for desktop and browser tools.
-export const DANGER_LABEL = DANGER_NAME;
 // Keys / text endings that commit the focused control.
 const COMMIT_KEY = /(^|\+)(enter|return)$/i;
 const TRAILING_NEWLINE = /[\r\n]\s*$/;
@@ -588,7 +586,7 @@ const computerTool: ToolHandler = async (
       if (action === 'set_value' && isSecure(el)) {
         return json({ ok: false, error: 'Refusing to set a value on a password/secret field.' });
       }
-      if (action !== 'select' && DANGER_LABEL.test(el.label) && !approved)
+      if (action !== 'select' && DANGER_NAME.test(el.label) && !approved)
         return needsApproval(el.label);
       cursorClaimService.renew(agentId);
       emitCursor(agentRow, 'click', center(el), reason);
@@ -726,7 +724,7 @@ const computerTool: ToolHandler = async (
     case 'click': {
       const t = resolveSpec(agentId, input.target, input.x, input.y);
       if ('error' in t) return json({ ok: false, error: t.error });
-      if (op === 'click' && t.el && DANGER_LABEL.test(t.el.label) && !approved) {
+      if (op === 'click' && t.el && DANGER_NAME.test(t.el.label) && !approved) {
         return needsApproval(t.el.label);
       }
       // A raw-coordinate click with no look on record has no label to gate on.
@@ -751,7 +749,7 @@ const computerTool: ToolHandler = async (
       const t = resolveSpec(agentId, input.to);
       if ('error' in f) return json({ ok: false, error: `from: ${f.error}` });
       if ('error' in t) return json({ ok: false, error: `to: ${t.error}` });
-      const risky = [f.el, t.el].find((e) => e && DANGER_LABEL.test(e.label));
+      const risky = [f.el, t.el].find((e) => e && DANGER_NAME.test(e.label));
       if (risky && !approved) return needsApproval(risky.label);
       return finish(
         'drag',
@@ -811,7 +809,7 @@ const computerTool: ToolHandler = async (
       // Enter or a trailing newline commits whatever has focus: gate it like a click.
       const commits = op === 'key' ? COMMIT_KEY.test(combo.trim()) : TRAILING_NEWLINE.test(text);
       if (commits && !approved) {
-        const label = [target?.label, focusedLabel].find((l) => l && DANGER_LABEL.test(l));
+        const label = [target?.label, focusedLabel].find((l) => l && DANGER_NAME.test(l));
         if (label) return needsApproval(label);
       }
       // Keystrokes go to the focused app; the flower never takes the keyboard.

@@ -75,9 +75,8 @@ jest.mock('@server/services/settings/categories/search.js', () => ({
   searchSettings: { preferences: { category: 'search', key: 'preferences' } },
 }));
 
-import rawWorkspaceSearchTool, {
-  composeWithFileLane,
-} from '@server/services/ToolService/handlers/search/workspaceSearch/workspaceSearch';
+import rawWorkspaceSearchTool from '@server/services/ToolService/handlers/search/workspaceSearch/workspaceSearch';
+import { composeWithFileLane } from '@server/services/ToolService/handlers/search/workspaceSearch/fileLane';
 import { renderHonestEmpty } from '@server/services/ToolService/handlers/search/workspaceSearch/committedSearch';
 import type { FileHit } from '@server/services/ToolService/handlers/search/workspaceSearch/types';
 

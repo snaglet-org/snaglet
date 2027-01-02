@@ -1,5 +1,5 @@
 import type { ToolRow } from '@snaglet/db/tables/tools';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { providerChatService } from '@server/services/ProviderChatService';
 import type {
   OnUsageCallback,
@@ -8,10 +8,11 @@ import type {
   ProviderMessage,
   SystemContentBlock,
 } from '@server/services/ProviderChatService/types';
-import { requestMaxOutputTokens, type ContextBudget } from '@server/services/ContextWindowService';
+import { requestMaxOutputTokens, type ContextBudget } from '@server/services/contextWindow/budget';
 import { LogsService } from '@server/services/LogsService';
 import { wsService } from '@server/services/WebSocketService';
-import { createThinkingInterceptor, emitAgentStatus, emitAgentTyping } from '../chatHelpers';
+import { emitAgentStatus, emitAgentTyping } from '../chatHelpers/agentStatusEvents';
+import { createThinkingInterceptor } from '../chatHelpers/thinkingInterceptor';
 import { createStreamIdleWatchdog } from './streamIdleWatchdog';
 
 export interface StreamModelCallInput {

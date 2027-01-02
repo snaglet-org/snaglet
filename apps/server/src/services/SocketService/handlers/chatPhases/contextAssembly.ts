@@ -7,13 +7,8 @@ import {
   SKILL_TOOL_ID,
   type ResolvedAgentTool,
 } from '@server/services/AgentToolResolver';
-import type { SnagletAgent } from '@server/services/AgentService';
-import {
-  findCurrentRunBoundary,
-  resolveContextBudget,
-  type ContextBudget,
-} from '@server/services/ContextWindowService';
-import type { Message } from '@server/services/SocketService/types';
+import { resolveContextBudget, type ContextBudget } from '@server/services/contextWindow/budget';
+import { findCurrentRunBoundary } from '@server/services/contextWindow/compression';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import type { HistoryFoldState } from '@server/services/contextWindow/historyFold';
 import { composeSystemPrompt } from '@server/services/SystemPromptComposer';
@@ -44,7 +39,7 @@ import {
 import { dropRecalledMemoriesInPayload } from '@server/services/summary/memoryRecallInContext';
 import { saveCompaction } from '@server/services/compaction/compactionRecord';
 import { flattenTextBlocks } from '@snaglet/shared/utils';
-import type { ToolAccessConfig } from '@snaglet/shared/types';
+import type { ToolAccessConfig, SnagletAgent } from '@snaglet/shared/types';
 import { buildModelCandidates, type ModelCandidate } from '../modelCandidates';
 import { makeCredentialResolver } from './makeCredentialResolver';
 import { isThreadVoiceActive } from '@server/services/SocketService/voiceSession/voiceSessionRegistry';
@@ -80,7 +75,7 @@ export interface ModelAttemptContext {
   readonly threadBlockedToolMap: Map<string, ResolvedAgentTool>;
   readonly visibleToolIds: Set<string>;
   readonly budget: ContextBudget;
-  readonly agentMessages: Message[];
+  readonly agentMessages: ProviderMessage[];
   /**
    * The vision access snapshot built into this attempt's payload, or null when
    * no vision segment was included. Confirm it via
@@ -498,12 +493,12 @@ export async function prepareModelAttemptContext({
       () => undefined
     )
   );
-  const perceivedMessages = replay.messages as Message[];
+  const perceivedMessages = replay.messages as ProviderMessage[];
   const contextWatermark = replay.watermark;
   const agentMessages = await Promise.all(
     perceivedMessages.map(async (msg) =>
       msg.role === 'user' && typeof msg.content === 'string' && msg.content.includes('![')
-        ? ({ ...msg, content: await expandPromptIncludes(msg.content) } as Message)
+        ? ({ ...msg, content: await expandPromptIncludes(msg.content) } as ProviderMessage)
         : msg
     )
   );
@@ -569,7 +564,7 @@ export async function prepareModelAttemptContext({
       ? visionThreadService.accessCandidateFrom(visionAccessDelta)
       : null;
   if (turnContextMessage) {
-    agentMessages.push(turnContextMessage as Message);
+    agentMessages.push(turnContextMessage as ProviderMessage);
     logger.debug(
       `[turn-context] injected -> ${who}\n` +
         turnContextMessage.content

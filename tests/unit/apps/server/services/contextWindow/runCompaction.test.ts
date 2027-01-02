@@ -5,14 +5,14 @@
  */
 
 import { describe, expect, it } from '@jest/globals';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import {
   applyRunCompaction,
   buildRunSpanDigest,
   runSummaryMaxOutputTokens,
   selectRunCompactionSpan,
   spanMessagesToFold,
-  type ContextBudget,
-} from '@server/services/ContextWindowService';
+} from '@server/services/contextWindow/runCompaction';
 import { prepareAnthropicApiMessages } from '@server/services/ProviderChatService/providers/anthropicMessagePrep';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 

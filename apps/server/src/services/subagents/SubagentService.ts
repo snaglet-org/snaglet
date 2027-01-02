@@ -17,10 +17,8 @@ import { Runs } from '@snaglet/db/tables/runs';
 import { SkillAssignments } from '@snaglet/db/tables/skill_assignments';
 import { Subagents, type SubagentRow, type SubagentStatus } from '@snaglet/db/tables/subagents';
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
-import {
-  agentThreadIds,
-  markThreadsRosterChanged,
-} from '@server/services/SocketService/dispatch/agentRosterChanges';
+import { agentThreadIds } from '@server/services/SocketService/dispatch/agentRosterChanges';
+import { markThreadsRosterChanged } from '@server/services/SocketService/dispatch/rosterVersion';
 import { ThreadSummaries } from '@snaglet/db/tables/thread_summaries';
 import { Threads } from '@snaglet/db/tables/threads';
 import {
@@ -71,7 +69,6 @@ import {
   takeHelperTurnFailure,
 } from './turnFailures';
 
-export { SubagentError } from './errors';
 import { describeAbort, helperSystemPrompt, noticeText, resultText } from './subagentText';
 
 const NAME_MAX = 60;

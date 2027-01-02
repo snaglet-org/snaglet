@@ -29,8 +29,6 @@ import {
 } from './timeRange';
 import type { StructuredSearchOrder } from './searchPolicy';
 
-export type { NodeKind, SearchScope };
-
 export type NodeSearchMode = 'hybrid' | 'semantic' | 'keyword';
 
 export type PrecomputedEmbedding = {

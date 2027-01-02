@@ -389,7 +389,7 @@ describe('best-effort emission — narration never breaks the mutation that trig
 
 describe('prefix registry', () => {
   it('exports every declared prefix for downstream narration classification', () => {
-    // THREAD_EVENT_LINE_PREFIXES is what ContextWindowService scans. A new kind
+    // THREAD_EVENT_LINE_PREFIXES is what contextWindow/compression scans. A new kind
     // that forgets its prefix entry would be classified as real conversation.
     expect(THREAD_EVENT_LINE_PREFIXES).toEqual(Object.values(THREAD_EVENT_LINE_PREFIX));
     expect(new Set(THREAD_EVENT_LINE_PREFIXES).size).toBe(THREAD_EVENT_LINE_PREFIXES.length);

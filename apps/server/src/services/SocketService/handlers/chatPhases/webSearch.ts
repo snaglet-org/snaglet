@@ -2,7 +2,7 @@ import { resolveHelperToolPolicy } from '@server/services/subagents/helperInheri
 import { ThreadParticipants } from '@snaglet/db/tables/thread_participants';
 import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { parseRule } from '@snaglet/shared/utils/toolRules';
-import type { ToolAccessConfig } from '@snaglet/shared/types';
+import type { ToolAccessConfig, SnagletAgent } from '@snaglet/shared/types';
 import { GHOST_AGENT_ID } from '@snaglet/shared/constants/systemAgents';
 import { MAX_WEB_SEARCH_ACTIONS, WEB_SEARCH_PERMISSION } from '@snaglet/shared/constants/webSearch';
 import type {
@@ -11,7 +11,6 @@ import type {
   WebSearchMode,
 } from '@snaglet/shared/types/webSearch';
 import { grantedWebSearchMode } from '@snaglet/shared/utils/webSearch';
-import type { SnagletAgent } from '@server/services/AgentService';
 import {
   evaluateHeadlessToolCall,
   identifiersMatch,

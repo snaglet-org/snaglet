@@ -17,8 +17,6 @@ import {
 import type { LocalModelManifest } from '../localModels/localModelManifest';
 import { EMBEDDER_MODEL_MANIFEST } from './embedderModelManifest';
 
-export type { FetchImpl, FetchResponse };
-
 export interface FetchEmbedderOptions {
   /** Re-download even if a valid copy already exists. */
   force?: boolean;
@@ -30,11 +28,9 @@ export interface FetchEmbedderOptions {
   log?: (line: string) => void;
 }
 
-export type FetchEmbedderResult = FetchModelFilesResult;
-
 export async function fetchEmbedderModel(
   options: FetchEmbedderOptions = {}
-): Promise<FetchEmbedderResult> {
+): Promise<FetchModelFilesResult> {
   const { manifest, ...rest } = options;
   return fetchModelFiles(manifest ?? EMBEDDER_MODEL_MANIFEST, rest);
 }

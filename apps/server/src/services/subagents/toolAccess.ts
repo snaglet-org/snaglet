@@ -14,10 +14,9 @@
  */
 import type { AgentRow } from '@snaglet/db/tables/agents';
 import { SUBAGENT_DENIED_TOOL_IDS } from '@snaglet/shared/constants';
-import { isPlainNameAlias, type ToolRuleSide } from '@snaglet/shared/utils';
+import { isPlainNameAlias, type ToolRuleSide, parseRule } from '@snaglet/shared/utils';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import { MCP_PREFIX } from '@server/services/McpService/mcpTypes';
-import { parseRule } from '@server/services/ToolService/lib/toolPermission';
 import { identifiersMatch } from '@server/services/ToolService/lib/toolVisibility';
 import { SubagentError } from './errors';
 

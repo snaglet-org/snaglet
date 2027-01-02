@@ -28,7 +28,7 @@ import { VOICE_PROFILE_BLOCK } from '@server/services/SocketService/voiceSession
 /**
  * Stable sentinel PREFIX of the turn-context header. This is the single source
  * of truth used both to BUILD the header (below) and to DETECT the ephemeral
- * tail downstream (ContextWindowService.isConversationalUserMessage), so a
+ * tail downstream (contextWindow/compression), so a
  * consumer scanning for the tail matches on a documented marker rather than
  * sniffing content. Keep it as an exact prefix of TURN_CONTEXT_HEADER.
  */

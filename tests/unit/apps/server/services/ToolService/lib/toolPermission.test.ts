@@ -7,15 +7,14 @@ import os from 'os';
 import path from 'path';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
 import {
-  parseRule,
   matchCommand,
   matchPath,
   matchSql,
   classifySql,
   hasShellChaining,
-  isGuardedTool,
   evaluateToolPermission,
 } from '@server/services/ToolService/lib/toolPermission';
+import { parseRule, isGuardedTool } from '@snaglet/shared/utils';
 
 function access(partial: Partial<ToolAccessConfig>): ToolAccessConfig {
   return { mode: 'all', allowList: [], denyList: [], ...partial };

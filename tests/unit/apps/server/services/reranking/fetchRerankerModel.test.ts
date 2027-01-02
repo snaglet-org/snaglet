@@ -3,13 +3,13 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { fetchRerankerModel } from '@server/services/reranking/fetchRerankerModel';
+import type { LocalModelManifest } from '@server/services/localModels/localModelManifest';
 import {
-  fetchRerankerModel,
-  type FetchImpl,
+  ModelFetchAbortedError,
   type FetchResponse,
-} from '@server/services/reranking/fetchRerankerModel';
-import type { RerankerModelManifest } from '@server/services/reranking/rerankerModelManifest';
-import { ModelFetchAbortedError } from '@server/services/localModels/fetchModelFiles';
+  type FetchImpl,
+} from '@server/services/localModels/fetchModelFiles';
 
 const sha256 = (buf: Buffer) => createHash('sha256').update(buf).digest('hex');
 
@@ -27,7 +27,7 @@ function okResponse(body: Buffer): FetchResponse {
 
 describe('fetchRerankerModel', () => {
   let dir: string;
-  let manifest: RerankerModelManifest;
+  let manifest: LocalModelManifest;
 
   beforeEach(async () => {
     dir = await mkdtemp(path.join(tmpdir(), 'snaglet-reranker-'));

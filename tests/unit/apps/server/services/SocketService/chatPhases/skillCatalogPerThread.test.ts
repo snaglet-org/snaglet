@@ -65,8 +65,10 @@ jest.mock('@server/services/skills/skillCatalog', () => {
       mockSkillsByThread.get(threadId) ?? [],
   };
 });
-jest.mock('@server/services/ContextWindowService', () => ({
+jest.mock('@server/services/contextWindow/budget', () => ({
   resolveContextBudget: async () => ({ maxInputTokens: 100_000, cacheTtl: '1h' }),
+}));
+jest.mock('@server/services/contextWindow/compression', () => ({
   findCurrentRunBoundary: (messages: unknown[]) => messages.length,
 }));
 jest.mock('@server/services/settings', () => ({ settingsService: { read: async () => 12 } }));

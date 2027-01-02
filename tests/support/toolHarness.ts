@@ -20,8 +20,6 @@ import type {
   ToolHandlerRichResult,
 } from '@server/services/ToolService/types';
 
-export type { ToolHandler, ToolHandlerContext, ToolHandlerRichResult };
-
 /** What a `ToolHandler` resolves to. */
 export type ToolOutput = string | ToolHandlerRichResult;
 

@@ -3,25 +3,24 @@ import { stripFabricatedSubagentReports } from '@server/services/subagents/subag
 import { Runs } from '@snaglet/db/tables/runs';
 import { Threads } from '@snaglet/db/tables/threads';
 import { Users } from '@snaglet/db/tables/users';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
 import { hooks } from '@server/services/HookService';
-import type { ContextBudget } from '@server/services/ContextWindowService';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import { syncMessageEmbedding } from '@server/services/EmbeddingService';
-import type { ProviderChatResult } from '@server/services/ProviderChatService/types';
+import type {
+  ProviderMessage,
+  ProviderChatResult,
+} from '@server/services/ProviderChatService/types';
 import {
   lintWorkspaceReferencesInMessage,
   type WorkspaceReferenceIssue,
 } from '@server/services/SocketService/outboundMessageLinter';
-import type { Message } from '@server/services/SocketService/types';
 import { wsService } from '@server/services/WebSocketService';
 import { elapsedMs, getErrorMessage } from '@snaglet/shared/utils';
-import {
-  emitAgentStatus,
-  emitAgentTyping,
-  resolveMessageType,
-  stripThinkingTags,
-} from '../chatHelpers';
+import { stripThinkingTags } from '../chatHelpers/thinkingInterceptor';
+import { resolveMessageType } from '../chatHelpers/messageClassification';
+import { emitAgentStatus, emitAgentTyping } from '../chatHelpers/agentStatusEvents';
 import { LogsService } from '@server/services/LogsService';
 import { pendingAgentMessages } from '@server/services/PendingAgentMessageService';
 import { detectPassSignal } from './detectPassSignal';
@@ -44,7 +43,7 @@ export interface HandleFinalReplyInput {
   readonly replyAgentId: string;
   readonly agent: SnagletAgent;
   readonly runtimeAgent: SnagletAgent;
-  readonly agentMessages: Message[];
+  readonly agentMessages: ProviderMessage[];
   readonly result: ProviderChatResult;
   readonly runId: string | null;
   readonly budget: ContextBudget;

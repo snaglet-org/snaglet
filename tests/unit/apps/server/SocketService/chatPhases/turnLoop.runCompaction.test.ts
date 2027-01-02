@@ -71,18 +71,16 @@ jest.mock('@server/config/logger', () => ({
 }));
 
 // Status/typing emitters stubbed; the real tool-result condenser runs.
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => {
-  const actual = jest.requireActual(
-    '@server/services/SocketService/handlers/chatHelpers/toolResultCondense'
-  );
-  return {
-    emitAgentStatus: jest.fn(),
-    emitAgentTyping: jest.fn(),
-    stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
-    condenseProcessedToolResults: actual.condenseProcessedToolResults,
-    logLlmPayload: jest.fn(),
-  };
-});
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
+  emitAgentStatus: jest.fn(),
+  emitAgentTyping: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
+  stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/llmPayloadLog', () => ({
+  logLlmPayload: jest.fn(),
+}));
 
 jest.mock('@server/services/settings', () => ({
   settingsService: {
@@ -159,7 +157,7 @@ jest.mock('@server/services/summary/generateUtilityText', () => ({
   generateUtilityText: (...a: unknown[]) => generateUtilityTextMock(...a),
 }));
 
-import type { ContextBudget } from '@server/services/ContextWindowService';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import { estimateSessionTokens } from '@server/services/TokenEstimator';
 import { runAgentTurnLoop } from '@server/services/SocketService/handlers/chatPhases/turnLoop';

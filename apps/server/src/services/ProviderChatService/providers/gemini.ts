@@ -1,4 +1,4 @@
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { toGeminiTools } from '@server/services/ToolService';
 import { logger } from '@server/config/logger';
 import { elapsedMs } from '@snaglet/shared/utils';

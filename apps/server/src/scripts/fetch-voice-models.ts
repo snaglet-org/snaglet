@@ -30,11 +30,8 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadModelFetchEnvironment } from './modelFetchEnvironment';
 import { getErrorMessage } from '@snaglet/shared/utils';
-import {
-  fetchVoiceModels,
-  type VoiceComponent,
-  type FetchModelFilesResult,
-} from '../services/voice/fetchVoiceModels';
+import { fetchVoiceModels, type VoiceComponent } from '../services/voice/fetchVoiceModels';
+import type { FetchModelFilesResult } from '../services/localModels/fetchModelFiles';
 
 const argv = process.argv.slice(2);
 const flags = new Set(argv.filter((a) => !a.includes('=')));

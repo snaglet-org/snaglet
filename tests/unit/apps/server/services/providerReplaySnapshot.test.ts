@@ -6,7 +6,7 @@ import {
 import { buildProviderReplaySnapshot } from '@server/services/SocketService/handlers/chatPhases/providerReplaySnapshot';
 import { renderRunForAgent } from '@server/services/SocketService/handlers/chatPhases/replayAssembly';
 import { buildOpenAICompatibleChatCompletionBody } from '@server/services/ProviderChatService/providers/shared/chat-completions';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 
 function reorderKeys(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(reorderKeys);

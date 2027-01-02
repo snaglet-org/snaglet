@@ -77,7 +77,7 @@ jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentStatus: (
     _client: string,
     _session: string,
@@ -86,6 +86,8 @@ jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
     ctx?: { beforeRun?: boolean }
   ) => events.push(`${agentId}:${status}${ctx?.beforeRun ? ' (before run)' : ''}`),
   emitAgentTyping: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
 }));
 

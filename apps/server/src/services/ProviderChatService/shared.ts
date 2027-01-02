@@ -1,4 +1,4 @@
-import type { SnagletAgent } from '../AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { providerCredentialService } from '../ProviderCredentialService';
 import { logger } from '@server/config/logger';
 import { getErrorMessage } from '@snaglet/shared/utils';

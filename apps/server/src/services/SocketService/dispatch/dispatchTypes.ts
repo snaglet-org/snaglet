@@ -1,10 +1,5 @@
 /**
  * dispatchTypes — shared type surface for the dispatch wave loop.
- *
- * Extracted verbatim from dispatchToThread.ts. `DispatchResult` and
- * `InternalDispatchDeps` are re-exported from dispatchToThread.ts so every
- * existing importer (`buildDispatchDeps`, `chatHandlers`, …) keeps its current
- * import path unchanged.
  */
 import type { parseMentions } from '@server/services/MentionParser';
 import type { ConversationStopReason, UnattendedWake, WakeOrigin } from '@snaglet/shared/types';

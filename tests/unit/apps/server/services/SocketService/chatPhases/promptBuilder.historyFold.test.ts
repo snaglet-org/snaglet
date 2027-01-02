@@ -31,21 +31,15 @@ jest.mock('@server/config/localIntelligencePolicy', () => ({
 jest.mock('@server/services/settings', () => ({
   settingsService: { read: jest.fn(async () => 1_500) },
 }));
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => {
-  const actual = jest.requireActual(
-    '@server/services/SocketService/handlers/chatHelpers/toolResultCondense'
-  );
-  return {
-    condenseProcessedToolResults: actual.condenseProcessedToolResults,
-    logLlmPayload: jest.fn(),
-  };
-});
+jest.mock('@server/services/SocketService/handlers/chatHelpers/llmPayloadLog', () => ({
+  logLlmPayload: jest.fn(),
+}));
 jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), debug: jest.fn(), error: jest.fn() },
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
-import type { ContextBudget } from '@server/services/ContextWindowService';
+import type { SnagletAgent } from '@snaglet/shared/types';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import type { ProviderMessage } from '@server/services/ProviderChatService';
 import type { ReplayUnitSpan } from '@server/services/SocketService/handlers/chatPhases/replayAssembly';
 import type { HistoryFoldState } from '@server/services/contextWindow/historyFold';

@@ -33,18 +33,6 @@ function isStructuredConstraintHit(hit: SearchHit): boolean {
 }
 
 /**
- * Cross-encoder score floor (ms-marco-MiniLM-L6-v2 logit). Derived from the
- * live score distribution (a read-only calibration bench over ~14
- * representative queries): genuine-gibberish queries top out at ≤ -11.18 while
- * every real query's best candidate scored ≥ -10.69 — a clean separating
- * window. -11.0 sits inside it with ~0.3 good-side margin and ~0.18 junk-side
- * margin, and it also trims each pool's noise tail (real-query pools park most
- * of their candidates at the reranker's ~-11.4 floor). Env-overridable for ops
- * tuning without a redeploy.
- */
-export const COMMITTED_RERANK_FLOOR = RERANK_RELEVANCE_FLOOR;
-
-/**
  * How many pool candidates to hand the cross-encoder per committed search.
  * Bounded to keep p50 within the latency budget (rerank cost is linear in
  * candidates); a buffer over `limit` gives the reranker enough of the RRF pool
@@ -125,7 +113,7 @@ export async function finishCommittedSearch(args: {
     strong = rerankedHits.filter((hit) => {
       if (isStructuredConstraintHit(hit)) return true;
       const score = scoreById.get(hit.id);
-      return score === undefined || score >= COMMITTED_RERANK_FLOOR;
+      return score === undefined || score >= RERANK_RELEVANCE_FLOOR;
     });
     weakCut = rerankedHits.length - strong.length;
   }

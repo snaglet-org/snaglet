@@ -3,8 +3,7 @@
  * for the next API call.
  */
 
-import type { Message } from '../../types';
-import type { ToolResultBlock } from '@server/services/ProviderChatService/types';
+import type { ProviderMessage, ToolResultBlock } from '@server/services/ProviderChatService/types';
 import { estimateTokens } from '@server/services/TokenEstimator';
 import { isRecord } from '@snaglet/shared/utils';
 import { extractActionParams } from '@server/services/ToolService/lib/extractActionParams';
@@ -41,7 +40,7 @@ export interface CondenseOptions {
 /**
  * Iteration-level tool-result retention for the next API call. Only rewrites
  * tool_result content in a copy; never summarizes or reorders turns (that is
- * ContextWindowService.compressMessages). Tier 1 lives in toolDispatch.
+ * compressMessages). Tier 1 lives in toolDispatch.
  *  - Tier 2, supersede dedup: when a later read covers an earlier read of the same
  *    target in the current run, the earlier copy becomes a one-line pointer.
  *    A read after a write of that target never supersedes the pre-write copy.
@@ -49,9 +48,9 @@ export interface CondenseOptions {
  *    unique results, sparing each target's newest copy and the latest tool_result.
  */
 export function condenseProcessedToolResults(
-  agentMessages: Message[],
+  agentMessages: ProviderMessage[],
   options: CondenseOptions = {}
-): Message[] {
+): ProviderMessage[] {
   const minChars = options.minChars ?? 300;
 
   // 1. tool_use id → call metadata; collect mutations in order.
@@ -250,7 +249,7 @@ export function condenseProcessedToolResults(
       changed = true;
       return { ...block, content: ov };
     });
-    return changed ? ({ ...msg, content: newBlocks } as Message) : msg;
+    return changed ? ({ ...msg, content: newBlocks } as ProviderMessage) : msg;
   });
 }
 

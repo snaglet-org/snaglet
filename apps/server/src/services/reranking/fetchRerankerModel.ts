@@ -15,15 +15,14 @@ import {
   type FetchModelFilesResult,
   type FetchResponse,
 } from '../localModels/fetchModelFiles';
-import { RERANKER_MODEL_MANIFEST, type RerankerModelManifest } from './rerankerModelManifest';
-
-export type { FetchImpl, FetchResponse };
+import type { LocalModelManifest } from '../localModels/localModelManifest';
+import { RERANKER_MODEL_MANIFEST } from './rerankerModelManifest';
 
 export interface FetchRerankerOptions {
   /** Re-download even if a valid copy already exists. */
   force?: boolean;
   /** Override the manifest (tests). Defaults to the built-in reranker. */
-  manifest?: RerankerModelManifest;
+  manifest?: LocalModelManifest;
   /** Override the downloader (tests). Defaults to global `fetch`. */
   fetchImpl?: FetchImpl;
   /** Progress sink. Defaults to a no-op. */
@@ -32,11 +31,9 @@ export interface FetchRerankerOptions {
   shouldInstall?: () => Promise<boolean>;
 }
 
-export type FetchRerankerResult = FetchModelFilesResult;
-
 export async function fetchRerankerModel(
   options: FetchRerankerOptions = {}
-): Promise<FetchRerankerResult> {
+): Promise<FetchModelFilesResult> {
   const { manifest, ...rest } = options;
   return fetchModelFiles(manifest ?? RERANKER_MODEL_MANIFEST, rest);
 }

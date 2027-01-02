@@ -7,7 +7,7 @@ jest.mock('@server/services/ProviderChatService/shared', () => ({
   parseToolInputJson: (value: string) => JSON.parse(value),
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type {
   ProviderMessage,
   ResponsesOutputItem,

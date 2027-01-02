@@ -5,7 +5,7 @@
  * list), FoundationModels exposes exactly ONE fixed on-device model with no
  * enumeration endpoint at all — so there is nothing to fetch. This just
  * reports that single model with its fixed metadata (4096-token context
- * window — see the seed migration and ContextWindowService's
+ * window — see the seed migration and contextWindow/constants'
  * PROVIDER_SAFETY_MARGIN_PCT comment for why that number is a hard, real
  * ceiling and not an inferred/optimistic one like the ollama/lm-studio
  * normalizers compute from a model-id string).

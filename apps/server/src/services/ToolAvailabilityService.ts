@@ -3,10 +3,6 @@ import type { ToolAvailability } from '@snaglet/shared/types';
 import { Providers } from '@snaglet/db/tables/providers';
 import { UserProviderCredentials } from '@snaglet/db/tables/user_provider_credentials';
 
-// The availability union is the shared wire schema — see
-// packages/shared/types/tools.ts. Re-exported for existing import sites.
-export type { ToolAvailability };
-
 const DARWIN_ONLY_TOOL_IDS = new Set(['ocr_image']);
 
 /**

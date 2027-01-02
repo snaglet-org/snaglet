@@ -7,7 +7,7 @@
  * agent is mid-tool-execution vs. speaking — the precise signal barge-in needs
  * to choose inject (mid-tool) vs. abort+redispatch (mid-speech).
  *
- * Kept import-free (no wsService/DB/engine) so `chatHelpers.ts` can import it
+ * Kept import-free (no wsService/DB/engine) so `agentStatusEvents.ts` can import it
  * with zero cycle risk, mirroring `utteranceEvents.ts`.
  *
  * The `listeners.size === 0` guard in emitRunStatus only matters in unit tests

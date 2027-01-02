@@ -37,7 +37,7 @@ import {
   NO_DOTS_TOOL_NAME_GRAMMAR,
 } from '@server/services/ToolService/lib/toolName';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 
 function makeSanitizer(toolIds: string[]) {
   const s = createToolNameSanitizer(NO_DOTS_TOOL_NAME_GRAMMAR);
