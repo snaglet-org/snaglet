@@ -4,7 +4,7 @@
  * threshold, and none at all when the catalog does not know the limit (the
  * provider then applies its own maximum).
  */
-import { requestMaxOutputTokens } from '@server/services/ContextWindowService';
+import { requestMaxOutputTokens } from '@server/services/contextWindow/budget';
 
 const budget = (modelMaxOutputTokens: number | null, contextWindowTokens = 1_000_000) => ({
   modelMaxOutputTokens,

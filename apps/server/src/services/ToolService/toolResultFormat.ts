@@ -1,7 +1,6 @@
 /**
  * Tool-result formatting semantics shared by the result condensers
- * (`chatHelpers.condenseProcessedToolResults` and the `ContextWindowService`
- * compression path).
+ * (`condenseProcessedToolResults` and `compressMessages`).
  *
  * These helpers let a condenser route by the originating tool's return type
  * instead of sniffing the result content. Content-sniffing would mis-classify

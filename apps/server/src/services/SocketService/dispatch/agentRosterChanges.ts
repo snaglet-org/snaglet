@@ -25,5 +25,3 @@ export async function agentThreadIds(agentId: string): Promise<string[]> {
     return [];
   }
 }
-
-export { markThreadsRosterChanged };

@@ -61,7 +61,7 @@ jest.mock('@server/services/SocketService/handlers/chatPhases/replayLoader', () 
 }));
 
 import * as compression from '@server/services/contextWindow/compression';
-import { estimateThreadUsage } from '@server/services/ContextWindowService';
+import { estimateThreadUsage } from '@server/services/contextWindow/usage';
 import { estimateSessionTokens } from '@server/services/TokenEstimator';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 

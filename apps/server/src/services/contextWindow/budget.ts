@@ -4,7 +4,7 @@
  * and usage-estimation paths work against.
  */
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { estimateTokens } from '@server/services/TokenEstimator';
 import { Models } from '@snaglet/db/tables/models';
 import { Threads } from '@snaglet/db/tables/threads';
@@ -24,8 +24,6 @@ import {
   PROVIDER_SAFETY_MARGIN_PCT,
 } from './constants';
 import { measureToolCatalogTokens, type ContextOverheadInput } from './overhead';
-
-export type { ContextOverheadInput };
 
 export interface ContextBudget {
   /** Declared window from the model registry (shown in UI as the raw total). */

@@ -35,10 +35,8 @@ jest.mock('@server/services/search/candidateCards', () => ({
   }),
 }));
 
-import {
-  COMMITTED_RERANK_FLOOR,
-  finishCommittedSearch,
-} from '@server/services/ToolService/handlers/search/workspaceSearch/committedSearch';
+import { finishCommittedSearch } from '@server/services/ToolService/handlers/search/workspaceSearch/committedSearch';
+import { RERANK_RELEVANCE_FLOOR } from '@server/services/reranking/rerankQuality';
 import type { SearchHit } from '@server/services/ToolService/handlers/search/workspaceSearch/types';
 
 function doc(id: string): SearchHit {
@@ -66,7 +64,7 @@ beforeEach(() => {
   mockRerank.mockImplementation(async ({ candidates }) => ({
     results: [...candidates]
       .reverse()
-      .map((candidate, index) => ({ id: candidate.id, score: COMMITTED_RERANK_FLOOR - 1 - index })),
+      .map((candidate, index) => ({ id: candidate.id, score: RERANK_RELEVANCE_FLOOR - 1 - index })),
   }));
 });
 

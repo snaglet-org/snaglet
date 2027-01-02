@@ -45,12 +45,8 @@ import { withGuardedConfirmationDefaults } from './ToolService/lib/guardedTools'
 import { STARTER_AGENTS, starterAgentDefaults } from './onboarding/starterAgents';
 import { resolveAgentConfig } from './ConfigResolverService';
 import { logger } from '@server/config/logger';
-import {
-  agentThreadIds,
-  markThreadsRosterChanged,
-} from './SocketService/dispatch/agentRosterChanges';
-
-export type { SnagletAgent };
+import { agentThreadIds } from './SocketService/dispatch/agentRosterChanges';
+import { markThreadsRosterChanged } from './SocketService/dispatch/rosterVersion';
 
 function duplicateAgentNameError(name: string): AppError {
   return new AppError(

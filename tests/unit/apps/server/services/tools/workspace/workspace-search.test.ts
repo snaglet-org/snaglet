@@ -122,7 +122,7 @@ jest.mock('@server/services/ToolService/handlers/search/workspaceSearch/rerankHi
 });
 
 import tool from '@server/services/ToolService/handlers/search/workspaceSearch/workspaceSearch';
-import { COMMITTED_RERANK_FLOOR } from '@server/services/ToolService/handlers/search/workspaceSearch/committedSearch';
+import { RERANK_RELEVANCE_FLOOR } from '@server/services/reranking/rerankQuality';
 import { invokeTool, toolOutputText } from '../../../../../../support/toolHarness';
 
 const NOW = '2025-01-01T00:00:00.000Z';
@@ -763,7 +763,7 @@ describe('workspace_search', () => {
       // below the cross-encoder floor, so `visible` empties. The file lane
       // (its own, non-scored, identity-mocked rerank) still finds a file — the
       // composed output must say the shared pool was withheld, not empty.
-      scoreById = new Map([['doc-1', COMMITTED_RERANK_FLOOR - 1]]);
+      scoreById = new Map([['doc-1', RERANK_RELEVANCE_FLOOR - 1]]);
       mockCreateQueryEmbedding.mockResolvedValue({
         vector: [0.1, 0.2, 0.3],
         modelId: 'test-model',

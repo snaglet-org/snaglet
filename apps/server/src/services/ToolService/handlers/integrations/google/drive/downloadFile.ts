@@ -4,7 +4,7 @@ import os from 'node:os';
 import { google } from 'googleapis';
 import type { drive_v3 } from 'googleapis';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
-import { getGoogleClient } from '@server/integrations/google/getGoogleClient';
+import { getGoogleClient } from '@server/integrations/google/googleWorkspace';
 import { expandHome } from '@server/utils/paths';
 
 interface DownloadArgs {

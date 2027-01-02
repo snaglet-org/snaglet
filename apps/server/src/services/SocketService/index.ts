@@ -1,11 +1,11 @@
 import { registerAgentListHandler } from './handlers/agentHandlers';
+import { registerChatSendHandler } from './handlers/chatHandlers';
 import {
   registerChatAbortHandler,
-  registerChatSendHandler,
   registerAskSyncHandler,
   registerClarificationResponseHandler,
   registerToolConfirmHandler,
-} from './handlers/chatHandlers';
+} from './handlers/chatSecondaryHandlers';
 import { registerSessionHandlers } from './handlers/sessionHandlers';
 import { initLiveRunStatuses } from './handlers/chatHelpers/agentStatusEvents';
 import { registerVoiceHandlers } from './voiceSession';

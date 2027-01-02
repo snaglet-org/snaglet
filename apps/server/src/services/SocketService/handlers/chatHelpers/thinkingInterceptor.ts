@@ -1,6 +1,5 @@
 /**
  * thinkingInterceptor.ts — Streaming/`<thinking>`-tag handling.
- * Extracted from chatHelpers.ts (behavior-preserving).
  *
  * Models sometimes emit <thinking>...</thinking> as plain text in their
  * response.  This interceptor splits the stream so thinking content goes

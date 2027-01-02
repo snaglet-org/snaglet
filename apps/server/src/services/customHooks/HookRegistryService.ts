@@ -54,9 +54,6 @@ import {
   type HookRunResult,
 } from './hookRunner';
 
-/** Canonical user-hooks directory: `<snaglet-home>/hooks`. */
-export const CUSTOM_HOOKS_DIR = SNAGLET_HOOKS_DIR;
-
 /** Files a well-formed hook folder must contain. */
 export const HOOK_REQUIRED_FILES = ['hook.ts'] as const;
 
@@ -183,7 +180,7 @@ export class HookRegistryService {
   private scanner: FolderScanner | undefined;
 
   constructor(opts: HookRegistryOptions = {}) {
-    this.dir = opts.dir ?? CUSTOM_HOOKS_DIR;
+    this.dir = opts.dir ?? SNAGLET_HOOKS_DIR;
     this.buildDir =
       opts.buildDir ?? (opts.dir ? path.join(opts.dir, '.snaglet-build') : SNAGLET_HOOK_BUILDS_DIR);
     this.describeTimeoutMs = opts.describeTimeoutMs;
@@ -686,7 +683,7 @@ export class HookRegistryService {
   async scanOnce(): Promise<void> {
     await ensureHookAuthoringSupport(
       this.dir,
-      this.dir === CUSTOM_HOOKS_DIR
+      this.dir === SNAGLET_HOOKS_DIR
         ? SNAGLET_SDK_RUNTIME_DIR
         : path.join(this.dir, '.snaglet-runtime', 'sdk')
     );
@@ -698,7 +695,7 @@ export class HookRegistryService {
   async start(): Promise<void> {
     await ensureHookAuthoringSupport(
       this.dir,
-      this.dir === CUSTOM_HOOKS_DIR
+      this.dir === SNAGLET_HOOKS_DIR
         ? SNAGLET_SDK_RUNTIME_DIR
         : path.join(this.dir, '.snaglet-runtime', 'sdk')
     );

@@ -152,7 +152,7 @@ jest.mock('@server/services/ProviderChatService/shared', () => {
 
 import type { SnagletAgent } from '@snaglet/shared/types';
 import type { ResolvedAgentTool } from '@server/services/AgentToolResolver';
-import type { ContextBudget } from '@server/services/ContextWindowService';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import type { ProviderMessage, ToolResultBlock } from '@server/services/ProviderChatService/types';
 import { chatAnthropic } from '@server/services/ProviderChatService/providers/anthropic';
 import { renderApplePrompt } from '@server/services/ProviderChatService/providers/apple-on-device';
@@ -165,7 +165,6 @@ import {
   dispatchToolCalls,
   type DispatchToolCallsInput,
 } from '@server/services/SocketService/handlers/chatPhases/toolDispatch';
-import type { Message } from '@server/services/SocketService/types';
 import { NO_DOTS_TOOL_NAME_GRAMMAR } from '@server/services/ToolService/lib/toolName';
 import captureUserScreenHandler from '@server/services/ToolService/tools/media/capture-user-screen/tool';
 
@@ -249,7 +248,7 @@ const roomyBudget: ContextBudget = {
  */
 async function providerMessagesAfterScreenCapture(): Promise<ProviderMessage[]> {
   const agent = makeAgent();
-  const agentMessages: Message[] = [
+  const agentMessages: ProviderMessage[] = [
     { role: 'user', content: 'Look at my screen.' },
     {
       role: 'assistant',

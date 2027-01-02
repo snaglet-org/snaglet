@@ -41,10 +41,6 @@ import {
 import { augmentMcpDescription, buildToolDefs } from './mcpToolProjection';
 import { McpInstaller, type McpInstallInfo, type McpLaunchPlan } from './mcpInstaller';
 
-// Public surface (frozen): callers and index.ts import these from './McpService'.
-export { augmentMcpDescription };
-export type { McpToolDef };
-
 /**
  * A pooled connection to one MCP server. SDK-bound (references the live `Client`
  * and transport), so it lives here with the connection machinery rather than in

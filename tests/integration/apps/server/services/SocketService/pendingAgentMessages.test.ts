@@ -1,7 +1,7 @@
 import { pendingAgentMessages } from '@server/services/PendingAgentMessageService';
 import { dispatchToolCalls } from '@server/services/SocketService/handlers/chatPhases/toolDispatch';
 import type { DispatchToolCallsInput } from '@server/services/SocketService/handlers/chatPhases/toolDispatch';
-import type { Message } from '@server/services/SocketService/types';
+import type { ProviderMessage } from '@server/services/ProviderChatService';
 
 const mockExecute = jest.fn();
 const mockWaitForConfirmation = jest.fn();
@@ -43,7 +43,7 @@ interface TestContentBlock {
 function dispatchInput(
   toolMap: Map<string, FakeResolvedTool>,
   call: { id: string; name: string; input: Record<string, unknown> },
-  agentMessages: Message[] = []
+  agentMessages: ProviderMessage[] = []
 ) {
   return {
     input: {

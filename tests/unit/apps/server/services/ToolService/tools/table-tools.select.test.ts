@@ -1,10 +1,7 @@
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { AgentTableField, AgentTableSummary } from '@server/domains/tables/tableAgent';
-import {
-  invokeTool,
-  toolOutputText,
-  type ToolHandler,
-} from '../../../../../../support/toolHarness';
+import { invokeTool, toolOutputText } from '../../../../../../support/toolHarness';
+import type { ToolHandler } from '@server/services/ToolService/types';
 
 const listAgentTables = jest.fn();
 const describeAgentTable = jest.fn();

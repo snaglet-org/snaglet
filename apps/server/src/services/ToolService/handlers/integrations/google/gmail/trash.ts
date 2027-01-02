@@ -1,7 +1,7 @@
 import { google } from 'googleapis';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
-import { getGoogleClient } from '@server/integrations/google/getGoogleClient';
+import { getGoogleClient } from '@server/integrations/google/googleWorkspace';
 
 export default async function handler(
   params: Record<string, unknown>,

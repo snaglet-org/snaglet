@@ -4,7 +4,7 @@ import path from 'node:path';
 import { google } from 'googleapis';
 import type { drive_v3 } from 'googleapis';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
-import { getGoogleClient } from '@server/integrations/google/getGoogleClient';
+import { getGoogleClient } from '@server/integrations/google/googleWorkspace';
 
 interface UploadFileArgs {
   /** Absolute path to a local file to upload. Provide this OR content. */

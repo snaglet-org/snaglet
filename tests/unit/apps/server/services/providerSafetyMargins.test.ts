@@ -14,7 +14,7 @@ jest.mock('@server/integrations/github/verifyGitHub', () => ({
   verifyGitHub: jest.fn(),
 }));
 
-import { PROVIDER_SAFETY_MARGIN_PCT } from '@server/services/ContextWindowService';
+import { PROVIDER_SAFETY_MARGIN_PCT } from '@server/services/contextWindow/constants';
 import { PROVIDER_REGISTRY } from '@server/services/ProviderChatService/providers/registry';
 import { normalizeProviderId } from '@server/services/ProviderChatService/shared';
 

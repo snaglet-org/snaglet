@@ -33,7 +33,7 @@ jest.mock('@snaglet/db/tables/providers', () => ({
   Providers: { findProvider: jest.fn(async () => null) },
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import { chatXai } from '@server/services/ProviderChatService/providers/xai';
 

@@ -28,7 +28,7 @@ jest.mock('@server/services/ProviderChatService/providers/shared/responses-api',
   extractResponsesErrorReason: (b: string) => b,
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { chatCodex, verifyCodexOAuth } from '@server/services/ProviderChatService/providers/codex';
 import { providerCredentialService } from '@server/services/ProviderCredentialService';
 import { Models } from '@snaglet/db/tables/models';

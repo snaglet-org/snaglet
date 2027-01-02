@@ -52,11 +52,15 @@ jest.mock('@server/services/WebSocketService', () => ({
     sendToClient: jest.fn(),
   },
 }));
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentStatus: (_client: string, _session: string, agentId: string, status: string) =>
     events.push(`status:${agentId}:${status}`),
   emitAgentTyping: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/messageClassification', () => ({
   resolveMessageType: () => 'message',
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
 }));
 jest.mock('@server/services/LogsService', () => ({

@@ -1,9 +1,8 @@
-import type { SnagletAgent } from '@server/services/AgentService';
 import { providerCredentialService } from '@server/services/ProviderCredentialService';
 import { assertSecret, pickSecret } from '../shared';
 import { Models } from '@snaglet/db/tables/models';
 import type { ModelRow } from '@snaglet/db/tables/models';
-import type { ModelEntitlementMeta } from '@snaglet/shared/types';
+import type { ModelEntitlementMeta, SnagletAgent } from '@snaglet/shared/types';
 import { Providers } from '@snaglet/db/tables/providers';
 import { logger } from '@server/config/logger';
 import { callOpenAICompatibleChatCompletions } from './shared/chat-completions';

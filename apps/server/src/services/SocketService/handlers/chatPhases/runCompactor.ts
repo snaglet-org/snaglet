@@ -22,15 +22,15 @@ import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';
 import { isConversationCompactionEnabled } from '@server/config/conversationCompactionPolicy';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 import {
   applyRunCompaction,
   buildRunSpanDigest,
   runSummaryMaxOutputTokens,
   selectRunCompactionSpan,
   spanMessagesToFold,
-  type ContextBudget,
   type RunCompactionSpan,
-} from '@server/services/ContextWindowService';
+} from '@server/services/contextWindow/runCompaction';
 import {
   RUN_COMPACTION_ACTIVITY_TOOL,
   type RunCompactionActivityInput,

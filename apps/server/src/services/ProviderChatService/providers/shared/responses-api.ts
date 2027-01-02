@@ -19,7 +19,7 @@ import {
 import { NO_DOTS_TOOL_NAME_GRAMMAR } from '@server/services/ToolService/lib/toolName';
 import { logProviderPayload, parseToolInputJson } from '../../shared';
 import { createToolNameSanitizer, type ToolNameSanitizer } from './toolNameSanitizer';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type {
   OnChunkCallback,
   OnThinkingChunkCallback,

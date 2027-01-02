@@ -1,6 +1,7 @@
 import { getDb } from '@snaglet/db';
 import { visibleThreadRowSql } from '@snaglet/db/tables/threads/visibility';
-import { formatSnippet, trimUntrustedToOneLine } from './formatters';
+import { formatSnippet } from './formatters';
+import { trimUntrustedToOneLine } from './helpers';
 import { memoryScopeParams, memoryScopeSql, type MemorySearchScope } from './memoryScope';
 import type { DocHit, MessageHit, SearchHit, SemanticRankedHit, SemanticSearchKind } from './types';
 

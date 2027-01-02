@@ -36,7 +36,6 @@ import {
   resolveEmbeddingProvider,
   type EmbeddingProvider,
 } from '@server/services/embedding/EmbeddingProvider';
-export type { SemanticStatus };
 import {
   completed,
   cursors,

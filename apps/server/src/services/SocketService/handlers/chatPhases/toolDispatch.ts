@@ -2,13 +2,13 @@ import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { Messages } from '@snaglet/db/tables/messages';
 import { resolveAgentCwd } from '@server/services/ToolService/lib/resolveAgentCwd';
 import { confirmationForCall, type ResolvedAgentTool } from '@server/services/AgentToolResolver';
-import type { SnagletAgent } from '@server/services/AgentService';
 import {
   buildImageBlocksForIds,
   extractToolImages,
   postImageCaptureMessage,
 } from './extractToolImages';
 import type {
+  ProviderMessage,
   ProviderChatResult,
   ToolResultBlock,
 } from '@server/services/ProviderChatService/types';
@@ -17,18 +17,14 @@ import type {
   ToolAccessConfig,
   UnattendedWake,
   WakeOrigin,
+  SnagletAgent,
 } from '@snaglet/shared/types';
 import { providerCredentialService } from '@server/services/ProviderCredentialService';
 import { waitForConfirmation } from '@server/services/SocketService/confirmation';
 import { waitForClarification } from '@server/services/SocketService/clarification';
-import type { Message } from '@server/services/SocketService/types';
 import { toolExecutor } from '@server/services/ToolService';
 import { activeRunTracker } from '@server/services/ActiveRunTracker';
-import {
-  evaluateToolPermission,
-  formatRule,
-  parseRule,
-} from '@server/services/ToolService/lib/toolPermission';
+import { evaluateToolPermission } from '@server/services/ToolService/lib/toolPermission';
 import { wsService } from '@server/services/WebSocketService';
 import { runWithActor } from '@server/realtime/actorContext';
 import { currentUnattendedCap, runWithRunContext } from '@server/realtime/runContext';
@@ -37,7 +33,7 @@ import { settingsService } from '@server/services/settings';
 import { toolSettings } from '@server/services/settings/categories/tool';
 import { LogsService } from '@server/services/LogsService';
 import { logsContent } from '@server/services/logContent';
-import { getErrorMessage, toSnakeCase } from '@snaglet/shared/utils';
+import { getErrorMessage, toSnakeCase, parseRule, formatRule } from '@snaglet/shared/utils';
 import { extractActionParams } from '@server/services/ToolService/lib/extractActionParams';
 import { drainInjectablePeerMessages } from './peerInjection';
 import type { RunAgentTurnDeps } from './types';
@@ -76,7 +72,7 @@ export interface DispatchToolCallsInput {
   readonly result: ProviderChatResult;
   readonly agent: SnagletAgent;
   readonly runtimeAgent: SnagletAgent;
-  readonly agentMessages: Message[];
+  readonly agentMessages: ProviderMessage[];
   readonly toolMap: Map<string, ResolvedAgentTool>;
   /** Advertised tools this thread's tool access blocks. A call to
    *  one is denied with a thread-specific reason and never executes. */
@@ -1031,7 +1027,7 @@ export async function dispatchToolCalls(
     appendedText.length > 0
       ? [...toolResults, ...appendedText.map((text) => ({ type: 'text' as const, text }))]
       : toolResults;
-  input.agentMessages.push({ role: 'user', content: userContent } as Message);
+  input.agentMessages.push({ role: 'user', content: userContent } as ProviderMessage);
   if (injectedPeerMessages.length > 0) {
     LogsService.socket.event('mid-run peer messages injected', {
       agentName: input.agent.name,

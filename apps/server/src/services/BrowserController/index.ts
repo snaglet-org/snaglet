@@ -8,9 +8,7 @@ import { BrowserController } from './BrowserController';
 import { PlaywrightDriver } from './playwrightDriver';
 import { getWorkspacePalette, getWorkspaceThemeColors } from './workspaceTheme';
 
-export * from './BrowserController';
-export * from './profiles';
-export type * from './types';
+export { ProfileError, assertProfileId } from './profiles';
 
 let instance: BrowserController | null = null;
 

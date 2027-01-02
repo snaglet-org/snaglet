@@ -74,9 +74,11 @@ jest.mock('@server/config/logger', () => ({
   logger: { info: jest.fn(), warn: jest.fn(), debug: jest.fn() },
 }));
 
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentStatus: jest.fn(),
   emitAgentTyping: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
 }));
 

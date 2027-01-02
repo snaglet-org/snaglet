@@ -15,7 +15,6 @@ import {
   type ModelFileProgress,
 } from '../localModels/fetchModelFiles';
 
-export type { FetchModelFilesResult } from '../localModels/fetchModelFiles';
 import type { LocalModelManifest } from '../localModels/localModelManifest';
 import { fetchArchive, type ExtractImpl, type FetchArchiveResult } from './fetchArchive';
 import {

@@ -27,7 +27,7 @@
  */
 
 import { readFileSync } from 'fs';
-import type { SnagletAgent } from '../../AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import type {
   OnChunkCallback,
   ProviderChatOptions,

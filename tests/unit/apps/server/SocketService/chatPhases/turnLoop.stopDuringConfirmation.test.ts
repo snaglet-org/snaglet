@@ -97,9 +97,11 @@ jest.mock('@server/services/SocketService/handlers/chatPhases/peerInjection', ()
   drainInjectablePeerMessages: jest.fn().mockReturnValue([]),
 }));
 
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentStatus: (...a: unknown[]) => emitAgentStatusMock(...a),
   emitAgentTyping: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   stripThinkingTags: (s: string) => ({ reply: s ?? '', thinking: '' }),
 }));
 

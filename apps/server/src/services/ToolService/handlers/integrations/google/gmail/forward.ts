@@ -1,6 +1,6 @@
 import { google, type gmail_v1 } from 'googleapis';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
-import { getGoogleClient } from '@server/integrations/google/getGoogleClient';
+import { getGoogleClient } from '@server/integrations/google/googleWorkspace';
 
 /**
  * Recursively extract plain-text body from a Gmail message payload.

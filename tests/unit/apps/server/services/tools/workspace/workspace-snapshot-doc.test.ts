@@ -32,7 +32,7 @@ jest.mock('@server/services/WorkspaceService/pathResolver.js', () => ({
 
 import handler from '../../../../../../../apps/server/src/services/ToolService/handlers/docs/history/snapshot';
 import { runTool } from '../../../../../../support/toolHarness';
-import type { ToolHandlerContext } from '../../../../../../support/toolHarness';
+import type { ToolHandlerContext } from '@server/services/ToolService/types';
 
 const pgRows = (rows: unknown[]) => ({ rows });
 

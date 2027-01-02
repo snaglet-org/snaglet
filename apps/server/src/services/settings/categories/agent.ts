@@ -58,7 +58,7 @@ export const agentSettings = defineCategory('agent', {
     key: 'perception_max_messages',
     schema: PositiveInt,
     // This is a runaway safety ceiling, not the
-    // binding limit. The token budget (ContextWindowService) decides how
+    // binding limit. The token budget (contextWindow/budget) decides how
     // much history actually reaches the model; this only bounds the DB
     // fetch against pathological threads.
     default: 500,

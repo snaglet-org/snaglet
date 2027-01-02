@@ -56,7 +56,7 @@ import {
   dispatchToolCalls,
   type DispatchToolCallsInput,
 } from '@server/services/SocketService/handlers/chatPhases/toolDispatch';
-import type { Message } from '@server/services/SocketService/types';
+import type { ProviderMessage } from '@server/services/ProviderChatService';
 
 const THREAD = 'thread-group';
 const ADA = { id: 'agent-ada', name: 'Ada' };
@@ -118,7 +118,7 @@ function adaSays(content: string, tags: string[] = []) {
 /** Bo finishes one tool call; returns the user turn his next request will carry. */
 async function boFinishesAToolCall(): Promise<Array<{ type?: string; text?: string }>> {
   mockExecute.mockResolvedValue({ success: true, output: 'done', durationMs: 1 });
-  const agentMessages: Message[] = [];
+  const agentMessages: ProviderMessage[] = [];
   const resolved = {
     agentId: BO.id,
     tool: { id: 'some_tool', name: 'Some Tool', type: 'builtin' },

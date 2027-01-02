@@ -113,10 +113,8 @@ jest.mock('@server/services/SocketService/handlers/chatPhases/runAgentTurn', () 
   ),
 }));
 
-import {
-  dispatchToThreadInternal,
-  type InternalDispatchDeps,
-} from '@server/services/SocketService/dispatch/dispatchToThread';
+import { dispatchToThreadInternal } from '@server/services/SocketService/dispatch/dispatchToThread';
+import type { InternalDispatchDeps } from '@server/services/SocketService/dispatch/dispatchTypes';
 import type {
   RunAgentTurnDeps,
   RunAgentTurnSharedState,

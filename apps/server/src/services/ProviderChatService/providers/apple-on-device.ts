@@ -9,7 +9,7 @@
  * long-lived subprocess, not an HTTP call.
  *
  * Context window is a hard 4096 tokens total (prompt + completion), not the
- * 8192 ContextWindowService default; the `models` seed row and
+ * 8192 contextWindow default; the `models` seed row and
  * PROVIDER_SAFETY_MARGIN_PCT keep Snaglet's compaction under that budget.
  *
  * Tool calling is not implemented: `options.tools` is ignored and `toolCalls`
@@ -18,7 +18,7 @@
  * mapping Snaglet's `ToolRow[]` at runtime would need `DynamicGenerationSchema`.
  */
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { getAppleChatEngine, resolveAppleChatAvailability } from '../appleChat/appleChatResolver';
 import { flattenToolResultContentToText } from '../types';
 import type {
@@ -73,7 +73,7 @@ function renderMessageText(msg: ProviderMessage): string {
 }
 
 /**
- * Flatten the full (already-compacted, see ContextWindowService) message
+ * Flatten the full (already-compacted, see contextWindow/compression) message
  * array into a single prompt string. The sidecar keeps NO state across
  * calls (a fresh LanguageModelSession per request — see chat.swift's header
  * comment) so the entire visible conversation is re-sent every turn, exactly

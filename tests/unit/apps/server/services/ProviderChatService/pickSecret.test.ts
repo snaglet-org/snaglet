@@ -8,7 +8,7 @@ jest.mock('@server/services/ProviderCredentialService', () => ({
   },
 }));
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { pickSecret } from '@server/services/ProviderChatService/shared';
 
 function agent(credentialId: string | null): SnagletAgent {

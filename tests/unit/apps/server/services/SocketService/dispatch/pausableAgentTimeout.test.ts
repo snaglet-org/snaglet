@@ -11,7 +11,7 @@ jest.mock('onnxruntime-node', () => ({
   Tensor: class MockTensor {},
 }));
 
-import { createPausableAgentTimeout } from '@server/services/SocketService/dispatch/dispatchToThread';
+import { createPausableAgentTimeout } from '@server/services/SocketService/dispatch/pausableAgentTimeout';
 
 describe('createPausableAgentTimeout', () => {
   beforeEach(() => jest.useFakeTimers());

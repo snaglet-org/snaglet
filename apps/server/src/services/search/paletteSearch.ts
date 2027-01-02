@@ -28,9 +28,6 @@ import type {
   PaletteSemanticStatus,
 } from './paletteSearchSupport';
 
-// Re-exported for back-compat with existing import sites.
-export type { PaletteSearchInput, PaletteSearchResult };
-
 export async function paletteSearch(input: PaletteSearchInput): Promise<PaletteSearchResult> {
   const query = input.query.trim();
   const kinds = normalizeKinds(input.kinds);

@@ -66,7 +66,7 @@ export function registerSummaryRoutes(router: Router): void {
         );
       }
 
-      const { estimateThreadUsage } = await import('@server/services/ContextWindowService');
+      const { estimateThreadUsage } = await import('@server/services/contextWindow/usage');
       const result = await estimateThreadUsage(req.params.id, agentId);
       if (!result.ok) {
         const message =

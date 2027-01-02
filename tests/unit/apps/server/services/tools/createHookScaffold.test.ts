@@ -2,11 +2,10 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
 import { stop as stopEsbuild } from 'esbuild';
-import { buildHookBundle } from '@server/services/customHooks/buildHookBundle';
+import { BUILT_HOOK_RELATIVE, buildHookBundle } from '@server/services/customHooks/buildHookBundle';
 import {
   writeHookScaffold,
   validateHookName,
-  LEGACY_BUILD_RELATIVE,
 } from '@server/services/ToolService/handlers/hooks/scaffold';
 
 describe('hook tool, op create scaffold', () => {
@@ -55,7 +54,7 @@ describe('hook tool, op create scaffold', () => {
 
     expect(await readdir(scaffold.folderPath)).toEqual(['hook.ts']);
     await expect(
-      readFile(path.join(scaffold.folderPath, LEGACY_BUILD_RELATIVE), 'utf8')
+      readFile(path.join(scaffold.folderPath, BUILT_HOOK_RELATIVE), 'utf8')
     ).rejects.toThrow();
   });
 

@@ -34,14 +34,6 @@ import { emitUnresolvedMentionDiagnostics } from './chatHandlers/emitUnresolvedM
 import { resolveFromSender } from './chatHandlers/resolveFromSender';
 import { validateMentionFanOut } from '@server/services/groupChat/safety';
 
-// Re-export secondary handlers so the barrel import in SocketService/index.ts still works
-export {
-  registerToolConfirmHandler,
-  registerClarificationResponseHandler,
-  registerAskSyncHandler,
-  registerChatAbortHandler,
-} from './chatSecondaryHandlers';
-
 import type { RunAgentTurnDeps, RunAgentTurnSharedState } from './chatPhases/types';
 
 /** Inbound `socket:chat:send` payload (voice sends reuse it too). */

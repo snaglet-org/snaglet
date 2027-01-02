@@ -31,10 +31,6 @@ import { isAlwaysAvailableTool } from './alwaysAvailableTools';
 import { matchDenyCommand } from './commandDenyRule';
 import { HEREDOC_IN_SUBSTITUTION } from './shellScript';
 
-// The rule grammar (which tools are guarded, parsing, formatting) is shared with
-// the UI editor — re-export so server-side importers keep their import path.
-export { isGuardedTool, parseRule, formatRule } from '@snaglet/shared/utils';
-
 type PermissionDecision = 'allow' | 'deny' | 'ask';
 
 /** Tools that run shell commands and share the git command-specifier namespace. */

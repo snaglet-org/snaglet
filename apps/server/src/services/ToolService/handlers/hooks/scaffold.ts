@@ -1,6 +1,5 @@
 import { mkdir, rename, rm, stat, writeFile } from 'fs/promises';
 import path from 'path';
-import { BUILT_HOOK_RELATIVE } from '@server/services/customHooks/buildHookBundle';
 import type { AuthoredHookEventName } from '@server/services/ToolService/customTools/vendorSdk';
 
 const HOOK_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -152,6 +151,3 @@ export async function writeHookScaffold(
 
   return { folderPath, hookName: name };
 }
-
-/** Exported for the test that pins the no-build-artifact invariant. */
-export const LEGACY_BUILD_RELATIVE = BUILT_HOOK_RELATIVE;

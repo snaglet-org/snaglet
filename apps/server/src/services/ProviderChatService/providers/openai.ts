@@ -1,4 +1,4 @@
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { assertSecret, pickSecret } from '../shared';
 import { Providers } from '@snaglet/db/tables/providers';
 import { callOpenAICompatibleChatCompletions } from './shared/chat-completions';

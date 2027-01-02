@@ -66,20 +66,22 @@ jest.mock('@server/services/SocketService/handlers/chatPhases/extractToolImages'
   buildImageBlocksForIds: jest.fn().mockResolvedValue([]),
 }));
 
-jest.mock('@server/services/ContextWindowService', () => ({
+jest.mock('@server/services/contextWindow/budget', () => ({
   resolveContextBudget: jest.fn().mockResolvedValue({
     maxTokens: 4096,
     maxOutputTokens: 1024,
     reservedForResponse: 1024,
   }),
-  compressMessages: jest.fn((msgs: unknown[]) => ({ messages: msgs })),
-  // Stub: these suites assert turn/fallback mechanics, never the boundary. The
-  // real walk is covered by ContextWindowService.test.ts (findCurrentRunBoundary).
-  findCurrentRunBoundary: jest.fn((messages: unknown[]) => messages.length),
   // The real rule (pure): the request asks for the model's own limit, or none when unknown.
   requestMaxOutputTokens: jest.requireActual<
     typeof import('@server/services/contextWindow/budget')
   >('@server/services/contextWindow/budget').requestMaxOutputTokens,
+}));
+jest.mock('@server/services/contextWindow/compression', () => ({
+  compressMessages: jest.fn((msgs: unknown[]) => ({ messages: msgs })),
+  // Stub: these suites assert turn/fallback mechanics, never the boundary. The
+  // real walk is covered by ContextWindowService.test.ts (findCurrentRunBoundary).
+  findCurrentRunBoundary: jest.fn((messages: unknown[]) => messages.length),
 }));
 
 jest.mock('@server/services/EmbeddingService', () => ({
@@ -120,13 +122,20 @@ jest.mock('@server/services/SocketService/abortStore', () => ({
   readAgentAbortReason: jest.fn().mockReturnValue(null),
 }));
 
-jest.mock('@server/services/SocketService/handlers/chatHelpers', () => ({
+jest.mock('@server/services/SocketService/handlers/chatHelpers/agentStatusEvents', () => ({
   emitAgentTyping: jest.fn(),
   emitAgentStatus: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/toolResultCondense', () => ({
   condenseProcessedToolResults: jest.fn((r: unknown) => r),
-  detectMessageType: jest.fn().mockReturnValue('message'),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/messageClassification', () => ({
   resolveMessageType: jest.fn().mockReturnValue('message'),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/llmPayloadLog', () => ({
   logLlmPayload: jest.fn(),
+}));
+jest.mock('@server/services/SocketService/handlers/chatHelpers/thinkingInterceptor', () => ({
   createThinkingInterceptor: jest.fn((onVisibleChunk: (chunk: string) => void) => ({
     push: onVisibleChunk,
     flush: jest.fn(),
@@ -273,7 +282,7 @@ import { AgentActivityLog } from '@snaglet/db/tables/agent_activity_log';
 import { resolveAgentTools } from '@server/services/AgentToolResolver';
 // Per-model-attempt work: prepareModelAttemptContext resolves the budget on
 // every candidate. Used below as the witness that a wake assembled twice.
-import { resolveContextBudget } from '@server/services/ContextWindowService';
+import { resolveContextBudget } from '@server/services/contextWindow/budget';
 
 // Helpers
 

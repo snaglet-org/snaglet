@@ -31,7 +31,7 @@ import { getToolAvailability } from '@server/services/ToolAvailabilityService';
 import { mcpService, type McpToolDef } from '@server/services/McpService';
 import { mcpToolDefToToolRow } from '@server/services/McpService/mcpToolRow';
 import { MCP_PREFIX } from '@server/services/McpService/mcpTypes';
-import { parseRule, UNGUARDED_OPS } from '@server/services/ToolService/lib/toolPermission';
+import { UNGUARDED_OPS } from '@server/services/ToolService/lib/toolPermission';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';
 import {
   identifiersMatch,
@@ -39,7 +39,12 @@ import {
   toolOpEnum,
 } from '@server/services/ToolService/lib/toolVisibility';
 import { resolveAgentToolPolicy } from '@server/services/ToolService/lib/agentToolPolicy';
-import { getErrorMessage, GUARDED_TOOL_KINDS, TOOL_OP_PARAM } from '@snaglet/shared/utils';
+import {
+  getErrorMessage,
+  GUARDED_TOOL_KINDS,
+  TOOL_OP_PARAM,
+  parseRule,
+} from '@snaglet/shared/utils';
 
 const NO_ACTIVE_BUILTINS: ReadonlySet<string> = new Set();
 

@@ -3,10 +3,10 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 import {
   RERANKER_MODEL_MANIFEST,
-  expandHome,
   hfDownloadUrl,
   modelFileAbsPath,
 } from '@server/services/reranking/rerankerModelManifest';
+import { expandHome } from '@server/services/localModels/localModelManifest';
 
 /**
  * The fetch script downloads to the paths in the manifest; the runtime resolver

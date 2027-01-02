@@ -1,7 +1,7 @@
 import { google } from 'googleapis';
 import type { drive_v3 } from 'googleapis';
 import type { ToolHandlerContext } from '@server/services/ToolService/types';
-import { getGoogleClient } from '@server/integrations/google/getGoogleClient';
+import { getGoogleClient } from '@server/integrations/google/googleWorkspace';
 
 const DOC_MIME = 'application/vnd.google-apps.document';
 

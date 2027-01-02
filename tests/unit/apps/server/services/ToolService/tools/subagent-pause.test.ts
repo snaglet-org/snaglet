@@ -7,7 +7,6 @@ const mockRemove = jest.fn();
 
 jest.mock('@server/services/subagents/SubagentService', () => ({
   SUBAGENT_WAIT_MAX_MS: 240_000,
-  SubagentError: jest.requireActual('@server/services/subagents/errors').SubagentError,
   subagentService: { pause: mockPause, remove: mockRemove },
 }));
 

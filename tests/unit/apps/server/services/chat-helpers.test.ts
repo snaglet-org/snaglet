@@ -1,5 +1,5 @@
 import { describe, it, expect } from '@jest/globals';
-import { condenseProcessedToolResults } from '@server/services/SocketService/handlers/chatHelpers';
+import { condenseProcessedToolResults } from '@server/services/SocketService/handlers/chatHelpers/toolResultCondense';
 import { estimateTokens } from '@server/services/TokenEstimator';
 
 // Builders

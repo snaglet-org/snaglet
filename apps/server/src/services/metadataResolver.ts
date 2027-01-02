@@ -6,7 +6,7 @@
  * individual keys without having to redeclare the whole block.
  *
  * Caller-level overrides (agent config_json, thread agent override) sit *above*
- * this resolver and are applied by whoever calls it (ContextWindowService etc.).
+ * this resolver and are applied by whoever calls it (contextWindow/budget etc.).
  */
 
 import { Models } from '@snaglet/db/tables/models';

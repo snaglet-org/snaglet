@@ -1,6 +1,7 @@
 /** Unit test for McpService's Snaglet-side description augmentation step (pure function). */
 
-import { augmentMcpDescription, mcpService } from '@server/services/McpService/McpService';
+import { mcpService } from '@server/services/McpService/McpService';
+import { augmentMcpDescription } from '@server/services/McpService/mcpToolProjection';
 
 describe('augmentMcpDescription', () => {
   it('passes descriptions through untouched (no augmentations are registered)', () => {

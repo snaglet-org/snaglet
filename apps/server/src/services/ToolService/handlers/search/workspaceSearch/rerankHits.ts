@@ -11,8 +11,6 @@
 import { reorderByRerank, reorderByRerankScored } from '@server/services/reranking/reorderByRerank';
 import type { SearchHit } from './types';
 
-export { RERANK_MAX_CANDIDATES } from '@server/services/reranking/reorderByRerank';
-
 function field(hit: SearchHit, key: string): string {
   const value = (hit as unknown as Record<string, unknown>)[key];
   return typeof value === 'string' ? value.trim() : '';

@@ -30,8 +30,8 @@ import { fetchRerankerModel } from '../services/reranking/fetchRerankerModel';
 import {
   RERANKER_MODEL_MANIFEST,
   RETIRED_RERANKER_DIRS,
-  expandHome,
 } from '../services/reranking/rerankerModelManifest';
+import { expandHome } from '../services/localModels/localModelManifest';
 
 const argv = new Set(process.argv.slice(2));
 const STRICT = argv.has('--strict');

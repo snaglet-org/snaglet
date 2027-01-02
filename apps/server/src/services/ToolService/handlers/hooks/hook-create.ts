@@ -1,9 +1,8 @@
 import path from 'path';
 import { HookRegistrations } from '@snaglet/db/tables/hook_registrations';
 import type { HookRegistrationRow } from '@snaglet/db/tables/hook_registrations';
-import { CUSTOM_HOOKS_DIR } from '@server/services/customHooks/HookRegistryService';
 import { ensureHookAuthoringSupport } from '@server/services/customHooks/hookAuthoringSupport';
-import { SNAGLET_SDK_RUNTIME_DIR } from '@server/services/snagletHome';
+import { SNAGLET_HOOKS_DIR, SNAGLET_SDK_RUNTIME_DIR } from '@server/services/snagletHome';
 import {
   HOOK_EVENT_NAMES,
   type AuthoredHookEventName,
@@ -19,12 +18,12 @@ const REGISTRATION_POLL_MS = 100;
  * directory the running scanner is actually watching.
  */
 function hooksDir(): string {
-  return process.env.HOOK_WORKSPACES_DIR ?? CUSTOM_HOOKS_DIR;
+  return process.env.HOOK_WORKSPACES_DIR ?? SNAGLET_HOOKS_DIR;
 }
 
 /** Mirrors HookRegistryService's split between the real home and a test dir. */
 function sdkTypesDir(dir: string): string {
-  return dir === CUSTOM_HOOKS_DIR
+  return dir === SNAGLET_HOOKS_DIR
     ? SNAGLET_SDK_RUNTIME_DIR
     : path.join(dir, '.snaglet-runtime', 'sdk');
 }

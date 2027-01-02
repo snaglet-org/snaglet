@@ -1,6 +1,6 @@
 import { verifyLocalServer } from './shared/verifyLocalServer';
 import { capitalize } from '@snaglet/shared/utils';
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { callOpenAICompatibleChatCompletions } from './shared/chat-completions';
 import type {
   OnChunkCallback,

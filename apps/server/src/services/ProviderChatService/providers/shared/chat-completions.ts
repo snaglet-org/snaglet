@@ -7,7 +7,7 @@
  * chat-completions-compatible path.
  */
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { toOpenAITools } from '@server/services/ToolService';
 import { safeJsonParse, elapsedMs } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';

@@ -17,7 +17,7 @@
  */
 
 import { logger } from '@server/config/logger';
-import type { SystemContentBlock } from './types';
+import type { SystemContentBlock } from '../ProviderChatService';
 
 interface PromptVariantEdit {
   /** Exact text in the rendered system prompt (must occur exactly once). */

@@ -11,7 +11,7 @@ import type {
   ProviderMessage,
   SystemContentBlock,
 } from '@server/services/ProviderChatService/types';
-import type { ContextBudget } from '@server/services/ContextWindowService';
+import type { ContextBudget } from '@server/services/contextWindow/budget';
 
 const ANSI = {
   reset: '\x1b[0m',

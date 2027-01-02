@@ -42,7 +42,7 @@ jest.mock('@server/services/ProviderChatService/providers/claudeCliVersion', () 
   };
 });
 
-import type { SnagletAgent } from '@server/services/AgentService';
+import type { SnagletAgent } from '@snaglet/shared/types';
 import { chatAnthropic } from '@server/services/ProviderChatService/providers/anthropic';
 
 const agent = {
