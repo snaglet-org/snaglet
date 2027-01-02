@@ -1,5 +1,5 @@
 /**
- * ContextWindowService: resolveContextBudget (defaults, metadata, thread and
+ * contextWindow: resolveContextBudget (defaults, metadata, thread and
  * agent overrides) and compressMessages (no-op below threshold, sliding
  * window above it, tool_use/tool_result pairing, group mode).
  *

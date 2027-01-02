@@ -3,7 +3,7 @@
  *
  * ONE source of truth for "what does this tool call touch", used by both the
  * in-run repeat guard (repeatCallGuard.ts) and the retention/dedup condenser
- * (chatHelpers.condenseProcessedToolResults). Keeping them consistent is what
+ * (condenseProcessedToolResults). Keeping them consistent is what
  * makes the two features compose safely:
  *
  *   - identity hash → the map key both features group repeats/copies by.

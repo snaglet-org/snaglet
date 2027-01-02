@@ -6,7 +6,7 @@
  *
  * `threadEvents` is deliberately not mocked: the chat line must be a real
  * author-less `thread_event` row (Messages.createEvent) that the shared prefix
- * registry classifies as narration, as ContextWindowService does on replay.
+ * registry classifies as narration, as contextWindow/compression does on replay.
  */
 
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -201,7 +201,7 @@ describe('the chat line', () => {
   it('is classified as narration by the shared thread-event prefix registry', async () => {
     await modelFailing();
     const [line] = eventLines();
-    // The same scan ContextWindowService.isConversationalUserMessage runs on
+    // The same scan contextWindow/compression runs on
     // replay. An unregistered prefix would make this line look like a human
     // turn and get it re-pinned above the compaction window.
     expect(THREAD_EVENT_LINE_PREFIXES.some((prefix) => line!.startsWith(prefix))).toBe(true);

@@ -53,7 +53,7 @@ describe('resolveModelMetadata — safetyMarginPct (real DB)', () => {
     const meta = await resolveModelMetadata(TEST_PROVIDER, TEST_MODEL_ID);
     // The seeded anthropic provider row carries no default_metadata margin —
     // resolution falls through to the per-provider code default in
-    // ContextWindowService (2% for anthropic), which is outside this resolver.
+    // contextWindow/budget (2% for anthropic), which is outside this resolver.
     expect(meta.safetyMarginPct).toBeUndefined();
   });
 
