@@ -22,7 +22,7 @@
  */
 
 import { Router } from 'express';
-import { McpServers } from '@snaglet/db';
+import { McpServers } from '@snaglet/db/tables/mcp_servers';
 import type { McpServerRow } from '@snaglet/db/tables/mcp_servers';
 import { UserProviderCredentials } from '@snaglet/db/tables/user_provider_credentials';
 import { mcpService } from '@server/services/McpService';

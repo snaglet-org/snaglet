@@ -15,7 +15,10 @@
  * whose project is still archived makes it flat for the same reason. A
  * restore placement for a thread names a project (or null for flat).
  */
-import { Containers, Docs, Projects, getDb, transaction, type DbQueryable } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Docs } from '@snaglet/db/tables/docs';
+import { Projects } from '@snaglet/db/tables/projects';
+import { getDb, transaction, type DbQueryable } from '@snaglet/db';
 import { TableLifecycle } from '@snaglet/db/tables/table_history';
 import { Threads } from '@snaglet/db/tables/threads';
 import { Agents } from '@snaglet/db/tables/agents';

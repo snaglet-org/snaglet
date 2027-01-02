@@ -7,10 +7,12 @@ const mockPoolQuery = jest.fn();
 const mockGetPool = jest.fn(() => ({ query: mockPoolQuery }));
 
 jest.mock('@snaglet/db', () => ({
-  Docs: { findById: mockDocsFindById, update: mockDocsUpdate },
   getPool: mockGetPool,
   // Tests mock the engine-agnostic getDb() facade.
   getDb: mockGetPool,
+}));
+jest.mock('@snaglet/db/tables/docs', () => ({
+  Docs: { findById: mockDocsFindById, update: mockDocsUpdate },
   // The real loop guard: it reads docs only when the snapshot transcludes one.
   assertNoTransclusionLoop: jest.requireActual<
     typeof import('../../../../../../../packages/db/tables/docs/transclusionLoop')

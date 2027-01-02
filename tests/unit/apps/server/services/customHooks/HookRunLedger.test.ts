@@ -6,7 +6,7 @@ const listRecent = jest.fn();
 const listByHook = jest.fn();
 const markInterrupted = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/hook_runs', () => ({
   HookRuns: {
     start,
     finish,

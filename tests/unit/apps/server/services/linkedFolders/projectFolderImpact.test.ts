@@ -3,7 +3,9 @@ import os from 'node:os';
 import { realpath, mkdtemp, mkdir, writeFile, readdir, rm, symlink } from 'node:fs/promises';
 
 const mockListAll = jest.fn();
-jest.mock('@snaglet/db', () => ({ Projects: { listAll: mockListAll } }));
+jest.mock('@snaglet/db/tables/projects', () => ({
+  Projects: { listAll: mockListAll },
+}));
 
 import {
   inspectProjectFolder,

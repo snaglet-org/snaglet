@@ -12,7 +12,7 @@ const NO_TABLES = { dropped: [], kept: [], linked: [], historyActors: [] };
 const dropTablesOfDeletedContainer = jest.fn();
 const announceProjectTablesDrop = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: {
     delete: (...args: unknown[]) => deleteContainer(...args),
   },

@@ -1,4 +1,4 @@
-import { toolView } from '@snaglet/db';
+import { toolView } from '@snaglet/db/tables/tools';
 import type { ToolRow } from '@snaglet/db/tables/tools';
 import type { ToolHandler } from '@server/services/ToolService/types';
 import { generateQueryEmbedding } from '@server/services/EmbeddingService';

@@ -67,13 +67,17 @@ const query = jest.fn(async (sql: string, params: unknown[] = []) => {
 });
 
 jest.mock('@snaglet/db', () => ({
+  getDb: () => ({ query }),
+}));
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: {
     findById: (...a: unknown[]) => docsFindById(...a),
     update: (...a: unknown[]) => docsUpdate(...a),
     delete: (...a: unknown[]) => docsDelete(...a),
   },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: { findById: jest.fn() },
-  getDb: () => ({ query }),
 }));
 jest.mock('@server/realtime/surfaces/tree', () => ({
   emitTreeNodeCreated: jest.fn(),

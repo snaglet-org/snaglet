@@ -1,9 +1,5 @@
-import {
-  CUSTOM_TABLES_SCHEMA,
-  type FilterValue,
-  assertAllowedTable,
-  quoteIdentifier,
-} from '@snaglet/db';
+import { CUSTOM_TABLES_SCHEMA } from '@snaglet/db/tables/table_catalog';
+import { type FilterValue, assertAllowedTable, quoteIdentifier } from '@snaglet/db';
 import {
   TableQuery,
   TableQueryError,

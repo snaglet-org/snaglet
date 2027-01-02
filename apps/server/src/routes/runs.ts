@@ -10,7 +10,7 @@
  * `panelAuthMiddleware` — that gates mutations, and this router has none.
  */
 import { Router } from 'express';
-import { Runs } from '@snaglet/db';
+import { Runs } from '@snaglet/db/tables/runs';
 import { asyncHandler } from '@server/middleware';
 import { sendOk } from '@server/utils/http';
 

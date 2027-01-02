@@ -19,8 +19,10 @@ const mockFindFileById = jest.fn();
 const mockFindProjectById = jest.fn();
 const mockListAllProjects = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/files', () => ({
   Files: { findById: (id: string) => mockFindFileById(id) },
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
   Projects: {
     findById: (id: string) => mockFindProjectById(id),
     listAll: () => mockListAllProjects(),

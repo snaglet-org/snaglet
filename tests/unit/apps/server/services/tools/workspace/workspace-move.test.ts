@@ -10,10 +10,16 @@ const mockThreadsMoveTo = jest.fn();
 const mockNearestProjectForContainer = jest.fn();
 const mockHooksEmit = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/docs', () => ({
   Docs: { findById: mockDocsFindById, moveTo: mockDocsMoveTo },
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
   Containers: { findById: mockContainersFindById, moveTo: mockContainersMoveTo },
+}));
+jest.mock('@snaglet/db/tables/threads', () => ({
   Threads: { findById: mockThreadsFindById, moveTo: mockThreadsMoveTo },
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
   Projects: { nearestProjectForContainer: mockNearestProjectForContainer },
 }));
 jest.mock('@server/services/HookService', () => ({

@@ -17,7 +17,8 @@
  * thread picks, each in assignment order; ids are deduped.
  */
 
-import type { SkillAssignmentRow, SkillMode, SkillRegistryRow } from '@snaglet/db';
+import type { SkillAssignmentRow, SkillMode } from '@snaglet/db/tables/skill_assignments';
+import type { SkillRegistryRow } from '@snaglet/db/tables/skill_registry';
 
 type SkillOrigin = 'general' | 'thread' | 'builtin';
 /**

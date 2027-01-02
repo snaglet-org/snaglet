@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 const mockFindById = jest.fn();
 const mockUpdate = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/agents', () => ({
   Agents: {
     findById: (...args: unknown[]) => mockFindById(...args),
     update: (...args: unknown[]) => mockUpdate(...args),

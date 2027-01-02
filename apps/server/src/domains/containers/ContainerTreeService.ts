@@ -6,7 +6,11 @@
  * route serves.
  */
 
-import { Containers, Docs, Images, Projects, Threads } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Docs } from '@snaglet/db/tables/docs';
+import { Images } from '@snaglet/db/tables/images';
+import { Projects } from '@snaglet/db/tables/projects';
+import { Threads } from '@snaglet/db/tables/threads';
 import type {
   ContainerTreeNode,
   DocTreeNode,

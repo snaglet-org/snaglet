@@ -7,7 +7,7 @@
  * Throws AppError (VALIDATION_ERROR / CONFLICT); the route turns those into
  * HTTP errors and the tool turns them into a tool error message.
  */
-import { McpServers } from '@snaglet/db';
+import { McpServers } from '@snaglet/db/tables/mcp_servers';
 import type {
   McpServerRow,
   McpTransport,

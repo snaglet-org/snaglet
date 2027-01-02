@@ -14,7 +14,7 @@ import { sendOk } from '@server/utils/http';
 import { AppError } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
 import type { ProjectIndexingStatus } from '@snaglet/shared/types';
-import { Projects } from '@snaglet/db';
+import { Projects } from '@snaglet/db/tables/projects';
 import { getFileSearchScope } from '@server/services/fileIndexing';
 import { readWatchConfig } from '@server/services/fileIndexing/watchConfig';
 import {

@@ -6,7 +6,10 @@
  * Prefixed IDs and colon-form links resolve once; includes are not recursive.
  */
 
-import { Containers, Docs, Messages, Threads } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Docs } from '@snaglet/db/tables/docs';
+import { Messages } from '@snaglet/db/tables/messages';
+import { Threads } from '@snaglet/db/tables/threads';
 import { neutralizeSystemFraming } from '@server/services/ToolService/lib/untrustedContent';
 import { isAgentRunEndedRow } from '@server/services/SocketService/agentRunEnded';
 

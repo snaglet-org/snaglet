@@ -42,7 +42,8 @@ import {
   previewMediaType,
 } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';
-import { Files, Projects } from '@snaglet/db';
+import { Files } from '@snaglet/db/tables/files';
+import { Projects } from '@snaglet/db/tables/projects';
 import type { FileRow } from '@snaglet/db/tables/files';
 import { getFileSearchScope } from '@server/services/fileIndexing';
 import { canonicalFolder, isAncestorOrSame } from '@server/services/fileIndexing/ownership';

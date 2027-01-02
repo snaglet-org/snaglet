@@ -1,4 +1,4 @@
-import { HookRuns } from '@snaglet/db';
+import { HookRuns } from '@snaglet/db/tables/hook_runs';
 import type { HookRunRecord, HookRunSource } from '@snaglet/shared/types';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { logger } from '@server/config/logger';

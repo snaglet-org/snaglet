@@ -15,7 +15,7 @@
  * the id: the deleted config stays on the server. set_credential's input is
  * still recorded in the run transcript like any tool input.
  */
-import { McpServers } from '@snaglet/db';
+import { McpServers } from '@snaglet/db/tables/mcp_servers';
 import type { McpServerRow } from '@snaglet/db/tables/mcp_servers';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import { mcpService } from '@server/services/McpService';

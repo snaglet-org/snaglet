@@ -21,7 +21,7 @@ import { asNonEmptyString, AppError } from '@snaglet/shared/utils';
 import { HTTP_STATUS, ErrorCode } from '@snaglet/shared/types';
 import { CONTAINER_CATEGORIES, isContainerCategory } from '@snaglet/shared/constants';
 import type { ContainerCategory } from '@snaglet/shared/constants';
-import { Containers } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
 import { getCurrentActor } from '@server/realtime/actorContext';
 import {
   emitTreeNodeCreated,

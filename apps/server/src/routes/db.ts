@@ -10,7 +10,8 @@
  */
 
 import { Router } from 'express';
-import { CUSTOM_TABLES_SCHEMA, getDb } from '@snaglet/db';
+import { CUSTOM_TABLES_SCHEMA } from '@snaglet/db/tables/table_catalog';
+import { getDb } from '@snaglet/db';
 import { asyncHandler } from '@server/middleware';
 import type { DbStatsResponse, DbTableSize } from '@snaglet/shared/types';
 

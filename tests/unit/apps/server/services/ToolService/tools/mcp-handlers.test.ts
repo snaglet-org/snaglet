@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const mockFindServer = jest.fn<(id: string) => Promise<unknown>>();
 const mockListAll = jest.fn<() => Promise<unknown[]>>();
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/mcp_servers', () => ({
   McpServers: { findServer: mockFindServer, listAll: mockListAll },
 }));
 jest.mock('@snaglet/db/tables/user_provider_credentials', () => ({

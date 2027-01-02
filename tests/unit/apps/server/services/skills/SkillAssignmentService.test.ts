@@ -4,7 +4,8 @@
  * ever holds one. The DB models are stubbed in memory.
  */
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import type { SkillAssignmentRow, SkillMode, SkillRegistryRow } from '@snaglet/db';
+import type { SkillAssignmentRow, SkillMode } from '@snaglet/db/tables/skill_assignments';
+import type { SkillRegistryRow } from '@snaglet/db/tables/skill_registry';
 
 function reg(id: string, scope: SkillRegistryRow['scope'], slug = id): SkillRegistryRow {
   return {
@@ -52,8 +53,10 @@ const mockReplace = jest.fn(
   }
 );
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/skill_registry', () => ({
   SkillRegistry: { listAll: async () => registry },
+}));
+jest.mock('@snaglet/db/tables/skill_assignments', () => ({
   SkillAssignments: {
     listForAgent: async (agentId: string, threadId: string | null) => toRows(agentId, threadId),
     replace: (agentId: string, threadId: string | null, ids: readonly string[]) =>
@@ -64,6 +67,8 @@ jest.mock('@snaglet/db', () => ({
       return true;
     },
   },
+}));
+jest.mock('@snaglet/db/tables/threads', () => ({
   Threads: { findById: async (id: string) => (id === 't1' ? { id } : null) },
 }));
 

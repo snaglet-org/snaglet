@@ -10,7 +10,8 @@
  * snapshot and the update.
  */
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { assertNoTransclusionLoop, Docs, getDb } from '@snaglet/db';
+import { assertNoTransclusionLoop, Docs } from '@snaglet/db/tables/docs';
+import { getDb } from '@snaglet/db';
 import { randomUUID } from 'node:crypto';
 import { linkForm } from '@server/services/ToolService/lib/linkForm';
 import { emitDocBodySaved } from '@server/realtime/surfaces/tree';

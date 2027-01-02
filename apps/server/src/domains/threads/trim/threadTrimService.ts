@@ -9,7 +9,7 @@
  *   last_message_at is corrected, since its trigger only fires on insert.
  */
 
-import type { NodeRunner } from '@snaglet/db';
+import type { NodeRunner } from '@snaglet/db/tables/nodes';
 import { Threads } from '@snaglet/db/tables/threads';
 import { AppError, ConflictError, badRequest } from '@snaglet/shared/utils';
 import { ErrorCode, HTTP_STATUS } from '@snaglet/shared/types';

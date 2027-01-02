@@ -2,7 +2,15 @@
  * renderSkillCatalog: deterministic bytes, null when empty,
  * lists every skill up to a high safety cap, then one overflow line.
  */
-jest.mock('@snaglet/db', () => ({ SkillAssignments: {}, SkillRegistry: {}, Threads: {} }));
+jest.mock('@snaglet/db/tables/skill_assignments', () => ({
+  SkillAssignments: {},
+}));
+jest.mock('@snaglet/db/tables/skill_registry', () => ({
+  SkillRegistry: {},
+}));
+jest.mock('@snaglet/db/tables/threads', () => ({
+  Threads: {},
+}));
 
 import {
   renderSkillCatalog,

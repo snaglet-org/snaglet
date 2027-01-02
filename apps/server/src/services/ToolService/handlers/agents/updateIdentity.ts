@@ -1,4 +1,4 @@
-import { Agents } from '@snaglet/db';
+import { Agents } from '@snaglet/db/tables/agents';
 import { invalidateAll as invalidateCache } from '@server/services/ConfigResolverService';
 import { emitAgentRowChanges } from '@server/realtime/surfaces/agents';
 import type { ToolHandler } from '@server/services/ToolService/types';

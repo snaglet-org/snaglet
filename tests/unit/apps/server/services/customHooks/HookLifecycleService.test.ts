@@ -26,7 +26,11 @@ const registry = {
 
 jest.mock('@snaglet/db', () => ({
   transaction: (...args: unknown[]) => transaction(...args),
+}));
+jest.mock('@snaglet/db/tables/hook_runs', () => ({
   HookRuns: { deleteByHookName: (...args: unknown[]) => deleteRuns(...args) },
+}));
+jest.mock('@snaglet/db/tables/hook_registrations', () => ({
   HookRegistrations: { deleteByName: (...args: unknown[]) => deleteRegistration(...args) },
 }));
 

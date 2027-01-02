@@ -29,7 +29,7 @@ jest.mock('@server/services/ToolService/ToolExecutor', () => ({
   toolExecutor: { execute: (...args: unknown[]) => executeMock(...args) },
 }));
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/projects', () => ({
   Projects: {
     findById: (...args: unknown[]) => findProjectMock(...args),
     listAll: (...args: unknown[]) => listProjectsMock(...args),

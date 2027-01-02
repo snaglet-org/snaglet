@@ -23,7 +23,7 @@
  */
 import { promises as fs } from 'fs';
 import path from 'path';
-import type { SkillRegistryRow } from '@snaglet/db';
+import type { SkillRegistryRow } from '@snaglet/db/tables/skill_registry';
 import { settingsService } from '@server/services/settings';
 import { toolSettings } from '@server/services/settings/categories/tool';
 import {

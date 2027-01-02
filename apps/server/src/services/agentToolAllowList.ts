@@ -10,7 +10,7 @@
  * changes nothing and announces nothing.
  */
 
-import { Agents, type AgentRow } from '@snaglet/db';
+import { Agents, type AgentRow } from '@snaglet/db/tables/agents';
 import { emitAgentRowChanges } from '@server/realtime/surfaces/agents';
 
 /** Returns the agent row after the write, or null when the agent does not exist. */

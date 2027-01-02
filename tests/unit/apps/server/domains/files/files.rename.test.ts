@@ -22,8 +22,10 @@ import express from 'express';
 
 const mockListAllProjects = jest.fn();
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/files', () => ({
   Files: { findById: jest.fn() },
+}));
+jest.mock('@snaglet/db/tables/projects', () => ({
   Projects: { findById: jest.fn(), listAll: () => mockListAllProjects() },
 }));
 

@@ -5,8 +5,8 @@ import { assertNotArchived } from '@server/services/ToolService/tools/_shared/ar
 import { emitDocBodySaved } from '@server/realtime/surfaces/tree';
 import { embedDocNow } from '@server/services/embedding/embedDoc';
 import { resolveDocByPath } from '@server/services/WorkspaceService/pathResolver';
-import { assertNoTransclusionLoop, getDb, transaction } from '@snaglet/db';
-import { Docs } from '@snaglet/db/tables/docs';
+import { getDb, transaction } from '@snaglet/db';
+import { Docs, assertNoTransclusionLoop } from '@snaglet/db/tables/docs';
 import { stampDocEdit } from '@server/services/embedding/docSettleReembed';
 import { hooks } from '@server/services/HookService';
 import { resolveCurrentActorMemberId } from '@server/realtime/actorMember';

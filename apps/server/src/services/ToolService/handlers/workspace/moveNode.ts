@@ -21,7 +21,10 @@
  * ContainerModel.moveTo reports as a 400.
  */
 import type { ToolHandler } from '@server/services/ToolService/types';
-import { Containers, Docs, Projects, Threads } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
+import { Docs } from '@snaglet/db/tables/docs';
+import { Projects } from '@snaglet/db/tables/projects';
+import { Threads } from '@snaglet/db/tables/threads';
 import {
   resolveContainerByPath,
   resolveNodeByPath,

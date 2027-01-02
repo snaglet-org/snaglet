@@ -9,7 +9,7 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 const mockFindById = jest.fn<(id: string) => Promise<unknown>>();
 const mockAppend = jest.fn<(id: string, toolId: string) => Promise<unknown>>();
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/agents', () => ({
   Agents: {
     findById: (id: string) => mockFindById(id),
     appendToolAccessAllowList: (id: string, toolId: string) => mockAppend(id, toolId),

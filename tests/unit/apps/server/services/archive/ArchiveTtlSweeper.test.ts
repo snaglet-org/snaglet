@@ -27,6 +27,8 @@ jest.mock('@server/services/archive/ArchivePurge', () => ({
 jest.mock('@snaglet/db', () => ({
   getDb: () => ({ query: (...args: unknown[]) => dbQuery(...args) }),
   transaction: (...args: unknown[]) => transaction(...args),
+}));
+jest.mock('@snaglet/db/tables/hook_runs', () => ({
   HookRuns: { pruneTerminal: (...args: unknown[]) => pruneTerminal(...args) },
 }));
 

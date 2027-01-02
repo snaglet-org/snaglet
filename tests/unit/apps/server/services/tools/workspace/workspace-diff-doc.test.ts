@@ -5,10 +5,12 @@ const mockPoolQuery = jest.fn();
 const mockGetPool = jest.fn(() => ({ query: mockPoolQuery }));
 
 jest.mock('@snaglet/db', () => ({
-  Docs: { findById: mockDocsFindById },
   getPool: mockGetPool,
   // Tests mock the engine-agnostic getDb() facade.
   getDb: mockGetPool,
+}));
+jest.mock('@snaglet/db/tables/docs', () => ({
+  Docs: { findById: mockDocsFindById },
 }));
 
 import workspaceDiffDoc from '@server/services/ToolService/handlers/docs/diffDoc';

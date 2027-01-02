@@ -9,7 +9,8 @@
  * `(created_at, id)`: `created_at` alone ties within a turn.
  */
 
-import { getDb, type NodeRunner } from '@snaglet/db';
+import { getDb } from '@snaglet/db';
+import type { NodeRunner } from '@snaglet/db/tables/nodes';
 import type { ThreadTrimTotals } from '@snaglet/shared/types';
 import { partitionSummaryImpact, type RunMessageSpan } from './threadTrimPlan';
 

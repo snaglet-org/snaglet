@@ -12,7 +12,8 @@
  */
 
 import type { Actor } from '@snaglet/shared/types/workspace-events';
-import { Members, setActorMemberResolver } from '@snaglet/db';
+import { Members } from '@snaglet/db/tables/members';
+import { setActorMemberResolver } from '@snaglet/db';
 import { getCurrentActor } from './actorContext';
 
 // Principal→member is a stable mapping (ensureForAgent/ensureForUser are

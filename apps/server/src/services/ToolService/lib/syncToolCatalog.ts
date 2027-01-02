@@ -9,7 +9,8 @@
  * per-build static registry, which can lag the tree.
  */
 
-import { Tools, type CreateToolInput, type ToolRow } from '@snaglet/db';
+import { Tools } from '@snaglet/db/tables/tools';
+import type { CreateToolInput, ToolRow } from '@snaglet/shared/types';
 import { getErrorMessage } from '@snaglet/shared/utils';
 import type { ToolDefinition } from '@server/services/ToolService/types';
 import { assertValidToolId } from './toolName';

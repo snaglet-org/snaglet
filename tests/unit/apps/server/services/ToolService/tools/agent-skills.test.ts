@@ -13,7 +13,7 @@ const registry = [
   { id: 'b-sdk', slug: 'snaglet-sdk', scope: 'builtin', projectId: null, status: 'valid' },
   { id: 'skill-e', slug: 'snaglet-sdk', scope: 'personal', projectId: null, status: 'valid' },
 ];
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/skill_registry', () => ({
   SkillRegistry: { listAll: jest.fn(async () => registry) },
 }));
 const mockList = jest.fn<(agentId: string) => Promise<string[]>>();

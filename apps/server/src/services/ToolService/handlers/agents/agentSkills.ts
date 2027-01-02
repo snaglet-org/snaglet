@@ -11,8 +11,8 @@
  * the reply names them. Assigning a skill grants no permissions — it only puts
  * the playbook in the agent's ## Skills list.
  */
-import { SkillRegistry } from '@snaglet/db';
-import type { SkillRegistryRow } from '@snaglet/db';
+import { SkillRegistry } from '@snaglet/db/tables/skill_registry';
+import type { SkillRegistryRow } from '@snaglet/db/tables/skill_registry';
 import { SkillAssignmentService } from '@server/services/skills/SkillAssignmentService';
 
 export interface SkillChangeInput {

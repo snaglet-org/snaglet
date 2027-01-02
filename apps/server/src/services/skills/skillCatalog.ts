@@ -9,8 +9,10 @@
  * prompt, after the agent-level cached prefix (see composeSystemPrompt.ts).
  */
 import { getErrorMessage } from '@snaglet/shared/utils';
-import { SkillAssignments, SkillRegistry, Threads } from '@snaglet/db';
-import type { SkillRegistryRow } from '@snaglet/db';
+import { SkillAssignments } from '@snaglet/db/tables/skill_assignments';
+import { SkillRegistry } from '@snaglet/db/tables/skill_registry';
+import { Threads } from '@snaglet/db/tables/threads';
+import type { SkillRegistryRow } from '@snaglet/db/tables/skill_registry';
 import { logger } from '@server/config/logger';
 import { resolveEffectiveSkills } from './resolveEffectiveSkills';
 

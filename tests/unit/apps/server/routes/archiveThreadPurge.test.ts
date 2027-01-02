@@ -15,9 +15,13 @@ const dropTablesOfDeletedContainer = jest.fn();
 const announceProjectTablesDrop = jest.fn();
 
 jest.mock('@snaglet/db', () => ({
-  Containers: { findById: jest.fn() },
-  Docs: { findById: jest.fn() },
   getDb: () => ({ query: (...args: unknown[]) => dbQuery(...args) }),
+}));
+jest.mock('@snaglet/db/tables/containers', () => ({
+  Containers: { findById: jest.fn() },
+}));
+jest.mock('@snaglet/db/tables/docs', () => ({
+  Docs: { findById: jest.fn() },
 }));
 
 jest.mock('@snaglet/db/tables/threads', () => ({

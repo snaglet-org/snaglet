@@ -10,10 +10,10 @@
  */
 
 import path from 'path';
-import { Projects } from '@snaglet/db';
+import { Projects } from '@snaglet/db/tables/projects';
 import { Agents } from '@snaglet/db/tables/agents';
 import { Automations } from '@snaglet/db/tables/automations';
-import type { ToolRow } from '@snaglet/db';
+import type { ToolRow } from '@snaglet/shared/types';
 import { isRecord, readToolOp, safeJsonParse } from '@snaglet/shared/utils';
 import { runWithActor } from '@server/realtime/actorContext';
 import { toolRegistry } from '@server/services/ToolService/ToolRegistry';

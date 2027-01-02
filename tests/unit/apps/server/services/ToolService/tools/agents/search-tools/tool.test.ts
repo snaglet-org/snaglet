@@ -7,7 +7,7 @@
  */
 
 import searchTools from '@server/services/ToolService/handlers/tools/tool-search';
-import { Tools, toolView } from '@snaglet/db';
+import { Tools, toolView } from '@snaglet/db/tables/tools';
 import { generateQueryEmbedding } from '@server/services/EmbeddingService';
 import {
   resolveAgentTools,
@@ -18,7 +18,8 @@ import customToolDefinition from '@server/services/ToolService/tools/system/cust
 import { readFileSync } from 'fs';
 import path from 'path';
 
-jest.mock('@snaglet/db', () => ({
+jest.mock('@snaglet/db/tables/tools', () => ({
+  ...jest.requireActual<typeof import('@snaglet/db/tables/tools')>('@snaglet/db/tables/tools'),
   Tools: {
     listAvailableForAgent: jest.fn(),
   },

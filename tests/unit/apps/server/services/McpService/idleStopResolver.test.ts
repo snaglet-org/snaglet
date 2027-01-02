@@ -89,9 +89,16 @@ const mockRows = [
     source: 'user',
   },
 ];
-jest.mock('@snaglet/db', () => ({
-  ...jest.requireActual<Record<string, unknown>>('@snaglet/db'),
+jest.mock('@snaglet/db/tables/mcp_servers', () => ({
+  ...jest.requireActual<typeof import('@snaglet/db/tables/mcp_servers')>(
+    '@snaglet/db/tables/mcp_servers'
+  ),
   McpServers: { listAll: async () => mockRows },
+}));
+jest.mock('@snaglet/db/tables/providers', () => ({
+  ...jest.requireActual<typeof import('@snaglet/db/tables/providers')>(
+    '@snaglet/db/tables/providers'
+  ),
   Providers: { findById: async () => null },
 }));
 

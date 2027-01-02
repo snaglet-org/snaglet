@@ -1,4 +1,4 @@
-import { Containers } from '@snaglet/db';
+import { Containers } from '@snaglet/db/tables/containers';
 import { resolveContainerByPath } from '@server/services/WorkspaceService/pathResolver';
 import { archiveItem } from '@server/services/archive/ArchiveService';
 import { toolActor } from '@server/services/ToolService/handlers/_shared/toolActor';

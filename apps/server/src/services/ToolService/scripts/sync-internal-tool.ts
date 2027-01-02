@@ -15,7 +15,8 @@
  *   SNAGLET_ENV=dev pnpm sync:tool --all      or      pnpm sync:tool --all --target=dev
  */
 
-import { closeDatabase, Tools } from '@snaglet/db';
+import { closeDatabase } from '@snaglet/db';
+import { Tools } from '@snaglet/db/tables/tools';
 import { guardScriptTarget, parseScriptArgs } from '@snaglet/db/runtime/script-target';
 import {
   syncToolCatalog,
